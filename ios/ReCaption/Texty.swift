@@ -1664,18 +1664,12 @@ enum Texty {
 
     /** Text v jazyce aplikace; klíč, který v tabulce jazyka chybí, anglicky; společné texty Androidu z Jadra. */
     static func t(_ klic: String) -> String {
-<<<<<<< HEAD
         if let s = TextyNavic.najdi(jazyk, klic) { return s }
         if let s = tabulky[jazyk]?[klic] ?? en[klic] { return s }
-<<<<<<< HEAD
+        if let s = TextyXbox.tabulky[jazyk]?[klic] ?? TextyXbox.tabulky["en"]?[klic] { return s }
         if let s = TextyAndroidTv.tabulky[jazyk]?[klic] ?? TextyAndroidTv.tabulky["en"]?[klic] { return s }
         if let s = TextyPrihlaseni.tabulky[jazyk]?[klic] ?? TextyPrihlaseni.tabulky["en"]?[klic] { return s }
-=======
         if let s = TextyDrobnosti.tabulky[jazyk]?[klic] ?? TextyDrobnosti.tabulky["en"]?[klic] { return s }
->>>>>>> novy/ios-drobnosti
-=======
-        if let s = tabulky[jazyk]?[klic] ?? TextyXbox.tabulky[jazyk]?[klic] ?? en[klic] ?? TextyXbox.tabulky["en"]?[klic] { return s }
->>>>>>> novy/ios-xbox
         return ReCaptionJadro.shared.text(lang: jazyk, key: klic)
     }
 
