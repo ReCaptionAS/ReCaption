@@ -93,6 +93,7 @@ kotlin {
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
+                "HlaseniW8c273uvTest.kt",   // volá TvSender.phoneMessage – TvSender je na iPhonu jen náhrada
             )
             dependencies { implementation(kotlin("test")) }
         }
