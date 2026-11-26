@@ -23,6 +23,8 @@ final class Ps5ParovaniUkol {
 
 private final class Kontext {
     let host: String
+    /// Kód z PS5 – jen aby se jeho řádky ze záznamu knihovny nedostaly do hlášení.
+    var pin: UInt32 = 0
     let dokonceno: (Ps5Pairing.Vysledek) -> Void
     var hotovo = false
     weak var ukol: Ps5ParovaniUkol?
@@ -47,13 +49,18 @@ enum Ps5Pairing {
         let ukol = Ps5ParovaniUkol()
         let kontext = Kontext(host: host, dokonceno: dokonceno)
         kontext.ukol = ukol
+        kontext.pin = pin
         let ukazatel = Unmanaged.passRetained(kontext).toOpaque()
         let bajty = [UInt8](accountId)
 
         var chyba: Int32 = 0
+        // záznam knihovny o spárování – po skončení jde jeho konec do hlášení (Poslat vývojáři), ať je vidět, kde to stojí
+        try? FileManager.default.removeItem(at: zaznamKnihovny)
+        Zaznam.pis("PAIR|start \(host)")
         let regist: OpaquePointer? = host.withCString { hostC in
             bajty.withUnsafeBufferPointer { acc in
-                pl_regist_start(target, hostC, false, nil, acc.baseAddress, acc.count, pin, nil, { typ, hostPtr, ctxPtr in
+                zaznamKnihovny.path.withCString { logC in
+                pl_regist_start(target, hostC, false, nil, acc.baseAddress, acc.count, pin, logC, { typ, hostPtr, ctxPtr in
                     guard let ctxPtr else { return }
                     let kontext = Unmanaged<Kontext>.fromOpaque(ctxPtr).takeUnretainedValue()
                     // PL_REGIST_* jsou (staré, bez typedef) importované do Swiftu jako Int, ne Int32 jako typ.
@@ -70,21 +77,40 @@ enum Ps5Pairing {
                     }
                     DispatchQueue.main.async {
                         guard !kontext.hotovo else { return }
+                        Ps5Pairing.zapisKnihovnu(pin: kontext.pin, vysledek: vysledek)
                         kontext.hotovo = true
                         kontext.dokonceno(vysledek)
                         if let r = kontext.ukol?.regist { pl_regist_free(r) }
                         Unmanaged<Kontext>.fromOpaque(ctxPtr).release()
                     }
                 }, ukazatel, &chyba)
+                }
             }
         }
         guard let regist else {
+            Zaznam.pis("PAIR|knihovna nespustila spárování: " + Ps5Knihovna.popisChyby(chyba))
             Unmanaged<Kontext>.fromOpaque(ukazatel).release()
             dokonceno(.selhani(Ps5Knihovna.popisChyby(chyba)))
             return nil
         }
         ukol.regist = regist
         return ukol
+    }
+
+    private static let zaznamKnihovny = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("ps5-parovani.txt")
+
+    /// Výsledek a posledních 25 řádků záznamu knihovny do záznamu událostí (bez řádků s kódem z PS5; dál ještě Redact).
+    fileprivate static func zapisKnihovnu(pin: UInt32, vysledek: Vysledek) {
+        switch vysledek {
+        case .uspech: Zaznam.pis("PAIR|ok")
+        case .selhani(let d): Zaznam.pis("PAIR|chyba \(d)")
+        }
+        guard let data = try? Data(contentsOf: zaznamKnihovny) else { return }
+        let kod = String(format: "%08u", pin)
+        let radky = String(decoding: data.suffix(16 * 1024), as: UTF8.self)
+            .split(separator: "\n").map(String.init).filter { !$0.contains(kod) }.suffix(25)
+        for r in radky { Zaznam.pis("PAIR|knihovna: " + String(r.prefix(200))) }
     }
 }
 

@@ -148,7 +148,17 @@ final class Ps5Model: ObservableObject {
             case .uspech(let h):
                 self.host = h; Ps5Ulozeni.uloz(h)
                 if let n = self.nalezenePs5.first(where: { $0.ip == h.ip }), !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
-            case .selhani(let d): self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+            case .selhani(let d):
+                self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+                // proč: odpoví na adrese vůbec PS5? (do záznamu; vypnutá Místní síť = rada s cestou do Nastavení)
+                let ip = self.adresa
+                Task { @MainActor [weak self] in
+                    let n = await Ps5Hledani.zkus(ip: ip)
+                    Zaznam.pis("PAIR|PS5 na \(ip) " + (n.map { $0.spi ? "spí" : "odpověděla" } ?? "neodpověděla"))
+                    guard let self, d == "failed" else { return }
+                    if Ps5Hledani.mistniSitOdeprena { self.chyba = (self.chyba ?? "") + "\n" + Texty.t("sit_odepreno") }
+                    else if n == nil { self.chyba = (self.chyba ?? "") + "\n" + Texty.t("ps5_nenalezena") }
+                }
             }
         }
     }
@@ -567,6 +577,16 @@ struct Ps5Screen: View {
     @ObservedObject private var model = Ps5Model.shared
     @State private var zobrazitPrihlaseni = false
 
+    /// iOS odmítl každý dotaz do domácí sítě = vypnutá „Místní síť“ pro ReCaption: cesta do Nastavení s tlačítkem.
+    @ViewBuilder private var mistniSitRada: some View {
+        if Ps5Hledani.mistniSitOdeprena {
+            Text(Texty.t("sit_odepreno")).foregroundColor(.orange)
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(Texty.t("sit_nastaveni"), destination: url)
+            }
+        }
+    }
+
     var body: some View {
         Form {
             Section(Texty.t("ps5_sekce_ucet")) {
@@ -608,6 +628,8 @@ struct Ps5Screen: View {
                             }
                         } else if model.hledaniHotovo, model.nalezenePs5.isEmpty, !model.hledaPs5 {
                             Text(Texty.t("ps5_nenalezena")).foregroundColor(.orange)
+                            mistniSitRada
+                            Text(Texty.t("ps5_rucne")).font(.footnote).foregroundColor(.secondary)
                         }
                         TextField(Texty.t("ps5_kod"), text: $model.kod)
                             .keyboardType(.numberPad)
