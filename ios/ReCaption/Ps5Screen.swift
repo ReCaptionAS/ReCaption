@@ -266,6 +266,11 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení skončilo (PS5, síť, hlídání obrazu): uvolnit a – chce-li hráč spojení – naplánovat další pokus.
     private func skoncilo(_ duvod: String) {
+        if let s = spojeni, pripojenoOd != nil {
+            // proč obraz nešel: kolik dat přišlo a co z nich dekodér udělal (Poslat vývojáři)
+            Zaznam.pis("PS5|obraz: " + s.poctyObrazu)
+        }
+        let bezObrazu = pripojenoOd != nil && dekodovanychSnimku == 0
         spojeni?.odpojit()
         spojeni = nil
         pripojenoOd = nil
@@ -298,12 +303,21 @@ final class Ps5Model: ObservableObject {
             let konec = Ps5Connection.konecZaznamu()
             var kod = ReCaptionJadro.shared.ps5Odmitnuti(konecZaznamu: konec)
             if kod.isEmpty, ReCaptionJadro.shared.ps5JineZarizeni(duvod: duvod) { kod = "IN_USE" }
-            let radky = konec.split(separator: "\n").filter { $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") }.suffix(4)
+            // spojeno, ale bez obrazu: víc řádků (Takion / StreamConnection / Senkusha…), ať je vidět, kde se zastavilo
+            let radky = konec.split(separator: "\n").filter {
+                $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") ||
+                    (bezObrazu && ($0.contains("Takion") || $0.contains("Stream") || $0.contains("Video") || $0.contains("Senkusha") || $0.contains("BANG")))
+            }.filter { !$0.contains("offset 0  1  2") && !$0.contains("[W]      ") }.suffix(bezObrazu ? 20 : 4)
             DispatchQueue.main.async {
                 guard let self else { return }
                 for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
                 if !kod.isEmpty { Zaznam.pis("PS5|refusal \(kod)" + (bylPripojenTed ? " (po spojení)" : "")) }
                 self.odmitnuti = kod
+                // PS5 ještě drží minulou relaci: další pokus až za 20 s, ať ji stihne uvolnit (dřívější pokus by „in use“ jen opakoval)
+                if kod == "IN_USE", self.chceSpojeni, self.spojeni == nil, case .znovu? = self.spojeniStav {
+                    Zaznam.pis("PS5|PS5 drží minulé spojení · další pokus za 20000 ms")
+                    self.naplanovat(za: 20)
+                }
             }
         }
         if za < 0 {

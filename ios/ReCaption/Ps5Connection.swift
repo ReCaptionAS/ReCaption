@@ -65,8 +65,14 @@ final class Ps5Connection {
         }
     }
 
+    /// Co přišlo z PS5 a co z toho dekodér udělal – do záznamu při konci spojení.
+    var poctyObrazu: String { decoder.pocty.popis }
+
     private final class Kontext {
         weak var vlastnik: Ps5Connection?
+        /// Spojení ukončil ReCaption (odpojit): konec od knihovny, který pak přijde, se už nehlásí – jinak by se
+        /// spojení „ukončilo“ podruhé a přepsalo naplánovaný další pokus kratším (PS5 pak hlásí „already in use“).
+        var zastaveno = false
         let onZmena: (Ps5SpojeniStav) -> Void
         init(onZmena: @escaping (Ps5SpojeniStav) -> Void) { self.onZmena = onZmena }
     }
@@ -80,18 +86,23 @@ final class Ps5Connection {
     /// Záznam knihovny chiaki-ng (jako ps5-spojeni.txt na Androidu) – z jeho konce se pozná důvod odmítnutí a jde do hlášení.
     static let zaznamKnihovny: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ps5-spojeni.txt")
 
-    /// Posledních [radku] řádků záznamu knihovny ("" = žádný).
-    static func konecZaznamu(radku: Int = 60) -> String {
-        guard let d = try? Data(contentsOf: zaznamKnihovny) else { return "" }
+    /// Záznam předchozího pokusu – nový pokus začíná prázdný soubor, a právě v prvním (spojeno, ale bez obrazu) bývá příčina.
+    static let zaznamPredchozi: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ps5-spojeni-predchozi.txt")
+
+    /// Posledních [radku] řádků záznamu knihovny ("" = žádný); [predchozi] = záznam minulého pokusu.
+    static func konecZaznamu(radku: Int = 60, predchozi: Bool = false) -> String {
+        guard let d = try? Data(contentsOf: predchozi ? zaznamPredchozi : zaznamKnihovny) else { return "" }
         let text = String(decoding: d.suffix(64 * 1024), as: UTF8.self)
         return text.split(separator: "\n", omittingEmptySubsequences: false).suffix(radku).joined(separator: "\n")
     }
 
     func pripojit(host: Ps5Host, resolution: Int32 = 3, fps: Int32 = 30) {
         _ = Ps5Knihovna.pripravena
-        // záznam knihovny nejvýš ~1 MB – větší se začne znovu
-        if let a = try? FileManager.default.attributesOfItem(atPath: Self.zaznamKnihovny.path), let n = a[.size] as? Int, n > 1_000_000 {
-            try? FileManager.default.removeItem(at: Self.zaznamKnihovny)
+        // knihovna soubor záznamu při každém pokusu přepíše – minulý se schová vedle (do hlášení)
+        let fm = FileManager.default
+        if fm.fileExists(atPath: Self.zaznamKnihovny.path) {
+            try? fm.removeItem(at: Self.zaznamPredchozi)
+            try? fm.moveItem(at: Self.zaznamKnihovny, to: Self.zaznamPredchozi)
         }
         onZmena(.pripojovani)
         let kontext = Kontext(onZmena: onZmena)
@@ -118,7 +129,7 @@ final class Ps5Connection {
                             case PL_EVENT_LOGIN_PIN_REQUEST: stav = .zadostOKod(spatnyKod: hodnota == 1)
                             default: stav = .konec(duvod: popis)
                             }
-                            DispatchQueue.main.async { kontext.onZmena(stav) }
+                            DispatchQueue.main.async { if !kontext.zastaveno { kontext.onZmena(stav) } }
                         },
                         { buf, len, _, _, ctxPtr in
                             // Synchronně na vlákně knihovny – buf přestane platit, jakmile se vrátí false/true.
@@ -156,6 +167,7 @@ final class Ps5Connection {
         session = nil
         let ukazatel = kontext
         kontext = nil
+        ukazatel?.takeUnretainedValue().zastaveno = true
         _ = pl_session_stop(s)
         DispatchQueue.global(qos: .utility).async {
             _ = pl_session_join(s)
