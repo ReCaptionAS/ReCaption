@@ -589,6 +589,8 @@ struct Ps5Screen: View {
                         TextField(Texty.t("ps5_adresa"), text: $model.adresa)
                             .keyboardType(.numbersAndPunctuation)
                             .textInputAutocapitalization(.never)
+                        // adresa z obrazovky PS5 (Nastavení → Síť → Stav připojení) kamerou, jako na Androidu
+                        KameraTlacitko(rezim: .ps5Ip) { model.adresa = $0.hodnota }
                         if model.hledaPs5 {
                             HStack { ProgressView(); Text(Texty.t("ps5_hledam")) }
                         } else {
@@ -609,6 +611,13 @@ struct Ps5Screen: View {
                         }
                         TextField(Texty.t("ps5_kod"), text: $model.kod)
                             .keyboardType(.numberPad)
+                        // osmimístný kód z obrazovky PS5 kamerou – po přečtení se rovnou spáruje (autoPairOk na Androidu)
+                        if !model.probihaParovani {
+                            KameraTlacitko(rezim: .ps5Kod) { v in
+                                model.kod = v.hodnota
+                                model.sparovat()
+                            }
+                        }
                         if model.probihaParovani {
                             HStack { ProgressView(); Text(Texty.t("ps5_parovani_probiha")) }
                             Button(Texty.t("ps5_zrusit")) { model.zrusitParovani() }
