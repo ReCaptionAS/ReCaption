@@ -12,6 +12,22 @@ final class H264Decoder {
     private var pps: [UInt8]?
     let onSnimek: (CVPixelBuffer) -> Void
 
+    /// Počitadla pro hlášení (Poslat vývojáři): co přišlo a co VideoToolbox vrátil. Zámek – píše vlákno knihovny i VideoToolbox.
+    struct Pocty {
+        var snimku = 0, sps = 0, pps = 0, idr = 0, p = 0, jine = 0
+        var relaci = 0, chybRelace = 0, chybDekodovani = 0, chybVystupu = 0
+        var posledniChyba: OSStatus = 0
+        var popis: String {
+            "snímků \(snimku) · SPS \(sps) · PPS \(pps) · IDR \(idr) · P \(p) · jiné \(jine) · relací VT \(relaci)" +
+            " · chyb relace \(chybRelace), dekódování \(chybDekodovani), výstupu \(chybVystupu)" +
+            (posledniChyba != 0 ? " (poslední \(posledniChyba))" : "")
+        }
+    }
+    private let zamek = NSLock()
+    private var _pocty = Pocty()
+    var pocty: Pocty { zamek.lock(); defer { zamek.unlock() }; return _pocty }
+    private func zapocti(_ zmena: (inout Pocty) -> Void) { zamek.lock(); zmena(&_pocty); zamek.unlock() }
+
     init(onSnimek: @escaping (CVPixelBuffer) -> Void) { self.onSnimek = onSnimek }
 
     /// Jeden snímek z knihovny (Annex B, může obsahovat víc NALU – SPS/PPS/slice za sebou). Vrací false, když
@@ -21,7 +37,20 @@ final class H264Decoder {
         // PS5 posílá SPS/PPS s každým klíčovým snímkem – relace se přestaví jen při skutečné změně, jinak by
         // se zahazovala (a dekódování na chvíli stálo) při každém klíčovém snímku.
         var zmenaParametru = false
-        for (typ, rozsah) in naluRozsahy(buf, delka) {
+        let nalu = naluRozsahy(buf, delka)
+        zapocti { p in
+            p.snimku += 1
+            for (typ, _) in nalu {
+                switch typ {
+                case 7: p.sps += 1
+                case 8: p.pps += 1
+                case 5: p.idr += 1
+                case 1: p.p += 1
+                default: p.jine += 1
+                }
+            }
+        }
+        for (typ, rozsah) in nalu {
             switch typ {
             case 7, 8:
                 let obsah = Array(UnsafeBufferPointer(start: buf + rozsah.lowerBound, count: rozsah.count))
@@ -71,7 +100,10 @@ final class H264Decoder {
                     parameterSetSizes: delky, nalUnitHeaderLength: 4, formatDescriptionOut: &popis)
             }
         }
-        guard vysledek == noErr, let popis else { return }
+        guard vysledek == noErr, let popis else {
+            zapocti { $0.chybRelace += 1; $0.posledniChyba = vysledek }
+            return
+        }
         self.popis = popis
         if let session { VTDecompressionSessionInvalidate(session) }
         // outputCallback: nil – každé dekódování si výsledek převezme rovnou přes outputHandler (níž).
@@ -80,6 +112,9 @@ final class H264Decoder {
                                       decoderSpecification: nil, imageBufferAttributes: nil,
                                       outputCallback: nil, decompressionSessionOut: &novaSession)
         session = novaSession
+        zapocti { p in
+            if novaSession != nil { p.relaci += 1 } else { p.chybRelace += 1 }
+        }
     }
 
     /// [rozsah] ukazuje na jeden slice NALU (typ 1 nebo 5) v [buf]; vrací, jestli se dekódování vůbec zkusilo poslat.
@@ -111,9 +146,13 @@ final class H264Decoder {
         let stav = VTDecompressionSessionDecodeFrame(
             session, sampleBuffer: vzorek, flags: [], infoFlagsOut: &vlajky
         ) { [weak self] status, _, imageBuffer, _, _ in
-            guard status == noErr, let imageBuffer else { return }
+            guard status == noErr, let imageBuffer else {
+                self?.zapocti { $0.chybVystupu += 1; if status != noErr { $0.posledniChyba = status } }
+                return
+            }
             self?.onSnimek(imageBuffer)
         }
+        if stav != noErr { zapocti { $0.chybDekodovani += 1; $0.posledniChyba = stav } }
         return stav == noErr
     }
 

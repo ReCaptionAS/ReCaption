@@ -80,7 +80,8 @@ object ObjectiveImperative {
     /**
      * Useknuté nebo špatně přečtené jméno postavy v úkolu → celé jméno: slovo s velkým písmenem (ne první – to je sloveso),
      * které začíná stejnými dvěma písmeny jako jméno a je jeho začátkem (aspoň 3 písmena), nebo se liší nejvýš o 1 písmeno
-     * (o 2 u slov od 5 písmen). Víc možných jmen = nic.
+     * (o 2 u slov od 5 písmen; kratší slova jen useknutá – „Car“ ≠ Cal); od 1.4-rc13 i slovo od 5 písmen s jedním písmenem jinak kdekoli („Firankie“, „rankie“ →
+     * Frankie; malé písmeno jen u jmen od 6 písmen). Víc možných jmen = nic.
      */
     fun fixNames(en: String, names: Collection<String>): String {
         val single = names.filter { it.isNotBlank() && ' ' !in it && it.length >= 3 }
@@ -88,18 +89,43 @@ object ObjectiveImperative {
         val words = en.split(' ')
         val out = words.mapIndexed { i, w ->
             if (i == 0) return@mapIndexed w
-            val core = w.trimEnd('.', ',', '!', ':', ';')
-            val tail = w.substring(core.length)
-            if (core.length < 3 || !core.first().isUpperCase() || !core.all { it.isLetter() } || single.any { it == core }) return@mapIndexed w
+            val bare = w.trimEnd('.', ',', '!', ':', ';')
+            // přivlastnění „Durnk's“ → jméno bez „'s“ (od 1.4-rc13, dávka F2UR-BYE9), „'s“ se vrátí zpátky
+            val poss = POSS.find(bare)?.value ?: ""
+            val core = bare.dropLast(poss.length)
+            val tail = poss + w.substring(bare.length)
+            // za přivlastněním / členem („Vicki's car“, „the car“) je věc, ne postava: krátké slovo (do 4 písmen) podobné běžné
+            // věci z úkolu se opraví na ni a nikdy na jméno – „Get in Vicki's cal / Cal“ ≠ postava Cal (majitel 26. 11. 2026)
+            val prev = words[i - 1].lowercase()
+            if (core.length in 2..4 && (POSS.containsMatchIn(prev) || prev in ARTICLES) && core.all { it.isLetter() }) {
+                val c = core.lowercase()
+                // nejčastější věc první („cal“ → car, ne cab)
+                val thing = THINGS.firstOrNull { lev(it, c) <= 1 }
+                return@mapIndexed if (c in THINGS) w else if (thing != null) thing + tail
+                    else if (single.any { it.equals(core, true) }) c + tail else w
+            }
+            if (core.length < 3 || !core.all { it.isLetter() } || single.any { it == core }) return@mapIndexed w
             val c = core.lowercase()
+            val upper = core.first().isUpperCase()
             val hits = single.filter { n ->
                 val l = n.lowercase()
-                l.take(2) == c.take(2) && (l.startsWith(c) || lev(l, c) <= (if (c.length >= 5) 2 else 1))
+                // krátké slovo (do 4 písmen) jen jako useknuté jméno, ne s jiným písmenem – „Car“ není „Cal“ (majitel 26. 11. 2026)
+                if (upper) l.take(2) == c.take(2) && (l.startsWith(c) || (c.length >= 5 && lev(l, c) <= 2)) ||
+                    // od 1.4-rc13 (hlášení DR5P-8666 „Follow Firankie / rankie“): delší jméno s jedním písmenem navíc,
+                    // jiným nebo chybějícím – i na začátku
+                    (c.length >= 5 && l.length >= 5 && lev(l, c) <= 1)
+                // malé písmeno (čtečka první písmeno vynechala): jen skoro celé delší jméno
+                else c.length >= 5 && l.length >= 6 && lev(l, c) <= 1
             }.distinct()
             if (hits.size == 1) hits[0] + tail else w
         }
         return out.joinToString(" ")
     }
+
+    private val POSS = Regex("['’]s$")
+    private val ARTICLES = setOf("the", "a", "an", "your", "his", "her", "their", "my", "our", "its")
+    /** Krátké běžné věci z úkolů, které se za přivlastněním nesmí stát jménem postavy (jen do 4 písmen). */
+    private val THINGS = setOf("car", "van", "cab", "bus", "boat", "bike", "jet", "gun", "bag", "room", "home", "door", "cash", "drug", "truck").filter { it.length <= 4 }
 
     /** Slovesa úkolu, po kterých je jméno ve 4. pádě („Follow Brian“ → „Následuj Briana“). */
     private val ACC = setOf("follow", "find", "chase", "protect", "defend", "rescue", "save", "catch", "kill", "tail", "escort",

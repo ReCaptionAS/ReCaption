@@ -45,6 +45,8 @@ struct Domu: View {
                     konzoleRadek
                     odmitnutiRadek
                     tvRadek
+                    // ReCaption v TV LG X · nová Y – Aktualizovat v TV (LgRezim.swift)
+                    LgDomuRadky(televize: model.tv.televize)
                     jazykRadek
                     if let hra = vybranaHra {
                         Radek(barva: zelena, text: hra)
