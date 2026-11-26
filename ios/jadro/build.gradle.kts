@@ -59,6 +59,8 @@ kotlin {
                 // java.io / java.util.zip / javax.crypto a TvSender – jen pro Android
                 "DisplayAliveTest.kt",
                 "LgIpkPrepisTest.kt",
+                "LgInstallPrepisTest.kt",
+                "XboxPrepisTest.kt",
                 "LgWireTest.kt",
                 "SamsungWgtPrepisTest.kt",
                 "TextBandPrepisTest.kt",
