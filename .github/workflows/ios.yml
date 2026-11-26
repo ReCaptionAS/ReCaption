@@ -118,6 +118,19 @@ jobs:
           mkdir -p snimky
           xcrun simctl io "$UDID" screenshot snimky/domu-pripojeno.png
 
+      # průvodce prvním spuštěním na každém kroku (-pruvodce N), česky a pár kroků anglicky
+      - name: Snímky průvodce
+        run: |
+          mkdir -p snimky
+          snimek() {
+            xcrun simctl terminate "$UDID" cz.recaption || true
+            xcrun simctl launch "$UDID" cz.recaption -pruvodce "$1" -AppleLanguages "($2)"
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "snimky/pruvodce-$1-$2.png"
+          }
+          for k in 0 1 2 3 4 5; do snimek "$k" cs; done
+          for k in 1 4; do snimek "$k" en; done
+
       - name: Snímky
         if: always()
         uses: actions/upload-artifact@v4

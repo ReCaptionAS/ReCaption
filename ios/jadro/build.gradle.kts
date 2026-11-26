@@ -78,7 +78,11 @@ kotlin {
                 "SpeakersAndChoicesTest.kt",
                 "TvLookTest.kt",
                 "TvPhoneMessageTest.kt",
+<<<<<<< HEAD
                 "HlaseniW8c273uvTest.kt",
+=======
+                "HlaseniW8c273uvTest.kt",   // TvSender.phoneMessage – TvSender na iPhonu není
+>>>>>>> novy/ios-pruvodce
                 "TvSenderTest.kt",
                 "TvSettingsTest.kt",
                 "ReportUploadTest.kt",
