@@ -41,10 +41,13 @@ struct ReCaptionApp: App {
                 Ps5Model.shared.zPozadi()
                 Repliky.start()
                 NovaVerze.shared.zjistit()
+                Pocitadlo.start()
+                ZaznamVSiti.shared.obnovit()
             case .background:
                 UIApplication.shared.isIdleTimerDisabled = false
                 Ps5Model.shared.doPozadi()
                 Repliky.ulozitTed()
+                Pocitadlo.stop()
                 model.stop()
             default:
                 break
@@ -78,8 +81,11 @@ final class Model: ObservableObject {
             if s.pripojeno > self.pripojenychTv { self.posledniStav = "" }   // nová TV dostane stav hned
             self.pripojenychTv = s.pripojeno
         }
-        server.onOhlaseni = { [weak self] _ in
-            guard let self, self.zkouska else { return }
+        server.onOhlaseni = { [weak self] o in
+            guard let self else { return }
+            // jiná TV než naposledy = její vlastní vzhled pruhu (ProfilTv) → všem TV nové volby
+            if ProfilTv.ohlaseni(o) { self.server.posliNastaveni() }
+            guard self.zkouska else { return }
             self.zkusebniVeta()
         }
         // vzhled pruhu změněný v Titulkách → TV hned dostane nové volby
@@ -124,7 +130,7 @@ final class Model: ObservableObject {
     /// [original] = anglický titulek (pod překladem, je-li v Titulkách zapnutý originál).
     func posliTitulek(_ text: String, original: String? = nil) {
         skryti?.cancel()
-        if text.isEmpty { server.skryj() } else { server.ukaz(text, original: original) }
+        if text.isEmpty || Pozastaveni.aktivni { server.skryj() } else { server.ukaz(text, original: original) }
     }
 
     /// Hotová zpráva pro TV (úkol pod titulky – UkolHry.zprava) všem připojeným TV.

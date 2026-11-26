@@ -97,7 +97,8 @@ final class HlaseniModel: ObservableObject {
     }
 
     /// Stav aplikace v krátkých řádcích (jako hlášení o stavu na Androidu, jen to, co iPhone má).
-    private static func stav(_ m: Model) -> String {
+    /// I pro Záznam v síti (ZaznamVSiti).
+    static func stav(_ m: Model) -> String {
         let (v, b) = verze
         let d = UserDefaults.standard
         let ps5 = Ps5Model.shared

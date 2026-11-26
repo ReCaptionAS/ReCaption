@@ -66,6 +66,9 @@ struct NastaveniScreen: View {
 
             HlaseniSekce(appModel: appModel)
 
+            // pro vývojáře: hlášení o stavu ke stažení z počítače ve stejné síti (2 h, jako Android)
+            ZaznamVSitiSekce()
+
             // automatické hlášení vybraných chyb (jako Android: výchozí zapnuto, opakované výpadky spojení)
             Section {
                 Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "asend_row"), isOn: Binding(
@@ -78,6 +81,7 @@ struct NastaveniScreen: View {
                 Toggle(Texty.t("sn_domu"), isOn: Binding(get: { ZaznamSnimku.naDomu },
                                                          set: { ZaznamSnimku.naDomu = $0; snimkyDomu = $0 }))
                 if !snimky.davky.isEmpty {
+                    NavigationLink(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "snap_row"), destination: UlozitSnimkyScreen())
                     Button(Texty.t("sn_smazat", "\(snimky.davky.count)"), role: .destructive) {
                         for d in snimky.davky { snimky.smazat(d) }
                     }
@@ -98,6 +102,9 @@ struct NastaveniScreen: View {
             } footer: {
                 Text(Texty.t("ln_help")).font(.footnote)
             }
+
+            // Statistika a Historie (jako ⚙ → Čtení a překlad na Androidu)
+            StatistikaSekce()
 
             Section(Texty.t("hry_sekce")) {
                 HStack {
