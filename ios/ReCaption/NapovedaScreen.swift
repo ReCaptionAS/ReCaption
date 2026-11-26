@@ -27,9 +27,7 @@ struct NapovedaScreen: View {
                 ForEach(kapitoly, id: \.self) { n in
                     DisclosureGroup("\(n). " + Texty.t("nap_\(n)_t")) {
                         // kapitola 7 (další volby) navíc s popisem anonymního počítání ze společných textů (anon_desc)
-                        Text(Texty.t("nap_\(n)") + (n == 7 ? "
-
-" + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "anon_desc") : ""))
+                        Text(Texty.t("nap_\(n)") + (n == 7 ? "\n\n" + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "anon_desc") : ""))
                             .font(.callout)
                             .foregroundColor(.secondary)
                             .padding(.vertical, 4)
