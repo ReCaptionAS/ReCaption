@@ -146,8 +146,13 @@ final class Ps5Model: ObservableObject {
             self.probihaParovani = false
             switch vysledek {
             case .uspech(let h):
+                // jiná konzole než dosud aktivní (Spárovat další) = host-id jen z hledání, staré by k ní nepatřilo
+                let jina = self.parovatDalsi && self.host.map { $0.ip != h.ip } ?? false
+                if jina { self.odpojit(); Ps5Ulozeni.hostId = "" }
                 self.host = h; Ps5Ulozeni.uloz(h)
                 if let n = self.nalezenePs5.first(where: { $0.ip == h.ip }), !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
+                Ps5Seznam.pridat(h, id: Ps5Ulozeni.hostId)
+                self.parovatDalsi = false
             case .selhani(let d): self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
             }
         }
@@ -206,6 +211,7 @@ final class Ps5Model: ObservableObject {
                     Zaznam.pis("PS5|nová adresa " + ip)
                     host = Ps5Ulozeni.zmenAdresu(host, ip: ip)
                     self.host = host
+                    Ps5Seznam.pridat(host, id: Ps5Ulozeni.hostId)
                     if Ps5Ulozeni.hostId.isEmpty, !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
                     spi = n.spi
                 } else {
@@ -487,6 +493,7 @@ final class Ps5Model: ObservableObject {
     private func ukazatTitulek(_ preklad: String, original: String) {
         naTv?(preklad, original)
         CteniTitulku.shared.pridat(preklad: preklad, original: original)
+        Historie.shared.pridat(original: original, preklad: preklad)
     }
 
     /// Další krok fronty (další titulek z fronty / schovat), naplánovaný podle FrontaTitulku.zaKolik.
@@ -526,7 +533,29 @@ final class Ps5Model: ObservableObject {
         naTvUkol?(TipyHry(hraId: "").schovat())
     }
 
+    /// ❚❚ Pozastaveno (spojení drží, nic se nečte ani neposílá do TV) – jako paused na Androidu.
+    @Published private(set) var pozastaveno = false
+    /// Spárovat další PS5 (Ps5Vice): ukázat párování, i když už je nějaká spárovaná.
+    @Published var parovatDalsi = false
+
+    /// ❚❚ / ▶: pozastavit čtení a schovat vše v TV, nebo pokračovat.
+    func pozastavit(_ ano: Bool) {
+        guard ano != pozastaveno else { return }
+        if ano {
+            schovatUkol()
+            frontaVymazat()
+            poradiTitulku += 1
+            naTv?("", nil)
+            posledniTitulek = ""
+            posledniPreklad = nil
+        }
+        Pozastaveni.aktivni = ano
+        pozastaveno = ano
+        Zaznam.pis("PAUSE|" + (ano ? "pozastaveno" : "pokračuje"))
+    }
+
     func odpojit() {
+        pozastavit(false)
         schovatUkol()
         frontaVymazat()
         chceSpojeni = false
@@ -582,10 +611,17 @@ struct Ps5Screen: View {
 
             if model.ucet != nil {
                 Section(Texty.t("ps5_sekce_parovani")) {
-                    if let host = model.host {
+                    if let host = model.host, !model.parovatDalsi {
                         Text(Texty.t("ps5_sparovano", host.nazev.isEmpty ? host.ip : host.nazev))
-                        Button(Texty.t("ps5_zapomenout"), role: .destructive) { model.zapomenoutPs5() }
+                        Ps5ViceSekce(model: model)
+                        Button(Texty.t("ps5_zapomenout"), role: .destructive) { model.zapomenoutAktivniPs5() }
                     } else {
+                        if let host = model.host {
+                            Button(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "mp_cancel")
+                                .replacingOccurrences(of: "%s", with: host.nazev.isEmpty ? host.ip : host.nazev)) {
+                                model.zrusitParovani(); model.parovatDalsi = false
+                            }
+                        }
                         TextField(Texty.t("ps5_adresa"), text: $model.adresa)
                             .keyboardType(.numbersAndPunctuation)
                             .textInputAutocapitalization(.never)
@@ -598,7 +634,8 @@ struct Ps5Screen: View {
                             ForEach(model.nalezenePs5, id: \.ip) { n in
                                 Button { model.adresa = n.ip } label: {
                                     HStack {
-                                        Text(n.nazev + " · " + n.ip)
+                                        Text(n.nazev + " · " + n.ip + (Ps5ViceSekce.znama(ip: n.ip, id: n.id)
+                                            ? " · " + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "mp_known") : ""))
                                         Spacer()
                                         if model.adresa == n.ip { Image(systemName: "checkmark") }
                                     }

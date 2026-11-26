@@ -57,7 +57,7 @@ final class Ps5Connection {
         onZmena: { [weak self] text in self?.onTitulek?(text) },
         onUkol: { [weak self] text, slozeny, ukol in self?.onUkol?(text, slozeny, ukol) })
     private lazy var decoder = H264Decoder { [weak self] pixelBuffer in
-        self?.titulky.precist(pixelBuffer)
+        if !Pozastaveni.aktivni { self?.titulky.precist(pixelBuffer) }   // ❚❚ Pozastavit: obraz se nečte
         ZaznamSnimku.shared.nabidni(pixelBuffer)
         DispatchQueue.main.async {
             self?.dekodovanychSnimku += 1

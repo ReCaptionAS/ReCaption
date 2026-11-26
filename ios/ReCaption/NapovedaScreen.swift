@@ -12,7 +12,7 @@ struct NapovedaScreen: View {
     }
 
     /// Kapitoly: klíče textů nap_<n>_t (název) a nap_<n> (obsah) v Texty.swift.
-    private let kapitoly = Array(1...6)
+    private let kapitoly = Array(1...7)
 
     private let odkazy: [Odkaz] = [
         Odkaz(klic: "nap_o_navod", url: URL(string: "https://recaption.pages.dev/iphone-test")!),
@@ -26,7 +26,10 @@ struct NapovedaScreen: View {
             Section {
                 ForEach(kapitoly, id: \.self) { n in
                     DisclosureGroup("\(n). " + Texty.t("nap_\(n)_t")) {
-                        Text(Texty.t("nap_\(n)"))
+                        // kapitola 7 (další volby) navíc s popisem anonymního počítání ze společných textů (anon_desc)
+                        Text(Texty.t("nap_\(n)") + (n == 7 ? "
+
+" + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "anon_desc") : ""))
                             .font(.callout)
                             .foregroundColor(.secondary)
                             .padding(.vertical, 4)

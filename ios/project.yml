@@ -48,6 +48,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         # TV se připojuje k iPhonu v domácí síti – iOS se jednou zeptá
         NSLocalNetworkUsageDescription: "ReCaption posílá přeložené titulky do aplikace ReCaption v TV v domácí síti."
+        # Uložit snímky do telefonu → Fotky (UlozitSnimky.swift, jen přidání)
+        NSPhotoLibraryAddUsageDescription: "ReCaption ukládá snímky ze hry do Fotek, jen když se o to požádá."
         NSBonjourServices:
           - _recaption._tcp
         # zatím jen šifrování systému (HTTPS); se spojením s PS5 (chiaki-ng) projít znovu

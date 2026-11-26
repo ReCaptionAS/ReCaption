@@ -180,14 +180,25 @@ struct Domu: View {
             }
         } else {
             let bezi = ps5.spojeniStav != nil
+            let pauza = ps5.pozastaveno
             HStack(spacing: 10) {
-                Button { ps5.pripojit() } label: {
+                // ▶ spojí, po ❚❚ pokračuje (jako Android: ▶ zeleně, ❚❚ žlutě, co nejde, ztlumeně)
+                Button { if pauza { ps5.pozastavit(false) } else { ps5.pripojit() } } label: {
                     Image(systemName: "play.fill").font(.title2)
                         .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(bezi ? tlumene : zelena).foregroundColor(bezi ? seda : .black).cornerRadius(12)
+                        .background(bezi && !pauza ? tlumene : zelena).foregroundColor(bezi && !pauza ? seda : .black).cornerRadius(12)
                 }
-                .disabled(bezi)
+                .disabled(bezi && !pauza)
+                .accessibilityLabel(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: pauza ? "b_resume" : "b_start"))
                 .accessibilityIdentifier("start")
+                Button { ps5.pozastavit(true) } label: {
+                    Image(systemName: "pause.fill").font(.title2)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(bezi && !pauza ? zluta : tlumene).foregroundColor(bezi && !pauza ? .black : seda).cornerRadius(12)
+                }
+                .disabled(!bezi || pauza)
+                .accessibilityLabel(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "b_pause"))
+                .accessibilityIdentifier("pause")
                 Button { ps5.odpojit() } label: {
                     Image(systemName: "stop.fill").font(.title2)
                         .frame(maxWidth: .infinity, minHeight: 56)
@@ -223,6 +234,8 @@ struct Domu: View {
         if let host = ps5.host {
             let jmeno = host.nazev.isEmpty ? "PS5" : host.nazev
             switch ps5.spojeniStav {
+            case .pripojeno where ps5.pozastaveno:
+                Radek(barva: oranzova, text: jmeno + " · " + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "st_paused").lowercased())
             case .pripojeno:
                 Radek(barva: zelena, text: Texty.t("home_ps5_on", jmeno))
             case .pripojovani, .znovu, .zadostOKod:

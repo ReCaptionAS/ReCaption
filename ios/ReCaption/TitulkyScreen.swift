@@ -131,6 +131,11 @@ struct TitulkyScreen: View {
             .task(id: model.cilovyJazyk) { await model.zjistitOffline() }
 
             Section(Texty.t("tvp_sekce")) {
+                // vzhled se pamatuje zvlášť pro každou TV (ProfilTv) – šedý řádek jako na Androidu
+                if let tv = ProfilTv.aktivniNazev {
+                    Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "tv_profile_for").replacingOccurrences(of: "%s", with: tv))
+                        .font(.footnote).foregroundColor(.secondary)
+                }
                 Picker(Texty.t("tvp_velikost"), selection: $model.tvVelikost) {
                     Text(Texty.t("tvp_podle_hry")).tag(0)
                     ForEach(model.velikosti, id: \.self) { Text("\($0)").tag($0) }
