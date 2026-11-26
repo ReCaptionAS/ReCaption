@@ -68,9 +68,6 @@ kotlin {
                 "DeeplTest.kt",
                 "GameListJsonTest.kt",
                 "LgInstallTest.kt",
-                // přepisy testů LgInstall a Xbox (assertSame, manifest, java.lang.Integer) – na iPhonu jako jejich původní podoby ne
-                "LgInstallPrepisTest.kt",
-                "XboxPrepisTest.kt",
                 "LogShareTest.kt",
                 "ObjectiveColorsTest.kt",
                 "ObjectiveTest.kt",
