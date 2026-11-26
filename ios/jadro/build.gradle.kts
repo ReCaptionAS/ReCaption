@@ -59,6 +59,7 @@ kotlin {
                 // java.io / java.util.zip / javax.crypto a TvSender – jen pro Android
                 "DisplayAliveTest.kt",
                 "LgIpkPrepisTest.kt",
+                // java.lang.Integer, assertSame a LgInstall.manifest jen z JVM (testy z ReCaption-data, 26. 11. 2026)
                 "LgInstallPrepisTest.kt",
                 "XboxPrepisTest.kt",
                 "LgWireTest.kt",
