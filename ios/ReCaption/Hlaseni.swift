@@ -55,7 +55,7 @@ final class HlaseniModel: ObservableObject {
     func poslat(appModel: Model) {
         guard !posila else { return }
         posila = true; kod = nil; chyba = nil
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 }
+        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
         let popis = HlaseniIos.shared.popis(text: self.popis, tajne: tajne)
         let text = HlaseniIos.shared.ocistit(text: HlaseniIos.shared.text(popis: popis, zaklad: Self.stav(appModel)), tajne: tajne)
         let kat = HlaseniIos.shared.kategorieText(kody: Array(kategorie))
@@ -147,7 +147,7 @@ final class HlaseniModel: ObservableObject {
         guard h.smiAutomaticky(nyni: nyni, posledniCokoli: Int64(d.double(forKey: "auto_posledni")),
                                posledniDuvod: Int64(d.double(forKey: "auto_posledni_" + duvod))) else { return }
         d.set(Double(nyni), forKey: "auto_posledni"); d.set(Double(nyni), forKey: "auto_posledni_" + duvod)
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 }
+        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
         let text = h.ocistit(text: "Automatické hlášení: \(duvod)\n\n" + stav(appModel), tajne: tajne)
         let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info(appModel, popis: ""))) ?? Data()
         Task {

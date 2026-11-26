@@ -20,6 +20,11 @@ packages:
   swift-nio-ssh:
     url: https://github.com/Joannis/swift-nio-ssh.git
     minorVersion: 0.3.4
+  # Xbox (XboxSpojeni.swift): knihovna WebRTC od Googlu jako hotový balíček, licence BSD-3 (jde s AGPL),
+  # v aplikaci asi 12 MB; stáhne si ji Xcode při sestavení, v repu není
+  WebRTC:
+    url: https://github.com/stasel/WebRTC
+    exactVersion: 158.0.0
 settings:
   base:
     MARKETING_VERSION: "0.1"
@@ -52,6 +57,8 @@ targets:
           - _recaption._tcp
         # zatím jen šifrování systému (HTTPS); se spojením s PS5 (chiaki-ng) projít znovu
         ITSAppUsesNonExemptEncryption: false
+        # knihovna WebRTC (Xbox) mikrofon umí, ReCaption ho nepoužívá (zvuk je vypnutý) – Apple popis chce i tak
+        NSMicrophoneUsageDescription: "ReCaption mikrofon nepoužívá. Z Xboxu se bere jen obraz kvůli titulkům."
     dependencies:
       # společná logika z Androidu (core) přeložená Kotlinem: ./gradlew -p ios/jadro assembleJadroReleaseXCFramework
       - framework: jadro/build/XCFrameworks/release/Jadro.xcframework
@@ -65,6 +72,7 @@ targets:
         product: NIOCore
       - package: swift-nio-ssh
         product: NIOSSH
+      - package: WebRTC
       - sdk: SystemConfiguration.framework
       - sdk: libresolv.tbd
       # offline překlad (OfflinePreklad.swift) – je až od iOS 17.4/18, slabě ať aplikace jde spustit i na iOS 16
