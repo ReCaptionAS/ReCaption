@@ -3311,6 +3311,8 @@ class MainActivity : Activity() {
         // nastavení z telefonu: čtvereček na stránku z TV (ReCaption v telefonu pak nastaví celou aplikaci)
         if (RemoteHost.eligible(this)) remotePhoneRow("remote")
         // telefon, na kterém běží celá aplikace: cesta zpět k pomocníkovi pro přihlášení
+        // průvodce nastavením znovu i z Nastavení (přání majitele 26. 11. 2026 – na Android TV ho v Instalaci nenašel)
+        if (!remote) add(tagged(ui.settingRow(t("wz_again"), "›") { wizard = 0; render() }, "swagain"), 8)
         if (NetInfo.isHandheld(this)) add(tagged(ui.settingRow(t("hp_back"), "›") { backToPhoneHelper() }, "tophone"), 8)
         // dole u sebe: nová verze a hlášení (přání majitele 23. 11. 2026); „Poslat vývojáři“ je od 25. 11. 2026
         // zpět v Experimentální → Ladění a hlášení, u sebe se záznamem snímků (přání majitele - nevadí, že se
