@@ -89,7 +89,10 @@ kotlin {
                 "DisplayFinderTest.kt",
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
-                "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
+                "XboxTest.kt",   // java.nio v testu (logiku Xboxu na iPhonu hlídá XboxIosTest)
+                // 26. 11. 2026: assertSame / java.lang.Integer a manifest balíčku LG – jen pro Android
+                "XboxPrepisTest.kt",
+                "LgInstallPrepisTest.kt",
             )
             dependencies { implementation(kotlin("test")) }
         }
