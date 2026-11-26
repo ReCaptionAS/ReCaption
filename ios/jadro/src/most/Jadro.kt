@@ -784,7 +784,7 @@ class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: Str
         val sentences = LinkedHashMap(BuiltinPhrases.forLang(l))
         val terms = LinkedHashMap(game.termsFor(l))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-        Glossary(game.names, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
     }
     /** Části s pevným překladem (index části → překlad). */
     private val pevne = HashMap<Int, String>()

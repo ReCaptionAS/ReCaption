@@ -708,6 +708,12 @@
       for (i = 0; i < casti.length && i < 40 && zbyva > 0; i++) {
         c = casti[i] || {};
         kus = document.createElement('span');
+        // od 1.6.7 ikona tlačítka místo textu ("tlacitko":"R1") – stejná jako u ovládání vpravo dole
+        if (typeof c.tlacitko === 'string' && ROH_IKONY.hasOwnProperty(c.tlacitko)) {
+          rohIkony(kus, c.tlacitko, false);
+          u.appendChild(kus);
+          continue;
+        }
         kus.textContent = String(c.text || '').substring(0, zbyva);
         zbyva -= kus.textContent.length;
         if (barvaJmena(c.barva)) { kus.style.color = barvaJmena(c.barva); }

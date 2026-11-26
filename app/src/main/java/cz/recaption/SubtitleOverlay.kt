@@ -497,10 +497,12 @@ class SubtitleOverlay(
             floatArrayOf(cx - 0.2f, cyFrac - 0.001f, cx + 0.2f, cyFrac + 0.001f)
         }
         onObjective?.invoke(TvSender.objectiveMessage(text, box, tvPx, objOpacity, "#FFFFFF", parts))
-        val shown: CharSequence = parts?.takeIf { p -> p.joinToString("") { it.text } == text }?.let { p ->
+        // s ikonou tlačítka ([cz.recaption.core.ObjectiveIcons]) části nejsou přesně text (slovo „tlačítko“ odpadlo)
+        val shown: CharSequence = parts?.takeIf { p -> p.any { it.icon != null } || p.joinToString("") { it.text } == text }?.let { p ->
             val sb = SpannableStringBuilder()
             for (part in p) {
                 val start = sb.length
+                if (part.icon != null) { sb.append("￼", ButtonIconSpan(listOf(part.icon), false), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); continue }
                 sb.append(part.text)
                 part.color?.let { c -> sb.setSpan(ForegroundColorSpan(c or 0xFF000000.toInt()), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
             }

@@ -118,8 +118,49 @@ class ObjectiveTracker(private val misses: Int = 2) {
     }
 }
 
-/** Kus textu úkolu s barvou ([color] null = výchozí barva pruhu) – do TV jako `casti`, na Androidu jako span. */
-data class ObjectivePart(val text: String, val color: Int?)
+/**
+ * Kus textu úkolu s barvou ([color] null = výchozí barva pruhu) – do TV jako `casti`, na Androidu jako span.
+ * [icon] = ikona tlačítka místo textu (od 1.4-rc13, „L1“…„R3“ – [ObjectiveIcons]); [text] je pak jen záloha pro starší TV.
+ */
+data class ObjectivePart(val text: String, val color: Int?, val icon: String? = null)
+
+/**
+ * Tlačítko v úkolu jako ikona (od 1.4-rc13, hlášení 4F7J-D9DE – majitel: „R1 by mohlo být jako ikona“): „Hold R1 over
+ * a vehicle“ → „Podrž [R1] nad vozidlem“. Jen tlačítka, která jsou v anglickém úkolu jako samostatné slovo (L1, R2, L3…);
+ * slovo „tlačítko“ před nimi v překladu odpadne. Testy v soukromém repu (`HlaseniW8c273uvTest`).
+ */
+object ObjectiveIcons {
+    private val TOKEN = Regex("(?<![A-Za-z0-9])([LR][123])(?![A-Za-z0-9])")
+    /** Slovo „tlačítko“ před tlačítkem v překladu (různé jazyky a pády). */
+    private val BUTTON_WORD = Regex("(?i)(?:tlačítk\\p{L}*|tlačidl\\p{L}*|buttons?|tasten?|przycisk\\p{L}*|gomb\\p{L}*|кнопк\\p{L}*|botón|bouton|pulsante|बटन)\\s+$")
+
+    /** Tlačítka v anglickém úkolu (prázdné = žádná). */
+    fun buttons(en: String): Set<String> = TOKEN.findAll(en).map { it.groupValues[1] }.toSet()
+
+    /** [parts] s tlačítky z [en] rozdělenými na ikony; null = žádné tlačítko v překladu (beze změny). */
+    fun apply(parts: List<ObjectivePart>, en: String): List<ObjectivePart>? {
+        val b = buttons(en)
+        if (b.isEmpty()) return null
+        val out = ArrayList<ObjectivePart>()
+        var any = false
+        for (p in parts) {
+            if (p.icon != null) { out += p; continue }
+            var last = 0
+            for (m in TOKEN.findAll(p.text)) {
+                val k = m.groupValues[1]
+                if (k !in b) continue
+                var before = p.text.substring(last, m.range.first)
+                BUTTON_WORD.find(before)?.let { before = before.substring(0, it.range.first) }
+                if (before.isNotEmpty()) out += ObjectivePart(before, p.color)
+                out += ObjectivePart(k, p.color, k)
+                last = m.range.last + 1
+                any = true
+            }
+            if (last < p.text.length) out += ObjectivePart(p.text.substring(last), p.color)
+        }
+        return if (any) out else null
+    }
+}
 
 /**
  * Barevná slova úkolu: „Go to the <žlutě>safehouse</žlutě>.“) přenesená do překladu (pokus, výchozí vypnuto).
