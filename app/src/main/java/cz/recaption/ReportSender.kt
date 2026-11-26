@@ -127,6 +127,13 @@ class ReportSender private constructor(
                 .setCancelable(true)
                 .setOnDismissListener { stop() }
                 .show()
+                .also {
+                    // políčko popisu přibude až po otevření: bez toho AlertDialog nastaví „bez klávesnice“
+                    // a klepnutí do políčka klávesnici neotevře (Samsung S20 FE, 26. 11. 2026)
+                    it.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+                    it.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                }
         } catch (e: Throwable) {
             // dialog se neotevřel (např. plný strop oken procesu) – dřív tiše „nic se nestalo“; teď aspoň zpráva a řádek v záznamu
             open = null
