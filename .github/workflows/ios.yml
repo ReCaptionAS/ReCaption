@@ -194,8 +194,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # vydává se jen z main (ios) a rc-zkusebni (ios-zkusebni); větve sezení jen sestavují a zkoušejí (26. 11. 2026)
+          if [ "$GITHUB_REF" != "refs/heads/main" ] && [ "$GITHUB_REF" != "refs/heads/rc-zkusebni" ]; then echo "větev $GITHUB_REF_NAME – bez vydání"; exit 0; fi
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then ZNACKA=ios; NAZEV="ReCaption pro iPhone (zkušební) $VERZE"
-          else ZNACKA=ios-zkusebni; NAZEV="ReCaption pro iPhone – zkušební z větve ${GITHUB_REF_NAME} ($VERZE)"; fi
+          else ZNACKA=ios-zkusebni; NAZEV="ReCaption pro iPhone – zkušební ($VERZE)"; fi
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
           gh release create "$ZNACKA" ReCaption-iPhone.ipa --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "$NAZEV" \
