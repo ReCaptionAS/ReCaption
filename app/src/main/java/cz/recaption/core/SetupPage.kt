@@ -137,6 +137,11 @@ object SetupPage {
             sb.append("<div id=\"app\"><a class=\"btn\" href=\"").append(PhoneLogin.esc(PhoneLogin.appIntentLink(target, lang, apkUrl)))
                 .append("\">").append(e("wp_app_btn")).append("</a>")
                 .append("<p class=\"muted\">").append(para("wp_app_inst")).append("</p></div>")
+            // iPhone (od 1.4): ReCaption pro iPhone se přihlásí sám a účet pošle sem (pole `account`, nic se nekopíruje);
+            // skript ho ukáže jen na iPhonu / iPadu, přihlášení v prohlížeči zůstává pod ním jako záloha
+            sb.append("<div id=\"ios\" style=\"display:none\"><a class=\"btn\" href=\"").append(PhoneLogin.esc(PhoneLogin.appLink(target, lang)))
+                .append("\">").append(e("wp_app_btn")).append("</a>")
+                .append("<p class=\"muted\">").append(para("wp_ios_inst")).append("</p></div>")
         }
         sb.append("<details id=\"web\" open><summary>").append(e("wp_web_h")).append("</summary>")
             .append("<p>").append(para("wp_1")).append("</p>")
@@ -213,6 +218,8 @@ object SetupPage {
         "function post(d,cb){var x=new XMLHttpRequest();x.open('POST',P);x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');" +
         "x.onload=function(){cb(x.status==200?x.responseText:null)};x.onerror=function(){cb(null)};x.send(d)}" +
         "var android=/Android/i.test(navigator.userAgent);" +
+        "var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);" +
+        "if(ios&&$('ios'))$('ios').style.display='block';" +
         "if(!android){if($('app'))$('app').style.display='none';if($('appmode'))$('appmode').style.display='none';if($('scan'))$('scan').style.display='none'}" +
         "else{if($('app')&&$('web'))$('web').open=false;$('scanios').style.display='none'}" +
         // zkratka pro iPhone: odkaz nese adresu téhle stránky (TV si ji zapamatuje stránka zkratky); na Androidu není potřeba

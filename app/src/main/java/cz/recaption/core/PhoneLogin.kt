@@ -188,7 +188,8 @@ object PhoneLogin {
      * stránce z domácí sítě bez zabezpečeného spojení nevydá – zkopírovat a vložit musí člověk.
      */
     private const val SCRIPT = "<script>(function(){" +
-        "var a=document.getElementById('app'),wb=document.getElementById('web');" +
+        "var a=document.getElementById('app'),wb=document.getElementById('web'),io=document.getElementById('ios');" +
+        "if(io&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)))io.style.display='block';" +
         "if(!/Android/i.test(navigator.userAgent)){if(a)a.style.display='none'}else if(a&&wb){wb.open=false}" +
         "var u=document.getElementById('u'),f=u.form,l=document.getElementById('l'),b=f.querySelector('button'),busy=false;" +
         "l.addEventListener('click',function(e){var w=null;try{w=window.open(l.href,'_blank')}catch(x){}" +
@@ -248,6 +249,11 @@ object PhoneLogin {
                         .append("<p class=\"muted\">").append(para(t("wp_app_inst"))).append("</p>")
                         .append("<a class=\"btn plain\" href=\"").append(esc(apkUrl)).append("\">").append(esc(t("wp_app_get"))).append("</a>")
                         .append("</div></div>")
+                    // iPhone (od 1.4): ReCaption pro iPhone se přihlásí sám a účet pošle sem (recaption://login, nic se nekopíruje);
+                    // skript ho ukáže jen na iPhonu / iPadu
+                    sb.append("<div id=\"ios\" style=\"display:none\"><h2>").append(esc(t("wp_easy_h"))).append("</h2><div class=\"card\">")
+                        .append("<a class=\"btn\" href=\"").append(esc(appLink(target, lang))).append("\">").append(esc(t("wp_app_btn"))).append("</a>")
+                        .append("<p class=\"muted\">").append(para(t("wp_ios_inst"))).append("</p></div></div>")
                 }
                 // přihlášení v prohlížeči (iPhone, nebo bez aplikace): rozbalené; na Androidu s aplikací ho skript sbalí
                 sb.append("<details id=\"web\" open><summary><h2 style=\"display:inline\">").append(esc(t("wp_web_h"))).append("</h2></summary><div class=\"card\">")
