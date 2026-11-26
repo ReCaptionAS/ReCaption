@@ -194,8 +194,8 @@ class ReportSender private constructor(
             onMain {
                 batches = list
                 if (p != null) failed(p, retry = p == ReportUpload.E_NET) { check() }
-                // zkratka z Domů: rovnou nejnovější dávka (seznam je od nejnovější), bez dávky jen hlášení
-                else if (direct) send(list.firstOrNull())
+                // zkratka z Domů: nejnovější dávka bez výběru, ale s popisem a výběrem oblastí (přání majitele 26. 11. 2026)
+                else if (direct) confirm(list.firstOrNull())
                 else choose()
             }
         }, "tp-odeslani-server").apply { isDaemon = true; start() }
@@ -314,7 +314,7 @@ class ReportSender private constructor(
     }
 
     /** Zkusit znovu: ze zkratky rovnou odeslat, jinak zpět na potvrzení. */
-    private fun again(b: SnapBatches.Info?) = if (direct) send(b) else confirm(b)
+    private fun again(b: SnapBatches.Info?) = confirm(b)
 
     private fun log(msg: String) = DiagLog.add("SEND|$msg")
 
