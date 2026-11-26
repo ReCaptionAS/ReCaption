@@ -112,6 +112,8 @@ object CornerPrompts {
     const val DEFAULT_STEP = 0.048f
     /** Rychlá kontrola rozestupu z profilu ([CornerLayout]): změřený dál než o tolik (podíl) = hra se nejspíš změnila. */
     const val LAYOUT_TOLERANCE = 0.25f
+    /** Nejmenší šířka podkladu překladu vlevo vedle položky (zlomek šířky, [boxes] režim 1). */
+    const val MIN_W = 0.03f
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
     val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
@@ -350,7 +352,9 @@ object CornerPrompts {
             // začátku – originál i s ikonou zůstane vidět, překlad žlutě. Dřív řádky nad seznamem (překrývaly se s ním).
             v.items.map { it ->
                 val r = (it.left - 0.012f).coerceAtLeast(LEFT_LIMIT + 0.05f)
-                floatArrayOf(maxOf(LEFT_LIMIT, r - 0.4f), it.center - 0.45f * step, r, it.center + 0.45f * step)
+                // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
+                // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
+                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), it.center - 0.45f * step, r, it.center + 0.45f * step)
             }
         } else {
             val r = minOf(1f, v.right + 0.003f)
@@ -421,7 +425,7 @@ class CornerTracker {
         if (!sure && ++unsure < UNSURE_LIMIT) { pending = read.key; return Result(s, false) }
         pending = null; unsure = 0
         // rozestup řádků z profilu hry (od 1.3.25), pokud sedí se změřeným – jinak se hra nejspíš změnila, platí změřený
-        val next = (if (s != null) keepIcons(read, s) else read).let { it.copy(step = resolveStep(it.step, layout.step)) }
+        val next = (if (s != null) steadyItems(keepIcons(read, s), s) else read).let { it.copy(step = resolveStep(it.step, layout.step)) }
         shown = next
         return Result(next, true)
     }
@@ -434,6 +438,22 @@ class CornerTracker {
         else -> prof
     }
 
+    /**
+     * Položka, která v [old] už byla (stejný text) a čtení ji posunulo jen o chvění čtečky, zůstane na dřívějším místě
+     * (od 1.4-rc13, hlášení W8C273UV – majitel: „text vpravo dole stále poskakuje“: seznam se v telefonu mění často,
+     * SELECT, BACK ↔ SCROLL, SEND, BACK, a překlad BACK se pokaždé posunul o pár bodů).
+     */
+    private fun steadyItems(read: CornerView, old: CornerView): CornerView {
+        val items = read.items.map { it ->
+            val o = old.items.firstOrNull { o -> o.text == it.text && o.suffix == it.suffix } ?: return@map it
+            val tolY = (o.bottom - o.top) * 0.5f
+            if (kotlin.math.abs(o.left - it.left) <= STEADY_X && kotlin.math.abs(o.right - it.right) <= STEADY_X &&
+                kotlin.math.abs(o.center - it.center) <= tolY) it.copy(left = o.left, top = o.top, right = o.right, bottom = o.bottom)
+            else it
+        }
+        return read.copy(items = items, top = items.firstOrNull()?.top ?: read.top)
+    }
+
     /** Položky bez ikony vezmou ikonu stejné položky z [old] (změnila se jiná položka). */
     private fun keepIcons(read: CornerView, old: CornerView): CornerView = read.copy(items = read.items.map { it ->
         if (it.icon != null) it else it.copy(icon = old.items.firstOrNull { o -> o.text == it.text && o.suffix == it.suffix }?.icon)
@@ -443,6 +463,8 @@ class CornerTracker {
         const val MISSES = 2
         /** Kolik nejistých čtení za sebou se ještě drží dřívější seznam, než se věří novému i bez potvrzení. */
         const val UNSURE_LIMIT = 4
+        /** Vodorovné chvění čtečky, o které se položka ještě nepřesune ([steadyItems]; zlomek šířky). */
+        const val STEADY_X = 0.008f
 
         /** Ikona po novém čtení: nic nebo jen část dřívějších ikon → zůstávají dřívější; jinak nová. */
         fun mergeIcon(old: String?, new: String?): String? {

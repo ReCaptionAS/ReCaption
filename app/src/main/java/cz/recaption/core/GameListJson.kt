@@ -17,8 +17,8 @@ package cz.recaption.core
  *          "pokyny":true,                      // pokyny pod titulky
  *          "barvy":{"Alex":"#FFFFD54F"},
  *          "menuHry":{"polozky":[…],"zalozky":[…],"preklady":{"cs":{…}},"podmenu":[…],"foto":[…],"fotoTlacitka":[…],
- *                   "rozlozeni":{"radek":0.0222,"radekPodmenu":0.0296,"radekFoto":…,"patickaVpravo":0.983}},   // od 1.00-rc21, nepovinné
- *          "roh":{"polozky":[…],"jmena":[…],"preklady":{"cs":{…}}},   // menu vpravo dole (nepovinné, starší aplikace ho přeskočí)
+ *                   "rozlozeni":{"radek":0.0222,"radekPodmenu":0.0296,"radekFoto":…,"patickaVpravo":0.983,"sloupec":0.157}},   // od 1.00-rc21, nepovinné (sloupec od 1.4-rc13)
+ *          "roh":{"polozky":[…],"jmena":[…],"preklady":{"cs":{…}},"rozlozeni":{"radek":0.049}},   // menu vpravo dole (nepovinné, starší aplikace ho přeskočí)
  *          "telefon":{"polohy":[{"nazev":"auto","misto":[0.6,0.2,0.8,0.9],"sklon":0.0}]},   // od 1.00-rc21, nepovinné
  *          "rada":"gp_bg_gta6"}],              // klíč textu rady v aplikaci (jen existující texty)
  *  "slovniky":{"obraty":[{"vzor","nahrada","velikost"}],"hlasky":{"cs":{…}},"kratka":{…},"zvuky":{…},   // od 0.97.149
@@ -90,7 +90,9 @@ object GameListJson {
         // menu vpravo dole (nápovědy tlačítek); starší aplikace pole neznají a přeskočí ho
         g.cornerSpec?.let { c ->
             f += "\"roh\":{\"polozky\":" + arr(c.items) + (if (c.keep.isNotEmpty()) ",\"jmena\":" + arr(c.keep) else "") +
-                (if (c.words.isNotEmpty()) ",\"preklady\":" + langMap(c.words) else "") + "}"
+                (if (c.words.isNotEmpty()) ",\"preklady\":" + langMap(c.words) else "") +
+                // rozestup řádků (čtení umí od 1.3.25, zápis chyběl až do 1.4-rc13 – hlášení W8C273UV)
+                (if (c.layout.step > 0f) ",\"rozlozeni\":{\"radek\":" + String.format(java.util.Locale.ROOT, "%.4f", c.layout.step) + "}" else "") + "}"
         }
         // přibližné polohy telefonu ve hře (od 1.00-rc21); starší aplikace pole přeskočí
         // a barvy bublin překladu telefonu (vlastní / příchozí, „#RRGGBB“)
@@ -106,7 +108,7 @@ object GameListJson {
 
     /** Rozložení menu hry (od 1.00-rc21): jen známé hodnoty, zlomky obrazu na 4 místa. */
     private fun layout(l: MenuLayout): String =
-        listOf("radek" to l.pauseLine, "radekPodmenu" to l.subLine, "radekFoto" to l.photoLine, "patickaVpravo" to l.footerRight)
+        listOf("radek" to l.pauseLine, "radekPodmenu" to l.subLine, "radekFoto" to l.photoLine, "patickaVpravo" to l.footerRight, "sloupec" to l.pauseCol)
             .filter { it.second > 0f }
             .joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + String.format(java.util.Locale.ROOT, "%.4f", v) }
 
@@ -228,7 +230,7 @@ object GameListJson {
             if (pause.isEmpty() && tabs.isEmpty()) null else MenuSpec(pause, tabs, langMap(m["preklady"]),
                 sub = texts(m["podmenu"]).take(40), photoHeads = texts(m["foto"]).take(40), photoButtons = texts(m["fotoTlacitka"]).take(40),
                 layout = (m["rozlozeni"] as? Map<*, *>)?.let { r ->
-                    MenuLayout(frac(r["radek"]), frac(r["radekPodmenu"]), frac(r["radekFoto"]), frac(r["patickaVpravo"]))
+                    MenuLayout(frac(r["radek"]), frac(r["radekPodmenu"]), frac(r["radekFoto"]), frac(r["patickaVpravo"]), frac(r["sloupec"]))
                 } ?: MenuLayout())
         }
         val cornerSpec = (o["roh"] as? Map<*, *>)?.let { m ->

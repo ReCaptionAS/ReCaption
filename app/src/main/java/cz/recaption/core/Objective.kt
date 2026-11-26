@@ -39,22 +39,71 @@ class ObjectiveTracker(private val misses: Int = 2) {
         missed = 0
         if (topFraction in 0f..1f) top = if (top < 0f) topFraction else top * 0.7f + topFraction * 0.3f
         val cur = current
-        if (cur != null && same(cur, t)) return Change.Keep
-        // useknuté čtení téhož úkolu („Get in the“ mezi „Get in the car“) – tester 21. 11. 2026: úkol se
-        // kvůli tomu dvakrát znovu překládal a blikal
-        if (cur != null && truncated(t, cur)) return Change.Keep
-        current = t
-        return Change.Show(t)
+        // useknuté čtení téhož úkolu („Get in the“ mezi „Get in the car“, od 1.4-rc13 i uprostřed slova „Destroy the ambula“)
+        // – tester 21. 11. 2026: úkol se kvůli tomu znovu překládal a blikal
+        if (cur != null && (truncated(t, cur) || cut(t, cur))) return Change.Keep
+        // úplnější čtení téhož úkolu („Stop the“ → „Stop the ambulance“) hned
+        if (cur == null || truncated(cur, t) || cut(cur, t) || !related(cur, t)) {
+            restart(t)
+            current = t
+            return Change.Show(t)
+        }
+        // čtení téhož úkolu s chybou (od 1.4-rc13, hlášení TC74-AX4M a DR5P-8666 – „Destroy the ambulanoo / ar / aml“,
+        // „Follow Rankie“ zůstalo napořád): vyhrává varianta přečtená nejčastěji, ne první; při shodě zůstává ukázaná
+        // počítají se jen poslední [WINDOW] čtení – úkol, který se už nečte, nevyhrává napořád
+        val k = TextLogic.simplify(t)
+        texts[k] = t
+        window.addLast(k); while (window.size > WINDOW) window.removeFirst()
+        val curK = TextLogic.simplify(cur)
+        val n = window.groupingBy { it }.eachCount()
+        texts.keys.retainAll(n.keys + curK)
+        val curN = n[curK] ?: 0
+        val best = n.entries.maxByOrNull { it.value } ?: return Change.Keep
+        if (best.key == curK || best.value <= curN) return Change.Keep
+        val next = texts[best.key] ?: return Change.Keep
+        current = next
+        return Change.Show(next)
+    }
+
+    /** Poslední čtení podobných variant téhož úkolu (zjednodušený text) a jejich podoba. */
+    private val window = ArrayDeque<String>()
+    private val texts = HashMap<String, String>()
+    private fun restart(t: String?) {
+        window.clear(); texts.clear()
+        if (t != null) { val k = TextLogic.simplify(t); texts[k] = t; window.addLast(k) }
     }
 
     /** Konec čtení (zastavení, jiná hra, pauza): úkol pryč, místo se pamatuje dál. */
-    fun reset() { current = null; missed = 0 }
+    fun reset() { current = null; missed = 0; restart(null) }
 
     companion object {
         /** [part] je začátek úkolu [full] po celých slovech (čtečka konec řádku vynechala). */
         fun truncated(part: String, full: String): Boolean {
             val p = TextLogic.simplify(part); val f = TextLogic.simplify(full)
             return p.length >= 6 && f.length > p.length && f.startsWith("$p ")
+        }
+
+        /** Kolik posledních čtení podobných variant se počítá. */
+        const val WINDOW = 8
+
+        /** [part] je začátek úkolu [full] useknutý uprostřed slova („Destroy the ambula“; aspoň 2 slova). */
+        fun cut(part: String, full: String): Boolean {
+            val p = TextLogic.simplify(part); val f = TextLogic.simplify(full)
+            return p.length >= 6 && ' ' in p && f.length > p.length && f.startsWith(p)
+        }
+
+        /**
+         * Totéž sdělení přečtené s chybou (stejné první slovo – sloveso – a rozdíl nejvýš ~třetina délky): „Destroy the ar“
+         * / „Destroy the ambulance“, „Follow Rankie“ / „Follow Frankie“. Jiné sloveso = jiný úkol.
+         */
+        fun related(a: String, b: String): Boolean {
+            val x = TextLogic.simplify(a); val y = TextLogic.simplify(b)
+            if (x.substringBefore(' ') != y.substringBefore(' ')) return false
+            // stejný začátek („destroy the a…“) – konec se čte useknutě nebo zkomoleně
+            // (shoda musí zasahovat do rozečteného slova: „go to the car“ / „go to the safehouse“ jsou dva úkoly)
+            val common = x.zip(y).takeWhile { it.first == it.second }.size
+            if (common >= maxOf(8, (minOf(x.length, y.length) * 0.7f).toInt()) && x[common - 1] != ' ') return true
+            return TextLogic.levenshtein(x, y) <= maxOf(2, (maxOf(x.length, y.length) * 0.35f).toInt())
         }
 
         /** Stejný úkol i s drobnou chybou čtení (nejvýš 1 znak na 12). */

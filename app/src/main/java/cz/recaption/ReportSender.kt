@@ -127,6 +127,13 @@ class ReportSender private constructor(
                 .setCancelable(true)
                 .setOnDismissListener { stop() }
                 .show()
+                .also {
+                    // políčko popisu přibude až po otevření: bez toho AlertDialog nastaví „bez klávesnice“
+                    // a klepnutí do políčka klávesnici neotevře (Samsung S20 FE, 26. 11. 2026)
+                    it.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+                    it.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                }
         } catch (e: Throwable) {
             // dialog se neotevřel (např. plný strop oken procesu) – dřív tiše „nic se nestalo“; teď aspoň zpráva a řádek v záznamu
             open = null
@@ -194,8 +201,8 @@ class ReportSender private constructor(
             onMain {
                 batches = list
                 if (p != null) failed(p, retry = p == ReportUpload.E_NET) { check() }
-                // zkratka z Domů: rovnou nejnovější dávka (seznam je od nejnovější), bez dávky jen hlášení
-                else if (direct) send(list.firstOrNull())
+                // zkratka z Domů: nejnovější dávka bez výběru, ale s popisem a výběrem oblastí (přání majitele 26. 11. 2026)
+                else if (direct) confirm(list.firstOrNull())
                 else choose()
             }
         }, "tp-odeslani-server").apply { isDaemon = true; start() }
@@ -314,7 +321,7 @@ class ReportSender private constructor(
     }
 
     /** Zkusit znovu: ze zkratky rovnou odeslat, jinak zpět na potvrzení. */
-    private fun again(b: SnapBatches.Info?) = if (direct) send(b) else confirm(b)
+    private fun again(b: SnapBatches.Info?) = confirm(b)
 
     private fun log(msg: String) = DiagLog.add("SEND|$msg")
 

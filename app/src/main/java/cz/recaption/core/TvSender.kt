@@ -60,6 +60,9 @@ class TvSender(private val log: (String) -> Unit = {}) {
          */
         const val PING_MS = 15_000L
         val PING: ByteArray = byteArrayOf(0x89.toByte(), 0)
+        /** Zpráva „žiji“ každých [ZIVY_MS] – aplikace v TV (od 1.6.7) po 15 s bez zpráv schová titulky; starší zprávu přeskočí. */
+        const val ZIVY_MS = 5_000L
+        val ZIVY: ByteArray by lazy { frame("{\"typ\":\"zivy\"}") }
 
         /** Poslední ohlášení aplikace z televize (od kteréhokoli TvSender v procesu) a kdy přišlo. */
         class Seen(val announce: TvAnnounce, val at: Long)
@@ -200,20 +203,27 @@ class TvSender(private val log: (String) -> Unit = {}) {
          * „s“ (jiný text); `misto` = levý horní roh, šířka a nejnižší spodek (zlomky), písmo v px na obrazovce 1080.
          */
         fun phoneMessage(title: String?, msgs: List<Pair<String, Char>>, misto: FloatArray, pismo: Int, pozadi: Int,
-                         images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null): String {
+                         images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null,
+                         pevny: Boolean = false, ys: List<Float?> = emptyList()): String {
             if (msgs.isEmpty() || misto.size < 4) return PHONE_HIDE
             val m = misto.take(4).joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val z = msgs.indices.joinToString(",") { i ->
                 val (t, s) = msgs[i]
                 // obrázek u čáry; od 1.00-rc21 i u bubliny bez textu (jen emoji) – starší TV prázdnou bublinu vynechá
                 val img = images.getOrNull(i)?.takeIf { (s == 'c' || t.isBlank()) && it.startsWith("data:image/jpeg;base64,") }
+                // „y“ (aplikace v TV 1.6.7, telefon jako ve hře): výška zprávy v panelu 0–1 jako v telefonu ve hře
+                val y = if (pevny) ys.getOrNull(i) else null
                 "{\"text\":${json(t)},\"strana\":\"${if (s == 'p' || s == 'l' || s == 'c') s else 's'}\"" +
-                    (if (img != null) ",\"obrazek\":\"$img\"" else "") + "}"
+                    (if (img != null) ",\"obrazek\":\"$img\"" else "") +
+                    (if (y != null) ",\"y\":" + String.format(java.util.Locale.ROOT, "%.3f", y.coerceIn(0f, 1f)) else "") + "}"
             }
             // „volna“ (ReCaption 1.0.5, aplikace v TV 1.5.46): panel na volné straně obrazu – TV přesun na druhou stranu
             // plynule dojede; starší TV pole přeskočí a panel jen přeskočí
             return "{\"typ\":\"telefon\",\"misto\":[$m],\"pismo\":${pismo.coerceIn(12, 60)},\"pozadi\":${pozadi.coerceIn(0, 100)}," +
                 (if (volna) "\"volna\":true," else "") +
+                // „pevny“ (aplikace v TV 1.6.7): panel přesně velký jako `misto` (displej telefonu), zprávy ve výšce „y“;
+                // starší TV pole přeskočí a ukáže panel jako dřív
+                (if (pevny) "\"pevny\":true," else "") +
                 // barvy bublin z profilu hry (vlastní, příchozí – „#RRGGBB“); TV bez podpory pole přeskočí a kreslí své výchozí
                 (if (barvy != null && barvy.size >= 2) "\"barvy\":{\"p\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[0] and 0xFFFFFF)}\"," +
                     "\"l\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[1] and 0xFFFFFF)}\"}," else "") +
@@ -309,8 +319,11 @@ class TvSender(private val log: (String) -> Unit = {}) {
          * Stav pro televizi jako Domů v aplikaci: řádky (barva „ok“ / „pozor“ / „info“, text).
          * Aplikace v televizi od 1.5.0 je ukáže pod svými řádky (HDMI, spojení); starší zprávu přeskočí.
          */
-        fun statusMessage(rows: List<Pair<String, String>>): String =
-            rows.joinToString(",", "{\"typ\":\"stav\",\"radky\":[", "]}") { (b, t) -> "{\"barva\":${json(b)},\"text\":${json(t)}}" }
+        /** [separate] = řádek se ukáže v TV samostatně (od 1.6.7 pole `samostatne`, starší aplikace ho přeskočí). */
+        fun statusMessage(rows: List<Pair<String, String>>, separate: (String) -> Boolean = { false }): String =
+            rows.joinToString(",", "{\"typ\":\"stav\",\"radky\":[", "]}") { (b, t) ->
+                "{\"barva\":${json(b)},\"text\":${json(t)}" + (if (b == "pozor" && separate(t)) ",\"samostatne\":true" else "") + "}"
+            }
 
         /** Text jako řetězec JSON (uvozovky, zpětná lomítka a řídicí znaky se zapíšou bezpečně). */
         fun json(s: String): String {
@@ -424,11 +437,16 @@ class TvSender(private val log: (String) -> Unit = {}) {
         val p = Executors.newCachedThreadPool { r -> Thread(r, "tp-tv").apply { isDaemon = true } }
         pool = p
         sendQueue = Executors.newSingleThreadExecutor { r -> Thread(r, "tp-tv-send").apply { isDaemon = true } }
+        var tick = 0L
         Thread({
             while (!s.isClosed) {
-                try { Thread.sleep(PING_MS) } catch (_: InterruptedException) { break }
+                // každých ZIVY_MS zpráva „žiji“ (aplikace v TV od 1.6.7 pozná vypnutý telefon a schová titulek),
+                // řídicí ping jako dřív jen každých PING_MS
+                try { Thread.sleep(ZIVY_MS) } catch (_: InterruptedException) { break }
+                tick++
                 if (s.isClosed || clients.isEmpty()) continue
-                try { sendQueue?.execute { clients.forEach { write(it, PING) } } } catch (_: Throwable) {}
+                val ping = tick % (PING_MS / ZIVY_MS) == 0L
+                try { sendQueue?.execute { clients.forEach { write(it, ZIVY); if (ping) write(it, PING) } } } catch (_: Throwable) {}
             }
         }, "tp-tv-ping").apply { isDaemon = true; start() }
         acceptor = Thread({

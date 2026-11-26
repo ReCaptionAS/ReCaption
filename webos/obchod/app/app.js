@@ -370,9 +370,22 @@
 
   // ukazat: true = ukázat znovu; jinak se jen překreslí, když je vidět (nebo když se stav změnil)
   function stavKresli(ukazat) {
-    var e = el('hlaseni'), r = stavRadky(false), i, pozor = false, podpis = radkyPodpis(r);
+    var e = el('hlaseni'), r = stavRadky(false), i, pozor = false, podpis = radkyPodpis(r), sam = [], jiny = false;
     domuStavKresli();
-    for (i = 0; i < r.length; i++) { if (r[i].barva === 'pozor') { pozor = true; } }
+    for (i = 0; i < r.length; i++) {
+      if (r[i].barva === 'pozor') { pozor = true; if (r[i].samostatne) { sam.push(r[i]); } else { jiny = true; } }
+    }
+    // jediný problém je pomalé čtení (od 1.6.7): jen ten řádek v malém průhledném panelu, ostatní řádky se neotevřou;
+    // s otevřenou nabídkou vzhledu (OK) celý přehled jako dřív
+    if (sam.length && !jiny && panelRadek < 0) {
+      if (podpis !== stavPodpis) { stavPodpis = podpis; }
+      if (stavCasovac) { clearTimeout(stavCasovac); stavCasovac = null; }
+      e.style.display = 'none';
+      radkyDo(el('pomale'), sam);
+      el('pomale').style.display = strana === 'hra' ? 'block' : 'none';
+      return;
+    }
+    el('pomale').style.display = 'none';
     if (podpis !== stavPodpis) { stavPodpis = podpis; ukazat = true; }
     if (!r.length) { e.style.display = 'none'; return; }
     if (!ukazat && e.style.display !== 'block') { return; }
@@ -386,6 +399,7 @@
   function stavSkryj() {
     if (stavCasovac) { clearTimeout(stavCasovac); stavCasovac = null; }
     el('hlaseni').style.display = 'none';
+    el('pomale').style.display = 'none';
   }
 
   function prectiStav(z) {
@@ -394,7 +408,7 @@
     for (i = 0; i < rr.length && i < 6; i++) {
       if (!rr[i] || typeof rr[i].text !== 'string') { continue; }
       b = rr[i].barva === 'ok' || rr[i].barva === 'pozor' ? rr[i].barva : 'info';
-      out.push({ barva: b, text: rr[i].text.substring(0, 200) });
+      out.push({ barva: b, text: rr[i].text.substring(0, 200), samostatne: b === 'pozor' && rr[i].samostatne === true });
     }
     return out;
   }
@@ -956,6 +970,7 @@
   // "zpravy":[{"text":…,"strana":"l"|"p"|"s"},…]} – panel od levého horního rohu misto, šířka misto, výška podle obsahu,
   // dole nejníž misto[3]. Když se nevejde: písmo menší (po 10 % až na 70 %), pak se skryjí nejstarší (horní) zprávy.
   // „l“ = příchozí (vlevo, šedá), „p“ = vlastní (vpravo, modrá), „s“ = jiný text přes celou šířku. Prázdné zprávy = schovat.
+  // Od 1.6.7 nepovinně "pevny":true a u zpráv "y" – telefon jako ve hře (telefonPevny).
   // Od 1.5.46 nepovinně "volna":true – panel na volné straně obrazu (opačná polovina než telefon ve hře); přesun na druhou
   // stranu dojede plynule (třída tel-volna s přechodem left/top), bez pole se panel jen přeloží jako dřív.
   var TELEFON_MAX = 12;
@@ -1002,6 +1017,34 @@
     var b = barvy && (strana === 'p' || strana === 'l') ? barvy[strana] : null;
     if (typeof b !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(b)) { return; }
     d.style.background = 'rgba(' + parseInt(b.substr(1, 2), 16) + ', ' + parseInt(b.substr(3, 2), 16) + ', ' + parseInt(b.substr(5, 2), 16) + ', 0.4)';
+  }
+
+  // Telefon jako ve hře (od 1.6.7, "pevny":true): panel přesně velký jako misto (displej telefonu ve hře) a každá zpráva
+  // zhruba ve výšce "y" (0–1) jako v telefonu – volné místo se rozdělí nad zprávy shora dolů. Nevejde-li se obsah,
+  // menší písmo (až na 70 %), pak pryč nejstarší zprávy jako dřív.
+  function telefonPevny(u, seznam, bubliny, vyska, pismo) {
+    var s = u.style, krok, skryto, volno, i, y, posun, b, cs;
+    function obsah() {
+      cs = window.getComputedStyle ? window.getComputedStyle(u) : null;
+      return (seznam.offsetTop || 0) + (seznam.offsetHeight || 0) + (cs ? (parseFloat(cs.paddingBottom) || 0) : 0);
+    }
+    s.height = vyska + 'px';
+    s.maxHeight = vyska + 'px';
+    for (krok = 9; obsah() > vyska && krok >= 7; krok--) { s.fontSize = Math.round(pismo * krok / 10) + 'px'; }
+    skryto = 0;
+    while (obsah() > vyska && skryto < bubliny.length - 1) { bubliny[skryto].style.display = 'none'; skryto++; }
+    volno = vyska - obsah();
+    for (i = skryto; i < bubliny.length && volno > 0; i++) {
+      b = bubliny[i];
+      y = b.telY;
+      if (typeof y !== 'number' || y < 0) { continue; }
+      posun = Math.round(y * vyska) - (b.offsetTop || 0);
+      if (posun <= 0) { continue; }
+      posun = Math.min(posun, volno);
+      cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
+      b.style.marginTop = Math.round((cs ? (parseFloat(cs.marginTop) || 0) : 0) + posun) + 'px';
+      volno -= posun;
+    }
   }
 
   function telefonUkaz(z) {
@@ -1051,6 +1094,7 @@
           c.obrazek.length < 70000) {
         d = document.createElement('div');
         d.className = 'tel-zprava tel-' + strana + ' tel-emoji';
+        d.telY = cislo(c.y, 0, 1, -1);
         telBarva(d, z.barvy, strana);
         s = document.createElement('img');
         s.src = c.obrazek;
@@ -1061,6 +1105,7 @@
       if (!/\S/.test(text)) { continue; }
       d = document.createElement('div');
       d.className = 'tel-zprava tel-' + strana;
+      d.telY = cislo(c.y, 0, 1, -1);
       telBarva(d, z.barvy, strana);
       d.textContent = text.substring(0, 400);
       smer(d, text);
@@ -1080,7 +1125,9 @@
     s.maxHeight = vyska + 'px';
     s.fontSize = pismo + 'px';
     s.background = 'rgba(18,20,26,' + (cislo(z.pozadi, 0, 100, 90) / 100) + ')';
+    s.height = '';
     s.display = 'block';
+    if (z.pevny === true) { telefonPevny(u, seznam, bubliny, vyska, pismo); return; }
     // nevejde se: nejdřív menší písmo (nejvýš na 70 %), pak pryč nejstarší zprávy – poslední zůstane vždy
     h = u.offsetHeight || 0;
     for (krok = 9; h > vyska && krok >= 7; krok--) {
@@ -1667,8 +1714,25 @@
 
   // Nalezené spojení. Titulky, úkol a popis menu se ukazují jen při hře; na ostatních obrazovkách
   // se jen potvrdí (hotovo), ať Android nečeká.
+  // Hlídání spojení (od 1.6.7): telefon vypnutý naráz spojení neukončí a v TV by visel poslední titulek.
+  // Když od telefonu, který posílá „žiji“, 15 s nic nepřijde, spojení se zavře – titulky zmizí a hledá se znovu.
+  var zivyNaposledy = 0, zivyHlidat = false, zivyCasovac = null;
+  function zivyKontrola() {
+    var ws = spojeni;
+    if (!ws || !zivyHlidat || Date.now() - zivyNaposledy < 15000) { return; }
+    zapis('telefon se 15 s neozval, hledám znovu');
+    zivyHlidat = false;
+    spojeni = null;
+    try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) { /* už zavřené */ }
+    odpojeno();
+    sitPozdeji(hledej, 2000);
+  }
+
   function prevezmi(ws, adresa) {
     spojeni = ws;
+    zivyNaposledy = Date.now();
+    zivyHlidat = false;
+    if (!zivyCasovac) { zivyCasovac = setInterval(zivyKontrola, 3000); }
     zAndroidu = false;
     zapis('připojeno k ' + adresa);
     if (!pevna) { pamet('titulky', adresa); }
@@ -1707,6 +1771,12 @@
         // čtvereček „Podpořit ReCaption“ (od 1.5.39) – jen z Androidu, sama televize ho nemá
         kafeObrazek = typeof z.obrazek === 'string' && z.obrazek.indexOf('data:image/png;base64,') === 0 ? z.obrazek : null;
         kafeKresli();
+        return;
+      }
+      zivyNaposledy = Date.now();
+      if (z.typ === 'zivy') {
+        // telefon je naživu (od 1.6.7, každých 5 s) – hlídání zapne až první taková zpráva, starší Android ji neposílá
+        zivyHlidat = true;
         return;
       }
       if (z.typ === 'stav') {

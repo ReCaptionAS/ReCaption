@@ -29,6 +29,12 @@ object GameOptions {
         PHONE("telefon_preklad"),
         /** Tipy hry vlevo nahoře („Tip: …“, výchozí vypnuto, u zapnuto – [GAME_DEFAULTS]; dřív společný klíč nebyl). */
         TIP("tipy_hry"),
+        /**
+         * Telefon jako ve hře (od 1.4-rc13, hlášení W8C273UV – majitel: „vždy stejný podklad jako u SMS, na straně telefonu,
+         * o velikosti displeje; měnit jen obsah a pozice řádků“): panel vedle telefonu velký jako jeho displej, řádky ve
+         * výšce jako v originále. Výchozí vypnuto, u GTA VI zapnuto ([GAME_DEFAULTS]).
+         */
+        PHONE_SHAPE("telefon_tvar"),
     }
 
     /**
@@ -36,7 +42,7 @@ object GameOptions {
      * Platí jen pro toho, kdo volbu nikdy nepřepnul – ani u té hry, ani společným klíčem; ostatní hry beze změny.
      * „Pokyny u předmětů“ a „Menu vpravo dole“ (nápovědy k tlačítkům) zůstávají vypnuté – zatím nefungují dost dobře.
      */
-    val GAME_DEFAULTS: Map<String, Set<Option>> = mapOf("gta6" to setOf(Option.MENU, Option.PHONE, Option.TIP))
+    val GAME_DEFAULTS: Map<String, Set<Option>> = mapOf("gta6" to setOf(Option.MENU, Option.PHONE, Option.TIP, Option.PHONE_SHAPE))
 
     private fun defaultOn(o: Option, gameId: String?) = GAME_DEFAULTS[gameId]?.contains(o) == true
 
@@ -91,6 +97,7 @@ object GameOptions {
             Option.WORLD -> b(s.bool("pokyny_predmety", false))
             Option.PHONE -> b(s.bool("telefon_preklad", def))
             Option.TIP -> b(s.bool("tipy_hry", def))
+            Option.PHONE_SHAPE -> b(s.bool("telefon_tvar", def))
         }
     }
 }
