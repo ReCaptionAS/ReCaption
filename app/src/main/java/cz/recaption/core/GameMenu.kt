@@ -105,10 +105,17 @@ class MenuSpec(
  * písma taky“): výška přečteného textu položek menu zleva ([pauseLine]), podmenu ([subLine]) a voleb Fotostudia
  * ([photoLine]) jako zlomek výšky obrazu a pravý okraj překladu tlačítek vpravo dole v menu zleva ([footerRight], zlomek
  * šířky – tam, kde končí ikona posledního tlačítka). 0 = neznámé, změří se z čtení. Rychlá kontrola: když se změřená
- * hodnota výrazně liší ([MenuTracker.LAYOUT_TOLERANCE], [GameMenu.FOOTER_TOLERANCE]), hra se nejspíš změnila → platí změřená.
+ * hodnota výrazně liší ([GameMenu.FOOTER_TOLERANCE]), hra se nejspíš změnila → platí změřená. Výška řádku položek
+ * z profilu platí vždy (od 1.4-rc13, hlášení W8C273UV – změřená kolísala o třetinu a písmo skákalo).
  */
-data class MenuLayout(val pauseLine: Float = 0f, val subLine: Float = 0f, val photoLine: Float = 0f, val footerRight: Float = 0f) {
-    val isEmpty: Boolean get() = pauseLine <= 0f && subLine <= 0f && photoLine <= 0f && footerRight <= 0f
+data class MenuLayout(val pauseLine: Float = 0f, val subLine: Float = 0f, val photoLine: Float = 0f, val footerRight: Float = 0f,
+                      /**
+                       * Levý okraj sloupce překladů menu zleva (zlomek šířky; od 1.4-rc13, hlášení W8C273UV – majitel: „font a poloha
+                       * položek menu se stále mění“): sloupec se jinak počítá z nejdelší přečtené položky a vybraná (tmavé písmo na
+                       * bílém) se často nepřečte → sloupec skákal. 0 = počítat z čtení.
+                       */
+                      val pauseCol: Float = 0f) {
+    val isEmpty: Boolean get() = pauseLine <= 0f && subLine <= 0f && photoLine <= 0f && footerRight <= 0f && pauseCol <= 0f
 }
 
 /**
@@ -745,7 +752,7 @@ object GameMenu {
      * Menu zleva (od 0.97.115, přání majitele): překlad každé položky hned vpravo od anglického názvu v jejím řádku, bez
      * vlastního pozadí – vybraná leží v bílém pruhu hry, proto černým písmem. Písmo podle výšky názvu.
      */
-    fun pauseLabels(v: MenuView, texts: List<String>): List<MenuLabel> {
+    fun pauseLabels(v: MenuView, texts: List<String>, fixedCol: Float = 0f): List<MenuLabel> {
         val ok = v.items.indices.filter { i -> v.rects.getOrNull(i)?.let { it.size >= 4 && it[3] > it[1] && it[0] < PAUSE_BAR_RIGHT - 0.03f } == true }
         if (ok.isEmpty()) return emptyList()
         // vlastní sloupec zarovnaný vlevo za nejdelším názvem (od 0.97.121, majitel: „ne nalepit za text“); od 0.97.131 bez ikon,
@@ -755,7 +762,8 @@ object GameMenu {
         val hgt = v.itemLine.takeIf { it > 0f } ?: itemHeight(ok.map { v.rects[it] })
         val px = Math.round(hgt * 1080 * PAUSE_FONT)
         // od 1.0.1 blíž k názvům (dřív o šířku bývalé ikony 1,4 písma, majitel: „nevejdou se do pásu vybrané položky, napravo o kousek“)
-        val col = ok.maxOf { v.rects[it][0] } + 0.006f + px * 0.6f / 1920f
+        // sloupec z profilu hry ([MenuLayout.pauseCol], jen hlavní menu zleva – podmenu má jiné položky)
+        val col = if (fixedCol > 0f && v.head == null) fixedCol else ok.maxOf { v.rects[it][0] } + 0.006f + px * 0.6f / 1920f
         return ok.mapNotNull { i ->
             val r = v.rects[i]
             val t = texts.getOrNull(i)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
@@ -990,14 +998,16 @@ object GameMenu {
             }.sortedBy { it.second[1] }.take(12)
 
     /**
-     * Překlady voleb seznamu vlevo: každý ve sloupci hned za seznamem ([OPTION_COL], v Nápovědě za nejdelší položkou) ve
+     * Překlady voleb seznamu vlevo: každý hned za svou volbou ([OPTION_GAP]) ve
      * výšce své volby, menším písmem, pozadí jako ostatní překlady menu. Místa je málo – ještě se bude ladit.
      */
     fun optionLabels(options: List<Pair<String, FloatArray>>, texts: List<String>): List<MenuLabel> {
         if (options.isEmpty()) return emptyList()
-        val col = maxOf(OPTION_COL, options.maxOf { it.second[2] } + 0.02f)
         return options.indices.mapNotNull { i ->
             val (_, r) = options[i]
+            // hned za svou položkou (od 1.4-rc13, hlášení W8C273UV – majitel: „překlad hned za položku, ne pod sebe do
+            // sloupce kus vpravo“); dřív společný sloupec od [OPTION_COL]
+            val col = r[2] + OPTION_GAP
             val t = texts.getOrNull(i)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val hh = r[3] - r[1]
             val cy = (r[1] + r[3]) / 2f
@@ -1005,8 +1015,8 @@ object GameMenu {
         }
     }
 
-    /** Levý okraj sloupce s překlady voleb (seznam Nastavení končí ~28 % šířky). */
-    const val OPTION_COL = 0.29f
+    /** Mezera mezi koncem názvu volby a jejím překladem (zlomek šířky). */
+    const val OPTION_GAP = 0.012f
 
     fun controlLabels(controls: List<Triple<String, FloatArray, Boolean>>, texts: List<String>): List<MenuLabel> =
         controls.indices.mapNotNull { i ->
@@ -1272,12 +1282,9 @@ class MenuTracker(private val spec: MenuSpec) {
             val prof = when { read.kind == "photo" -> spec.layout.photoLine; g == "sub" -> spec.layout.subLine; else -> spec.layout.pauseLine }
             read.rects.forEach { r -> if (r.size >= 4 && r[3] > r[1]) itemLines += r[3] - r[1] }
             val m = itemLines.sorted().getOrNull((itemLines.size - 1) / 2)
-            itemLine0 = when {
-                prof <= 0f -> m ?: 0f
-                // rychlá kontrola: změřené výrazně jiné než v profilu → vývojáři hru změnili, platí změřené
-                m != null && itemReads >= ITEM_READS && kotlin.math.abs(m - prof) > prof * LAYOUT_TOLERANCE -> m
-                else -> prof
-            }
+            // s profilem vždy jen hodnota z profilu (od 1.4-rc13, hlášení W8C273UV – majitel: „stálé položky uložit do profilu
+            // hry a neměnit“): dřív se při změřené výšce o čtvrtinu jiné přešlo na změřenou (0,0296 ↔ 0,0204) a písmo skákalo
+            itemLine0 = if (prof > 0f) prof else m ?: 0f
         }
         // písmo nadpisu a popisu Nastavení: první známá výška řádku na celé menu (od 0.97.107 – měnila se volbu od volby, „skáče“)
         if (descLine0 <= 0f && read.descLine > 0f) descLine0 = read.descLine
@@ -1317,7 +1324,5 @@ class MenuTracker(private val spec: MenuSpec) {
     }
 
     // od 0.97.132 dvě čtení bez menu (dřív 4 – majitel: zavření trvalo dlouho; posun výběru zachytí jas na každém snímku)
-    companion object { const val MISSES = 2; const val VANISH_MS = 300L; const val ITEM_READS = 3
-        /** Rychlá kontrola výšky písma z profilu: změřená se liší o víc (podíl) = hra se změnila. */
-        const val LAYOUT_TOLERANCE = 0.25f }
+    companion object { const val MISSES = 2; const val VANISH_MS = 300L; const val ITEM_READS = 3 }
 }

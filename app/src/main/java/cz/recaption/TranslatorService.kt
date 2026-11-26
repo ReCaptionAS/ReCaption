@@ -1221,7 +1221,7 @@ class TranslatorService : Service() {
                 if (labels) {
                     // od 0.97.115 (přání majitele): každá položka hned vpravo od originálu, vybraná černě v bílém pruhu hry
                     ov.hide()
-                    val list = if (photo) cz.recaption.core.GameMenu.photoLabels(view, items) else cz.recaption.core.GameMenu.pauseLabels(view, items)
+                    val list = if (photo) cz.recaption.core.GameMenu.photoLabels(view, items) else cz.recaption.core.GameMenu.pauseLabels(view, items, spec.layout.pauseCol)
                     val all0 = list + cz.recaption.core.GameMenu.sideLabels(view.side, side, bg = if (photo) cz.recaption.core.GameMenu.SETTINGS_BG else 0, selected = view.sideSel) +
                         listOfNotNull(cz.recaption.core.GameMenu.headLabel(view.head, head, if (photo) cz.recaption.core.GameMenu.SETTINGS_BG else 0))
                     ov.showMenuLabels(0, all0)
@@ -1493,6 +1493,8 @@ class TranslatorService : Service() {
     @Volatile private var phoneFreeBase: FloatArray? = null
     /** Ukázaný je seznam konverzací (náhledy ve výšce svých řádků), ne panel. */
     @Volatile private var phoneFreeList = false
+    /** Telefon jako ve hře ([Prefs.phoneShape], od 1.4-rc13) – jen s panelem vedle telefonu (ne přes text, ne na volné straně). */
+    @Volatile private var phoneShape = false
 
     /** Postavy profilu hry (jméno → žena?) pro úkol: oprava useknutého jména a 4. pád („Následuj Briana“, od 0.97.115). */
     @Volatile private var objCast: Map<String, Boolean> = emptyMap()
@@ -1504,6 +1506,7 @@ class TranslatorService : Service() {
         phoneOn = Prefs.phonePanel(this) && phoneSpec != null
         phoneOver = Prefs.phoneOver(this)
         phoneFree = !phoneOver && Prefs.phoneFree(this)
+        phoneShape = !phoneOver && !phoneFree && Prefs.phoneShape(this)
         phoneZone = cz.recaption.core.PhoneZone(profile.phoneSpots)
         phoneSpots = profile.phoneSpots.map { it.box }
         phoneOpen.reset()
@@ -1671,13 +1674,22 @@ class TranslatorService : Service() {
             phoneFollow.rebase(-dx, -dy)
         } else phoneFollow.reset()
         phoneFreeBase = freeBox; phoneFreeList = isList
-        val side = freeBox ?: S.panel(read)
+        // telefon jako ve hře: panel velký jako displej (z brány, jinak odhadem z textu), řádky ve výšce jako v telefonu
+        val display = if (phoneShape && freeBox == null) (phoneOpen.box ?: S.displayOf(read)) else null
+        val side = freeBox ?: display?.let { S.shapePanel(read, it) } ?: S.panel(read)
         phoneBase = read
         phoneRef = if (read.card) null else cropProfile(crop, floatArrayOf(read.left, read.top, read.right, read.bottom))
         phoneRefX = 0f; phoneRefY = 0f
         ov.phoneShift(phoneFollow.x, phoneFollow.y)
         phoneShown = true
-        if (phoneOver && !read.card) {
+        if (display != null) {
+            // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
+            val pics = phoneBlankImages
+            val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
+            val msgs = keep.map { i -> texts[i] to (if (isList || read.card) 's' else read.sides.getOrElse(i) { 's' }) }
+            val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
+            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys)
+        } else if (phoneOver && !read.card) {
             // přímo přes původní text v telefonu (od 0.97.110): každý odstavec na svém místě
             val items = texts.indices.mapNotNull { i -> read.boxes.getOrNull(i)?.takeIf { texts[i].isNotBlank() }?.let { texts[i] to it } }
             ov.showPhoneOver(items, read.lineH, side)

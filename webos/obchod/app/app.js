@@ -956,6 +956,7 @@
   // "zpravy":[{"text":…,"strana":"l"|"p"|"s"},…]} – panel od levého horního rohu misto, šířka misto, výška podle obsahu,
   // dole nejníž misto[3]. Když se nevejde: písmo menší (po 10 % až na 70 %), pak se skryjí nejstarší (horní) zprávy.
   // „l“ = příchozí (vlevo, šedá), „p“ = vlastní (vpravo, modrá), „s“ = jiný text přes celou šířku. Prázdné zprávy = schovat.
+  // Od 1.6.7 nepovinně "pevny":true a u zpráv "y" – telefon jako ve hře (telefonPevny).
   // Od 1.5.46 nepovinně "volna":true – panel na volné straně obrazu (opačná polovina než telefon ve hře); přesun na druhou
   // stranu dojede plynule (třída tel-volna s přechodem left/top), bez pole se panel jen přeloží jako dřív.
   var TELEFON_MAX = 12;
@@ -1002,6 +1003,34 @@
     var b = barvy && (strana === 'p' || strana === 'l') ? barvy[strana] : null;
     if (typeof b !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(b)) { return; }
     d.style.background = 'rgba(' + parseInt(b.substr(1, 2), 16) + ', ' + parseInt(b.substr(3, 2), 16) + ', ' + parseInt(b.substr(5, 2), 16) + ', 0.4)';
+  }
+
+  // Telefon jako ve hře (od 1.6.7, "pevny":true): panel přesně velký jako misto (displej telefonu ve hře) a každá zpráva
+  // zhruba ve výšce "y" (0–1) jako v telefonu – volné místo se rozdělí nad zprávy shora dolů. Nevejde-li se obsah,
+  // menší písmo (až na 70 %), pak pryč nejstarší zprávy jako dřív.
+  function telefonPevny(u, seznam, bubliny, vyska, pismo) {
+    var s = u.style, krok, skryto, volno, i, y, posun, b, cs;
+    function obsah() {
+      cs = window.getComputedStyle ? window.getComputedStyle(u) : null;
+      return (seznam.offsetTop || 0) + (seznam.offsetHeight || 0) + (cs ? (parseFloat(cs.paddingBottom) || 0) : 0);
+    }
+    s.height = vyska + 'px';
+    s.maxHeight = vyska + 'px';
+    for (krok = 9; obsah() > vyska && krok >= 7; krok--) { s.fontSize = Math.round(pismo * krok / 10) + 'px'; }
+    skryto = 0;
+    while (obsah() > vyska && skryto < bubliny.length - 1) { bubliny[skryto].style.display = 'none'; skryto++; }
+    volno = vyska - obsah();
+    for (i = skryto; i < bubliny.length && volno > 0; i++) {
+      b = bubliny[i];
+      y = b.telY;
+      if (typeof y !== 'number' || y < 0) { continue; }
+      posun = Math.round(y * vyska) - (b.offsetTop || 0);
+      if (posun <= 0) { continue; }
+      posun = Math.min(posun, volno);
+      cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
+      b.style.marginTop = Math.round((cs ? (parseFloat(cs.marginTop) || 0) : 0) + posun) + 'px';
+      volno -= posun;
+    }
   }
 
   function telefonUkaz(z) {
@@ -1051,6 +1080,7 @@
           c.obrazek.length < 70000) {
         d = document.createElement('div');
         d.className = 'tel-zprava tel-' + strana + ' tel-emoji';
+        d.telY = cislo(c.y, 0, 1, -1);
         telBarva(d, z.barvy, strana);
         s = document.createElement('img');
         s.src = c.obrazek;
@@ -1061,6 +1091,7 @@
       if (!/\S/.test(text)) { continue; }
       d = document.createElement('div');
       d.className = 'tel-zprava tel-' + strana;
+      d.telY = cislo(c.y, 0, 1, -1);
       telBarva(d, z.barvy, strana);
       d.textContent = text.substring(0, 400);
       smer(d, text);
@@ -1080,7 +1111,9 @@
     s.maxHeight = vyska + 'px';
     s.fontSize = pismo + 'px';
     s.background = 'rgba(18,20,26,' + (cislo(z.pozadi, 0, 100, 90) / 100) + ')';
+    s.height = '';
     s.display = 'block';
+    if (z.pevny === true) { telefonPevny(u, seznam, bubliny, vyska, pismo); return; }
     // nevejde se: nejdřív menší písmo (nejvýš na 70 %), pak pryč nejstarší zprávy – poslední zůstane vždy
     h = u.offsetHeight || 0;
     for (krok = 9; h > vyska && krok >= 7; krok--) {
