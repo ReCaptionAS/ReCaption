@@ -41,6 +41,9 @@ class Cast(characters: List<GameCharacter>) {
 
     val isEmpty: Boolean get() = byKey.isEmpty()
 
+    /** Jméno postavy přesně tak, jak ho píše hra (s rodem bez kolize)? – DeepL ho dostane bez zámku, ať ho skloní. */
+    fun isCharacter(name: String): Boolean = names.containsKey(name.trim())
+
     /** Rod mluvčího podle jména z titulku; null = neznámá postava. */
     fun genderOf(name: String?): Gender? = name?.let { byKey[TextLogic.simplify(it)] }
 

@@ -274,7 +274,11 @@ object TvIdle {
  * konzole a obraz, překlad (běží / neběží), jazyk a DeepL, hra. Krátké stavové řádky, žádné věty.
  */
 object TvStatus {
-    fun message(c: android.content.Context): String = TvSender.statusMessage(rows(c))
+    // řádek „čtení je pomalé“ jde do TV s příznakem samostatně (aplikace v TV 1.6.7 ho ukáže sám v průhledném panelu)
+    fun message(c: android.content.Context): String {
+        val slow = setOf(c.tx("tvs_slow_bg"), c.tx("tvs_slow"))
+        return TvSender.statusMessage(rows(c)) { t -> slow.any { t.contains(it) } }
+    }
 
     /**
      * Má stav přes hru v režimu „dynamicky“ zůstat? Jen když hráč bez zásahu nic neuvidí: konzole spí, obraz nejde,

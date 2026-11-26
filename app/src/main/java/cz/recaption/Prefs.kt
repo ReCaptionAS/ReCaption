@@ -176,6 +176,9 @@ object Prefs {
     /** Překlad telefonu ve hře do panelu vedle něj od 0.97.95, výchozí vypnuto). */
     fun phonePanel(c: Context): Boolean = gameOption(c, GameOptions.Option.PHONE) > 0
     fun setPhonePanel(c: Context, v: Boolean) = setGameOption(c, GameOptions.Option.PHONE, if (v) 1 else 0)
+    /** Telefon jako ve hře – panel velký jako displej, řádky ve výšce jako v originále (od 1.4-rc13, jen s panelem vedle telefonu). */
+    fun phoneShape(c: Context): Boolean = gameOption(c, GameOptions.Option.PHONE_SHAPE) > 0
+    fun setPhoneShape(c: Context, v: Boolean) = setGameOption(c, GameOptions.Option.PHONE_SHAPE, if (v) 1 else 0)
     /** Překlad telefonu přímo přes text v telefonu místo panelu vedle (od 0.97.110, výchozí vypnuto = panel vedle). */
     fun phoneOver(c: Context): Boolean = bool(c, "telefon_pres", false)
     fun setPhoneOver(c: Context, v: Boolean) = setBool(c, "telefon_pres", v)
