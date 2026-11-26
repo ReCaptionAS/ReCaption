@@ -469,13 +469,13 @@ object Prefs {
         val game = GameProfiles.of(gameId(c))
         val terms = LinkedHashMap(game.termsFor(lang))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-        return Glossary(game.names, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        return Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
     }
 
     /** Otisk nastavení slovníku – když se změní, paměť překladů se smaže. */
     fun glossarySignature(c: Context): String =
         gameId(c) + "|" + lang(c).code + "|" + userDict(c, lang(c)).hashCode() + "|" +
-            GameProfiles.of(gameId(c)).let { it.names.hashCode() + 31 * it.termsFor(lang(c)).hashCode() } +
+            GameProfiles.of(gameId(c)).let { it.keepNames.hashCode() + 31 * it.termsFor(lang(c)).hashCode() } +
             // stažený seznam her (postavy a rod se mohly změnit); s vestavěným podpis beze změny
             GameProfiles.catalog.let { if (it.downloaded) "|hry" + it.version else "" } +
             // jiný jazyk titulků → paměť překladů neplatí (u angličtiny podpis beze změny, paměť hráčům zůstane)

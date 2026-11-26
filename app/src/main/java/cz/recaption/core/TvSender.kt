@@ -136,8 +136,10 @@ class TvSender(private val log: (String) -> Unit = {}) {
                              casti: List<ObjectivePart>? = null): String {
             if (text.isNullOrBlank() || misto == null || misto.size < 4) return "{\"typ\":\"ukol\",\"text\":\"\"}"
             val m = misto.joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
-            val c = casti?.takeIf { p -> p.any { it.color != null } }?.joinToString(",", ",\"casti\":[", "]") { p ->
-                "{\"text\":${json(p.text)},\"barva\":" + (p.color?.let { "\"${SpeakerColors.hex(it)}\"" } ?: "null") + "}"
+            // „tlacitko“ (aplikace v TV 1.6.7): ikona tlačítka místo textu; starší TV ukáže text („R1“)
+            val c = casti?.takeIf { p -> p.any { it.color != null || it.icon != null } }?.joinToString(",", ",\"casti\":[", "]") { p ->
+                "{\"text\":${json(p.text)},\"barva\":" + (p.color?.let { "\"${SpeakerColors.hex(it)}\"" } ?: "null") +
+                    (p.icon?.takeIf { it in ButtonIcons.KNOWN }?.let { ",\"tlacitko\":\"$it\"" } ?: "") + "}"
             } ?: ""
             return "{\"typ\":\"ukol\",\"text\":${json(text)},\"misto\":[$m],\"pismo\":${pismo.coerceIn(16, 120)}," +
                 "\"pozadi\":${pozadi.coerceIn(0, 100)},\"barva\":\"$barva\"$c}"

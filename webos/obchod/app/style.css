@@ -345,7 +345,8 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   border-width: 0.06em 0.08em 0.06em 0;
   border-right-color: #1A1A1A;
 }#roh .roh-tl,
-#menupolozky .roh-tl {
+#menupolozky .roh-tl,
+#ukol .roh-tl {
   display: inline-block;
   margin-left: 0.65em;
   padding: 0 0.3em;

@@ -56,6 +56,12 @@ data class GameProfile(
     }
 
     val cast: Cast by lazy { Cast(characters) }
+
+    /**
+     * Jména, která se nepřekládají: [names] a od 1.4-rc13 i jména a přezdívky postav (hlášení 4F7J-D9DE – „Follow Moses“
+     * → „Následuj Mojžíš“: postava byla jen v [characters] pro rod, v [names] jen celé jméno „Moses Watkins“).
+     */
+    val keepNames: List<String> by lazy { (names + characters.flatMap { it.allNames }).distinct() }
     val screen: GameScreen by lazy { GameScreen(hud, menu, skip) }
     fun termsFor(lang: Lang): Map<String, String> = terms[lang.code] ?: emptyMap()
 }

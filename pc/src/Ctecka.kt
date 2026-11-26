@@ -307,7 +307,7 @@ class Ctecka(
     private val lang = Lang.of(jazyk)
     private val profil = GameProfiles.of(hra)
     private val slovnik = Glossary(
-        profil.names, profil.termsFor(lang), BuiltinPhrases.forLang(lang), profil.cast,
+        profil.keepNames, profil.termsFor(lang), BuiltinPhrases.forLang(lang), profil.cast,
     )
     private val menuSpec = if (menu) profil.menuSpec else null
 

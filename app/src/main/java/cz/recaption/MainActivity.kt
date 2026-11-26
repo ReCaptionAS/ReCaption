@@ -406,7 +406,7 @@ class MainActivity : Activity() {
                     val sentences = LinkedHashMap(cz.recaption.core.BuiltinPhrases.forLang(l))
                     val terms = LinkedHashMap(game.termsFor(l))
                     for ((k, v) in user) if (cz.recaption.core.Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-                    cz.recaption.core.Glossary(game.names, terms, sentences, game.cast, user.keys.filterNot { cz.recaption.core.Glossary.isSentence(it) })
+                    cz.recaption.core.Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { cz.recaption.core.Glossary.isSentence(it) })
                 }
                 scope.launch(Dispatchers.Default) {
                     fun log(m: String) { android.util.Log.i("TP_TEST", "TRL|$m") }

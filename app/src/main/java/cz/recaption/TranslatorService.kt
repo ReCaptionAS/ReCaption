@@ -2485,10 +2485,12 @@ class TranslatorService : Service() {
                     tp("OBJ|tr|" + text.take(60))
                     // barvy ještě nejsou → hned bez nich (úkol se kvůli barvám nezdrží), obarví se, až přijdou
                     val plainFirst = colorsJob == null || !colorsJob.isCompleted
-                    if (plainFirst) ov.showObjective(text, box, lineH)
+                    // tlačítko v úkolu jako ikona („Podrž [R1] nad vozidlem“, od 1.4-rc13)
+                    val iconParts = cz.recaption.core.ObjectiveIcons.apply(listOf(cz.recaption.core.ObjectivePart(text, null)), ch.text)
+                    if (plainFirst) ov.showObjective(text, box, lineH, iconParts)
                     val cj = colorsJob ?: return@launch
                     val colors = withTimeoutOrNull(3000) { cj.await() } ?: return@launch
-                    val parts = objectiveParts(words.map { it.text }, colors, text)
+                    val parts = objectiveParts(words.map { it.text }, colors, text)?.let { p -> cz.recaption.core.ObjectiveIcons.apply(p, ch.text) ?: p }
                     if (seq != objectiveSeq || overlay !== ov) return@launch
                     if (parts != null) {
                         tp("OBJ|colors|" + parts.count { it.color != null } + "|" + parts.filter { it.color != null }
@@ -2496,7 +2498,7 @@ class TranslatorService : Service() {
                         ov.showObjective(text, box, lineH, parts)
                     } else {
                         tp("OBJ|colors|0")
-                        if (!plainFirst) ov.showObjective(text, box, lineH)
+                        if (!plainFirst) ov.showObjective(text, box, lineH, iconParts)
                     }
                 }
             }

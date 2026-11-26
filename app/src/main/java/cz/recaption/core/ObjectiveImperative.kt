@@ -17,6 +17,9 @@ object ObjectiveImperative {
         "bring", "eliminate", "evade", "hide", "photograph", "call", "answer", "buy", "sell", "rob", "grab", "hack",
         "break", "open", "shoot", "take down", "save", "rescue", "help", "keep", "stay", "catch", "visit", "check",
         "look", "pull", "push", "drop", "flee", "outrun", "ride", "sail", "land", "head", "cross", "dock", "tail",
+        // od 1.4-rc13 (hlášení 4F7J-D9DE: „Hold R1 over a vehicle“ → „Podržte…“ – bez rozkazu DeepL vykal)
+        "hold", "press", "tap", "aim", "scan", "mark", "place", "plant", "throw", "jump", "swipe", "select", "pay", "return",
+        "lure", "reel", "cast", "spray", "repair", "fix", "fill", "pour", "light", "ignite", "unlock", "lock", "knock",
     )
 
     private val LANGS = setOf(Lang.CS, Lang.SK)
