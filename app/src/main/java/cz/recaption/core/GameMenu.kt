@@ -114,8 +114,11 @@ data class MenuLayout(val pauseLine: Float = 0f, val subLine: Float = 0f, val ph
                        * položek menu se stále mění“): sloupec se jinak počítá z nejdelší přečtené položky a vybraná (tmavé písmo na
                        * bílém) se často nepřečte → sloupec skákal. 0 = počítat z čtení.
                        */
-                      val pauseCol: Float = 0f) {
-    val isEmpty: Boolean get() = pauseLine <= 0f && subLine <= 0f && photoLine <= 0f && footerRight <= 0f && pauseCol <= 0f
+                      val pauseCol: Float = 0f,
+                      /** Výška textu popisků schématu ovladače a voleb Nastavení (od 1.4-rc16) – jedno písmo, nic se neměří. */
+                      val controlLine: Float = 0f, val optionLine: Float = 0f) {
+    val isEmpty: Boolean get() = pauseLine <= 0f && subLine <= 0f && photoLine <= 0f && footerRight <= 0f && pauseCol <= 0f &&
+        controlLine <= 0f && optionLine <= 0f
 }
 
 /**
@@ -845,6 +848,29 @@ object GameMenu {
         return new.map { (t, r, left) -> Triple(t, steady(old.firstOrNull { it.first == t }?.second, r), left) }
     }
 
+    /**
+     * Popisky schématu ovladače téže obrazovky sečtené přes čtení (od 1.4-rc16, hlášení 2D4H-SYEV): popisek ze stejného
+     * sloupce a řádku jako dřívější drží jeho místo ([steady]) a text; jiný text na tom místě se vezme, až když se přečte
+     * dvakrát po sobě ([votes] = místo → čekající text); popisek na novém místě přibude; nic nezmizí, dokud se obrazovka
+     * nezmění. Řazení shora dolů.
+     */
+    fun mergeControls(old: List<Triple<String, FloatArray, Boolean>>, new: List<Triple<String, FloatArray, Boolean>>,
+                      votes: MutableMap<String, String>): List<Triple<String, FloatArray, Boolean>> {
+        if (old.isEmpty()) return new
+        val out = old.toMutableList()
+        for (n in new) {
+            val cy = (n.second[1] + n.second[3]) / 2f
+            val i = out.indexOfFirst { o -> o.third == n.third && kotlin.math.abs((o.second[1] + o.second[3]) / 2f - cy) < maxOf(0.012f, (o.second[3] - o.second[1]) * 0.6f) }
+            if (i < 0) { out += n; continue }
+            val o = out[i]
+            val key = (if (o.third) "L" else "R") + Math.round((o.second[1] + o.second[3]) * 500)
+            if (o.first == n.first) { votes.remove(key); out[i] = Triple(o.first, steady(o.second, n.second), o.third); continue }
+            if (votes[key] == n.first) { votes.remove(key); out[i] = Triple(n.first, steady(o.second, n.second), o.third) }
+            else votes[key] = n.first
+        }
+        return out.sortedBy { it.second[1] }
+    }
+
     const val STEADY_X = 0.012f
     const val STEADY_Y = 0.35f
 
@@ -1001,15 +1027,18 @@ object GameMenu {
      * Překlady voleb seznamu vlevo: každý hned za svou volbou ([OPTION_GAP]) ve
      * výšce své volby, menším písmem, pozadí jako ostatní překlady menu. Místa je málo – ještě se bude ladit.
      */
-    fun optionLabels(options: List<Pair<String, FloatArray>>, texts: List<String>): List<MenuLabel> {
+    fun optionLabels(options: List<Pair<String, FloatArray>>, texts: List<String>, line: Float = 0f): List<MenuLabel> {
         if (options.isEmpty()) return emptyList()
+        // jedno písmo pro všechny volby (od 1.4-rc16, hlášení 2D4H-SYEV – „některé řádky větším písmem“): z profilu hry,
+        // jinak medián výšek; dřív podle výšky každého řádku zvlášť
+        val hh0 = line.takeIf { it > 0f } ?: options.map { it.second[3] - it.second[1] }.sorted()[options.size / 2]
         return options.indices.mapNotNull { i ->
             val (_, r) = options[i]
             // hned za svou položkou (od 1.4-rc13, hlášení W8C273UV – majitel: „překlad hned za položku, ne pod sebe do
             // sloupce kus vpravo“); dřív společný sloupec od [OPTION_COL]
             val col = r[2] + OPTION_GAP
             val t = texts.getOrNull(i)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val hh = r[3] - r[1]
+            val hh = hh0
             val cy = (r[1] + r[3]) / 2f
             MenuLabel(t, floatArrayOf(col, cy - hh * 0.6f, minOf(0.98f, col + 0.3f), cy + hh * 0.6f), Math.round(hh * 1080 * 0.85f), bg = SETTINGS_BG)
         }
@@ -1018,16 +1047,20 @@ object GameMenu {
     /** Mezera mezi koncem názvu volby a jejím překladem (zlomek šířky). */
     const val OPTION_GAP = 0.012f
 
-    fun controlLabels(controls: List<Triple<String, FloatArray, Boolean>>, texts: List<String>): List<MenuLabel> =
-        controls.indices.mapNotNull { i ->
+    fun controlLabels(controls: List<Triple<String, FloatArray, Boolean>>, texts: List<String>, line: Float = 0f): List<MenuLabel> {
+        if (controls.isEmpty()) return emptyList()
+        // jedno písmo pro všechny popisky (od 1.4-rc16, hlášení 2D4H-SYEV): z profilu hry, jinak medián výšek přečtených
+        // popisků (dřív výška každého zvlášť 0,017–0,031 → různě velké písmo řádek od řádku)
+        val hh = line.takeIf { it > 0f } ?: controls.map { it.second[3] - it.second[1] }.sorted()[controls.size / 2]
+        return controls.indices.mapNotNull { i ->
             val (_, r, left) = controls[i]
             val t = texts.getOrNull(i)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val hh = r[3] - r[1]
             val top = r[3] + hh * 0.2f
             val bottom = top + hh * 1.05f
             if (left) MenuLabel(t, floatArrayOf(maxOf(0.28f, r[2] - 0.3f), top, r[2], bottom), Math.round(hh * 1080 * 0.8f), right = true, bg = SETTINGS_BG)
             else MenuLabel(t, floatArrayOf(r[0], top, minOf(0.995f, r[0] + 0.3f), bottom), Math.round(hh * 1080 * 0.8f), bg = SETTINGS_BG)
         }
+    }
 
     fun tabPlace(rect: FloatArray?): Pair<Pair<Float, Float>, Float>? {
         if (rect == null || rect.size < 4 || rect[3] <= rect[1]) return null
@@ -1145,6 +1178,8 @@ class MenuTracker(private val spec: MenuSpec) {
     private var last: MenuView? = null
     /** Texty popisků ovladače z minulého čtení ([GameMenu.steadyControls]): co se opakuje, není šum. */
     private var prevControls: Set<String> = emptySet()
+    /** Jiný text na místě popisku ovladače, který čeká na potvrzení druhým čtením ([GameMenu.mergeControls]). */
+    private val controlVotes = HashMap<String, String>()
     private var prevStep = 0f
     private val steps = ArrayList<Float>()
     private var descLine0 = 0f
@@ -1312,8 +1347,10 @@ class MenuTracker(private val spec: MenuSpec) {
                     head = d0.head?.let { h -> l.head?.takeIf { it.first == h.first }?.let { o -> h.first to GameMenu.steady(o.second, h.second) } ?: h },
                     // schéma ovladače (od 1.0.1, majitel: „pořád poskakovalo i na statické obrazovce“): čtení občas popisek vynechá
                     // nebo přečte jinak – úplnější seznam téže záložky zůstává a místa drží jako u položek
-                    controls = GameMenu.steadyControls(if (l.selected == d0.selected) l.controls else emptyList(), d0.controls,
-                        if (l.selected == d0.selected) prevControls else emptySet()).also { prevControls = d0.controls.map { c -> c.first }.toSet() },
+                    // od 1.4-rc16 (hlášení 2D4H-SYEV – „layout ovladače pořád poskakuje“): čtečka přečte vždy jen část z ~18 popisků,
+                    // pokaždé jinou – popisky téže obrazovky (záložka a náhled „On foot“…) se sčítají, místo i text drží ([mergeControls])
+                    controls = (if (l.selected == d0.selected && l.title == d0.title) GameMenu.mergeControls(l.controls, d0.controls, controlVotes)
+                        else { controlVotes.clear(); d0.controls }).also { prevControls = d0.controls.map { c -> c.first }.toSet() },
                     options = GameMenu.steadyAll(l.options, d0.options))
                 // výběr v panelu mise drží jas na snímcích ([side]), čtení ho nemění
                 if (l != null && l.kind == d.kind && l.sideSel < d.side.size) d.copy(sideSel = l.sideSel) else d

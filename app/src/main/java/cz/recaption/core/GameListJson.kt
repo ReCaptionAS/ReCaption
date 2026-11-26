@@ -108,7 +108,8 @@ object GameListJson {
 
     /** Rozložení menu hry (od 1.00-rc21): jen známé hodnoty, zlomky obrazu na 4 místa. */
     private fun layout(l: MenuLayout): String =
-        listOf("radek" to l.pauseLine, "radekPodmenu" to l.subLine, "radekFoto" to l.photoLine, "patickaVpravo" to l.footerRight, "sloupec" to l.pauseCol)
+        listOf("radek" to l.pauseLine, "radekPodmenu" to l.subLine, "radekFoto" to l.photoLine, "patickaVpravo" to l.footerRight, "sloupec" to l.pauseCol,
+            "radekOvladac" to l.controlLine, "radekVolby" to l.optionLine)
             .filter { it.second > 0f }
             .joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + String.format(java.util.Locale.ROOT, "%.4f", v) }
 
@@ -230,7 +231,8 @@ object GameListJson {
             if (pause.isEmpty() && tabs.isEmpty()) null else MenuSpec(pause, tabs, langMap(m["preklady"]),
                 sub = texts(m["podmenu"]).take(40), photoHeads = texts(m["foto"]).take(40), photoButtons = texts(m["fotoTlacitka"]).take(40),
                 layout = (m["rozlozeni"] as? Map<*, *>)?.let { r ->
-                    MenuLayout(frac(r["radek"]), frac(r["radekPodmenu"]), frac(r["radekFoto"]), frac(r["patickaVpravo"]), frac(r["sloupec"]))
+                    MenuLayout(frac(r["radek"]), frac(r["radekPodmenu"]), frac(r["radekFoto"]), frac(r["patickaVpravo"]), frac(r["sloupec"]),
+                        frac(r["radekOvladac"]), frac(r["radekVolby"]))
                 } ?: MenuLayout())
         }
         val cornerSpec = (o["roh"] as? Map<*, *>)?.let { m ->
