@@ -148,7 +148,17 @@ final class Ps5Model: ObservableObject {
             case .uspech(let h):
                 self.host = h; Ps5Ulozeni.uloz(h)
                 if let n = self.nalezenePs5.first(where: { $0.ip == h.ip }), !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
-            case .selhani(let d): self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+            case .selhani(let d):
+                self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+                // proč: odpoví na adrese vůbec PS5? (do záznamu; vypnutá Místní síť = rada s cestou do Nastavení)
+                let ip = self.adresa
+                Task { @MainActor [weak self] in
+                    let n = await Ps5Hledani.zkus(ip: ip)
+                    Zaznam.pis("PAIR|PS5 na \(ip) " + (n.map { $0.spi ? "spí" : "odpověděla" } ?? "neodpověděla"))
+                    guard let self, d == "failed" else { return }
+                    if Ps5Hledani.mistniSitOdeprena { self.chyba = (self.chyba ?? "") + "\n" + Texty.t("sit_odepreno") }
+                    else if n == nil { self.chyba = (self.chyba ?? "") + "\n" + Texty.t("ps5_nenalezena") }
+                }
             }
         }
     }
@@ -256,6 +266,11 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení skončilo (PS5, síť, hlídání obrazu): uvolnit a – chce-li hráč spojení – naplánovat další pokus.
     private func skoncilo(_ duvod: String) {
+        if let s = spojeni, pripojenoOd != nil {
+            // proč obraz nešel: kolik dat přišlo a co z nich dekodér udělal (Poslat vývojáři)
+            Zaznam.pis("PS5|obraz: " + s.poctyObrazu)
+        }
+        let bezObrazu = pripojenoOd != nil && dekodovanychSnimku == 0
         spojeni?.odpojit()
         spojeni = nil
         pripojenoOd = nil
@@ -288,12 +303,21 @@ final class Ps5Model: ObservableObject {
             let konec = Ps5Connection.konecZaznamu()
             var kod = ReCaptionJadro.shared.ps5Odmitnuti(konecZaznamu: konec)
             if kod.isEmpty, ReCaptionJadro.shared.ps5JineZarizeni(duvod: duvod) { kod = "IN_USE" }
-            let radky = konec.split(separator: "\n").filter { $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") }.suffix(4)
+            // spojeno, ale bez obrazu: víc řádků (Takion / StreamConnection / Senkusha…), ať je vidět, kde se zastavilo
+            let radky = konec.split(separator: "\n").filter {
+                $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") ||
+                    (bezObrazu && ($0.contains("Takion") || $0.contains("Stream") || $0.contains("Video") || $0.contains("Senkusha") || $0.contains("BANG")))
+            }.filter { !$0.contains("offset 0  1  2") && !$0.contains("[W]      ") }.suffix(bezObrazu ? 20 : 4)
             DispatchQueue.main.async {
                 guard let self else { return }
                 for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
                 if !kod.isEmpty { Zaznam.pis("PS5|refusal \(kod)" + (bylPripojenTed ? " (po spojení)" : "")) }
                 self.odmitnuti = kod
+                // PS5 ještě drží minulou relaci: další pokus až za 20 s, ať ji stihne uvolnit (dřívější pokus by „in use“ jen opakoval)
+                if kod == "IN_USE", self.chceSpojeni, self.spojeni == nil, case .znovu? = self.spojeniStav {
+                    Zaznam.pis("PS5|PS5 drží minulé spojení · další pokus za 20000 ms")
+                    self.naplanovat(za: 20)
+                }
             }
         }
         if za < 0 {
@@ -567,6 +591,16 @@ struct Ps5Screen: View {
     @ObservedObject private var model = Ps5Model.shared
     @State private var zobrazitPrihlaseni = false
 
+    /// iOS odmítl každý dotaz do domácí sítě = vypnutá „Místní síť“ pro ReCaption: cesta do Nastavení s tlačítkem.
+    @ViewBuilder private var mistniSitRada: some View {
+        if Ps5Hledani.mistniSitOdeprena {
+            Text(Texty.t("sit_odepreno")).foregroundColor(.orange)
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(Texty.t("sit_nastaveni"), destination: url)
+            }
+        }
+    }
+
     var body: some View {
         Form {
             Section(Texty.t("ps5_sekce_ucet")) {
@@ -589,6 +623,8 @@ struct Ps5Screen: View {
                         TextField(Texty.t("ps5_adresa"), text: $model.adresa)
                             .keyboardType(.numbersAndPunctuation)
                             .textInputAutocapitalization(.never)
+                        // adresa z obrazovky PS5 (Nastavení → Síť → Stav připojení) kamerou, jako na Androidu
+                        KameraTlacitko(rezim: .ps5Ip) { model.adresa = $0.hodnota }
                         if model.hledaPs5 {
                             HStack { ProgressView(); Text(Texty.t("ps5_hledam")) }
                         } else {
@@ -606,9 +642,18 @@ struct Ps5Screen: View {
                             }
                         } else if model.hledaniHotovo, model.nalezenePs5.isEmpty, !model.hledaPs5 {
                             Text(Texty.t("ps5_nenalezena")).foregroundColor(.orange)
+                            mistniSitRada
+                            Text(Texty.t("ps5_rucne")).font(.footnote).foregroundColor(.secondary)
                         }
                         TextField(Texty.t("ps5_kod"), text: $model.kod)
                             .keyboardType(.numberPad)
+                        // osmimístný kód z obrazovky PS5 kamerou – po přečtení se rovnou spáruje (autoPairOk na Androidu)
+                        if !model.probihaParovani {
+                            KameraTlacitko(rezim: .ps5Kod) { v in
+                                model.kod = v.hodnota
+                                model.sparovat()
+                            }
+                        }
                         if model.probihaParovani {
                             HStack { ProgressView(); Text(Texty.t("ps5_parovani_probiha")) }
                             Button(Texty.t("ps5_zrusit")) { model.zrusitParovani() }
