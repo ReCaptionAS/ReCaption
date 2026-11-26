@@ -49,7 +49,7 @@ onto the TV. Nothing is sent from a phone or copied to a flash drive.
    – without `https://`; capital letters don't matter.)
 3. The download starts by itself (a percentage is shown). It takes a moment – the file is tens of MB.
    - If instead of downloading you see a page saying "Downloading ReCaption…", choose the yellow
-     **ReCaption.apk** link on it.
+     **ReCaption-TV.apk** link on it.
    - If nothing works, type the full direct link above instead of the short address.
 
 ### 3. Allow Downloader to install apps (first time only)
@@ -80,8 +80,8 @@ Names differ slightly between manufacturers; just look for "unknown apps" or "un
 
 ### 5. How to open ReCaption next time
 
-- **Google TV:** Home → **Apps** (or the "Your apps" row) → ReCaption.
-- **Older Android TV:** Home → the **Apps** row → ReCaption. You can move the icon
+- **Google TV:** Home → **Apps** (or the "Your apps" row) → **ReCaption TV**.
+- **Older Android TV:** Home → the **Apps** row → **ReCaption TV**. You can move the icon
   to the front there (hold OK → Move).
 
 After that you don't need Downloader any more – keep it or uninstall it. **Updates then happen
@@ -116,13 +116,15 @@ the TV and open the APK with a file manager (e.g. **File Commander** from Google
 <a id="prvni-spusteni"></a>
 ## First start – the guide on the TV
 
-The guide has 9 steps: **Languages** → Device → Console → TV → Offline translation → Better translation (DeepL) →
-Showing subtitles → Connecting the PlayStation → Done.
+The guide has 6 steps ("Step X of 6" at the top): **Languages** → Device and TV → Console → Translation (offline package, DeepL) →
+Showing subtitles → Connection → Done.
 
 - In the **Languages** step, below the languages, you choose how to continue: **Set up with a phone or computer (recommended)** – sign-in,
   PS5 pairing and DeepL on one page on a phone or computer – or **Set up right on the TV** (everything with the remote).
   Which way suits which device: [Getting started with ReCaption](zacit.md).
-- **Device:** Android TV or Android box. **TV:** Android TV.
+- **Device:** **Full app on the TV** (recommended – the TV reads, translates and shows by itself). **Display only – the phone reads**
+  only for weaker TVs: ReCaption on a phone reads and translates, the TV shows the bar ([guide](pruvodce.html#tv=atv_display)).
+  It can be switched any time: ⚙ Settings → General → **Device**. The TV step is skipped on Android TV.
 - **Connecting the PlayStation:** you need a 🔵 account for ReCaption on the PS5 first – [PS5 guide](ps5.md#ucet).
 
 <a id="zobrazeni"></a>
@@ -133,13 +135,13 @@ For ReCaption to draw its bar over the game, it has to be allowed in Accessibili
 1. In the **Showing subtitles** step choose **Open TV settings** – the Accessibility list opens.
    (Manually: Google TV Settings → System → **Accessibility**; older Android TV Settings → Device Preferences →
    **Accessibility**.)
-2. At the bottom of the list choose **ReCaption** → turn it on → confirm the system prompt (**OK** / **Allow**).
+2. At the bottom of the list choose **ReCaption TV** → turn it on → confirm the system prompt (**OK** / **Allow**).
 3. Press **Back** on the remote to return to ReCaption – the line gets ticked and the guide continues.
 
 *Step 7 of the guide: **Open TV settings** and **Continue without it**.*
 
 If the TV has no Accessibility screen, ReCaption tries **Showing over other apps** (⚙ Settings → General).
-After a ReCaption update you may need to turn Accessibility for ReCaption off and on again.
+After a ReCaption update you may need to turn Accessibility for **ReCaption TV** off and on again.
 
 <a id="play-protect"></a>
 ## If the installation fails
@@ -152,6 +154,6 @@ After a ReCaption update you may need to turn Accessibility for ReCaption off an
 - **"App not installed":** not enough space – delete something you don't need on the TV (including old files
   in Downloader: **Files** on the left). Restarting the TV also helps.
 - **"App conflicts with an existing package":** the TV has an old version with a different signature
-  (versions up to 0.60). Uninstall it (Settings → Apps → ReCaption → Uninstall) and install again.
+  (versions up to 0.60). Uninstall it (Settings → Apps → ReCaption TV → Uninstall) and install again.
 - **Downloader shows a download error:** check that the TV is connected to the internet and try
   the direct link instead of the short address.

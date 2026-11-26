@@ -22,7 +22,7 @@ Naskenovať QR kód v aplikácii banky (PAY by square) a zadať sumu v eurách �
 
 IBAN: **CZ70 3030 0000 0023 2901 7042** · BIC: **AIRACZPP** · správa: ReCaption
 
-<!-- QR kódy výš vyrábí ci/qr-platba.py (při změně účtu spustit znovu). Platby kartou záměrně ne – poplatky (přání majitele). -->
+<!-- QR kódy výš vyrábí ReCaption-data/ci/qr-platba.py (při změně účtu spustit znovu). Platby kartou záměrně ne – poplatky (přání majitele). -->
 
 <a id="eur"></a>
 ## 🏦 Other banks (EUR, SEPA)

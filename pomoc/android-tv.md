@@ -46,7 +46,7 @@ do televize. Nic se neposílá z telefonu ani nenahrává na flash disk.
    – bez `https://`, velká písmena P a L nevadí.)
 3. Stažení se rozběhne samo (ukazují se procenta). Trvá chvíli – soubor má desítky MB.
    - Když se místo stahování ukáže stránka s nápisem „Stahuji ReCaption…“, zvolit na ní žlutý
-     odkaz **ReCaption.apk**.
+     odkaz **ReCaption-TV.apk**.
    - Když nic nejde, napsat místo krátké adresy celý přímý odkaz výše.
 
 ### 3. Povolit Downloaderu instalaci aplikací (jen poprvé)
@@ -77,8 +77,8 @@ Názvy se mezi výrobci trochu liší; stačí hledat „neznámé aplikace“ n
 
 ### 5. Jak ReCaption otevřít příště
 
-- **Google TV:** Domů → **Aplikace** (nebo řada „Vaše aplikace“) → ReCaption.
-- **Starší Android TV:** Domů → řada **Aplikace** → ReCaption. Ikona se tam dá přesunout
+- **Google TV:** Domů → **Aplikace** (nebo řada „Vaše aplikace“) → **ReCaption TV**.
+- **Starší Android TV:** Domů → řada **Aplikace** → **ReCaption TV**. Ikona se tam dá přesunout
   dopředu (podržet OK → Přesunout).
 
 Downloader už potom není potřeba – může zůstat, nebo se odinstaluje. **Aktualizace už jdou
@@ -114,13 +114,15 @@ Protect** – viz [Když instalace nejde](#play-protect).
 <a id="prvni-spusteni"></a>
 ## První spuštění – průvodce v TV
 
-Průvodce má 9 kroků: **Jazyky** → Zařízení → Konzole → Televize → Offline překlad → Lepší překlad (DeepL) →
-Zobrazení titulků → Připojení PlayStationu → Hotovo.
+Průvodce má 6 kroků (nahoře „Krok X z 6“): **Jazyky** → Zařízení a TV → Konzole → Překlad (offline balíček, DeepL) →
+Zobrazení titulků → Připojení → Hotovo.
 
 - V kroku **Jazyky** se pod jazyky volí, jak dál: **Nastavit telefonem nebo počítačem (doporučeno)** – přihlášení,
   spárování PS5 a DeepL na jedné stránce v telefonu nebo počítači – nebo **Nastavit přímo na TV** (vše ovladačem).
   Která cesta pro které zařízení: [Začít s ReCaptionem](zacit.md).
-- **Zařízení:** Android TV nebo box s Androidem. **Televize:** Android TV.
+- **Zařízení:** **Celá appka v TV** (doporučeno – TV sama čte, překládá a ukazuje). **Jen zobrazovat – čte telefon**
+  jen pro slabší TV: čte a překládá ReCaption v telefonu, TV ukazuje pruh ([průvodce](pruvodce.html#tv=atv_display)).
+  Přepnout jde kdykoli: ⚙ Nastavení → Obecné → **Zařízení**. Krok Televize se na Android TV přeskočí.
 - **Připojení PlayStationu:** předem je potřeba 🔵 účet pro ReCaption na PS5 – [návod k PS5](ps5.md#ucet).
 
 <a id="zobrazeni"></a>
@@ -131,14 +133,14 @@ Aby ReCaption mohl kreslit pruh přes hru, musí se mu jednou povolit Usnadněn�
 1. V kroku **Zobrazení titulků** zvolit **Otevřít nastavení TV** – otevře se seznam Usnadnění.
    (Ručně: Google TV Nastavení → Systém → **Usnadnění**; starší Android TV Nastavení → Předvolby zařízení →
    **Usnadnění**.)
-2. Dole v seznamu zvolit **ReCaption** → zapnout → potvrdit dotaz systému (**OK** / **Povolit**).
+2. Dole v seznamu zvolit **ReCaption TV** → zapnout → potvrdit dotaz systému (**OK** / **Povolit**).
 3. Tlačítkem **Zpět** na ovladači se vrátit do ReCaptionu – řádek se odškrtne a průvodce pokračuje.
 
 *Krok 7 průvodce (obrázek z anglické verze aplikace): „Open TV settings“ = **Otevřít nastavení TV**,
 „Continue without it“ = **Pokračovat bez toho**.*
 
 Když TV obrazovku Usnadnění nemá, ReCaption zkusí **Zobrazení přes jiné aplikace** (⚙ Nastavení → Obecné).
-Po aktualizaci ReCaptionu může být potřeba Usnadnění pro ReCaption vypnout a znovu zapnout.
+Po aktualizaci ReCaptionu může být potřeba Usnadnění pro **ReCaption TV** vypnout a znovu zapnout.
 
 <a id="play-protect"></a>
 ## Když instalace nejde
@@ -157,7 +159,7 @@ Po aktualizaci ReCaptionu může být potřeba Usnadnění pro ReCaption vypnout
 - **„Aplikace nebyla nainstalována“:** málo místa – smazat v televizi něco nepotřebného (i staré soubory
   v Downloaderu: vlevo **Files**). Pomáhá i restart televize.
 - **„Aplikace je v konfliktu s existujícím balíčkem“:** v televizi je stará verze s jiným podpisem
-  (verze do 0.60). Odinstalovat ji (Nastavení → Aplikace → ReCaption → Odinstalovat) a nainstalovat znovu.
+  (verze do 0.60). Odinstalovat ji (Nastavení → Aplikace → ReCaption TV → Odinstalovat) a nainstalovat znovu.
 - **Downloader ukazuje chybu stahování:** zkontrolovat, že je televize připojená k internetu, a zkusit
   přímý odkaz místo krátké adresy.
 

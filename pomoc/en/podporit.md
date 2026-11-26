@@ -25,7 +25,7 @@ Scan the QR code in your banking app (PAY by square) and enter the amount in eur
 
 IBAN: **CZ70 3030 0000 0023 2901 7042** · BIC: **AIRACZPP** · message: ReCaption
 
-<!-- The QR codes above are made by ci/qr-platba.py (run it again if the account changes). No card payments on purpose – fees (owner's wish). -->
+<!-- The QR codes above are made by ReCaption-data/ci/qr-platba.py (run it again if the account changes). No card payments on purpose – fees (owner's wish). -->
 
 <a id="eur"></a>
 ## 🏦 Other banks (EUR, SEPA)

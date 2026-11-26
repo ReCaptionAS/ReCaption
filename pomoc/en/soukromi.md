@@ -1,0 +1,79 @@
+---
+lang: en
+---
+# Privacy policy – ReCaption
+
+Effective 26 November 2026 for the ReCaption app on TVs, on Android (phone, tablet, Android TV box) and on computers
+(Windows, Mac). ReCaption is free, has no ads, no accounts or login of its own, and sells nothing.
+
+<a id="tv"></a>
+## ReCaption TV app
+
+- **Collects no personal data** and sends nothing to the internet. No ads, no analytics.
+- Connects **only to the home network**: on port 8787 it looks for the ReCaption app on the player's phone, box or
+  computer and receives finished translated sentences and the look of the subtitle bar from it.
+- **Only displays the HDMI input** – it does not read, store or send the picture anywhere.
+- Stores only settings on the TV: HDMI input, app language and subtitle look.
+- Sends a short technical log to the phone / computer app (start, version, TV model, connection state, for
+  subtitles only their length – **never the text**). It stays on the player's device and reaches the developer
+  only inside a report (see below).
+
+<a id="reader"></a>
+## ReCaption app on phone, box or computer
+
+**Reading and translating happen on the device.** The game picture is read and translated on the player's device;
+screenshots are not sent anywhere (exceptions below, always only at the player's request).
+
+**PlayStation / Xbox account.** Sign-in happens directly on Sony's / Microsoft's pages. ReCaption keeps only the
+account number and player name (for Xbox a refresh credential, encrypted on the device). It never sees or stores
+the password.
+
+**Console connection** uses Remote Play / remote play over the home network (for Xbox via Microsoft services).
+
+**Language packs for offline translation** are downloaded from Google (ML Kit). Subtitle text is not sent anywhere
+for offline translation.
+
+**DeepL (optional).** If the player enters their own DeepL key and turns it on, the recognised subtitle text is sent
+to DeepL (DeepL SE, Germany) for translation under DeepL's terms. The key is stored encrypted on the device.
+
+**Anonymous user counter.** While translating at most once every 10 minutes, and when the app is opened at most
+once every 6 hours, the ReCaption server receives: a random installation number (not linked to a person or device),
+app version, device kind (phone / TV / PC / Mac) and, when known: TV type, whether DeepL is on, translation language,
+whether a game is selected, the furthest setup step reached, a few enabled options and the names of changed
+settings (without values). It is used only to know how many people use the app and where they stop during setup.
+
+**Game texts (collected to improve translation).** On by default, only for games with a profile; can be turned off
+at any time in Settings → Reading and translation → Collect game lines (turning it off also deletes everything
+collected on the device). From time to time the English texts the game showed (subtitles, prompts, objectives, menus,
+tips, in-game phone texts) are sent, with the kind of text, the speaker name from the subtitle, the game, subtitle
+language, how often they appeared and their order in a conversation. Only the app version is added to the upload –
+no device or TV details. No screenshots, audio, translations, accounts or
+player name. Used for more accurate game translation; deleted from the server after 30 days.
+
+**Error reports.**
+
+- *Send to developer* (button): the player sends a report on the app's state (version, device and TV model,
+  connection state, app event log), optionally with a batch of game screenshots they recorded and chose, and with
+  a description they write.
+- *Automatic reports of selected errors* (app crash, stuck reading, repeated connection drops; can be turned off
+  in Settings → Experimental): the same report without screenshots, at most once a day.
+- Keys, credentials, account numbers and PINs are removed before sending. Reports are deleted from the server
+  within 30 days.
+
+**Game list and updates.** The app downloads the list of supported games from the ReCaption server and checks for
+new versions. Only a plain request without player data is sent.
+
+**Where data is.** The ReCaption server runs on Cloudflare (Cloudflare, Inc.); app files are downloaded from GitHub
+and Cloudflare. Like any website, these services see the IP address a request comes from. Data is not sold or
+passed on to other parties.
+
+<a id="rights"></a>
+## Rights and contact
+
+To find out what ReCaption has about you or to delete data: game-text collection is turned off and deleted in
+Settings, the counter works only with a random number. Other questions: [ReCaptionAS@gmail.com](mailto:ReCaptionAS@gmail.com).
+
+Not a product of Sony Interactive Entertainment or Microsoft.
+
+---
+*[Česká verze →](../soukromi.md)*

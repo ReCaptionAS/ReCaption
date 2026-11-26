@@ -57,15 +57,13 @@ Když je čtečkou ReCaption v počítači ([Windows](pc.md) / [Mac](mac.md)) a 
 do TV z počítače komunitním programem **webOS Dev Manager** (zdarma, Windows / macOS / Linux):
 
 1. Kroky 1–3 výš (účet LG, Developer Mode, Dev Mode Status, Key Server).
-2. Soubor aplikace pro TV je uvnitř ReCaptionu pro Android: stáhnout
-   [ReCaption.apk](https://recaption.pages.dev/d/latest/ReCaption.apk), přejmenovat na
-   `ReCaption.zip`, otevřít a ze složky `assets\lg` zkopírovat **receiver.ipk** třeba na plochu.
+2. Stáhnout aplikaci pro TV: [ReCaption-LG.ipk](https://recaption.pages.dev/d/latest/ReCaption-LG.ipk) (třeba na plochu).
 3. 👉 [Stáhnout webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest)
    (Windows: soubor `…_x64_en-US.msi`, Mac: `….dmg`) a nainstalovat.
 4. Ve webOS Dev Manageru přidat TV (**Add device**: adresa z aplikace Developer Mode, Passphrase z téže obrazovky),
-   pak **Apps** → **Install** → vybrat `receiver.ipk`. V TV se objeví aplikace **ReCaption**.
+   pak **Apps** → **Install** → vybrat `ReCaption-LG.ipk`. V TV se objeví aplikace **ReCaption**.
 
-Aktualizace stejně (novější `ReCaption.apk` → nový `receiver.ipk`). Postup s webOS Dev Managerem zatím nebyl
+Aktualizace stejně (stáhnout znovu `ReCaption-LG.ipk` a nainstalovat). Postup s webOS Dev Managerem zatím nebyl
 s ReCaptionem vyzkoušený – kdyby nešel, poradí [návod webOS Brew](https://www.webosbrew.org/devmode/).
 
 ## Dobré vědět

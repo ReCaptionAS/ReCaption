@@ -6,7 +6,7 @@ Co který telefon umí:
 |---|---|---|
 | Nastavit Android TV (přihlášení, číslo z PS5, DeepL) | ✔ v aplikaci ReCaption nebo v prohlížeči | ✔ v Safari |
 | Nahrát ReCaption do Android TV | ✔ | – (Downloader v TV) |
-| Číst a překládat pro TV LG / Samsung | ✔ | – (počítač: [Windows](pc.md) / [Mac](mac.md)) |
+| Číst a překládat pro TV LG / Samsung | ✔ | – (počítač s [Windows](pc.md); Mac se připravuje) |
 | Nahrát ReCaption do TV LG / Samsung | ✔ | – (počítač) |
 
 Cesta podle TV: [Začít s ReCaptionem](zacit.md).
@@ -25,7 +25,7 @@ V **Přihlášení pro TV** je pak:
 - **Android TV:** v TV zvolit **Nastavit telefonem nebo počítačem**, naskenovat čtvereček fotoaparátem a na stránce
   **V aplikaci ReCaption**. Nahrání do TV: tlačítko **Nahrát ReCaption do Android TV** ([návod](android-tv.md#telefon)).
 - **TV LG / Samsung:** tlačítko **Číst pro TV** – telefon se stane
-  čtečkou a otevře se průvodce (9 kroků, nahrání do TV je v kroku Televize). Zpět do pomocníka: ⚙ Nastavení →
+  čtečkou a otevře se průvodce (5 kroků, nahrání do TV je v kroku Zařízení a TV). Zpět do pomocníka: ⚙ Nastavení →
   Obecné → **Pomocník pro přihlášení**.
 
 <a id="pozadi"></a>
@@ -56,7 +56,7 @@ ReCaption pro iPhone není a není potřeba. iPhone slouží jako pomocník:
 - **Odkazy z aplikace** (LG, PS5…) se otevřou v Safari.
 
 Číst titulky a posílat je do TV LG / Samsung iPhone neumí – to dělá telefon nebo box s Androidem, nebo
-počítač ([Windows](pc.md) / [Mac](mac.md)).
+počítač s [Windows](pc.md) (Mac se připravuje).
 
 ---
 *[English version →](en/telefon.md)*

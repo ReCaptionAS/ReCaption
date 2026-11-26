@@ -9,7 +9,7 @@ What each phone can do:
 |---|---|---|
 | Set up an Android TV (sign-in, number from the PS5, DeepL) | ✔ in the ReCaption app or in the browser | ✔ in Safari |
 | Install ReCaption on an Android TV | ✔ | – (Downloader on the TV) |
-| Read and translate for an LG / Samsung TV | ✔ | – (computer: [Windows](pc.md) / [Mac](mac.md)) |
+| Read and translate for an LG / Samsung TV | ✔ | – (a [Windows](pc.md) computer; Mac in preparation) |
 | Install ReCaption on an LG / Samsung TV | ✔ | – (computer) |
 
 Path by TV: [Getting started with ReCaption](zacit.md).
@@ -28,7 +28,7 @@ In **Sign-in for the TV** you then have:
 - **Android TV:** on the TV choose **Set up with a phone or computer**, scan the QR code with the camera and on the page choose
   **In the ReCaption app**. Installing on the TV: the **Install ReCaption on Android TV** button ([guide](android-tv.md#telefon)).
 - **LG / Samsung TV:** the **Read for the TV** button – the phone becomes
-  the reader and the setup guide opens (9 steps; installing on the TV is in the Television step). Back to the helper: ⚙ Settings →
+  the reader and the setup guide opens (5 steps; installing on the TV is in the Device and TV step). Back to the helper: ⚙ Settings →
   General → **Sign-in helper**.
 
 <a id="pozadi"></a>
@@ -59,4 +59,4 @@ There is no ReCaption for iPhone and none is needed. The iPhone works as a helpe
 - **Links from the app** (LG, PS5…) open in Safari.
 
 An iPhone can’t read subtitles and send them to an LG / Samsung TV – that is done by an Android phone or box, or
-a computer ([Windows](pc.md) / [Mac](mac.md)).
+a [Windows](pc.md) computer (Mac in preparation).

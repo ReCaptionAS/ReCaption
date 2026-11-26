@@ -5,7 +5,7 @@ s iPhonem. Hra jde z PS5 kabelem do TV a hraje se 🟢 herním účtem jako vžd
 přes Remote Play 🔵 účtem pro ReCaption, čte obraz, překládá a hotové věty posílá do ReCaptionu v TV.
 
 Potřeba: **Windows 10 nebo 11 (64 bit)** ve stejné domácí síti jako PS5 a TV, asi 1,5 GB místa.
-Mac: **[ReCaption pro Mac](mac.md)** – stejná aplikace, stejné kroky.
+Mac: verze pro Mac se připravuje, zatím ke stažení není ([co bude potřeba](mac.md)).
 
 <a id="stazeni"></a>
 ## 1. Stáhnout a spustit

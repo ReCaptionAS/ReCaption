@@ -2,7 +2,7 @@
 <!-- Průvodce nastavením na webu – STEJNÉ hlavní kroky jako průvodce v aplikaci, přání majitele 23. 11. 2026. Web nic nenastavuje – čte
      se na PC nebo v telefonu a kroky se dělají v aplikaci (u každého podkroku je, kde: 📱 telefon / 📺 TV / 🎮 PS5).
      Od 24. 11. 2026 jedna šablona pro web i aplikaci: kroky, podkroky, texty, klipy a podmínky jsou v app/src/main/java/cz/recaption/core/Pruvodce.kt,
-     odtud vygenerované do pruvodce-data.js (gradlew -p ci/mistni-kontrola test -Ppruvodce; test PruvodceTest hlídá soulad).
+     odtud vygenerované do pruvodce-data.js (gradlew -p ReCaption-data/testy test -Ppruvodce; test PruvodceTest hlídá soulad).
      Tahle stránka jen vykresluje – texty kroků sem nepatří. Video u podkroku: id → videa/<id>-<cs|en>.mp4, délky z videa/kroky.json.
      Jazyk: cs / en (?lang=…, localStorage recaption_lang, jinak jazyk prohlížeče – cs a sk = čeština). -->
 <html lang="cs">
@@ -207,7 +207,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
 
   // ---- stav: volby z kroku 0, hlavní krok k a podkrok p (v adrese #tv=atv&in=downloader&na=jine&k=3&p=1) ----
   // tv = jaká TV, na = čím se Android TV nastavuje (telefon = pomocník v telefonu / ovladac / jine = web v prohlížeči;
-  // u LG a Samsungu vždy telefon), ko = konzole, dl = DeepL, in = jak se ReCaption dostane do Android TV.
+  // u LG a Samsungu telefon, nebo zkušebně iphone = čte iPhone), ko = konzole, dl = DeepL, in = jak se ReCaption dostane do Android TV.
   // k = -1: přehled „Co je potřeba“ před krokem 0 (stránka bez kroku v adrese začíná jím)
   var st = { tv: 'atv', na: 'telefon', ko: 'ps5', dl: 'ne', in: 'telefon', k: -1, p: 0 };
   var DELKY = {}, JENCS = [];   // JENCS: klipy zatím jen česky (kroky.json „jen_cs“) – česky pro všechny jazyky
@@ -215,7 +215,13 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function znacka() { return st.tv === 'lg' ? 'LG' : 'Samsung'; }
   // výchozí cesta do Android TV podle pomocníka: s aplikací v telefonu z telefonu, jinak Downloader
   function vychoziIn() { return st.na === 'telefon' ? 'telefon' : 'downloader'; }
-  function normal() { if (st.tv !== 'atv') st.na = 'telefon'; }
+  // stejně jako Pruvodce.Stav.normal: iPhone jen u LG / Samsungu (a jen s PS5); u Android TV = web v prohlížeči,
+  // u Android TV jako displeje telefon jako dosud
+  function normal() {
+    if (st.na === 'iphone' && (st.tv === 'lg' || st.tv === 'samsung')) st.ko = 'ps5';
+    else if (st.tv !== 'atv') st.na = 'telefon';
+    else if (st.na === 'iphone') st.na = 'jine';
+  }
 
   // podmínka ze šablony (Pruvodce.Kdy): každé pole musí sedět; klip = jen když podkrok má klip
   var POLE = ['tv', 'na', 'ko', 'dl', 'in'];
@@ -260,7 +266,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     for (var i = 0; i < polozky.length; i++) if (plati(polozky[i].kdy)) x.push(dosad(L(polozky[i].cs, polozky[i].en)));
     return '<' + znacka + '><li>' + x.join('</li><li>') + '</li></' + znacka + '>';
   }
-  // QR kód odkazu pro telefon (obrázky z ci/qr-web.py); v telefonu skrytý
+  // QR kód odkazu pro telefon (obrázky z ReCaption-data/ci/qr-web.py); v telefonu skrytý
   function QR(jmeno) { return '<figure class="qr"><img src="obrazky/qr-' + jmeno + '.svg" alt="QR"><figcaption>' + U('qr') + '</figcaption></figure>'; }
   function volby(b) {
     var h = '<div class="volby" id="' + b.id + '">';
@@ -441,8 +447,8 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
       b[j].onclick = function () {
         var v = this.getAttribute('data-v'), zmena = st[klic] !== v;
         st[klic] = v;
-        if (st.tv !== 'atv') st.na = 'telefon';
-        else if (zmena && klic === 'na') st.in = vychoziIn();   // jiný pomocník → výchozí cesta do TV
+        if (st.tv === 'atv' && zmena && klic === 'na') st.in = vychoziIn();   // jiný pomocník → výchozí cesta do TV
+        normal();
         uloz(); kresli();
       };
     }

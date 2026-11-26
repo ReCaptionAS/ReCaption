@@ -8,7 +8,7 @@ if you have an iPhone. The game goes from the PS5 to the TV by cable and you pla
 via Remote Play with the 🔵 account for ReCaption, reads the picture, translates and sends the finished lines to ReCaption on the TV.
 
 You need: **Windows 10 or 11 (64-bit)** on the same home network as the PS5 and the TV, about 1.5 GB of space.
-Mac: **[ReCaption for Mac](mac.md)** – the same app, the same steps.
+Mac: the Mac version is in preparation and can't be downloaded yet ([what it will need](mac.md)).
 
 <a id="stazeni"></a>
 ## 1. Download and run

@@ -60,15 +60,13 @@ When the reader is ReCaption on a computer ([Windows](pc.md) / [Mac](mac.md)) an
 onto the TV from the computer with the free community program **webOS Dev Manager** (Windows / macOS / Linux):
 
 1. Steps 1–3 above (LG account, Developer Mode, Dev Mode Status, Key Server).
-2. The TV app file is inside ReCaption for Android: download
-   [ReCaption.apk](https://recaption.pages.dev/d/latest/ReCaption.apk), rename it to
-   `ReCaption.zip`, open it and copy **receiver.ipk** from the `assets\lg` folder, for example to the desktop.
+2. Download the TV app: [ReCaption-LG.ipk](https://recaption.pages.dev/d/latest/ReCaption-LG.ipk) (for example to the desktop).
 3. 👉 [Download webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest)
    (Windows: the `…_x64_en-US.msi` file, Mac: `….dmg`) and install it.
 4. In webOS Dev Manager add the TV (**Add device**: the address from the Developer Mode app, the Passphrase from the same screen),
-   then **Apps** → **Install** → select `receiver.ipk`. The **ReCaption** app appears on the TV.
+   then **Apps** → **Install** → select `ReCaption-LG.ipk`. The **ReCaption** app appears on the TV.
 
-Updates work the same way (newer `ReCaption.apk` → new `receiver.ipk`). The webOS Dev Manager route hasn't been
+Updates work the same way (download `ReCaption-LG.ipk` again and install it). The webOS Dev Manager route hasn't been
 tested with ReCaption yet – if it doesn't work, the [webOS Brew guide](https://www.webosbrew.org/devmode/) can help.
 
 ## Good to know

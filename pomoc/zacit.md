@@ -79,21 +79,21 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['atv'], na: ['pc'], nazev: 'Android TV + 💻 počítač',
       popis: 'ReCaption běží přímo v televizi. Nastavuje se z počítače ve stejné síti – adresu ukáže TV.',
       kroky: [
-        { n: 'ReCaption do TV', kde: 'TV', t: 'V TV aplikace <b>Downloader</b> a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod krok za krokem</a>. (S nástrojem <code>adb</code>: <code>adb connect &lt;adresa TV&gt;</code> a <code>adb install ReCaption.apk</code>.)', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption do TV', kde: 'TV', t: 'V TV aplikace <b>Downloader</b> a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod krok za krokem</a>. (S nástrojem <code>adb</code>: <code>adb connect &lt;adresa TV&gt;</code> a <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Průvodce začne jazyky a pod nimi volbou <b>Nastavit telefonem nebo počítačem (doporučeno)</b>.', v: 'krok-jazyky' },
         { n: 'Nastavit z počítače', kde: 'počítač', t: 'Na stejné síti v prohlížeči adresa, kterou TV ukáže pod čtverečkem (💻 http://192.168…). Na stránce: 1 · přihlášení 🔵 účtem pro ReCaption (adresa skoro prázdné stránky „redirect“ se zkopíruje a vloží zpět na stránku ReCaption), 2 · osmimístné číslo z PS5, 3 · klíč DeepL (nepovinné). TV se spáruje sama a seznam v TV se odškrtá.' },
         { n: 'Offline překlad', kde: 'TV', t: 'Pokračovat na TV → stažení jazyka → Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
-        { n: 'Zobrazení titulků', kde: 'TV', t: 'Otevřít nastavení TV → Usnadnění → ReCaption → zapnout, tlačítkem Zpět zpátky do aplikace (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
+        { n: 'Zobrazení titulků', kde: 'TV', t: 'Otevřít nastavení TV → Usnadnění → ReCaption TV → zapnout, tlačítkem Zpět zpátky do aplikace (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Hrát', kde: 'PS5', t: 'Na PS5 přepnout zpět na 🟢 herní účet, TV na HDMI s PS5, ve hře zapnout anglické titulky, v ReCaptionu Spustit.' }
       ] },
     { tv: ['atv'], na: ['android'], nazev: 'Android TV + 📱 Android',
       popis: 'ReCaption do TV i do telefonu – telefon jen pomáhá s nastavením a přihlášením.',
       kroky: [
-        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>). V telefonu se otevře <b>Přihlášení pro TV</b> (pomocník).' },
+        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>). V telefonu se otevře <b>Přihlášení pro TV</b> (pomocník).' },
         { n: 'ReCaption do TV z telefonu', kde: 'telefon + TV', t: 'V pomocníkovi dole v kartě tlačítko <b>Nahrát ReCaption do Android TV</b> – v TV jednou zapnout ladění přes síť a potvrdit „Povolit ladění?“ (<a href="android-tv.html#telefon">návod</a>). Nebo bez telefonu přes <a href="android-tv.html#downloader">Downloader</a>.' },
         { n: 'Jazyky', kde: 'TV', t: 'Zvolit <b>Nastavit telefonem nebo počítačem</b> → naskenovat čtvereček fotoaparátem telefonu → v „Jak pokračovat?“ zvolit <b>V aplikaci ReCaption</b> (nic se nekopíruje, číslo z PS5 přečte kamerou) nebo <b>Pokračovat v prohlížeči</b>.', v: 'krok-jazyky' },
         { n: 'Offline překlad', kde: 'TV', t: 'Pokračovat na TV → stažení jazyka → Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
-        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
+        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption TV → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Hrát', kde: 'PS5', t: 'Na PS5 zpět na 🟢 herní účet, TV na HDMI s PS5.' }
       ] },
     { tv: ['atv'], na: ['iphone'], nazev: 'Android TV + 📱 iPhone',
@@ -103,26 +103,26 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
         { n: 'Jazyky', kde: 'TV', t: 'Zvolit <b>Nastavit telefonem nebo počítačem</b> → naskenovat čtvereček Fotoaparátem iPhonu (stejná Wi-Fi). V Safari se otevře stránka <b>ReCaption · nastavení TV</b>.', v: 'krok-jazyky' },
         { n: 'Přihlášení a PS5', kde: 'iPhone', t: 'Přihlášení 🔵 účtem pro ReCaption (na stránce „redirect“ klepnout na adresu → <b>Kopírovat</b> → zpět na kartu ReCaption), číslo z PS5 (podržet prst v políčku → <b>Skenovat text</b>) a klíč DeepL. Bez kopírování adresy „redirect“: <a href="zkratka.html">zkratka ReCaption pro iPhone</a>.' },
         { n: 'Offline překlad', kde: 'TV', t: 'Pokračovat na TV → stažení jazyka → Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
-        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
+        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption TV → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Hrát', kde: 'PS5', t: 'Na PS5 zpět na 🟢 herní účet, TV na HDMI s PS5.' }
       ] },
     { tv: ['atv'], na: ['tv'], nazev: 'Android TV + 📺 jen ovladač',
-      popis: 'Bez telefonu nebo počítače – celý průvodce (9 kroků) jde ovladačem TV.',
+      popis: 'Bez telefonu nebo počítače – celý průvodce (6 kroků) jde ovladačem TV.',
       kroky: [
         { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Nechat <b>Nastavit přímo na TV</b> a Pokračovat.', v: 'krok-jazyky' },
         { n: 'Konzole', kde: 'TV', t: 'Volba PlayStation nebo Xbox.', v: 'krok-konzole' },
         { n: 'Offline překlad', kde: 'TV', t: 'Stažení jazyka a Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
-        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
+        { n: 'Zobrazení titulků', kde: 'TV', t: 'Usnadnění → ReCaption TV → zapnout (<a href="android-tv.html#zobrazeni">kde to je</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Připojení PlayStationu', kde: 'PS5 + telefon', t: 'Jen na přihlášení 🔵 účtem PlayStation je jednou potřeba telefon nebo počítač (Sony přihlášení v TV nepustí) – TV ukáže čtvereček, telefon ho naskenuje fotoaparátem. Osmimístné číslo z PS5.', v: 'krok-pripojeni-android-ps', ps5: true },
         { n: 'Hrát', kde: 'PS5', t: 'Na Domů Spustit, na PS5 zpět na 🟢 herní účet, TV na HDMI s PS5.' }
       ] },
     { tv: ['lg'], na: ['android'], nazev: 'LG + 📱 Android',
       popis: 'TV LG si obraz hry sama nepřečte – čte a překládá ReCaption v telefonu a do TV posílá hotové věty.',
       kroky: [
-        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>).' },
+        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>).' },
         { n: 'Vývojářský režim v TV LG', kde: 'TV', t: 'Zdarma, jednou: účet LG pro vývojáře, aplikace <b>Developer Mode</b> v TV, <b>Dev Mode Status</b> a <b>Key Server</b> – <a href="lg.html">návod</a>.' },
-        { n: 'Přihlášení pro TV', kde: 'telefon', t: 'V pomocníkovi zvolit <b>Číst pro TV</b> – otevře se průvodce (9 kroků).' },
+        { n: 'Přihlášení pro TV', kde: 'telefon', t: 'V pomocníkovi zvolit <b>Číst pro TV</b> – otevře se průvodce (5 kroků).' },
         { n: 'Jazyky', kde: 'telefon', t: 'Jazyk aplikace, z čeho se překládá, do čeho.', v: 'krok-jazyky-lg' },
         { n: 'Zařízení a TV', kde: 'telefon + TV', t: 'V kroku Televize tlačítko <b>Nahrát ReCaption do TV LG</b> (adresu a Passphrase přečte kamerou z obrazovky TV).', v: 'krok-zarizeni-lg' },
         { n: 'Konzole', kde: 'telefon', t: 'Volba PlayStation nebo Xbox.', v: 'krok-konzole-lg' },
@@ -133,8 +133,8 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['samsung'], na: ['android'], nazev: 'Samsung + 📱 Android',
       popis: 'TV Samsung si obraz hry sama nepřečte – čte a překládá ReCaption v telefonu a do TV posílá hotové věty.',
       kroky: [
-        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>).' },
-        { n: 'Přihlášení pro TV', kde: 'telefon', t: 'Zvolit <b>Číst pro TV</b> – otevře se průvodce (9 kroků).' },
+        { n: 'ReCaption do telefonu', kde: 'telefon', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Stáhnout ReCaption.apk</a> a nainstalovat (<a href="telefon.html#android">povolit instalaci</a>).' },
+        { n: 'Přihlášení pro TV', kde: 'telefon', t: 'Zvolit <b>Číst pro TV</b> – otevře se průvodce (5 kroků).' },
         { n: 'Jazyky', kde: 'telefon', t: 'Jazyk aplikace, z čeho se překládá, do čeho.', v: 'krok-jazyky-samsung' },
         { n: 'Zařízení a TV', kde: 'telefon + TV', t: 'V kroku Televize tlačítko <b>Nahrát ReCaption do TV Samsung</b>: vývojářský režim v TV a nahrání přes <b>Apps2Samsung</b> – <a href="samsung.html">návod</a>.', v: 'krok-zarizeni-samsung' },
         { n: 'Konzole', kde: 'telefon', t: 'Volba PlayStation nebo Xbox.', v: 'krok-konzole-samsung' },
@@ -142,10 +142,10 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
         { n: 'Připojení PlayStationu', kde: 'telefon + PS5', t: 'Přihlášení 🔵 účtem pro ReCaption a osmimístné číslo z PS5.', v: 'krok-pripojeni-samsung-ps', ps5: true },
         { n: 'Hrát', kde: 'PS5', t: 'V TV spustit ReCaption a vybrat HDMI s PS5, v telefonu na Domů Spustit; telefon na nabíječce.' }
       ] },
-    { tv: ['lg', 'samsung'], na: ['pc', 'iphone'], nazev: 'LG / Samsung + 💻 počítač s Windows nebo Mac (zkušební)',
-      popis: 'TV LG a Samsung si obraz hry samy nepřečtou – čte a překládá zařízení vedle nich. Bez telefonu s Androidem to může být počítač s Windows nebo Mac s Apple Silicon (M1 a novější) ve stejné síti (iPhone čtečkou být nemůže, poslouží jen k přihlášení).',
+    { tv: ['lg', 'samsung'], na: ['pc', 'iphone'], nazev: 'LG / Samsung + 💻 počítač s Windows (zkušební)',
+      popis: 'TV LG a Samsung si obraz hry samy nepřečtou – čte a překládá zařízení vedle nich. Bez telefonu s Androidem to může být počítač s Windows ve stejné síti (verze pro Mac se připravuje) (iPhone čtečkou být nemůže, poslouží jen k přihlášení).',
       kroky: [
-        { n: 'ReCaption do počítače', kde: 'počítač', t: 'Windows: ZIP a spustit ReCaption.exe (<a href="pc.html">návod</a>). Mac: DMG, přetáhnout do Aplikací a povolit Nahrávání obrazovky (<a href="mac.html">návod</a>). Na Domů Připravit a Stáhnout, pak ⚙ Nastavení → Použití → <b>Čtečka pro TV</b> (na Macu výchozí).' },
+        { n: 'ReCaption do počítače', kde: 'počítač', t: 'Windows: ZIP a spustit ReCaption.exe (<a href="pc.html">návod</a>). Mac se připravuje. Na Domů Připravit a Stáhnout, pak ⚙ Nastavení → Použití → <b>Čtečka pro TV</b>.' },
         { n: 'Spárovat PS5', kde: 'počítač + PS5', t: 'U řádku <b>PS5 · nespárováno</b> zvolit <b>Spárovat</b> – 🔵 účet pro ReCaption (přihlášení telefonem přes čtvereček, i iPhonem) a osmimístné číslo z PS5.', ps5: true },
         { n: 'ReCaption do TV z počítače', kde: 'počítač + TV', t: 'LG – vývojářský režim a webOS Dev Manager (<a href="lg.html#pocitac">návod</a>) / Samsung – Apps2Samsung pro počítač (<a href="samsung.html#pocitac">návod</a>).' },
         { n: 'Hrát', kde: 'PS5', t: 'V TV spustit ReCaption, v počítači Spustit a PS5 zapnout ovladačem.' }
@@ -154,7 +154,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['lg', 'samsung'], na: ['tv'], nazev: 'LG / Samsung jen s ovladačem',
       popis: 'TV LG a Samsung si obraz hry samy nepřečtou a ReCaption se do nich nahrává z jiného zařízení – samotným ovladačem to nejde.',
       kroky: [
-        { n: 'Potřeba druhé zařízení', kde: 'telefon / box / počítač', t: 'Číst a překládat musí <b>telefon s Androidem</b> (stačí i starší, Android 8+), box s Android TV, nebo počítač (<a href="pc.html">Windows</a> / <a href="mac.html">Mac</a>) ve stejné síti. Pak platí jejich cesta: nahoře zvolit 📱 Android, nebo 💻 Počítač.' }
+        { n: 'Potřeba druhé zařízení', kde: 'telefon / box / počítač', t: 'Číst a překládat musí <b>telefon s Androidem</b> (stačí i starší, Android 8+), box s Android TV, nebo počítač s <a href="pc.html">Windows</a> (Mac se připravuje) ve stejné síti. Pak platí jejich cesta: nahoře zvolit 📱 Android, nebo 💻 Počítač.' }
       ] }
   ];
 
@@ -270,7 +270,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
 - [Televize LG – vývojářský režim](lg.md)
 - [Televize Samsung](samsung.md)
 - [Telefon (Android i iPhone)](telefon.md) · [iPhone: zkratka ReCaption](zkratka.md)
-- Počítač – čtečka pro TV LG / Samsung (zkušební): [Windows](pc.md) · [Mac](mac.md)
+- Počítač – čtečka pro TV LG / Samsung (zkušební): [Windows](pc.md) · Mac se připravuje
 - [Xbox](xbox.md)
 - [DeepL – lepší překlad](deepl.md)
 
