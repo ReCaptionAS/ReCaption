@@ -62,6 +62,8 @@ struct NastaveniScreen: View {
             // Nahrání ReCaptionu do TV LG ve vývojářském režimu (jako LgInstallActivity na Androidu)
             Section {
                 NavigationLink(Texty.t("lg_open"), destination: LgNahraniScreen())
+                // ReCaption TV do Android TV přes ladění po síti (jako AtvInstallActivity na Androidu)
+                NavigationLink(Texty.t("at_open"), destination: AtvNahraniScreen())
             }
 
             HlaseniSekce(appModel: appModel)

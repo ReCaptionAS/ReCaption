@@ -38,7 +38,7 @@ kotlin {
                 "LgIpk.kt",
                 "SamsungWgt.kt",
                 "TvLog.kt",
-                "AtvInstall.kt",
+                // AtvInstall.kt se překládá (od 26. 11. 2026, nahrání do Android TV z iPhonu) – BigInteger a ByteBuffer v src/nahrady
                 // java.io.File a java.util.concurrent přímo (1.0.5) – jen pro Android, iPhone zatím bez historie titulků a aktualizace TV
                 "ReadFeed.kt",
                 "TvUpdate.kt",
@@ -100,6 +100,7 @@ kotlin {
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
+                "HlaseniW8c273uvTest.kt",   // volá TvSender.phoneMessage – TvSender je na iPhonu jen náhrada
             )
             dependencies { implementation(kotlin("test")) }
         }
