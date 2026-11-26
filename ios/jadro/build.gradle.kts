@@ -78,6 +78,7 @@ kotlin {
                 "SpeakersAndChoicesTest.kt",
                 "TvLookTest.kt",
                 "TvPhoneMessageTest.kt",
+                "HlaseniW8c273uvTest.kt",
                 "TvSenderTest.kt",
                 "TvSettingsTest.kt",
                 "ReportUploadTest.kt",
