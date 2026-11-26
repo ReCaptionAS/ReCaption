@@ -1370,12 +1370,8 @@ class TranslatorService : Service() {
             cz.recaption.core.CornerPrompts.line(tr, item) to item.dim
         }
         if (paused || gen != cornerGen) return
-        // nic k překladu (jen jméno postavy „NINA“ – tečka a L2 ve hře): nezakrývat – nad seznamem se po L2 objeví volby
-        // („+♥ ×“), které by překlad nad seznamem schoval (od 0.97.130, dávka S5F6-VDZZ)
-        if (view.items.indices.all { i -> texts[i].first.equals(cz.recaption.core.CornerPrompts.line(view.items[i].text, view.items[i]), ignoreCase = true) }) {
-            cornerRects = emptyList(); ov.hideCorner(); tp("CORNER|beze zmeny|" + view.items.joinToString(",") { it.text })
-            return
-        }
+        // jen jméno postavy („LUCIA“ u L2) se dřív neukazovalo (překlad byl nad seznamem a zakryl by volby po L2); od 1.0.01 je
+        // překlad vedle položky, takže od 1.4-rc17 (majitel: „popisek u L2 vždy na místě, jméno žlutě jako v originále“) i jméno
         cornerRects = view.items.map { floatArrayOf(it.left, it.top, it.right, it.bottom) }
         ov.showCorner(texts, view, cornerMode, spec)
         collectTexts(cz.recaption.core.LineBank.ROH, view.items.map { it.text })
@@ -1998,7 +1994,7 @@ class TranslatorService : Service() {
         if (paused || gen != tipGen || menuShown) return
         tipShown = true
         // tipy světle žlutě jako překlad menu (od 1.0.1, přání majitele; dřív bíle)
-        ov.showMenuDesc(null, tr, H.place(tip), tip.lineH * 0.95f)
+        ov.showMenuDesc(null, tr, H.place(tip), tip.lineH * 0.95f, bg = cz.recaption.core.GameMenu.TIP_BG)
         collectTexts(cz.recaption.core.LineBank.TIP, listOf(tip.text))
         tp("TIP|show|radku=${tip.lines}|ocr=${SystemClock.uptimeMillis() - t0}ms|" + tip.text.take(160))
     }
