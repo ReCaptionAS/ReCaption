@@ -8,6 +8,7 @@ import UIKit
 @main
 struct ReCaptionApp: App {
     @StateObject private var model = Model()
+    @StateObject private var pomocnik = PomocnikPrihlaseni.shared
     @Environment(\.scenePhase) private var faze
 
     var body: some Scene {
@@ -22,6 +23,9 @@ struct ReCaptionApp: App {
             // relace offline překladače (iOS 18+) pro jazyk překladu z Titulků – OfflinePreklad.swift
             .modifier(OfflinePrekladUkol())
             // titulky z PS5 do TV – i když se spojí z Domů a stránka Konzole se neotevře
+            // recaption://login?… ze stránky Android TV – přihlášení účtem pro TV (PomocnikPrihlaseni.swift)
+            .onOpenURL { PomocnikPrihlaseni.shared.otevri($0) }
+            .sheet(item: $pomocnik.cil) { _ in PomocnikPrihlaseniView() }
             .onAppear {
                 let m = model
                 Ps5Model.shared.naTv = { [weak m] text, original in m?.posliTitulek(text, original: original) }

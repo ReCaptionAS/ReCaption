@@ -280,9 +280,12 @@ struct Domu: View {
             Radek(barva: zelena, text: "\(tv.pripojeno) TV · " + Texty.t("tv_st_on"))
         } else if tv.pripojeno == 1 {
             Radek(barva: zelena, text: (tv.televize.first?.nazev ?? "TV") + " · " + Texty.t("tv_st_on"))
+        } else if TypTv.ulozeny == .androidCte {
+            // celá ReCaption TV čte sama – iPhone jen pomáhá s nastavením (TypTv.swift)
+            Radek(barva: seda, text: "Android TV · " + Texty.t("atv_cte_domu"))
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Radek(barva: oranzova, text: "TV · " + Texty.t("tv_st_off"))
+                Radek(barva: oranzova, text: (TypTv.ulozeny?.kratky ?? "TV") + " · " + Texty.t("tv_st_off"))
                 // slabý běžící pruh: čeká se, až se TV připojí sama (ui.waiting() na Androidu)
                 ProgressView().progressViewStyle(.linear).tint(oranzova.opacity(0.5))
                     .padding(.leading, 22)

@@ -105,6 +105,8 @@ struct Pruvodce: View {
             }
         case 1:
             Text(Texty.t("pr_t1")).foregroundColor(seda)
+            radekVolby(Texty.t("tv_type")) { TypTvVolba().labelsHidden() }
+            TypTvPopis()
             if model.tv.pripojeno > 0 {
                 Bod(barva: zelena, text: (model.tv.televize.first?.nazev ?? "TV") + " · " + Texty.t("tv_st_on"))
                 Button(Texty.t("test")) { model.zkusebniVeta() }.foregroundColor(zluta)
