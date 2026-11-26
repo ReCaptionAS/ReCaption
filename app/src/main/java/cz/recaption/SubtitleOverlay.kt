@@ -772,8 +772,12 @@ class SubtitleOverlay(
         phoneInRgb = if (incoming != 0) incoming else cz.recaption.core.PhoneScreen.IN_COLOR
     }
 
+    /**
+     * [fixed] = telefon jako ve hře (od 1.4-rc13): panel přesně velký jako [box] (displej telefonu), zprávy ve výšce [ys]
+     * (0–1 v panelu, po zprávách [msgs]; null = bez místa).
+     */
     fun showPhone(title: String?, msgs: List<Pair<String, Char>>, box: FloatArray, images: List<android.graphics.Bitmap?> = emptyList(),
-                  free: Boolean = false) {
+                  free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList()) {
         if (msgs.isEmpty()) { hidePhone(); return }
         hidePhoneOver()
         // průhledný panel (od 0.97.110, přání majitele: „dá se přes to i řídit“); od 0.97.114 průhlednější a průsvitné bubliny –
@@ -790,7 +794,7 @@ class SubtitleOverlay(
                 val pics = if (tvVersion != null && TvSender.atLeast(tvVersion, TvSender.PHONE_IMAGE_TV)) TvPhoneImages.encode(images) else emptyList()
                 val send = { dx: Float, dy: Float ->
                     onPhone.invoke(TvSender.phoneMessage(title, msgs, shifted(box, dx, dy), Math.round(fontFrac * TvLook.SCREEN_H), opacity, pics, free,
-                        intArrayOf(phoneOwnRgb, phoneInRgb))) }
+                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys)) }
                 send(phoneDx, phoneDy)
                 phoneResend = send
             } else {
@@ -812,8 +816,10 @@ class SubtitleOverlay(
             val w = ((box[2] - box[0]) * screenW).toInt().coerceIn(dp(140), screenW)
             val room = ((box[3] - box[1]) * screenH).toInt().coerceAtLeast(dp(80))
             val alpha = (255 * opacity / 100).coerceIn(0, 255)
+            // dítě panelu → index zprávy (pro výšku [ys] u telefonu jako ve hře)
+            val owner = HashMap<View, Int>()
             fun build(px: Float, from: Int) {
-                root.removeAllViews()
+                root.removeAllViews(); owner.clear()
                 val pad = (px * 0.6f).toInt()
                 root.setPadding(pad, pad, pad, pad)
                 root.background = GradientDrawable().apply {
@@ -890,6 +896,7 @@ class SubtitleOverlay(
                         if (side == 'p') leftMargin = (w * 0.18f).toInt() else if (side == 'l') rightMargin = (w * 0.18f).toInt()
                     }
                     root.addView(tv, blp)
+                    owner[tv] = i
                 }
                 root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             }
@@ -903,11 +910,28 @@ class SubtitleOverlay(
                 else break
                 build(px, from)
             }
+            if (fixed && root.measuredHeight < room) {
+                // telefon jako ve hře: volné místo panelu se rozdělí nad zprávy tak, ať každá začne zhruba ve výšce jako
+                // v telefonu ve hře (shora dolů, žádná nepřeskočí předchozí)
+                var slack = room - root.measuredHeight
+                var cursor = root.paddingTop
+                for (k in 0 until root.childCount) {
+                    val ch = root.getChildAt(k)
+                    val clp = ch.layoutParams as LinearLayout.LayoutParams
+                    val y = owner[ch]?.let { ys.getOrNull(it) }
+                    if (y != null && slack > 0) {
+                        val need = (y * room).toInt() - (cursor + clp.topMargin)
+                        if (need > 0) { val add = minOf(need, slack); clp.topMargin += add; slack -= add; ch.layoutParams = clp }
+                    }
+                    cursor += clp.topMargin + ch.measuredHeight + clp.bottomMargin
+                }
+                root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            }
             lp.width = w
             // delší překlad poslední (nejnovější) zprávy se do "room" (výška z originálu) nemusí vejít ani s nejmenším
             // písmem – dřív se okno prostě oříznulo na "room" a kus zprávy zmizel (majitel: "poslední zpráva dole
             // má v originále vidět celou, u nás jí půlka chybí"); teď smí být o kus vyšší, posune se nahoru ([place])
-            lp.height = root.measuredHeight.coerceAtMost((screenH * 0.96f).toInt())
+            lp.height = (if (fixed) maxOf(root.measuredHeight, room) else root.measuredHeight).coerceAtMost((screenH * 0.96f).toInt())
             val place = {
                 lp.x = ((box[0] + phoneDx) * screenW).toInt().coerceIn(0, maxOf(0, screenW - w))
                 lp.y = ((box[1] + phoneDy) * screenH).toInt().coerceIn(0, maxOf(0, screenH - lp.height))
