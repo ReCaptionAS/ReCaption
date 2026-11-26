@@ -12,6 +12,8 @@ name: Sestavit APK
 
 on:
   push:
+    # větve sezení pro iPhone (ios-…, claude/ios-…) APK nesestavují ani nevydávají – sloučí je koordinátor (26. 11. 2026)
+    branches-ignore: ["ios-**", "claude/ios-**"]
     paths-ignore:       # APK nemění: PC, Mac a iPhone mají vlastní workflow
       - "pc/**"
       - "ios/**"
