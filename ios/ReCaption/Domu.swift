@@ -173,9 +173,9 @@ struct Domu: View {
     }
 
     @ViewBuilder private var prehravac: some View {
-        if ps5.host == nil {
+        if !ps5.konzolePripravena {
             NavigationLink(destination: Ps5Screen(appModel: model)) {
-                Text(Texty.t("home_parovat"))
+                Text(Texty.t(Konzole.jeXbox ? "xbi_btn" : "home_parovat"))
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(zluta).foregroundColor(.black).cornerRadius(12)
@@ -233,8 +233,7 @@ struct Domu: View {
 
     /// Konzole jako na Androidu: jméno a jedno slovo stavu; čekání se slabým běžícím pruhem.
     @ViewBuilder private var konzoleRadek: some View {
-        if let host = ps5.host {
-            let jmeno = host.nazev.isEmpty ? "PS5" : host.nazev
+        if let jmeno = ps5.jmenoKonzole {
             switch ps5.spojeniStav {
             case .pripojeno where ps5.pozastaveno:
                 Radek(barva: oranzova, text: jmeno + " · " + ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "st_paused").lowercased())
@@ -247,7 +246,7 @@ struct Domu: View {
                 }
             case .spi:
                 VStack(alignment: .leading, spacing: 6) {
-                    Radek(barva: oranzova, text: Texty.t("home_ps5_sleep", jmeno))
+                    Radek(barva: oranzova, text: Texty.t(Konzole.jeXbox ? "xbi_off" : "home_ps5_sleep", jmeno))
                     ProgressView().progressViewStyle(.linear).tint(oranzova.opacity(0.5)).padding(.leading, 22)
                 }
             case .konec:
@@ -256,7 +255,7 @@ struct Domu: View {
                 Radek(barva: seda, text: Texty.t("home_ps5_paired", jmeno))
             }
         } else {
-            Radek(barva: oranzova, text: Texty.t("home_ps5_none"))
+            Radek(barva: oranzova, text: Texty.t(Konzole.jeXbox ? "xbi_none" : "home_ps5_none"))
         }
     }
 

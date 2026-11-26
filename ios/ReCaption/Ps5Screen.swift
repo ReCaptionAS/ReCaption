@@ -73,7 +73,7 @@ final class Ps5Model: ObservableObject {
 
     private var poradiTitulku = 0
     private var ukol: Ps5ParovaniUkol?
-    private var spojeni: Ps5Connection?
+    private var spojeni: SpojeniKonzole?
     private var sledovaniSnimku: Timer?
     /// Hráč chce být spojený (Připojit) – po pádu se spojení obnovuje samo, dokud nestiskne Odpojit.
     private var chceSpojeni = false
@@ -194,7 +194,7 @@ final class Ps5Model: ObservableObject {
 
     /// Připojit (tlačítko): od teď se spojení drží a po pádu obnovuje samo.
     func pripojit() {
-        guard host != nil else { return }
+        guard konzolePripravena else { return }
         chceSpojeni = true
         bylPripojen = false
         opakovani.reset()
@@ -203,6 +203,13 @@ final class Ps5Model: ObservableObject {
 
     /// Další pokus: napřed zjistit, jestli PS5 nespí – spící se nebudí (Android Ps5Link.connectWhenAwake).
     private func spustit() {
+        // Xbox: stav konzole (vypnutá / zapnutá) zjišťuje XboxSpojeni samo ze seznamu konzolí účtu
+        if Konzole.jeXbox {
+            guard chceSpojeni, spojeni == nil else { return }
+            dalsiPokus?.cancel()
+            noveSpojeni(nil)
+            return
+        }
         guard chceSpojeni, spojeni == nil, let host else { return }
         dalsiPokus?.cancel()
         if spojeniStav == nil { spojeniStav = .pripojovani }
@@ -254,6 +261,8 @@ final class Ps5Model: ObservableObject {
 
     private func zmenaStavu(_ stav: Ps5SpojeniStav) {
         Zaznam.pis("PS5|\(stav)")
+        // Xbox po konci už znovu nezkouší (přihlášení, chybějící konzole, moc neúspěchů – XboxRetry jako Android)
+        if case .konec = stav, spojeni is XboxSpojeni { chceSpojeni = false }
         switch stav {
         case .pripojeno:
             bylPripojen = true
@@ -347,6 +356,8 @@ final class Ps5Model: ObservableObject {
         let ted0 = Self.ms()
         let pom = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: spojeniStav == .pripojeno, videt: true)
         if pom != pomaleCteni { pomaleCteni = pom; Zaznam.pis("SLOW|" + (pom ? "čtení zpomalilo" : "čtení zase v pořádku")) }
+        // Xbox si obraz hlídá sám (XboxSpojeni: bez snímku do 25 s spojení znovu)
+        if s is XboxSpojeni { return }
         guard case .pripojeno = spojeniStav, let od = pripojenoOd else { return }
         let ted = Date()
         if snimku != posledniSnimky { posledniSnimky = snimku; zmenaDat = ted }
@@ -356,8 +367,13 @@ final class Ps5Model: ObservableObject {
         if r != 0 { skoncilo(Texty.t(r == 1 ? "ps5_obraz_stoji" : "ps5_data_nechodi")) }
     }
 
-    private func noveSpojeni(_ host: Ps5Host) {
-        let s = Ps5Connection { [weak self] stav in self?.zmenaStavu(stav) }
+    private func noveSpojeni(_ host: Ps5Host?) {
+        let s: SpojeniKonzole
+        if Konzole.jeXbox, let id = XboxUcet.idKonzole {
+            s = XboxSpojeni(konzoleId: id) { [weak self] stav in self?.zmenaStavu(stav) }
+        } else {
+            s = Ps5Connection { [weak self] stav in self?.zmenaStavu(stav) }
+        }
         // úkol pod titulky: přeložit jako rozkaz offline (UkolHry) a poslat do TV; pozdní překlad staršího úkolu se zahodí
         s.onUkol = { [weak self] en, t, ukol in
             guard let self else { return }
@@ -504,7 +520,7 @@ final class Ps5Model: ObservableObject {
             }
         }
         spojeni = s
-        s.pripojit(host: host)
+        if let x = s as? XboxSpojeni { x.pripojit() } else if let p = s as? Ps5Connection, let host { p.pripojit(host: host) }
         if sledovaniSnimku == nil {
             sledovaniSnimku = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.kontrolaSnimku() }
@@ -619,6 +635,7 @@ struct Ps5Screen: View {
     @ObservedObject var appModel: Model
     @ObservedObject private var model = Ps5Model.shared
     @State private var zobrazitPrihlaseni = false
+    @AppStorage(Konzole.klic) private var konzole = "ps"
 
     /// iOS odmítl každý dotaz do domácí sítě = vypnutá „Místní síť“ pro ReCaption: cesta do Nastavení s tlačítkem.
     @ViewBuilder private var mistniSitRada: some View {
@@ -631,7 +648,12 @@ struct Ps5Screen: View {
     }
 
     var body: some View {
+        if konzole == "xbox" { XboxScreen(appModel: appModel) } else { ps5Formular }
+    }
+
+    private var ps5Formular: some View {
         Form {
+            KonzoleVolba()
             Section(Texty.t("ps5_sekce_ucet")) {
                 if let ucet = model.ucet {
                     Text(Texty.t("ps5_ucet_pouzit", ucet.jmeno))

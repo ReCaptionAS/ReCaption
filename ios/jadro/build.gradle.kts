@@ -81,10 +81,14 @@ kotlin {
                 "TvLookTest.kt",
                 "TvPhoneMessageTest.kt",
 <<<<<<< HEAD
+<<<<<<< HEAD
                 "HlaseniW8c273uvTest.kt",
 =======
                 "HlaseniW8c273uvTest.kt",   // TvSender.phoneMessage – TvSender na iPhonu není
 >>>>>>> novy/ios-pruvodce
+=======
+                "HlaseniW8c273uvTest.kt",   // TvSender.phoneMessage – iPhone má zprávy do TV ve Swiftu
+>>>>>>> novy/ios-xbox
                 "TvSenderTest.kt",
                 "TvSettingsTest.kt",
                 "ReportUploadTest.kt",
@@ -99,8 +103,12 @@ kotlin {
                 "DisplayFinderTest.kt",
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
+<<<<<<< HEAD
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
                 "HlaseniW8c273uvTest.kt",   // volá TvSender.phoneMessage – TvSender je na iPhonu jen náhrada
+=======
+                "XboxTest.kt",   // java.nio v testu (logiku Xboxu na iPhonu hlídá XboxIosTest)
+>>>>>>> novy/ios-xbox
             )
             dependencies { implementation(kotlin("test")) }
         }
