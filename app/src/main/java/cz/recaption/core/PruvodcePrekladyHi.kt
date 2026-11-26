@@ -389,5 +389,6 @@ internal object PruvodcePrekladyHi {
         "The Mac asks whether to allow something for Sideloadly? <b>Allow</b>." to "Mac पूछता है कि Sideloadly के लिए कुछ अनुमति दें? <b>Allow</b>।",
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac पूछता है <b>Allow accessory to connect?</b> → <b>Allow</b>।",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "iPhone का नाम नहीं दिखता (<b>no devices detected</b>): दूसरी केबल या दूसरा USB पोर्ट; iPhone को एक बार iTunes (Windows) में या Finder के साइडबार (Mac) में खोलें और <b>Trust</b>।",
+        "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: अगर अनलॉक करने और Finder में <b>Trust</b> के बाद भी Sideloadly iPhone नहीं देखता, तो App Store से <b>Xcode</b> इंस्टॉल करें, उसे एक बार खोलें और अतिरिक्त कंपोनेंट इंस्टॉल होने दें। इसके बाद Sideloadly बिना चल रहे Xcode के भी iPhone देखता है।",
     )
 }

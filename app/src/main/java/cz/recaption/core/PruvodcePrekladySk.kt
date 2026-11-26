@@ -389,5 +389,6 @@ internal object PruvodcePrekladySk {
         "The Mac asks whether to allow something for Sideloadly? <b>Allow</b>." to "Pýta sa Mac, či Sideloadly niečo povoliť? <b>Povoliť</b>.",
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac sa pýta <b>Povoliť pripojenie príslušenstva?</b> → <b>Povoliť</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Meno iPhonu sa neukáže (<b>no devices detected</b>): iný kábel alebo zásuvka USB; iPhone raz otvoriť v iTunes (Windows) alebo vo Finderi v bočnom paneli (Mac) a <b>Dôverovať</b>.",
+        "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: keď Sideloadly iPhone nevidí ani po odomknutí a <b>Dôverovať</b> vo Finderi, nainštalovať z App Storu <b>Xcode</b>, raz ho otvoriť a nechať doinštalovať doplnkové súčasti. Potom už Sideloadly iPhone uvidí aj bez spusteného Xcode.",
     )
 }

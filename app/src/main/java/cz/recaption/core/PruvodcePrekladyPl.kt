@@ -389,5 +389,6 @@ internal object PruvodcePrekladyPl {
         "The Mac asks whether to allow something for Sideloadly? <b>Allow</b>." to "Mac pyta, czy na coś zezwolić Sideloadly? <b>Pozwól</b>.",
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac pyta <b>Pozwolić na podłączenie akcesorium?</b> → <b>Pozwól</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Nazwa iPhone'a się nie pojawia (<b>no devices detected</b>): inny kabel lub port USB; raz otworzyć iPhone'a w iTunes (Windows) albo w pasku bocznym Findera (Mac) i <b>Ufaj</b>.",
+        "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: jeśli Sideloadly nadal nie widzi iPhone'a po odblokowaniu i <b>Zaufaj</b> w Finderze, zainstalować <b>Xcode</b> z App Store, raz go otworzyć i pozwolić doinstalować dodatkowe składniki. Potem Sideloadly widzi iPhone'a także bez uruchomionego Xcode.",
     )
 }

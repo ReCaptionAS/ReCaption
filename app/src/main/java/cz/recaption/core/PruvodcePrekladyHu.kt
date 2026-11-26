@@ -389,5 +389,6 @@ internal object PruvodcePrekladyHu {
         "The Mac asks whether to allow something for Sideloadly? <b>Allow</b>." to "A Mac megkérdezi, engedélyezzen-e valamit a Sideloadlynak? <b>Engedélyezés</b>.",
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "A Mac kérdezi: <b>Engedélyezi a tartozék csatlakozását?</b> → <b>Engedélyezés</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Az iPhone neve nem jelenik meg (<b>no devices detected</b>): másik kábel vagy USB-aljzat; az iPhone-t egyszer megnyitni az iTunesban (Windows) vagy a Finder oldalsávjában (Mac) és <b>Megbízom</b>.",
+        "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: ha a Sideloadly a feloldás és a Finderben a <b>Megbízom</b> után sem látja az iPhone-t, telepíteni kell az App Store-ból az <b>Xcode</b>-ot, egyszer megnyitni, és hagyni, hogy feltelepítse a kiegészítő összetevőket. Utána a Sideloadly futó Xcode nélkül is látja az iPhone-t.",
     )
 }
