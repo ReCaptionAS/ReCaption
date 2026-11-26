@@ -52,6 +52,10 @@ targets:
         NSCameraUsageDescription: "Kamera jen přečte kód nebo adresu z obrazovky PS5 či TV. Nic se nefotí, neukládá ani neposílá."
         NSBonjourServices:
           - _recaption._tcp
+        # odkaz recaption://login?… ze stránky Android TV – přihlášení účtem pro TV (PomocnikPrihlaseni.swift)
+        CFBundleURLTypes:
+          - CFBundleURLName: cz.recaption.odkaz
+            CFBundleURLSchemes: [recaption]
         # zatím jen šifrování systému (HTTPS); se spojením s PS5 (chiaki-ng) projít znovu
         ITSAppUsesNonExemptEncryption: false
     dependencies:

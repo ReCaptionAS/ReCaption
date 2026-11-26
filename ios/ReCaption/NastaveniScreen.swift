@@ -56,6 +56,9 @@ struct NastaveniScreen: View {
                 Button(Texty.t("pr_znovu")) { pruvodce = true }
             }
 
+            // typ TV: LG / Samsung / Android TV jen zobrazuje / Android TV čte sama (TypTv.swift)
+            Section { TypTvVolba(); TypTvPopis() }
+
             // Nahrání ReCaptionu do TV LG ve vývojářském režimu (jako LgInstallActivity na Androidu)
             Section {
                 NavigationLink(Texty.t("lg_open"), destination: LgNahraniScreen())
