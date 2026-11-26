@@ -80,9 +80,7 @@ class AtvTvTest {
         assertEquals("confirm", AtvTv.krok(true, true, false))
         assertEquals("ready", AtvTv.krok(true, true, true))
         assertEquals(listOf("package", "connect", "confirm", "check", "download", "install", "verify", "launch"), AtvTv.kroky())
-        assertEquals("Sony BRAVIA 4K", AtvTv.model("Sony
-", "BRAVIA 4K
-"))
+        assertEquals("Sony BRAVIA 4K", AtvTv.model("Sony\n", "BRAVIA 4K\r\n"))
         assertEquals("Google Chromecast", AtvTv.model("Google", "Chromecast"))
         // model už začíná výrobcem – výrobce se neopakuje
         assertEquals("nvidia SHIELD", AtvTv.model("NVIDIA", "nvidia SHIELD"))
