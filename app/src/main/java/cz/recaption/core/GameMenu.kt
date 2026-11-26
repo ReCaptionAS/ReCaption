@@ -749,6 +749,8 @@ object GameMenu {
      * Pozadí překladů menu hry (Nastavení vpravo – nadpis, popis, seznam; patička; Fotostudio) v % neprůhlednosti.
      * Od 0.97.143 30 % = 70 % průhlednost (přání majitele 23. 11. 2026, platí i pro další obrazovky menu); dřív 70 %. Od 1.00-rc24 40 % = 60 % průhlednost.
      */
+    /** Pozadí překladu tipů hry (od 1.4-rc17, majitel: „ve hře mají plnější podklad“). */
+    const val TIP_BG = 70
     const val SETTINGS_BG = 40   // od 1.00-rc24 40 % (majitel: „průhlednost uber 10 %“)
 
     /**
