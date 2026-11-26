@@ -390,5 +390,12 @@ internal object PruvodcePrekladyHu {
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "A Mac kérdezi: <b>Engedélyezi a tartozék csatlakozását?</b> → <b>Engedélyezés</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Az iPhone neve nem jelenik meg (<b>no devices detected</b>): másik kábel vagy USB-aljzat; az iPhone-t egyszer megnyitni az iTunesban (Windows) vagy a Finder oldalsávjában (Mac) és <b>Megbízom</b>.",
         "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: ha a Sideloadly a feloldás és a Finderben a <b>Megbízom</b> után sem látja az iPhone-t, telepíteni kell az App Store-ból az <b>Xcode</b>-ot, egyszer megnyitni, és hagyni, hogy feltelepítse a kiegészítő összetevőket. Utána a Sideloadly futó Xcode nélkül is látja az iPhone-t.",
+        "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them." to "Próbaverzió. Az iPhone olvassa és fordítja a feliratokat, a tévén a ReCaption TV csak megjeleníti őket.",
+        "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days" to "az iPhone olvas és fordít, a ReCaption TV csak megjelenít – telepítés számítógépről, 7 napig érvényes",
+        "The display device and the iPhone" to "A megjelenítő és az iPhone",
+        "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>." to "A tévén megnyitni a <b>ReCaption TV</b>-t → az Eszköz lépésben a <b>Csak megjelenítés – a telefon olvas</b> lehetőséget választani.",
+        "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself." to "Az iPhone-on megnyitni a ReCaptiont – a megjelenítő maga megtalálja az iPhone-t a hálózaton.",
+        "Done when the iPhone's Home shows <b>· connected</b>." to "Kész, ha az iPhone Kezdőlapja <b>· csatlakoztatva</b> állapotot mutat.",
+        "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV." to "Próba – iPhone-nal még nincs kipróbálva, a legújabb ReCaption TV kell hozzá.",
     )
 }

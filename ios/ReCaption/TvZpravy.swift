@@ -56,6 +56,7 @@ enum TvZpravy {
             switch platforma {
             case "webos": return "TV LG"
             case "tizen": return "TV Samsung"
+            case "recaption": return "Android TV"   // ReCaption TV v režimu Jen zobrazovat (core/DisplayClient.kt)
             default: return "TV"
             }
         }

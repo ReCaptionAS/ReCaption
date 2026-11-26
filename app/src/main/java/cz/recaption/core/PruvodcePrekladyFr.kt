@@ -390,5 +390,12 @@ internal object PruvodcePrekladyFr {
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Le Mac demande <b>Autoriser l'accessoire à se connecter ?</b> → <b>Autoriser</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Le nom de l'iPhone n'apparaît pas (<b>no devices detected</b>) : autre câble ou autre port USB ; ouvrir une fois l'iPhone dans iTunes (Windows) ou dans la barre latérale du Finder (Mac) et <b>Se fier</b>.",
         "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac : si Sideloadly ne voit toujours pas l'iPhone après le déverrouillage et <b>Se fier</b> dans le Finder, installer <b>Xcode</b> depuis l'App Store, l'ouvrir une fois et laisser installer les composants supplémentaires. Ensuite Sideloadly voit l'iPhone même sans Xcode ouvert.",
+        "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them." to "Version d'essai. L'iPhone lit et traduit les sous-titres, ReCaption TV sur la TV ne fait que les afficher.",
+        "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days" to "l'iPhone lit et traduit, ReCaption TV ne fait qu'afficher – installé depuis un ordinateur, valable 7 jours",
+        "The display device and the iPhone" to "L'écran et l'iPhone",
+        "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>." to "Sur la TV ouvrir <b>ReCaption TV</b> → à l’étape Appareil choisir <b>Affichage seul – le téléphone lit</b>.",
+        "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself." to "Ouvrir ReCaption sur l'iPhone – l'écran trouve l'iPhone sur le réseau tout seul.",
+        "Done when the iPhone's Home shows <b>· connected</b>." to "Terminé quand l'Accueil de l'iPhone affiche <b>· connecté</b>.",
+        "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV." to "À l'essai – pas encore testé avec un iPhone, nécessite la dernière version de ReCaption TV.",
     )
 }

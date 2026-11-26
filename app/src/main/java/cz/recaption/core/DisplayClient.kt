@@ -124,6 +124,24 @@ class DisplayClient(
             return accept == TvSender.acceptKey(key)
         }
 
+        /**
+         * Zpráva od zobrazovače čtečce jako maskovaný rámec – klient WebSocketu musí podle pravidel maskovat
+         * (RFC 6455, 5.3). Android čtečka ([TvSender.readFrame]) bere obojí, iPhone (systémový WebSocket) nemaskovaný
+         * rámec od klienta odmítne a spojení zavře – do 1.4-rc11 proto zobrazovač s iPhonem nešel.
+         */
+        fun clientFrame(text: String): ByteArray {
+            val data = text.toByteArray(Charsets.UTF_8)
+            val mask = ByteArray(4).also { SecureRandom().nextBytes(it) }
+            val out = ByteArrayOutputStream(data.size + 14)
+            out.write(0x81)
+            if (data.size < 126) out.write(0x80 or data.size)
+            else if (data.size < 65536) { out.write(0x80 or 126); out.write(data.size shr 8 and 0xFF); out.write(data.size and 0xFF) }
+            else { out.write(0x80 or 127); for (sh in 56 downTo 0 step 8) out.write(((data.size.toLong() shr sh) and 0xFF).toInt()) }
+            out.write(mask)
+            for (i in data.indices) out.write((data[i].toInt() xor mask[i % 4].toInt()) and 0xFF)
+            return out.toByteArray()
+        }
+
         fun announceMessage(model: String, version: String): String =
             "{\"typ\":\"pripojeno\",\"platforma\":\"${TvAnnounce.RECAPTION_DISPLAY}\",\"verze\":${TvSender.json(version)}," +
                 "\"televize\":${TvSender.json(model)}}"
@@ -206,7 +224,7 @@ class DisplayClient(
             // (vybitý, mimo Wi-Fi). Starší telefon ping neposílá – u něj se kvůli tichu neodpojuje.
             s.soTimeout = aliveMs
             var pinged = false
-            s.getOutputStream().apply { write(TvSender.frame(announceMessage(model, version))); flush() }
+            s.getOutputStream().apply { write(clientFrame(announceMessage(model, version))); flush() }
             ok = true
             connectedHost = host
             onStatus(Status.CONNECTED)

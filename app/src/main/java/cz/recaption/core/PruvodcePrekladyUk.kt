@@ -390,5 +390,12 @@ internal object PruvodcePrekladyUk {
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac питає <b>Дозволити підключення аксесуара?</b> → <b>Дозволити</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Назва iPhone не з'являється (<b>no devices detected</b>): інший кабель або порт USB; один раз відкрити iPhone в iTunes (Windows) або на бічній панелі Finder (Mac) і <b>Довіряти</b>.",
         "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: якщо Sideloadly і після розблокування та <b>Довіряти</b> у Finder не бачить iPhone, встановити з App Store <b>Xcode</b>, один раз відкрити й дати доінсталювати додаткові компоненти. Після цього Sideloadly бачить iPhone і без запущеного Xcode.",
+        "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them." to "Тестова версія. iPhone читає й перекладає субтитри, ReCaption TV на TV їх лише показує.",
+        "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days" to "iPhone читає й перекладає, ReCaption TV лише показує – встановлення з комп’ютера, діє 7 днів",
+        "The display device and the iPhone" to "Дисплей та iPhone",
+        "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>." to "На TV відкрити <b>ReCaption TV</b> → на кроці Пристрій вибрати <b>Лише показ – читає телефон</b>.",
+        "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself." to "На iPhone відкрити ReCaption – дисплей сам знайде iPhone у мережі.",
+        "Done when the iPhone's Home shows <b>· connected</b>." to "Готово, коли iPhone на Головній показує <b>· підключено</b>.",
+        "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV." to "Тестово – з iPhone ще не випробувано, потрібна найновіша ReCaption TV.",
     )
 }

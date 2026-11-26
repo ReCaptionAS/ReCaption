@@ -46,13 +46,17 @@ object Pruvodce {
     }
 
     /**
-     * Volby hráče. U LG / Samsungu čte telefon s Androidem ([na] telefon), zkušebně iPhone ([na] iphone) – viz [normal].
-     * iPhone je jen čtečka pro LG / Samsung a umí jen PS5: u Android TV se z něj stane web v prohlížeči, u Android TV jako
-     * displeje telefon (jako dosud), konzole vždy PS5.
+     * Volby hráče. U LG / Samsungu a Android TV jako displeje čte telefon s Androidem ([na] telefon), zkušebně iPhone
+     * ([na] iphone) – viz [normal]. iPhone je jen čtečka a umí jen PS5: u Android TV s celou appkou se z něj stane web
+     * v prohlížeči (čte TV sama), konzole vždy PS5. Android TV jako displej s iPhonem (zkušební, 26. 11. 2026 – majitel:
+     * průvodce iPhone jako čtečku pro zobrazovač nenabízel): ReCaption TV do TV jen Downloaderem nebo flash diskem
+     * (nahrání po síti umí jen telefon s Androidem); u telefonu s Androidem cesta vždy z telefonu.
      */
     data class Stav(val tv: String, val na: String, val ko: String, val dl: String, val cesta: String, val beh: String = "web") {
         fun normal(): Stav = when {
             (tv == "lg" || tv == "samsung") && na == "iphone" -> copy(ko = "ps5")
+            tv == "atv_display" && na == "iphone" -> copy(ko = "ps5", cesta = if (cesta == "usb") "usb" else "downloader")
+            tv == "atv_display" -> copy(na = "telefon", cesta = "telefon")
             tv != "atv" -> copy(na = "telefon")
             na == "iphone" -> copy(na = "jine")
             else -> this
@@ -120,7 +124,7 @@ object Pruvodce {
     private val ANDR_LGS = k(tv = "lg,samsung", na = "telefon")   // LG / Samsung, čte telefon s Androidem
     // čte telefon s Androidem a posílá do TV: LG / Samsung i Android TV jako displej (tam je na vždy telefon)
     private val ANDR_CTE = k(tv = "lg,samsung,atv_display", na = "telefon")
-    private val IPH = k(na = "iphone")               // LG / Samsung, čte iPhone (zkušební)
+    private val IPH = k(na = "iphone")               // LG / Samsung / Android TV jako displej, čte iPhone (zkušební)
     private val NE_IPH = k(na = "telefon,ovladac,jine")
     private val WEBEM = k(na = "telefon,jine")       // DeepL klíč se vkládá na webu / v telefonu, ne ovladačem
     private val PS = k(ko = "ps5")
@@ -205,7 +209,8 @@ object Pruvodce {
     private val DAL_IPHONE = dal("Dál podle průvodce v iPhonu.", "From here, follow the guide on the iPhone.")
     private val IPHONE_KROKY = listOf(
         Podkrok("iphone", tx("ReCaption do iPhonu (zkušební)", "ReCaption on the iPhone (experimental)"), kde(PC_IPHONE), listOf(
-            p("Zkušební verze. iPhone čte titulky pro TV LG / Samsung místo telefonu s Androidem.", "Experimental version. The iPhone reads the subtitles for an LG / Samsung TV instead of an Android phone."),
+            p(vs(v(ATV_DISPLAY, "Zkušební verze. iPhone čte a překládá titulky, ReCaption TV v TV je jen ukazuje.", "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them."),
+                v(null, "Zkušební verze. iPhone čte titulky pro TV LG / Samsung místo telefonu s Androidem.", "Experimental version. The iPhone reads the subtitles for an LG / Samsung TV instead of an Android phone."))),
             p("Do iPhonu se nahraje z počítače programem $SIDELOADLY (zdarma). Napoprvé asi 15 minut.", "It's installed on the iPhone from a computer with the $SIDELOADLY program (free). About 15 minutes the first time."),
             ul(i("Počítač s Windows 10 / 11 nebo Mac.", "A computer with Windows 10 / 11 or a Mac."),
                 i("Kabel, kterým se iPhone nabíjí, zapojený do počítače.", "The cable the iPhone charges with, plugged into the computer."),
@@ -295,7 +300,8 @@ object Pruvodce {
                 m("jine", tx("🌐 Web v prohlížeči", "🌐 Web in a browser"), tx("telefon, iPhone nebo počítač – nic se neinstaluje", "a phone, iPhone or computer – nothing to install"), vypnuto = POTREBA_TELEFON),
                 m("iphone", tx("📱 iPhone (zkušební)", "📱 iPhone (experimental)"),
                     vs(v(k(tv = "samsung"), "iPhone čte titulky pro TV; do TV Samsung je potřeba jednou nahrát z Androidu nebo počítače", "the iPhone reads the subtitles for the TV; installing on the Samsung TV needs Android or a computer once"),
-                        v(null, "iPhone čte titulky pro TV – nahrání z počítače, platí 7 dní", "the iPhone reads the subtitles for the TV – installed from a computer, valid for 7 days")), vypnuto = k(tv = "atv,atv_display"))),
+                        v(ATV_DISPLAY, "iPhone čte a překládá, ReCaption TV jen ukazuje – nahrání z počítače, platí 7 dní", "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days"),
+                        v(null, "iPhone čte titulky pro TV – nahrání z počítače, platí 7 dní", "the iPhone reads the subtitles for the TV – installed from a computer, valid for 7 days")), vypnuto = ATV)),
             pozn(vs(v(null, "Bez telefonu s Androidem jde zkušebně i počítač: ReCaption pro <a href=\"https://recaption.pages.dev/pc.html\">Windows</a> nebo <a href=\"https://recaption.pages.dev/mac.html\">Mac</a>.",
                     "Without an Android phone, a computer works too (experimental): ReCaption for <a href=\"https://recaption.pages.dev/pc.html\">Windows</a> or <a href=\"https://recaption.pages.dev/mac.html\">Mac</a>.")), kdy = LGS),
             otazka("Jaká konzole?", "Which console?"),
@@ -321,6 +327,13 @@ object Pruvodce {
                 m("downloader", tx("📥 Downloader", "📥 Downloader"), tx("jen ovladačem TV", "just the TV remote")),
                 m("usb", tx("💾 USB flash disk", "💾 USB flash drive"), tx("soubor z počítače na flash disk", "a file from a computer on a flash drive"))),
         ), kdy = ATV),
+        // Android TV jako displej s iPhonem: ReCaption TV do TV nahrát po síti umí jen telefon s Androidem → Downloader / flash disk
+        Podkrok("cesta", tx("Jak nahrát do TV?", "How to install on the TV?"), null, listOf(
+            p("Stačí jednou – další verze se nahrají samy.", "Only once – later versions install by themselves."),
+            volby("v-in-iphone", "in",
+                m("downloader", tx("📥 Downloader", "📥 Downloader"), tx("jen ovladačem TV", "just the TV remote")),
+                m("usb", tx("💾 USB flash disk", "💾 USB flash drive"), tx("soubor z počítače na flash disk", "a file from a computer on a flash drive"))),
+        ), kdy = k(tv = "atv_display", na = "iphone")),
         // jen pro nahrání do TV: aplikace do telefonu i u toho, kdo nastavuje ovladačem nebo webem
         Podkrok("aplikace", N_DO_TELEFONU, kde(TEL), listOf(
             qr("stahnout"),
@@ -345,49 +358,49 @@ object Pruvodce {
             ol(i("Na ovladači <b>Domů</b> → <b>Google Play</b> (Google TV: Aplikace → Hledat).", "Press <b>Home</b> → <b>Google Play</b> (Google TV: Apps → Search)."),
                 i("Najít <b>Downloader</b> od AFTVnews (oranžová ikona) → <b>Instalovat</b> → <b>Otevřít</b>.", "Find <b>Downloader</b> by AFTVnews (orange icon) → <b>Install</b> → <b>Open</b>."),
                 i("Přístup k souborům → <b>Povolit</b>, novinky zavřít <b>OK</b>.", "Access to files → <b>Allow</b>, close the news with <b>OK</b>.")),
-        ), kdy = k(tv = "atv", cesta = "downloader"), klip = Klip("downloader")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("downloader")),
         Podkrok("stahnout", tx("Stáhnout ReCaption TV", "Download ReCaption TV"), kde(TV), listOf(
             ol(i("V Downloaderu zvolit řádek s adresou.", "In Downloader select the address field."),
                 i("Napsat <span class=\"kod\">8438934</span> → <b>Go</b>.", "Type <span class=\"kod\">8438934</span> → <b>Go</b>."),
                 i("Počkat na stažení. Ukáže se stránka? Zvolit žluté <b>ReCaption-TV.apk</b>.", "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>.")),
             pozn("Kód nejde? Napsat <b>recaption.pages.dev/tv</b>.", "Code not working? Type <b>recaption.pages.dev/tv</b>."),
-        ), kdy = k(tv = "atv", cesta = "downloader")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "downloader")),
         Podkrok("povolit", tx("Povolit instalaci", "Allow installing"), kde(TV), listOf(
             ol(i("TV se zeptá → <b>Nastavení</b> → <b>Downloader</b> na <b>Povoleno</b> → Zpět.", "The TV asks → <b>Settings</b> → set <b>Downloader</b> to <b>Allowed</b> → Back."),
                 i("Starší TV: Nastavení → Předvolby zařízení → Zabezpečení a omezení → <b>Neznámé zdroje</b> → zapnout Downloader.",
                     "Older TVs: Settings → Device Preferences → Security & restrictions → <b>Unknown sources</b> → turn on Downloader.")),
             SESTAVENI,
-        ), kdy = k(tv = "atv", cesta = "downloader"), klip = Klip("povolit")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("povolit")),
         Podkrok("spustit", tx("Nainstalovat a spustit", "Install and start"), kde(TV), listOf(
             ol(i("<b>Instalovat</b> (neukáže se? Stáhnout v Downloaderu znovu).", "<b>Install</b> (doesn't appear? Download again in Downloader)."),
                 PLAY_PROTECT,
                 i("<b>Otevřít</b>.", "<b>Open</b>.")),
             PLAY_PROTECT_VYPNOUT,
             DAL_TV,
-        ), kdy = k(tv = "atv", cesta = "downloader"), klip = Klip("spustit")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("spustit")),
         // USB flash disk
         Podkrok("usb", tx("Nahrát ReCaption TV na flash disk", "Copy ReCaption TV to a flash drive"), kde(T("💻 počítač / 📱 telefon", "💻 computer / 📱 phone")), listOf(
             ol(i("$APK_TV – stáhnout v počítači.", "$APK_TV – download it on a computer."),
                 i("Soubor <b>ReCaption-TV.apk</b> zkopírovat na flash disk.", "Copy the <b>ReCaption-TV.apk</b> file to a flash drive."),
                 i("Flash disk zastrčit do TV.", "Plug the flash drive into the TV.")),
-        ), kdy = k(tv = "atv", cesta = "usb"), klip = Klip("usb")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "usb"), klip = Klip("usb")),
         Podkrok("soubor", tx("Otevřít soubor v TV", "Open the file on the TV"), kde(TV), listOf(
             ol(i("V TV otevřít <b>Správce souborů</b> / <b>Files</b> (chybí? Z Google Play nainstalovat <b>File Commander</b>).", "On the TV open <b>File manager</b> / <b>Files</b> (missing? Install <b>File Commander</b> from Google Play)."),
                 i("Otevřít flash disk → <b>ReCaption-TV.apk</b>.", "Open the flash drive → <b>ReCaption-TV.apk</b>.")),
-        ), kdy = k(tv = "atv", cesta = "usb")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "usb")),
         Podkrok("povolit", tx("Povolit instalaci", "Allow installing"), kde(TV), listOf(
             ol(i("TV se zeptá → <b>Nastavení</b> → správce souborů na <b>Povoleno</b> → Zpět.", "The TV asks → <b>Settings</b> → set the file manager to <b>Allowed</b> → Back."),
                 i("Starší TV: Nastavení → Předvolby zařízení → Zabezpečení a omezení → <b>Neznámé zdroje</b> → zapnout správce souborů.",
                     "Older TVs: Settings → Device Preferences → Security & restrictions → <b>Unknown sources</b> → turn on the file manager.")),
             SESTAVENI,
-        ), kdy = k(tv = "atv", cesta = "usb"), klip = Klip("povolit")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "usb"), klip = Klip("povolit")),
         Podkrok("spustit", tx("Nainstalovat a spustit", "Install and start"), kde(TV), listOf(
             ol(i("<b>Instalovat</b>.", "<b>Install</b>."),
                 PLAY_PROTECT,
                 i("<b>Otevřít</b>. Flash disk jde vyndat.", "<b>Open</b>. The flash drive can be removed.")),
             PLAY_PROTECT_VYPNOUT,
             DAL_TV,
-        ), kdy = k(tv = "atv", cesta = "usb"), klip = Klip("spustit")),
+        ), kdy = k(tv = "atv,atv_display", cesta = "usb"), klip = Klip("spustit")),
         // LG / Samsung: pomocník se přepne na celou aplikaci (čtečka pro TV)
         Podkrok("ctecka", tx("Telefon pro {tv}", "Phone for the {tv}"), kde(TEL), listOf(
             ol(i("V telefonu v <b>Přihlášení pro TV</b> zmáčknout <b>Číst pro TV</b>.", "On the phone, in <b>Sign-in for the TV</b>, press <b>Read for the TV</b>."),
@@ -510,7 +523,14 @@ object Pruvodce {
                 "ReCaption TV starts on the display device by itself – it just shows the bar, this phone (or another box) reads and translates."),
             pozn("ReCaption TV už v TV je (Downloader, USB)? V TV v kroku Zařízení zvolit <b>Jen zobrazovat – čte telefon</b> – telefon si TV v síti najde sama.",
                 "ReCaption TV is already on the TV (Downloader, USB)? On the TV, in the Device step, choose <b>Display only – the phone reads</b> – the TV finds the phone on the network by itself."),
-        ), kdy = ATV_DISPLAY, klip = Klip(null)),
+        ), kdy = k(tv = "atv_display", na = "telefon"), klip = Klip(null)),
+        // Android TV jako displej s iPhonem (zkušební): ReCaption TV v režimu Jen zobrazovat najde iPhone na portu 8787 jako telefon
+        Podkrok("displej", tx("Zobrazovač a iPhone", "The display device and the iPhone"), kde(T("📱 iPhone + 📺 TV", "📱 iPhone + 📺 TV")), listOf(
+            ol(i("V TV otevřít <b>ReCaption TV</b> → v kroku Zařízení zvolit <b>Jen zobrazovat – čte telefon</b>.", "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>."),
+                i("V iPhonu otevřít ReCaption – zobrazovač si iPhone v síti najde sám.", "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself."),
+                i("Hotovo, když iPhone na Domů ukazuje <b>· připojeno</b>.", "Done when the iPhone's Home shows <b>· connected</b>.")),
+            pozn("Zkušební – s iPhonem zatím nevyzkoušeno, potřebuje nejnovější ReCaption TV.", "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV."),
+        ), kdy = k(tv = "atv_display", na = "iphone")),
         Podkrok("povolit", tx("Povolit pruh na zobrazovači", "Allow the bar on the display device"), kde(TV), listOf(
             ol(i("Poprvé se na zobrazovači zeptá na Usnadnění: zmáčknout <b>Otevřít nastavení TV</b>.", "The first time, the display device asks about Accessibility: press <b>Open TV settings</b>."),
                 i("Dole zvolit <b>ReCaption TV</b> → zapnout → <b>OK</b>.", "At the bottom choose <b>ReCaption TV</b> → turn on → <b>OK</b>."),

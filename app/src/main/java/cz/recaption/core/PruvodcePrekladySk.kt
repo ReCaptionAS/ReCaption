@@ -390,5 +390,12 @@ internal object PruvodcePrekladySk {
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac sa pýta <b>Povoliť pripojenie príslušenstva?</b> → <b>Povoliť</b>.",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "Meno iPhonu sa neukáže (<b>no devices detected</b>): iný kábel alebo zásuvka USB; iPhone raz otvoriť v iTunes (Windows) alebo vo Finderi v bočnom paneli (Mac) a <b>Dôverovať</b>.",
         "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: keď Sideloadly iPhone nevidí ani po odomknutí a <b>Dôverovať</b> vo Finderi, nainštalovať z App Storu <b>Xcode</b>, raz ho otvoriť a nechať doinštalovať doplnkové súčasti. Potom už Sideloadly iPhone uvidí aj bez spusteného Xcode.",
+        "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them." to "Skúšobná verzia. iPhone číta a prekladá titulky, ReCaption TV v TV ich len ukazuje.",
+        "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days" to "iPhone číta a prekladá, ReCaption TV len ukazuje – nahratie z počítača, platí 7 dní",
+        "The display device and the iPhone" to "Zobrazovač a iPhone",
+        "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>." to "V TV otvoriť <b>ReCaption TV</b> → v kroku Zariadenie zvoliť <b>Len zobrazovať – číta telefón</b>.",
+        "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself." to "V iPhone otvoriť ReCaption – zobrazovač si iPhone v sieti nájde sám.",
+        "Done when the iPhone's Home shows <b>· connected</b>." to "Hotovo, keď iPhone na Domov ukazuje <b>· pripojené</b>.",
+        "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV." to "Skúšobné – s iPhonom zatiaľ nevyskúšané, potrebuje najnovší ReCaption TV.",
     )
 }

@@ -390,5 +390,12 @@ internal object PruvodcePrekladyHi {
         "The Mac asks <b>Allow accessory to connect?</b> → <b>Allow</b>." to "Mac पूछता है <b>Allow accessory to connect?</b> → <b>Allow</b>।",
         "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>." to "iPhone का नाम नहीं दिखता (<b>no devices detected</b>): दूसरी केबल या दूसरा USB पोर्ट; iPhone को एक बार iTunes (Windows) में या Finder के साइडबार (Mac) में खोलें और <b>Trust</b>।",
         "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running." to "Mac: अगर अनलॉक करने और Finder में <b>Trust</b> के बाद भी Sideloadly iPhone नहीं देखता, तो App Store से <b>Xcode</b> इंस्टॉल करें, उसे एक बार खोलें और अतिरिक्त कंपोनेंट इंस्टॉल होने दें। इसके बाद Sideloadly बिना चल रहे Xcode के भी iPhone देखता है।",
+        "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them." to "परीक्षण संस्करण। iPhone सबटाइटल पढ़ता और अनुवाद करता है, TV पर ReCaption TV उन्हें केवल दिखाता है।",
+        "the iPhone reads and translates, ReCaption TV only shows – installed from a computer, valid for 7 days" to "iPhone पढ़ता और अनुवाद करता है, ReCaption TV केवल दिखाता है – कंप्यूटर से इंस्टॉल, 7 दिन मान्य",
+        "The display device and the iPhone" to "डिस्प्ले डिवाइस और iPhone",
+        "On the TV open <b>ReCaption TV</b> → in the Device step choose <b>Display only – the phone reads</b>." to "TV पर <b>ReCaption TV</b> खोलें → डिवाइस वाले चरण में <b>केवल दिखाना – फ़ोन पढ़ता है</b> चुनें।",
+        "Open ReCaption on the iPhone – the display device finds the iPhone on the network by itself." to "iPhone पर ReCaption खोलें – डिस्प्ले डिवाइस नेटवर्क में iPhone खुद ढूँढ लेगा।",
+        "Done when the iPhone's Home shows <b>· connected</b>." to "हो गया, जब iPhone के होम पर <b>· कनेक्टेड</b> दिखे।",
+        "Experimental – not yet tried with an iPhone, needs the latest ReCaption TV." to "परीक्षण – iPhone के साथ अभी आज़माया नहीं गया, नवीनतम ReCaption TV चाहिए।",
     )
 }

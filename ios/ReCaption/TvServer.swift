@@ -29,7 +29,11 @@ final class TvServer {
     private var dalsiId = 1
     private var barvy: BarvyJmen?
     private var bezi = false
+    private var pingy: DispatchSourceTimer?
     private static let maxKlientu = 4
+    /// Ping všem připojeným jako `TvSender.PING_MS` na Androidu – ReCaption TV jako zobrazovač (`core/DisplayClient.kt`)
+    /// podle něj pozná zmizelý iPhone (vybitý, mimo Wi‑Fi) a hledá znovu; TV LG / Samsung ho odbaví samy.
+    private static let pingS = 15
 
     func start() {
         fronta.async { self.otevri() }
@@ -38,6 +42,8 @@ final class TvServer {
     func stop() {
         fronta.async {
             self.bezi = false
+            self.pingy?.cancel()
+            self.pingy = nil
             self.listener?.cancel()
             self.listener = nil
             self.klienti.values.forEach { $0.cancel() }
@@ -123,6 +129,22 @@ final class TvServer {
         }
         listener = l
         l.start(queue: fronta)
+        if pingy == nil {
+            let t = DispatchSource.makeTimerSource(queue: fronta)
+            t.schedule(deadline: .now() + .seconds(Self.pingS), repeating: .seconds(Self.pingS))
+            t.setEventHandler { [weak self] in self?.pingVsem() }
+            t.resume()
+            pingy = t
+        }
+    }
+
+    private func pingVsem() {
+        let meta = NWProtocolWebSocket.Metadata(opcode: .ping)
+        let kontext = NWConnection.ContentContext(identifier: "ping", metadata: [meta])
+        klienti.values.forEach { c in
+            c.send(content: Data(), contentContext: kontext, isComplete: true,
+                   completion: .contentProcessed { chyba in if chyba != nil { c.cancel() } })
+        }
     }
 
     /// Port může chvíli držet předchozí běh – zkusit znovu za 2 s (jako `TvSender.start(retry = true)`).
