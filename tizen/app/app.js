@@ -1113,6 +1113,20 @@
       d.className = 'tel-zprava tel-' + strana;
       d.telY = cislo(c.y, 0, 1, -1);
       telBarva(d, z.barvy, strana);
+      // seznam SMS (od 1.6.8): "jmeno" – jméno tučně na vlastním řádku, náhled pod ním menším písmem
+      if (typeof c.jmeno === 'string' && /\S/.test(c.jmeno) && text.indexOf(c.jmeno + ': ') === 0) {
+        s = document.createElement('b');
+        s.className = 'tel-jmeno';
+        s.textContent = c.jmeno.substring(0, 60);
+        d.appendChild(s);
+        s = document.createElement('span');
+        s.className = 'tel-nahled';
+        s.textContent = text.substring(c.jmeno.length + 2, 400);
+        d.appendChild(s);
+        smer(d, text);
+        bubliny.push(d);
+        continue;
+      }
       d.textContent = text.substring(0, 400);
       smer(d, text);
       bubliny.push(d);

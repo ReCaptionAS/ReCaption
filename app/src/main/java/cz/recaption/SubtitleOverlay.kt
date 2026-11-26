@@ -589,8 +589,8 @@ class SubtitleOverlay(
      * U „nad položkami“ za překladem ikona tlačítka jako ve hře ([cz.recaption.core.CornerItem.icon], [ButtonIconSpan]);
      * u „přes položky“ je hned vedle vidět ikona hry.
      */
-    fun showCorner(lines: List<Pair<String, Boolean>>, view: cz.recaption.core.CornerView, mode: Int) {
-        val boxes = cz.recaption.core.CornerPrompts.boxes(view, mode)
+    fun showCorner(lines: List<Pair<String, Boolean>>, view: cz.recaption.core.CornerView, mode: Int, spec: cz.recaption.core.CornerSpec? = null) {
+        val boxes = cz.recaption.core.CornerPrompts.boxes(view, mode, spec)
         if (lines.isEmpty() || boxes.size != lines.size) { hideCorner(); return }
         val opacity = maxOf(opacityPercent, if (mode == 1) 60 else 85)
         val hFrac = cz.recaption.core.CornerPrompts.textHeight(view)
@@ -779,7 +779,7 @@ class SubtitleOverlay(
      * (0–1 v panelu, po zprávách [msgs]; null = bez místa).
      */
     fun showPhone(title: String?, msgs: List<Pair<String, Char>>, box: FloatArray, images: List<android.graphics.Bitmap?> = emptyList(),
-                  free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList()) {
+                  free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList(), names: List<String?> = emptyList()) {
         if (msgs.isEmpty()) { hidePhone(); return }
         hidePhoneOver()
         // průhledný panel (od 0.97.110, přání majitele: „dá se přes to i řídit“); od 0.97.114 průhlednější a průsvitné bubliny –
@@ -796,7 +796,7 @@ class SubtitleOverlay(
                 val pics = if (tvVersion != null && TvSender.atLeast(tvVersion, TvSender.PHONE_IMAGE_TV)) TvPhoneImages.encode(images) else emptyList()
                 val send = { dx: Float, dy: Float ->
                     onPhone.invoke(TvSender.phoneMessage(title, msgs, shifted(box, dx, dy), Math.round(fontFrac * TvLook.SCREEN_H), opacity, pics, free,
-                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys)) }
+                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys, names)) }
                 send(phoneDx, phoneDy)
                 phoneResend = send
             } else {
@@ -873,8 +873,16 @@ class SubtitleOverlay(
                         })
                         continue
                     }
+                    // seznam SMS (od 1.4-rc17): jméno kontaktu tučně na vlastním řádku, náhled pod ním menším písmem
+                    val name = names.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }
                     val tv = TextView(host).apply {
-                        text = t; setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
+                        text = if (name == null) t else SpannableStringBuilder(name).apply {
+                            setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            val start = length + 1
+                            append("\n").append(t.substring(name.length + 2))
+                            setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
                         bidiFor(t)
                         // barvy jako telefon ve hře (od 0.97.114): příchozí světle šedá, vlastní modrá. Od 1.00-rc21 (přání majitele:
                         // modré bubliny byly tmavší než originál a neprůhledné) světle modrá jako ve hře (změřeno v dávce 6RKU-RZW3 –

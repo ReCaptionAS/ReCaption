@@ -92,7 +92,8 @@ object GameListJson {
             f += "\"roh\":{\"polozky\":" + arr(c.items) + (if (c.keep.isNotEmpty()) ",\"jmena\":" + arr(c.keep) else "") +
                 (if (c.words.isNotEmpty()) ",\"preklady\":" + langMap(c.words) else "") +
                 // rozestup řádků (čtení umí od 1.3.25, zápis chyběl až do 1.4-rc13 – hlášení W8C273UV)
-                (if (c.layout.step > 0f) ",\"rozlozeni\":{\"radek\":" + String.format(java.util.Locale.ROOT, "%.4f", c.layout.step) + "}" else "") + "}"
+                (if (c.layout.step > 0f) ",\"rozlozeni\":{\"radek\":" + String.format(java.util.Locale.ROOT, "%.4f", c.layout.step) + "}" else "") +
+                (if (c.iconLeft.isNotEmpty()) ",\"ikonaVlevo\":" + arr(c.iconLeft) else "") + "}"
         }
         // přibližné polohy telefonu ve hře (od 1.00-rc21); starší aplikace pole přeskočí
         // a barvy bublin překladu telefonu (vlastní / příchozí, „#RRGGBB“)
@@ -238,7 +239,8 @@ object GameListJson {
         val cornerSpec = (o["roh"] as? Map<*, *>)?.let { m ->
             val items = texts(m["polozky"]).take(60)
             if (items.isEmpty()) null else CornerSpec(items, langMap(m["preklady"]), texts(m["jmena"]).take(200),
-                layout = CornerLayout((m["rozlozeni"] as? Map<*, *>)?.let { r -> frac(r["radek"]) } ?: 0f))
+                layout = CornerLayout((m["rozlozeni"] as? Map<*, *>)?.let { r -> frac(r["radek"]) } ?: 0f),
+                iconLeft = texts(m["ikonaVlevo"]).take(40))
         }
         val hint = (o["rada"] as? String)?.takeIf { h ->
             ID.matches(h) && (hasText == null || (hasText(h) && hasText(h + "_val") && hasText(h + "_desc")))

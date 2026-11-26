@@ -215,21 +215,29 @@ class PhoneOpen {
     var reason = "ovladani"
         private set
     private var misses = 0
+    /** Displej z poslední kontroly, která ho našla – zůstává i po zavření (telefon bývá na stejném místě). */
+    private var lastBox: FloatArray? = null
 
-    /** Nová kontrola; [quad] se měří jen s [icon]. Vrací true, když se stav (otevřeno / důvod zavření) změnil. */
-    fun update(icon: Boolean, quad: FloatArray?): Boolean {
+    /**
+     * Nová kontrola; [quad] se měří jen s [icon]. Vrací true, když se stav (otevřeno / důvod zavření) změnil.
+     * [phoneControls] = seznam vpravo dole je ovládání telefonu (BACK/EXIT a SCROLL, SEND, SELECT…, [CornerPrompts.phoneControls]):
+     * pak se brána otevře i bez tvaru displeje (od 1.4-rc17, hlášení GER8-68XB – v tmavé garáži s telefonem přes celou výšku
+     * hrany displeje nevyšly a telefon se 16 s nepřekládal) v místě posledního displeje, jinak v [fallback] (polohy z profilu).
+     */
+    fun update(icon: Boolean, quad: FloatArray?, phoneControls: Boolean = false, fallback: FloatArray? = null): Boolean {
         val was = open; val why = reason
         if (!icon) {
             if (!open || ++misses >= MISSES) { open = false; box = null; reason = "ovladani"; misses = 0 }
         } else {
             misses = 0
-            if (quad != null) { open = true; box = quad }
+            if (quad != null) { open = true; box = quad; lastBox = quad }
+            else if (!open && phoneControls && (lastBox ?: fallback) != null) { open = true; box = lastBox ?: fallback; reason = "ovladani-telefonu" }
             else if (!open) reason = "tvar"
         }
         return was != open || (!open && why != reason)
     }
 
-    fun reset() { open = false; box = null; reason = "ovladani"; misses = 0 }
+    fun reset() { open = false; box = null; reason = "ovladani"; misses = 0; lastBox = null }
 
     companion object { const val MISSES = 2 }
 }

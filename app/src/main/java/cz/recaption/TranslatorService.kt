@@ -1377,7 +1377,7 @@ class TranslatorService : Service() {
             return
         }
         cornerRects = view.items.map { floatArrayOf(it.left, it.top, it.right, it.bottom) }
-        ov.showCorner(texts, view, cornerMode)
+        ov.showCorner(texts, view, cornerMode, spec)
         collectTexts(cz.recaption.core.LineBank.ROH, view.items.map { it.text })
         tp("CORNER|show|" + view.items.joinToString(",") { it.text + (if (it.suffix.isEmpty()) "" else " " + it.suffix) } +
             "|seda=" + view.items.count { it.dim } + "|step=" + String.format(java.util.Locale.ROOT, "%.3f", view.step) +
@@ -1546,7 +1546,10 @@ class TranslatorService : Service() {
         val holding = cz.recaption.core.CornerPrompts.holdingItem(cornerTracker.view)
         val icon = if (holding) false else (r.grayGrid(iconBox, iconN, iconN)?.let { G.icon(it, iconN) } ?: return)
         val quad = if (!icon) null else r.grayGrid(cz.recaption.core.PhoneZone.WIDE, G.COLS, G.ROWS)?.let { G.quad(it, fw, fh, phoneSpots) }
-        if (phoneOpen.update(icon, quad)) tp("PHONEP|brana|" + (if (phoneOpen.open) "otevreny" else "zavreny|" + phoneOpen.reason))
+        // ovládání telefonu vpravo dole otevře bránu i bez tvaru displeje (od 1.4-rc17, hlášení GER8-68XB)
+        val phoneCtl = icon && quad == null && cz.recaption.core.CornerPrompts.phoneControls(cornerTracker.view)
+        val fallback = phoneSpots.takeIf { it.isNotEmpty() }?.let { s -> floatArrayOf(s.minOf { it[0] }, s.minOf { it[1] }, s.maxOf { it[2] }, s.maxOf { it[3] }) }
+        if (phoneOpen.update(icon, quad, phoneCtl, fallback)) tp("PHONEP|brana|" + (if (phoneOpen.open) "otevreny" + (if (quad == null) "|ovladani-telefonu" else "") else "zavreny|" + phoneOpen.reason))
         val box = phoneOpen.box
         if (!phoneOpen.open || box == null) {
             phoneCheckAt = now; phoneGrid = null
@@ -1688,7 +1691,9 @@ class TranslatorService : Service() {
             val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
             val msgs = keep.map { i -> texts[i] to (if (isList || read.card) 's' else read.sides.getOrElse(i) { 's' }) }
             val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
-            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys)
+            // seznam konverzací: jméno kontaktu zvlášť (tučně nad náhledem, od 1.4-rc17)
+            val names = keep.map { i -> if (isList) read.names.getOrNull(i) else null }
+            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys, names = names)
         } else if (phoneOver && !read.card) {
             // přímo přes původní text v telefonu (od 0.97.110): každý odstavec na svém místě
             val items = texts.indices.mapNotNull { i -> read.boxes.getOrNull(i)?.takeIf { texts[i].isNotBlank() }?.let { texts[i] to it } }
