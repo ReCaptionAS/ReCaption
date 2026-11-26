@@ -3319,9 +3319,9 @@ class MainActivity : Activity() {
         add(tagged(ui.settingRow(t("rep_btn"), "›") { makeReport() }, "sreport"), 8)
         // licence a zdrojový kód (AGPL-3.0 §5d – chiaki-ng a další, 26. 11. 2026)
         add(tagged(ui.settingRow(t("lic_row"), "›") { openLicence() }, "licence"), 8)
-        // od 1.0.05 (přání majitele: „jak můžu aplikaci zavřít? Zavřít všechny na Samsungu ji nechává otevřenou“) – jen
-        // telefon a jen když překlad neběží (při překladu ne – to se zastavuje tlačítkem Zastavit)
-        if (NetInfo.isHandheld(this) && !Prefs.isTv(this) && !TranslatorService.running)
+        // od 1.0.05 (přání majitele: „jak můžu aplikaci zavřít? Zavřít všechny na Samsungu ji nechává otevřenou“) – telefon;
+        // od 1.4-rc11 vždy (majitel řádek neviděl – schovával se při běžícím překladu): překlad se nejdřív zastaví
+        if (NetInfo.isHandheld(this))
             add(tagged(ui.settingRow(t("exit_app"), "⏻") { quitApp() }, "quit"), 18)
 
         if (SHOW_LICENSE && Prefs.license(this).canRun) { content.addView(ui.section(t("m_license"))); license() }
@@ -3394,7 +3394,9 @@ class MainActivity : Activity() {
      * drží záznam v síti nebo jiné vlákno a „Zavřít vše“ ho nechá běžet). Při běžícím překladu se neukazuje.
      */
     private fun quitApp() {
-        if (TranslatorService.running) return
+        // běžící překlad (a zobrazovač) zastavit – služby by jinak držely proces a notifikaci
+        try { stopService(Intent(this, TranslatorService::class.java)) } catch (_: Throwable) {}
+        try { stopService(Intent(this, DisplayService::class.java)) } catch (_: Throwable) {}
         try { RemoteHost.stop() } catch (_: Throwable) {}
         finishAndRemoveTask()
         android.os.Handler(mainLooper).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 300)
@@ -4082,6 +4084,9 @@ class MainActivity : Activity() {
         if (updateChecking) return
         lastUpdateCheck = android.os.SystemClock.elapsedRealtime()
         updateChecking = true
+        // spolu s novou verzí appky i nová aplikace pro TV LG/Samsung (vydaná samostatně): při otevřené aplikaci
+        // stejně často jako kontrola verze (každých 10 min), ne jen 1× za 6 h (přání majitele 26. 11. 2026)
+        TvPackages.refresh(this, Prefs.tvType(this), page = true) { runOnUiThread { if (!isFinishing && section == Section.HOME && wizard < 0) render(keepFocus = true) } }
         val test = Prefs.testChannel(this)
         scope.launch {
             val offer = kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -4214,6 +4219,6 @@ class MainActivity : Activity() {
 }
 
 object BuildInfo {
-    const val VERSION = "verze 1.4-rc10"
-    const val VERSION_CODE = 355
+    const val VERSION = "verze 1.4-rc11"
+    const val VERSION_CODE = 356
 }
