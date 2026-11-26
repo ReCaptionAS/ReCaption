@@ -22,7 +22,13 @@ class CornerSpec(
     val keep: List<String> = emptyList(),
     /** Rozestup řádků z profilu hry (od 1.3.25) – ovládání vpravo dole se nemění, nemusí se měřit při každém čtení. */
     val layout: CornerLayout = CornerLayout(),
+    /**
+     * Položky s ikonou aplikace vlevo před textem (od 1.4-rc17, GTA VI „WAiNK IT“ – hlášení EXTQ-NRC2): překlad končí
+     * o [CornerPrompts.ICON_LEFT] víc vlevo, ať ikonu nezakryje.
+     */
+    val iconLeft: List<String> = emptyList(),
 ) {
+    internal val iconLeftKeys: Set<String> = iconLeft.map { CornerPrompts.compact(it) }.toSet()
     // jména postav až od 3 písmen (od 1.0.04): dvoupísmenná přezdívka z profilu („LU“) v seznamu ovládání nebývá a useknuté
     // čtení položky („LU…“ z „LURE FISH“, dávka 38K7-5K4G) by se za ni vydávalo – jméno se nepřekládá a seznam by „znal“
     internal val keys: Map<String, String> = (items + keep.filter { CornerPrompts.compact(it).length >= 3 })
@@ -114,6 +120,8 @@ object CornerPrompts {
     const val LAYOUT_TOLERANCE = 0.25f
     /** Nejmenší šířka podkladu překladu vlevo vedle položky (zlomek šířky, [boxes] režim 1). */
     const val MIN_W = 0.03f
+    /** Šířka ikony aplikace před položkou i s mezerou (zlomek šířky; WAiNK v GTA VI ~0,02). */
+    const val ICON_LEFT = 0.026f
     /** Výška písma překladu jako podíl rozestupu řádků. */
     const val TEXT_FRAC = 0.47f
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
@@ -121,6 +129,18 @@ object CornerPrompts {
 
     /** Držený čitelný předmět (plakát, leták – ne telefon: v seznamu je „PUT DOWN“ místo „BACK“/„EXIT“
      *  (dávky 5DY4-ZRGC, MT9Z-KGY9 – appka ho četla jako otevřený telefon, poloha i tvar jsou stejné jako u telefonu). */
+    /** Položky ovládání, které má jen otevřený telefon ve hře (vedle BACK / EXIT). */
+    val PHONE_ITEMS = setOf("SCROLL", "SEND", "SELECT", "REMINDERS", "VIEW COMMENTS", "TAB", "OPTIONS", "TAKE PHOTO", "SELFIE", "GALLERY")
+
+    /**
+     * Je seznam vpravo dole ovládání otevřeného telefonu? (BACK nebo EXIT a aspoň jedna z [PHONE_ITEMS]; od 1.4-rc17 –
+     * brána telefonu se pak otevře i bez tvaru displeje, [PhoneOpen.update].) Menu hry má tlačítka ve vodorovné liště, ta se sem nedostane.
+     */
+    fun phoneControls(view: CornerView?): Boolean {
+        val t = view?.items?.map { it.text.uppercase() } ?: return false
+        return (t.contains("BACK") || t.contains("EXIT")) && t.any { it in PHONE_ITEMS }
+    }
+
     fun holdingItem(view: CornerView?): Boolean = view?.items?.any { it.text.equals("PUT DOWN", ignoreCase = true) } == true
 
     /**
@@ -346,14 +366,15 @@ object CornerPrompts {
      *    okraj až za ikonou ve sloupci ikon hry,
      *  - [mode] 2 „přes položky“: každý řádek přes svůj anglický řádek (střed ± 0,45 rozestupu), o kousek přes okraje.
      */
-    fun boxes(v: CornerView, mode: Int): List<FloatArray> {
+    fun boxes(v: CornerView, mode: Int, spec: CornerSpec? = null): List<FloatArray> {
         val step = if (v.step > 0f) v.step else DEFAULT_STEP
         val n = v.items.size
         return if (mode == 1) {
             // od 1.0.01 (přání majitele): každý překlad vlevo vedle své položky ve stejné výšce, zarovnaný doprava k jejímu
             // začátku – originál i s ikonou zůstane vidět, překlad žlutě. Dřív řádky nad seznamem (překrývaly se s ním).
             v.items.map { it ->
-                val r = (it.left - 0.012f).coerceAtLeast(LEFT_LIMIT + 0.05f)
+                val icon = spec != null && compact(it.text) in spec.iconLeftKeys
+                val r = (it.left - 0.012f - (if (icon) ICON_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
                 floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), it.center - 0.45f * step, r, it.center + 0.45f * step)
