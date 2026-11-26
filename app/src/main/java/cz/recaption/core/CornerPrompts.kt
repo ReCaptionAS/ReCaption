@@ -114,6 +114,8 @@ object CornerPrompts {
     const val LAYOUT_TOLERANCE = 0.25f
     /** Nejmenší šířka podkladu překladu vlevo vedle položky (zlomek šířky, [boxes] režim 1). */
     const val MIN_W = 0.03f
+    /** Výška písma překladu jako podíl rozestupu řádků. */
+    const val TEXT_FRAC = 0.47f
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
     val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
@@ -374,7 +376,8 @@ object CornerPrompts {
 
     /** Výška písma překladu (zlomek výšky obrazu): ~62 % řádku. */
     // písmo ~53 % řádku (od 0.97.124 menší – majitel: „trochu menším písmem“; dřív 62 %)
-    fun textHeight(v: CornerView): Float = (if (v.step > 0f) v.step else DEFAULT_STEP) * 0.53f
+    // od 1.4-rc16 47 % (majitel po rc15: „písmo trochu zmenšit“)
+    fun textHeight(v: CornerView): Float = (if (v.step > 0f) v.step else DEFAULT_STEP) * TEXT_FRAC
 
     /** Text řádku: překlad a beze změny přípona „1/2/3“ / „(X1.0)“. */
     fun line(translation: String, item: CornerItem): String = if (item.suffix.isEmpty()) translation else "$translation ${item.suffix}"
@@ -419,6 +422,10 @@ class CornerTracker {
             shown = merged
             return Result(merged, true)
         }
+        // jen jiná šedost týchž položek („WAINK IT“ přeblikává šedá / bílá – hlášení EXTQ-NRC2): až po dvou stejných čteních
+        if (s != null && read.key != pending && s.items.map { it.text + "|" + it.suffix } == read.items.map { it.text + "|" + it.suffix }) {
+            pending = read.key; return Result(s, false)
+        }
         val sure = read.items.all { it.known } || read.key == pending
         // nejisté čtení bez potvrzení viselo klidně napořád (zmizelá položka, např. R3, tak zůstala zobrazená –
         // dávka DSXW-MJSD) – po pár nejistých čteních za sebou se věří novému i bez druhého stejného potvrzení
@@ -432,10 +439,9 @@ class CornerTracker {
 
     /** Rozestup z profilu, nebo změřený, když profil nemá hodnotu nebo se výrazně liší. */
     private fun resolveStep(measured: Float, prof: Float): Float = when {
-        prof <= 0f -> measured
-        measured <= 0f -> prof
-        kotlin.math.abs(measured - prof) > prof * CornerPrompts.LAYOUT_TOLERANCE -> measured
-        else -> prof
+        // s profilem vždy jen profil (od 1.4-rc16, majitel: „u položek, které profil zná, nic neměřit a neměnit“)
+        prof > 0f -> prof
+        else -> measured
     }
 
     /**

@@ -1250,8 +1250,8 @@ class TranslatorService : Service() {
                     // od 0.97.115: bez bílého rámečku, bílé písmo na pozadí 70 % (majitel nechtěl bílé a pod tím černé)
                     ov.hide()
                     val all0 = listOfNotNull(cz.recaption.core.GameMenu.tabLabel(rect, word)) +
-                        cz.recaption.core.GameMenu.controlLabels(view.controls, controls) +
-                        cz.recaption.core.GameMenu.optionLabels(view.options, options)
+                        cz.recaption.core.GameMenu.controlLabels(view.controls, controls, spec.layout.controlLine) +
+                        cz.recaption.core.GameMenu.optionLabels(view.options, options, spec.layout.optionLine)
                     ov.showMenuLabels(0, all0)
                     tpLabels("settings", all0)
                 } else if (word == null || place == null) ov.hide()
