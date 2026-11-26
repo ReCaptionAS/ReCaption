@@ -60,6 +60,9 @@ class TvSender(private val log: (String) -> Unit = {}) {
          */
         const val PING_MS = 15_000L
         val PING: ByteArray = byteArrayOf(0x89.toByte(), 0)
+        /** Zpráva „žiji“ každých [ZIVY_MS] – aplikace v TV (od 1.6.7) po 15 s bez zpráv schová titulky; starší zprávu přeskočí. */
+        const val ZIVY_MS = 5_000L
+        val ZIVY: ByteArray by lazy { frame("{\"typ\":\"zivy\"}") }
 
         /** Poslední ohlášení aplikace z televize (od kteréhokoli TvSender v procesu) a kdy přišlo. */
         class Seen(val announce: TvAnnounce, val at: Long)
@@ -316,8 +319,11 @@ class TvSender(private val log: (String) -> Unit = {}) {
          * Stav pro televizi jako Domů v aplikaci: řádky (barva „ok“ / „pozor“ / „info“, text).
          * Aplikace v televizi od 1.5.0 je ukáže pod svými řádky (HDMI, spojení); starší zprávu přeskočí.
          */
-        fun statusMessage(rows: List<Pair<String, String>>): String =
-            rows.joinToString(",", "{\"typ\":\"stav\",\"radky\":[", "]}") { (b, t) -> "{\"barva\":${json(b)},\"text\":${json(t)}}" }
+        /** [separate] = řádek se ukáže v TV samostatně (od 1.6.7 pole `samostatne`, starší aplikace ho přeskočí). */
+        fun statusMessage(rows: List<Pair<String, String>>, separate: (String) -> Boolean = { false }): String =
+            rows.joinToString(",", "{\"typ\":\"stav\",\"radky\":[", "]}") { (b, t) ->
+                "{\"barva\":${json(b)},\"text\":${json(t)}" + (if (b == "pozor" && separate(t)) ",\"samostatne\":true" else "") + "}"
+            }
 
         /** Text jako řetězec JSON (uvozovky, zpětná lomítka a řídicí znaky se zapíšou bezpečně). */
         fun json(s: String): String {
@@ -431,11 +437,16 @@ class TvSender(private val log: (String) -> Unit = {}) {
         val p = Executors.newCachedThreadPool { r -> Thread(r, "tp-tv").apply { isDaemon = true } }
         pool = p
         sendQueue = Executors.newSingleThreadExecutor { r -> Thread(r, "tp-tv-send").apply { isDaemon = true } }
+        var tick = 0L
         Thread({
             while (!s.isClosed) {
-                try { Thread.sleep(PING_MS) } catch (_: InterruptedException) { break }
+                // každých ZIVY_MS zpráva „žiji“ (aplikace v TV od 1.6.7 pozná vypnutý telefon a schová titulek),
+                // řídicí ping jako dřív jen každých PING_MS
+                try { Thread.sleep(ZIVY_MS) } catch (_: InterruptedException) { break }
+                tick++
                 if (s.isClosed || clients.isEmpty()) continue
-                try { sendQueue?.execute { clients.forEach { write(it, PING) } } } catch (_: Throwable) {}
+                val ping = tick % (PING_MS / ZIVY_MS) == 0L
+                try { sendQueue?.execute { clients.forEach { write(it, ZIVY); if (ping) write(it, PING) } } } catch (_: Throwable) {}
             }
         }, "tp-tv-ping").apply { isDaemon = true; start() }
         acceptor = Thread({

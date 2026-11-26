@@ -127,6 +127,21 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   background: rgba(14, 16, 20, 0.88);
   border-radius: 14px;
 }
+/* jen „čtení je pomalé“ (od 1.6.7, přání majitele): samostatný malý průhledný panel, ať nezakrývá hru */
+#pomale {
+  display: none;
+  position: absolute;
+  left: 40px;
+  top: 30px;
+  max-width: 640px;
+  padding: 6px 14px;
+  font-size: 20px;
+  color: rgba(233, 230, 223, 0.85);
+  background: rgba(14, 16, 20, 0.45);
+  border-radius: 12px;
+}
+#pomale .st-radek { display: flex; align-items: center; padding: 1px 0; }
+#pomale .tecka { flex: none; width: 12px; height: 12px; margin-right: 10px; border-radius: 6px; background: #F59E0B; opacity: 0.85; }
 /* tlačítko ovladače (OK) v rámečku místo tečky */
 #hlaseni .klavesa {
   flex: none; margin-right: 10px; padding: 0 8px; border: 2px solid #E9E6DF; border-radius: 6px;
