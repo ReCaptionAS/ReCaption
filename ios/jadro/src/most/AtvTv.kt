@@ -99,7 +99,20 @@ object AtvTv {
         return AtvVydani(o.channel.tag, o.remote.code.toLong(), o.remote.name)
     }
 
-    fun model(vyrobce: String, model: String): String = AtvInstall.model(vyrobce, model) ?: ""
+    /**
+     * Model TV z `getprop` – totéž co AtvInstall.model, jen bez regulárního výrazu `\p{L}\p{N}` (Kotlin na iPhonu ho
+     * neumí – PatternSyntaxException): jen písmena, číslice a „ ._-+()“, nejvýš 40 znaků.
+     */
+    fun model(vyrobce: String, model: String): String {
+        fun clean(s: String) = s.filter { it.isLetterOrDigit() || it in " ._-+()" }.trim().take(40)
+        val m = clean(vyrobce)
+        val d = clean(model)
+        return when {
+            d.isEmpty() -> m
+            m.isEmpty() || d.lowercase().startsWith(m.lowercase()) -> d
+            else -> "$m $d"
+        }
+    }
 
     /** Veřejný klíč ADB (adbkey.pub) z modulu RSA 2048 v šestnáctkové soustavě; "" = klíč není 2048 bitů. */
     fun verejnyKlic(modulHex: String, exponent: Long, jmeno: String): String = try {
