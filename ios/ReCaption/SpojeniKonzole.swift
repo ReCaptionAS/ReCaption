@@ -3,6 +3,7 @@
 
 import Foundation
 import CoreGraphics
+import Jadro
 
 @MainActor
 protocol SpojeniKonzole: AnyObject {

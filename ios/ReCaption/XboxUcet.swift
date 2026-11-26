@@ -84,7 +84,9 @@ actor XboxUcet {
 
     private var pristup: XboxIos.Tokeny?
     private var proudTok: XboxIos.Proud?
-    private var probihajici: Task<XboxIos.Proud, Error>?
+    /// Obal pro probíhající získávání tokenu (Task chce výsledek bezpečný mezi vlákny).
+    private final class ProudObal: @unchecked Sendable { let p: XboxIos.Proud; init(_ p: XboxIos.Proud) { self.p = p } }
+    private var probihajici: Task<ProudObal, Error>?
 
     private static func nyni() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -166,11 +168,11 @@ actor XboxUcet {
     /// Platný streamovací token xHome (z paměti, jinak celé přihlášení Xbox Live znovu). Souběžná volání čekají na jedno.
     func proud() async throws -> XboxIos.Proud {
         if let p = proudTok, XboxIos.shared.platny(platiDo: p.platiDo, nyni: Self.nyni()) { return p }
-        if let t = probihajici { return try await t.value }
-        let t = Task { try await self.ziskatProud() }
+        if let t = probihajici { return try await t.value.p }
+        let t = Task { ProudObal(try await self.ziskatProud()) }
         probihajici = t
         defer { probihajici = nil }
-        return try await t.value
+        return try await t.value.p
     }
 
     func obnovitProud() async throws -> XboxIos.Proud {

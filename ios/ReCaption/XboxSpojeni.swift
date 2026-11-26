@@ -324,7 +324,7 @@ final class XboxRelace: NSObject {
         try ziva()
         if !Self.pripraveno {
             Self.pripraveno = true
-            RTCInitializeSSL()
+            _ = RTCInitializeSSL()
             // zvuk ruční a vypnutý: knihovna nesáhne na mikrofon ani na přehrávání
             let a = RTCAudioSession.sharedInstance()
             a.useManualAudio = true
@@ -612,7 +612,8 @@ final class XboxSnimky: NSObject, RTCVideoRenderer {
         let n = pocty.snimek(CGSize(width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb)), uptimeMs())
         if n == 1 {
             XboxUcet.zaznam("první snímek \(CVPixelBufferGetWidth(pb))x\(CVPixelBufferGetHeight(pb))")
-            Task { @MainActor [weak relace] in relace?.snimekPrvni() }
+            let r = relace
+            Task { @MainActor in r?.snimekPrvni() }
         }
         titulky.precist(pb)
         ZaznamSnimku.shared.nabidni(pb)
