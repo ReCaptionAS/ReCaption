@@ -7,6 +7,10 @@ package cz.recaption.core
 internal val GAME_S: Map<String, Pair<String, String>> = mapOf(
     // umístění překladu telefonu „na volné straně“ (od 1.00, přání majitele)
     "gp_phone_free" to ("na volné straně obrazu" to "na voľnej strane obrazu"),
+    // telefon jako ve hře (od 1.4-rc13, hlášení W8C273UV)
+    "gp_phone_shape" to ("Telefon jako ve hře" to "Telefón ako v hre"),
+    "gp_phone_shape_desc" to ("Překlad telefonu vždy ve stejném panelu vedle telefonu, velkém jako jeho displej. Mění se jen obsah; zprávy a řádky jsou zhruba ve stejné výšce jako v telefonu ve hře." to
+        "Preklad telefónu vždy v rovnakom paneli vedľa telefónu, veľkom ako jeho displej. Mení sa len obsah; správy a riadky sú zhruba v rovnakej výške ako v telefóne v hre."),
     "gp_profile" to ("Profil hry" to "Profil hry"),
     "gp_prompts" to ("Pokyny pod titulky" to "Pokyny pod titulkami"),
     "gp_bg_gta6" to ("Ve hře: pozadí titulků" to "V hre: pozadie titulkov"),
@@ -32,6 +36,8 @@ internal val GAME_S: Map<String, Pair<String, String>> = mapOf(
 internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     Lang.EN to mapOf(
         "gp_phone_free" to "on the free side of the screen",
+        "gp_phone_shape" to "Phone as in the game",
+        "gp_phone_shape_desc" to "The phone translation always in the same panel next to the phone, the size of its screen. Only the content changes; messages and lines sit at about the same height as on the in-game phone.",
         "gp_prompts" to "Prompts under subtitles",
         "gp_bg_gta6" to "In the game: subtitle background",
         "gp_bg_gta6_val" to "turn on",
@@ -55,6 +61,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.PL to mapOf(
         "gp_phone_free" to "po wolnej stronie ekranu",
+        "gp_phone_shape" to "Telefon jak w grze",
+        "gp_phone_shape_desc" to "Tłumaczenie telefonu zawsze w tym samym panelu obok telefonu, wielkości jego ekranu. Zmienia się tylko treść; wiadomości i wiersze są mniej więcej na tej samej wysokości co w telefonie w grze.",
         "gp_prompts" to "Wskazówki pod napisami",
         "gp_bg_gta6" to "W grze: tło napisów",
         "gp_bg_gta6_val" to "włączyć",
@@ -78,6 +86,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.DE to mapOf(
         "gp_phone_free" to "auf der freien Bildschirmseite",
+        "gp_phone_shape" to "Telefon wie im Spiel",
+        "gp_phone_shape_desc" to "Übersetzung des Telefons immer im selben Feld neben dem Telefon, so groß wie dessen Display. Nur der Inhalt ändert sich; Nachrichten und Zeilen stehen etwa auf derselben Höhe wie im Telefon im Spiel.",
         "gp_prompts" to "Hinweise unter Untertiteln",
         "gp_bg_gta6" to "Im Spiel: Untertitel-Hintergrund",
         "gp_bg_gta6_val" to "einschalten",
@@ -101,6 +111,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.HU to mapOf(
         "gp_phone_free" to "a képernyő szabad oldalán",
+        "gp_phone_shape" to "Telefon, mint a játékban",
+        "gp_phone_shape_desc" to "A telefon fordítása mindig ugyanabban a panelben a telefon mellett, a kijelzője méretében. Csak a tartalom változik; az üzenetek és sorok nagyjából ugyanolyan magasságban vannak, mint a játékbeli telefonon.",
         "gp_prompts" to "Utasítások a felirat alatt",
         "gp_bg_gta6" to "A játékban: felirat háttere",
         "gp_bg_gta6_val" to "bekapcsolni",
@@ -124,6 +136,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.UK to mapOf(
         "gp_phone_free" to "на вільному боці екрана",
+        "gp_phone_shape" to "Телефон як у грі",
+        "gp_phone_shape_desc" to "Переклад телефона завжди в тій самій панелі поруч із телефоном, завбільшки з його дисплей. Змінюється лише вміст; повідомлення й рядки приблизно на тій самій висоті, що й у телефоні в грі.",
         "gp_prompts" to "Підказки під субтитрами",
         "gp_bg_gta6" to "У грі: тло субтитрів",
         "gp_bg_gta6_val" to "увімкнути",
@@ -147,6 +161,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.ES to mapOf(
         "gp_phone_free" to "en el lado libre de la pantalla",
+        "gp_phone_shape" to "Teléfono como en el juego",
+        "gp_phone_shape_desc" to "La traducción del teléfono siempre en el mismo panel junto al teléfono, del tamaño de su pantalla. Solo cambia el contenido; los mensajes y las líneas quedan más o menos a la misma altura que en el teléfono del juego.",
         "gp_prompts" to "Indicaciones bajo los subtítulos",
         "gp_bg_gta6" to "En el juego: fondo de subtítulos",
         "gp_bg_gta6_val" to "activar",
@@ -170,6 +186,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.FR to mapOf(
         "gp_phone_free" to "du côté libre de l'écran",
+        "gp_phone_shape" to "Téléphone comme dans le jeu",
+        "gp_phone_shape_desc" to "Traduction du téléphone toujours dans le même panneau à côté du téléphone, de la taille de son écran. Seul le contenu change ; les messages et les lignes sont à peu près à la même hauteur que sur le téléphone du jeu.",
         "gp_prompts" to "Indications sous les sous-titres",
         "gp_bg_gta6" to "Dans le jeu : fond des sous-titres",
         "gp_bg_gta6_val" to "activer",
@@ -193,6 +211,8 @@ internal val GAME_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.IT to mapOf(
         "gp_phone_free" to "sul lato libero dello schermo",
+        "gp_phone_shape" to "Telefono come nel gioco",
+        "gp_phone_shape_desc" to "Traduzione del telefono sempre nello stesso pannello accanto al telefono, grande come il suo schermo. Cambia solo il contenuto; messaggi e righe sono più o meno alla stessa altezza che nel telefono del gioco.",
         "gp_prompts" to "Indicazioni sotto i sottotitoli",
         "gp_bg_gta6" to "Nel gioco: sfondo dei sottotitoli",
         "gp_bg_gta6_val" to "attivare",
