@@ -89,8 +89,21 @@ object ObjectiveImperative {
         val words = en.split(' ')
         val out = words.mapIndexed { i, w ->
             if (i == 0) return@mapIndexed w
-            val core = w.trimEnd('.', ',', '!', ':', ';')
-            val tail = w.substring(core.length)
+            val bare = w.trimEnd('.', ',', '!', ':', ';')
+            // přivlastnění „Durnk's“ → jméno bez „'s“ (od 1.4-rc13, dávka F2UR-BYE9), „'s“ se vrátí zpátky
+            val poss = POSS.find(bare)?.value ?: ""
+            val core = bare.dropLast(poss.length)
+            val tail = poss + w.substring(bare.length)
+            // za přivlastněním / členem („Vicki's car“, „the car“) je věc, ne postava: krátké slovo (do 4 písmen) podobné běžné
+            // věci z úkolu se opraví na ni a nikdy na jméno – „Get in Vicki's cal / Cal“ ≠ postava Cal (majitel 26. 11. 2026)
+            val prev = words[i - 1].lowercase()
+            if (core.length in 2..4 && (POSS.containsMatchIn(prev) || prev in ARTICLES) && core.all { it.isLetter() }) {
+                val c = core.lowercase()
+                // nejčastější věc první („cal“ → car, ne cab)
+                val thing = THINGS.firstOrNull { lev(it, c) <= 1 }
+                return@mapIndexed if (c in THINGS) w else if (thing != null) thing + tail
+                    else if (single.any { it.equals(core, true) }) c + tail else w
+            }
             if (core.length < 3 || !core.all { it.isLetter() } || single.any { it == core }) return@mapIndexed w
             val c = core.lowercase()
             val upper = core.first().isUpperCase()
@@ -108,6 +121,11 @@ object ObjectiveImperative {
         }
         return out.joinToString(" ")
     }
+
+    private val POSS = Regex("['’]s$")
+    private val ARTICLES = setOf("the", "a", "an", "your", "his", "her", "their", "my", "our", "its")
+    /** Krátké běžné věci z úkolů, které se za přivlastněním nesmí stát jménem postavy (jen do 4 písmen). */
+    private val THINGS = setOf("car", "van", "cab", "bus", "boat", "bike", "jet", "gun", "bag", "room", "home", "door", "cash", "drug", "truck").filter { it.length <= 4 }
 
     /** Slovesa úkolu, po kterých je jméno ve 4. pádě („Follow Brian“ → „Následuj Briana“). */
     private val ACC = setOf("follow", "find", "chase", "protect", "defend", "rescue", "save", "catch", "kill", "tail", "escort",

@@ -1664,6 +1664,7 @@ enum Texty {
 
     /** Text v jazyce aplikace; klíč, který v tabulce jazyka chybí, anglicky; společné texty Androidu z Jadra. */
     static func t(_ klic: String) -> String {
+        if let s = TextyNavic.najdi(jazyk, klic) { return s }
         if let s = tabulky[jazyk]?[klic] ?? en[klic] { return s }
         if let s = TextyDrobnosti.tabulky[jazyk]?[klic] ?? TextyDrobnosti.tabulky["en"]?[klic] { return s }
         return ReCaptionJadro.shared.text(lang: jazyk, key: klic)

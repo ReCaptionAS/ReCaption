@@ -115,6 +115,12 @@ final class HlaseniModel: ObservableObject {
         r.append("=== události ===")
         r.append(Zaznam.vse)
         // konec záznamu knihovny chiaki-ng (spojení s PS5) – jako ps5-spojeni.txt v hlášení z Androidu
+        let predchozi = Ps5Connection.konecZaznamu(radku: 120, predchozi: true)
+        if !predchozi.isEmpty {
+            r.append("")
+            r.append("=== předchozí pokus o spojení s PlayStationem (knihovna) ===")
+            r.append(predchozi)
+        }
         let knihovna = Ps5Connection.konecZaznamu(radku: 120)
         if !knihovna.isEmpty {
             r.append("")

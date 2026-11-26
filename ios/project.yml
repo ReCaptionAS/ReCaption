@@ -50,6 +50,8 @@ targets:
         NSLocalNetworkUsageDescription: "ReCaption posílá přeložené titulky do aplikace ReCaption v TV v domácí síti."
         # Uložit snímky do telefonu → Fotky (UlozitSnimky.swift, jen přidání)
         NSPhotoLibraryAddUsageDescription: "ReCaption ukládá snímky ze hry do Fotek, jen když se o to požádá."
+        # kamera jen po stisku „Načíst kamerou“ (kód a adresa PS5, adresa a Passphrase TV LG) – nic se nefotí ani neukládá
+        NSCameraUsageDescription: "Kamera jen přečte kód nebo adresu z obrazovky PS5 či TV. Nic se nefotí, neukládá ani neposílá."
         NSBonjourServices:
           - _recaption._tcp
         # zatím jen šifrování systému (HTTPS); se spojením s PS5 (chiaki-ng) projít znovu

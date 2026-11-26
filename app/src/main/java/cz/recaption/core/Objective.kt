@@ -98,7 +98,9 @@ class ObjectiveTracker(private val misses: Int = 2) {
          */
         fun related(a: String, b: String): Boolean {
             val x = TextLogic.simplify(a); val y = TextLogic.simplify(b)
-            if (x.substringBefore(' ') != y.substringBefore(' ')) return false
+            // sloveso smí být přečtené s drobnou chybou („Puli up“, „Pulup“ – dávka F2UR-BYE9), krátké („Go“) ne
+            val vx = x.substringBefore(' '); val vy = y.substringBefore(' ')
+            if (vx != vy && (minOf(vx.length, vy.length) < 3 || vx.take(2) != vy.take(2) || TextLogic.levenshtein(vx, vy) > 2)) return false
             // stejný začátek („destroy the a…“) – konec se čte useknutě nebo zkomoleně
             // (shoda musí zasahovat do rozečteného slova: „go to the car“ / „go to the safehouse“ jsou dva úkoly)
             val common = x.zip(y).takeWhile { it.first == it.second }.size
