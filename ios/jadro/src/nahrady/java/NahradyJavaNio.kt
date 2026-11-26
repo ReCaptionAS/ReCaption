@@ -1,8 +1,9 @@
 // Náhrada java.nio.ByteBuffer pro Kotlin na iPhonu – jen zápis čísel do pole pevné délky (core/AtvInstall.kt, klíč ADB).
+// internal: do hlavičky pro Swift nesmí (LITTLE_ENDIAN / BIG_ENDIAN jsou tam makra systému).
 @file:Suppress("PackageDirectoryMismatch")
 package java.nio
 
-class ByteOrder private constructor(private val name: String) {
+internal class ByteOrder private constructor(private val name: String) {
     override fun toString() = name
     companion object {
         val BIG_ENDIAN = ByteOrder("BIG_ENDIAN")
@@ -10,7 +11,7 @@ class ByteOrder private constructor(private val name: String) {
     }
 }
 
-class ByteBuffer private constructor(private val data: ByteArray) {
+internal class ByteBuffer private constructor(private val data: ByteArray) {
     private var pos = 0
     private var little = false
 
