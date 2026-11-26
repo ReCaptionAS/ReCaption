@@ -200,20 +200,27 @@ class TvSender(private val log: (String) -> Unit = {}) {
          * „s“ (jiný text); `misto` = levý horní roh, šířka a nejnižší spodek (zlomky), písmo v px na obrazovce 1080.
          */
         fun phoneMessage(title: String?, msgs: List<Pair<String, Char>>, misto: FloatArray, pismo: Int, pozadi: Int,
-                         images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null): String {
+                         images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null,
+                         pevny: Boolean = false, ys: List<Float?> = emptyList()): String {
             if (msgs.isEmpty() || misto.size < 4) return PHONE_HIDE
             val m = misto.take(4).joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val z = msgs.indices.joinToString(",") { i ->
                 val (t, s) = msgs[i]
                 // obrázek u čáry; od 1.00-rc21 i u bubliny bez textu (jen emoji) – starší TV prázdnou bublinu vynechá
                 val img = images.getOrNull(i)?.takeIf { (s == 'c' || t.isBlank()) && it.startsWith("data:image/jpeg;base64,") }
+                // „y“ (aplikace v TV 1.6.7, telefon jako ve hře): výška zprávy v panelu 0–1 jako v telefonu ve hře
+                val y = if (pevny) ys.getOrNull(i) else null
                 "{\"text\":${json(t)},\"strana\":\"${if (s == 'p' || s == 'l' || s == 'c') s else 's'}\"" +
-                    (if (img != null) ",\"obrazek\":\"$img\"" else "") + "}"
+                    (if (img != null) ",\"obrazek\":\"$img\"" else "") +
+                    (if (y != null) ",\"y\":" + String.format(java.util.Locale.ROOT, "%.3f", y.coerceIn(0f, 1f)) else "") + "}"
             }
             // „volna“ (ReCaption 1.0.5, aplikace v TV 1.5.46): panel na volné straně obrazu – TV přesun na druhou stranu
             // plynule dojede; starší TV pole přeskočí a panel jen přeskočí
             return "{\"typ\":\"telefon\",\"misto\":[$m],\"pismo\":${pismo.coerceIn(12, 60)},\"pozadi\":${pozadi.coerceIn(0, 100)}," +
                 (if (volna) "\"volna\":true," else "") +
+                // „pevny“ (aplikace v TV 1.6.7): panel přesně velký jako `misto` (displej telefonu), zprávy ve výšce „y“;
+                // starší TV pole přeskočí a ukáže panel jako dřív
+                (if (pevny) "\"pevny\":true," else "") +
                 // barvy bublin z profilu hry (vlastní, příchozí – „#RRGGBB“); TV bez podpory pole přeskočí a kreslí své výchozí
                 (if (barvy != null && barvy.size >= 2) "\"barvy\":{\"p\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[0] and 0xFFFFFF)}\"," +
                     "\"l\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[1] and 0xFFFFFF)}\"}," else "") +

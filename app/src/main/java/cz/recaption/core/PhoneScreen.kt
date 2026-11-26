@@ -574,6 +574,40 @@ object PhoneScreen {
         else floatArrayOf((phoneL - w).coerceAtLeast(0.02f), top, phoneL.coerceAtLeast(0.02f + w), 0.80f)
     }
 
+    /**
+     * Telefon jako ve hře (od 1.4-rc13, hlášení W8C273UV): panel vedle telefonu velký jako jeho displej [display]
+     * (zlomky obrazu; z brány [PhoneGate.quad], jinak z textu). Vpravo od telefonu, když je střed displeje vlevo od
+     * [SHAPE_SIDE] (pěšky, vestoje), jinak vlevo (v autě); mezera [SHAPE_GAP], dole nejníž [SHAPE_BOTTOM].
+     */
+    fun shapePanel(r: PhoneRead, display: FloatArray): FloatArray {
+        val w = (display[2] - display[0]).coerceIn(0.14f, 0.3f)
+        val top = display[1].coerceIn(0.03f, 0.5f)
+        val bottom = display[3].coerceIn(top + 0.2f, SHAPE_BOTTOM)
+        // strana podle středu displeje: vestoje je telefon skoro uprostřed (střed ~0,58) – hranice dál vpravo, ať panel
+        // nepřeskakuje ze strany na stranu; v autě je střed ~0,69
+        val right = (display[0] + display[2]) / 2f < SHAPE_SIDE && display[2] + SHAPE_GAP + w <= 0.98f
+        return if (right) floatArrayOf(display[2] + SHAPE_GAP, top, display[2] + SHAPE_GAP + w, bottom)
+        else { val x1 = (display[0] - SHAPE_GAP).coerceAtLeast(0.02f + w); floatArrayOf(x1 - w, top, x1, bottom) }
+    }
+
+    /** Displej telefonu odhadem z textu (bez brány): text a okraj kolem. */
+    fun displayOf(r: PhoneRead): FloatArray = floatArrayOf(r.left - 0.012f, r.top - 0.04f, r.right + 0.012f, r.bottom + 0.04f)
+
+    /**
+     * Výška odstavce v panelu [shapePanel] (0 = nahoře, 1 = dole): horní okraj [box] odstavce v displeji [display];
+     * null = nevíme (čára, obrázek).
+     */
+    fun shapeY(box: FloatArray?, display: FloatArray): Float? {
+        if (box == null || box.size < 4) return null
+        val h = display[3] - display[1]
+        if (h <= 0f) return null
+        return ((box[1] - display[1]) / h).coerceIn(0f, 1f)
+    }
+
+    const val SHAPE_GAP = 0.015f
+    const val SHAPE_SIDE = 0.63f
+    const val SHAPE_BOTTOM = 0.88f
+
     /** Podíl modrých bodů v řádku sloupce telefonu, od kterého je v řádku vlastní bublina. */
     const val BLANK_FRAC = 0.12f
     const val MIN_DARK = 2
