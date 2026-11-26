@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varianta „telefon“ (1.3.1, Play Protect – viz app/build.gradle.kts): bez Usnadnění a kreslení přes jinou
+     aplikaci (SYSTEM_ALERT_WINDOW) – to appka používá jen jako Android TV/box (varianta „box“). Kamera a
+     SSH/ADB instalace do TV zůstávají (telefon jimi nahrává ReCaption do TV LG/Samsung/Android TV). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+
+    <application>
+        <service
+            android:name=".TitulkyAccessibility"
+            tools:node="remove" />
+    </application>
+</manifest>

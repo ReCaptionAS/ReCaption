@@ -1,0 +1,692 @@
+// Stránka Konzole (díl 2): přihlášení účtem pro ReCaption a spárování s PS5 ruční adresou + kódem z obrazovky.
+// Stejný krok jako Připojení konzole na Androidu; Najít PS5 prochází síť po adresách (Ps5Hledani).
+
+import SwiftUI
+import Jadro
+
+@MainActor
+final class Ps5Model: ObservableObject {
+    /// Jediný pro celou aplikaci – spojení s PS5 běží dál i po odchodu ze stránky Konzole (jako služba na Androidu).
+    static let shared = Ps5Model()
+
+    @Published var ucet: Ps5Auth.Ucet? = Ps5Ulozeni.nactiUcet()
+    @Published var host: Ps5Host? = Ps5Ulozeni.nacti()
+    @Published var adresa = ""
+    @Published var kod = ""
+    @Published var probihaPrihlaseni = false
+    @Published var probihaParovani = false
+    @Published var chyba: String?
+    @Published var spojeniStav: Ps5SpojeniStav?
+    @Published var snimku = 0
+    /// Čtení titulků v ms a velikost obrazu z PS5 – řádek dole na Domů (jako h_speed na Androidu).
+    @Published var rychlostCteni = 0
+    @Published var velikostObrazu = ""
+    @Published var dekodovanychSnimku = 0
+    @Published var posledniTitulek = ""
+    @Published var posledniPreklad: String?
+    @Published var deeplKlic = DeeplUlozeni.nactiKlic() ?? ""
+    @Published var ucetKod = ""
+    /// Proč PS5 naposledy spojení odmítla (Ps5.refusal: ACCOUNT, IN_USE…; "" = nevíme) – řádek pod konzolí na Domů.
+    @Published var odmitnuti = ""
+    /// Zpomalilo čtení (ReadSlowdown, jako Android) – oranžový řádek ve stavu TV.
+    @Published var pomaleCteni = false
+    private let pomale = PomaleCteni()
+    /// Kdy spojení skončilo (s) – opakované výpadky (3 za 90 s, Ps5.flapping) pošlou automatické hlášení.
+    private var konceSpojeni: [TimeInterval] = []
+
+    /// Pošle hotový text do TV (Model.posliTitulek) – nastaví Ps5Screen, ať Ps5Model nemusí znát celou appku.
+    var naTv: ((String, String?) -> Void)?
+    /// Pošle do TV hotovou zprávu úkolu (UkolHry.zprava / schovat) – nastaví ReCaptionApp.
+    var naTvUkol: ((String) -> Void)?
+    private var poradiUkolu = 0
+    private var poradiTipu = 0
+    /// Odhad hry z titulků (OdhadHry v Jadro.kt) – Domů nabídne Přepnout / Nechat, nic se nepřepíná samo.
+    private let odhadHry = OdhadHry()
+    @Published var navrhHry: (id: String, nazev: String)?
+
+    /// Přepnout na odhadnutou hru (Domů).
+    func prijmoutNavrh() {
+        guard let n = navrhHry else { return }
+        UserDefaults.standard.set(n.id, forKey: "hra_id")
+        navrhHry = nil
+    }
+
+    /// Nechat vybranou hru – tento odhad se už nenabídne (jako Prefs.dismissGameGuess na Androidu).
+    func odmitnoutNavrh() {
+        guard let n = navrhHry else { return }
+        UserDefaults.standard.set(n.id, forKey: "hra_odhad_ne")
+        navrhHry = nil
+    }
+
+    private func zkusitOdhad(_ text: String) {
+        odhadHry.text(t: text)
+        guard navrhHry == nil, let o = odhadHry.hra() else { return }
+        let d = o.split(separator: "|", maxSplits: 1).map(String.init)
+        guard d.count == 2 else { return }
+        let vybrana = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+        let odmitnuta = UserDefaults.standard.string(forKey: "hra_odhad_ne") ?? ""
+        if d[0] != vybrana && d[0] != odmitnuta {
+            navrhHry = (d[0], d[1])
+            Zaznam.pis("GAME|guess \(d[0])")
+        }
+    }
+
+    private var poradiTitulku = 0
+    private var ukol: Ps5ParovaniUkol?
+    private var spojeni: Ps5Connection?
+    private var sledovaniSnimku: Timer?
+    /// Hráč chce být spojený (Připojit) – po pádu se spojení obnovuje samo, dokud nestiskne Odpojit.
+    private var chceSpojeni = false
+    private let opakovani = Ps5Opakovani()
+    private var dalsiPokus: Task<Void, Never>?
+    /// Fronta titulků pro TV (Nejkratší doba titulku, Nechat déle – FrontaTitulku v Jadro.kt) a čekání na další krok.
+    private let fronta = FrontaTitulku(minMs: Int32(Ps5Model.minZobrazeni))
+    private var frontaKrok: DispatchWorkItem?
+    /// Pořadí změny menu – pozdní překlad staršího menu se zahodí.
+    private var poradiMenu = 0
+    private var poradiTelefonu = 0
+    private var poradiUpozorneni = 0
+    /// Tatáž replika = tentýž překlad (StalyPreklad / core RecentLines, jako Android).
+    private let staly = StalyPreklad()
+    static var minZobrazeni: Int {
+        get { UserDefaults.standard.object(forKey: "min_show_ms") as? Int ?? Int(FrontaVolby.shared.MIN_VYCHOZI) }
+        set { UserDefaults.standard.set(newValue, forKey: "min_show_ms") }
+    }
+    static var nechatDele: Int {
+        get { UserDefaults.standard.object(forKey: "hold_ms") as? Int ?? Int(FrontaVolby.shared.DELE_VYCHOZI) }
+        set { UserDefaults.standard.set(newValue, forKey: "hold_ms") }
+    }
+    /// Kdy se naposledy hledala PS5 po síti, protože na své adrese neodpověděla (nejvýš 1× za minutu).
+    private var posledniHledani: Date?
+    /// Najít PS5 při spárování: hledá se / nalezené PS5 (víc = hráč vybere).
+    @Published var hledaPs5 = false
+    @Published var nalezenePs5: [Ps5Hledani.Nalezena] = []
+    @Published var hledaniHotovo = false
+    private var pripojenoOd: Date?
+    private var posledniSnimky = 0
+    private var posledniDekodovane = 0
+    private var zmenaDat = Date()
+    private var zmenaObrazu = Date()
+    /// Už bylo v tomto Připojit spojeno? Probouzí se jen na začátku – když PS5 pak usne, vypnul ji hráč (jako Android).
+    private var bylPripojen = false
+    /// Volba „Probouzet PlayStation“ (výchozí vypnuto jako na Androidu – probudí se na spárovaném druhém účtu).
+    static var probouzet: Bool {
+        get { UserDefaults.standard.bool(forKey: "ps5_probouzet") }
+        set { UserDefaults.standard.set(newValue, forKey: "ps5_probouzet") }
+    }
+
+    private static func ms() -> Int64 { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
+
+    func prihlasitHotovo(_ kodZOdpovedi: String) {
+        probihaPrihlaseni = true
+        Ps5Auth.ucet(proKod: kodZOdpovedi) { [weak self] vysledek in
+            guard let self else { return }
+            self.probihaPrihlaseni = false
+            switch vysledek {
+            case .success(let u): self.ucet = u; Ps5Ulozeni.ulozUcet(u); self.chyba = nil
+            case .failure: self.chyba = Texty.t("ps5_prihlaseni_chyba")
+            }
+        }
+    }
+
+    func jinyUcet() {
+        ucet = nil
+        Ps5Ulozeni.zapomenout(); host = nil
+    }
+
+    func sparovat() {
+        guard let ucet else { return }
+        let pin = ReCaptionJadro.shared.ps5ParsePin(input: kod)
+        guard pin >= 0 else { chyba = Texty.t("ps5_kod_chyba"); return }
+        guard ReCaptionJadro.shared.ps5ValidHost(s: adresa) else { chyba = Texty.t("ps5_adresa_chyba"); return }
+        chyba = nil
+        probihaParovani = true
+        ukol = Ps5Pairing.spárovat(host: adresa, accountIdBase64: ucet.id, pin: UInt32(pin)) { [weak self] vysledek in
+            guard let self else { return }
+            self.probihaParovani = false
+            switch vysledek {
+            case .uspech(let h):
+                self.host = h; Ps5Ulozeni.uloz(h)
+                if let n = self.nalezenePs5.first(where: { $0.ip == h.ip }), !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
+            case .selhani(let d): self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+            }
+        }
+    }
+
+    /// Najít PS5 (spárování): jediná nalezená se rovnou vyplní, víc = seznam k výběru.
+    func najitPs5() {
+        guard !hledaPs5 else { return }
+        hledaPs5 = true
+        hledaniHotovo = false
+        Task { @MainActor in
+            let n = await Ps5Hledani.najdi()
+            self.nalezenePs5 = n
+            self.hledaPs5 = false
+            self.hledaniHotovo = true
+            if n.count == 1 { self.adresa = n[0].ip }
+        }
+    }
+
+    func zrusitParovani() {
+        ukol?.zrusit()
+        probihaParovani = false
+    }
+
+    func zapomenoutPs5() {
+        host = nil
+        Ps5Ulozeni.zapomenout()
+    }
+
+    /// Připojit (tlačítko): od teď se spojení drží a po pádu obnovuje samo.
+    func pripojit() {
+        guard host != nil else { return }
+        chceSpojeni = true
+        bylPripojen = false
+        opakovani.reset()
+        spustit()
+    }
+
+    /// Další pokus: napřed zjistit, jestli PS5 nespí – spící se nebudí (Android Ps5Link.connectWhenAwake).
+    private func spustit() {
+        guard chceSpojeni, spojeni == nil, let host else { return }
+        dalsiPokus?.cancel()
+        if spojeniStav == nil { spojeniStav = .pripojovani }
+        dalsiPokus = Task { @MainActor [weak self] in
+            var host = host
+            var spi = await Ps5Sonda.spi(ip: host.ip)
+            guard let self, !Task.isCancelled, self.chceSpojeni, self.spojeni == nil else { return }
+            Zaznam.pis("PS5|sonda " + (spi.map { $0 ? "spí" : "zapnutá" } ?? "neodpověděla"))
+            // na své adrese neodpověděla: router jí mohl dát jinou – projít síť (nejvýš 1× za minutu)
+            if spi == nil, self.posledniHledani.map({ Date().timeIntervalSince($0) > 60 }) ?? true {
+                self.posledniHledani = Date()
+                let nalezene = await Ps5Hledani.najdi()
+                guard !Task.isCancelled, self.chceSpojeni, self.spojeni == nil else { return }
+                if let ip = ReCaptionJadro.shared.ps5Vybrat(nalezene: nalezene.map { $0.ip + "|" + $0.id }, znameId: Ps5Ulozeni.hostId),
+                   ip != host.ip, let n = nalezene.first(where: { $0.ip == ip }) {
+                    Zaznam.pis("PS5|nová adresa " + ip)
+                    host = Ps5Ulozeni.zmenAdresu(host, ip: ip)
+                    self.host = host
+                    if Ps5Ulozeni.hostId.isEmpty, !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
+                    spi = n.spi
+                } else {
+                    Zaznam.pis("PS5|hledání v síti: \(nalezene.count)")
+                }
+            }
+            if spi == true, Self.probouzet, !self.bylPripojen,
+               let zprava = ReCaptionJadro.shared.ps5ProbouzeciZprava(registKeyBase64: host.registKey.base64EncodedString()) {
+                // probudit jen na začátku (Připojit), pak se připojit jako obvykle – PS5 nabíhá, spojení se zkusí znovu samo
+                Zaznam.pis("PS5|probuzení")
+                Ps5Sonda.probudit(ip: host.ip, zprava: zprava)
+                self.noveSpojeni(host)
+            } else if spi == true {
+                self.spojeniStav = .spi
+                self.naplanovat(za: 8)
+            } else {
+                self.noveSpojeni(host)
+            }
+        }
+    }
+
+    private func naplanovat(za sekund: Double) {
+        dalsiPokus?.cancel()
+        dalsiPokus = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(sekund * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            self.spustit()
+        }
+    }
+
+    private func zmenaStavu(_ stav: Ps5SpojeniStav) {
+        Zaznam.pis("PS5|\(stav)")
+        switch stav {
+        case .pripojeno:
+            bylPripojen = true
+            odmitnuti = ""
+            opakovani.pripojeno(nyni: Self.ms())
+            let ted = Date()
+            pripojenoOd = ted; zmenaDat = ted; zmenaObrazu = ted
+            posledniSnimky = 0; posledniDekodovane = 0
+            spojeniStav = stav
+        case .konec(let duvod):
+            skoncilo(duvod)
+        default:
+            spojeniStav = stav
+        }
+    }
+
+    /// Spojení skončilo (PS5, síť, hlídání obrazu): uvolnit a – chce-li hráč spojení – naplánovat další pokus.
+    private func skoncilo(_ duvod: String) {
+        spojeni?.odpojit()
+        spojeni = nil
+        pripojenoOd = nil
+        snimku = 0
+        dekodovanychSnimku = 0
+        rychlostCteni = 0
+        TitulkyCteni.vynulovatRychlost()
+        naTv?("", nil)
+        schovatUkol()
+        Repliky.ulozitTed()
+        guard chceSpojeni else { spojeniStav = .konec(duvod: duvod); return }
+        let za = opakovani.konec(nyni: Self.ms())
+        // opakované výpadky → automatické hlášení (jako AutoReport.REASON_FLAPPING na Androidu)
+        let t = ProcessInfo.processInfo.systemUptime
+        let okno = Double(HlaseniIos.shared.oknoVypadku) / 1000
+        konceSpojeni = konceSpojeni.filter { t - $0 <= okno } + [t]
+        if konceSpojeni.count >= Int(HlaseniIos.shared.vypadkuNaHlaseni) {
+            Zaznam.pis("PS5|flapping: \(konceSpojeni.count) konců za \(Int(okno)) s")
+            konceSpojeni = []
+            // za 1 s, ať je v hlášení i důvod ze záznamu knihovny
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                HlaseniModel.automaticky(duvod: HlaseniIos.shared.duvodVypadky, appModel: Model.posledni)
+            }
+        }
+        Zaznam.pis("PS5|konec \(duvod) · další pokus za \(za) ms")
+        // důvod z konce záznamu knihovny – za chvíli, ať knihovna stihne dopsat poslední řádky (jako Android, 200 ms)
+        let bylPripojenTed = bylPripojen
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            let konec = Ps5Connection.konecZaznamu()
+            var kod = ReCaptionJadro.shared.ps5Odmitnuti(konecZaznamu: konec)
+            if kod.isEmpty, ReCaptionJadro.shared.ps5JineZarizeni(duvod: duvod) { kod = "IN_USE" }
+            let radky = konec.split(separator: "\n").filter { $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") }.suffix(4)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
+                if !kod.isEmpty { Zaznam.pis("PS5|refusal \(kod)" + (bylPripojenTed ? " (po spojení)" : "")) }
+                self.odmitnuti = kod
+            }
+        }
+        if za < 0 {
+            // čtyři krátká spojení po sobě – opakované připojování ruší hráče u konzole, dál jen ručně
+            chceSpojeni = false
+            spojeniStav = .konec(duvod: duvod + " · " + Texty.t("ps5_nestabilni"))
+            return
+        }
+        spojeniStav = .znovu(duvod: duvod)
+        naplanovat(za: Double(za) / 1000)
+    }
+
+    /// Každou sekundu: počty snímků na obrazovku a hlídání obrazu (Ps5.watchdog jako na Androidu).
+    private func kontrolaSnimku() {
+        guard let s = spojeni else { return }
+        snimku = s.snimku
+        dekodovanychSnimku = s.dekodovanychSnimku
+        rychlostCteni = TitulkyCteni.rychlostMs
+        let v = s.poslednaVelikost
+        velikostObrazu = v.width > 0 ? "\(Int(v.width))×\(Int(v.height))" : ""
+        let ted0 = Self.ms()
+        let pom = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: spojeniStav == .pripojeno, videt: true)
+        if pom != pomaleCteni { pomaleCteni = pom; Zaznam.pis("SLOW|" + (pom ? "čtení zpomalilo" : "čtení zase v pořádku")) }
+        guard case .pripojeno = spojeniStav, let od = pripojenoOd else { return }
+        let ted = Date()
+        if snimku != posledniSnimky { posledniSnimky = snimku; zmenaDat = ted }
+        if dekodovanychSnimku != posledniDekodovane { posledniDekodovane = dekodovanychSnimku; zmenaObrazu = ted }
+        func ms(_ d: Date) -> Int64 { Int64(ted.timeIntervalSince(d) * 1000) }
+        let r = ReCaptionJadro.shared.ps5Hlidani(spojenoMs: ms(od), bezObrazuMs: ms(zmenaObrazu), bezDatMs: ms(zmenaDat))
+        if r != 0 { skoncilo(Texty.t(r == 1 ? "ps5_obraz_stoji" : "ps5_data_nechodi")) }
+    }
+
+    private func noveSpojeni(_ host: Ps5Host) {
+        let s = Ps5Connection { [weak self] stav in self?.zmenaStavu(stav) }
+        // úkol pod titulky: přeložit jako rozkaz offline (UkolHry) a poslat do TV; pozdní překlad staršího úkolu se zahodí
+        s.onUkol = { [weak self] en, t, ukol in
+            guard let self else { return }
+            self.poradiUkolu += 1
+            let poradi = self.poradiUkolu
+            guard !en.isEmpty else { self.naTvUkol?(ukol.schovat()); return }
+            Repliky.ukol(en)
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let anglicky = JazykTitulku.anglicky
+            let vstup = ukol.offlineTextZ(en: en, langCode: cil, anglicky: anglicky)
+            let barevne = UkolBarvy.vezmi()
+            let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            // DeepL jako u titulků, jen úkol-rozkaz offline („Jeď k jachtě“, ne „Cesta autem k jachtě“ – jako Android)
+            let deepl = !(DeeplUlozeni.nactiKlic() ?? "").isEmpty && !ukol.jeRozkaz(en: en, langCode: cil, anglicky: anglicky)
+            Task { @MainActor [weak self] in
+                let hotovo: String
+                if deepl {
+                    let p = await DeeplClient.preloz(en, do: cil, hra: hra)
+                    hotovo = ukol.poDeepl(en: en, langCode: cil, preklad: p)
+                } else {
+                    let preklad = await OfflinePreklad.shared.preloz([vstup]).first ?? ""
+                    hotovo = ukol.hotovoZ(en: en, langCode: cil, preklad: preklad, anglicky: anglicky)
+                }
+                guard let self, poradi == self.poradiUkolu else { return }
+                let zprava = { (casti: String) in
+                    ukol.zpravaBarevna(text: hotovo, vlevo: t.ukolVlevo, nahore: t.ukolNahore, vpravo: t.ukolVpravo, dole: t.ukolDole,
+                                       pismo: Int32(UkolVolba.pismo), poloha: Int32(UkolVolba.poloha),
+                                       pozadi: Int32(UkolVolba.pozadi), casti: casti)
+                }
+                // úkol hned bez barev (kvůli barvám se nezdrží), obarví se, až se přeloží barevné kusy – jako Android
+                self.naTvUkol?(zprava(""))
+                let barvy = barevne.barvy.map { KotlinInt(int: Int32($0)) }
+                let kusy = ukol.kusy(slova: barevne.slova, barvy: barvy)
+                guard !kusy.isEmpty, hotovo != en else { return }
+                let prekladyKusu = await OfflinePreklad.shared.preloz(kusy.map { ukol.jadroKusu(kus: $0) })
+                guard poradi == self.poradiUkolu else { return }
+                let casti = ukol.casti(preklad: hotovo, kusy: kusy, barvy: ukol.barvyKusu(slova: barevne.slova, barvy: barvy),
+                                       prekladyKusu: prekladyKusu)
+                Zaznam.pis("OBJ|colors|" + (casti.isEmpty ? "0" : "\(kusy.count)"))
+                if !casti.isEmpty { self.naTvUkol?(zprava(casti)) }
+            }
+        }
+        // tip hry: přeložit stejně jako titulek (DeepL / offline) a poslat do TV pod anglický tip; pozdní překlad se zahodí
+        s.onTip = { [weak self] en, tipy in
+            guard let self else { return }
+            self.poradiTipu += 1
+            let poradi = self.poradiTipu
+            guard !en.isEmpty else { self.naTvUkol?(tipy.schovat()); return }
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            Zaznam.pis("TIP|show|" + String(en.prefix(60)))
+            DeeplClient.preloz(en, do: cil, hra: hra) { [weak self] preklad in
+                guard let self, poradi == self.poradiTipu else { return }
+                self.naTvUkol?(tipy.zprava(preklad: preklad))
+            }
+        }
+        // menu hry: titulky a úkol pryč, popisky menu přeložit (offline, jako menuTranslate(deepl = false)) a poslat do TV
+        s.onMenu = { [weak self] zmena, menu in
+            guard let self else { return }
+            self.poradiMenu += 1
+            let poradi = self.poradiMenu
+            guard zmena == 1 else { self.naTvUkol?(MenuVolba.shared.SKRYT); self.naTvUkol?(MenuVolba.shared.POPIS_SKRYT); return }
+            self.frontaVymazat()
+            self.naTv?("", nil)
+            self.schovatUkol()
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let en = menu.kPrekladu(langCode: cil)
+            Task { @MainActor [weak self] in
+                let tr = en.isEmpty ? [] : await OfflinePreklad.shared.preloz(en)
+                guard let self, poradi == self.poradiMenu else { return }
+                self.naTvUkol?(menu.zprava(langCode: cil, en: en, tr: tr))
+                // Nastavení / Fotostudio: nadpis a popis vybrané volby ve vlastním okně (jinde schovat)
+                self.naTvUkol?(menu.zpravaPopis(langCode: cil, en: en, tr: tr, velikost: Int32(VzhledNastaveni.velikost)))
+            }
+        }
+        // telefon ve hře: odstavce přeložit (offline) a panel poslat do TV; pozdní překlad staršího obsahu se zahodí
+        s.onTelefon = { [weak self] zmena, telefon in
+            guard let self else { return }
+            self.poradiTelefonu += 1
+            let poradi = self.poradiTelefonu
+            if zmena == 3 {
+                // telefon se pohnul: tatáž zpráva posunutá (bez nového překladu); pozdní posun staršího obsahu se nepošle
+                let z = telefon.posunutaZprava()
+                if !z.isEmpty { self.naTvUkol?(z) }
+                self.poradiTelefonu -= 1
+                return
+            }
+            guard zmena == 1 else { self.naTvUkol?(TelefonVolba.shared.SKRYT); return }
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let en = telefon.kPrekladu(langCode: cil)
+            let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            Task { @MainActor [weak self] in
+                // odstavce souběžně: DeepL (je-li klíč), jinak offline; příchozí zprávy s rodem podle kontaktu
+                let tr = en.isEmpty ? [] : await DeeplClient.prelozVse(en, do: cil, hra: hra) { telefon.mluvci(text: $0) }
+                guard let self, poradi == self.poradiTelefonu else { return }
+                self.naTvUkol?(telefon.zpravaUmisteni(langCode: cil, en: en, tr: tr, umisteni: Int32(TelefonNastaveni.umisteni)))
+            }
+        }
+        // upozornění vpravo dole: přeložit (SMS s rodem podle odesílatele) a ukázat na jeho místě
+        s.onUpozorneni = { [weak self] zmena, u in
+            guard let self else { return }
+            self.poradiUpozorneni += 1
+            let poradi = self.poradiUpozorneni
+            guard zmena == 1, !u.text.isEmpty else { self.naTvUkol?(UpozorneniVolba.shared.SKRYT); return }
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            let text = u.text, mluvci = u.mluvci
+            Task { @MainActor [weak self] in
+                let tr = await DeeplClient.preloz(text, do: cil, hra: hra, mluvci: mluvci)
+                guard let self, poradi == self.poradiUpozorneni else { return }
+                self.naTvUkol?(u.zprava(preklad: tr))
+            }
+        }
+        s.onTitulek = { [weak self] text in
+            guard let self else { return }
+            self.posledniTitulek = text
+            self.posledniPreklad = nil
+            // Pořadí titulku: pozdní odpověď DeepL k už vystřídanému nebo schovanému titulku se zahodí
+            // (na Androidu presentedSeq / hiddenSeq) – jinak by starý překlad visel v TV přes nový titulek.
+            self.poradiTitulku += 1
+            let poradi = self.poradiTitulku
+            guard !text.isEmpty else {
+                // anglický titulek zmizel: překlad zůstane ještě „Nechat déle“ a aspoň nejkratší dobu (fronta)
+                self.staly.konec(nyni: Self.ms())
+                self.fronta.schovatV(cas: Self.ms() + Int64(Self.nechatDele))
+                self.frontaDal()
+                return
+            }
+            Repliky.titulek(text)
+            self.zkusitOdhad(text)
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            DeeplClient.preloz(text, do: cil, hra: hra) { [weak self] puvodni in
+                guard let self, poradi == self.poradiTitulku else { return }
+                let preklad = puvodni == text ? puvodni : self.staly.ustal(original: text, preklad: puvodni, nyni: Self.ms())
+                self.posledniPreklad = preklad == text ? nil : preklad
+                self.fronta.nastavMin(ms: Int32(Self.minZobrazeni))
+                if self.fronta.vloz(preklad: preklad, original: text, nyni: Self.ms()) {
+                    self.ukazatTitulek(preklad, original: text)
+                } else {
+                    Zaznam.pis("QUEUE|wait")
+                    self.frontaDal()
+                }
+            }
+        }
+        spojeni = s
+        s.pripojit(host: host)
+        if sledovaniSnimku == nil {
+            sledovaniSnimku = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.kontrolaSnimku() }
+            }
+        }
+    }
+
+    func zadatKodKonzole(_ pin: String) { spojeni?.zadatKod(pin) }
+
+    private func ukazatTitulek(_ preklad: String, original: String) {
+        naTv?(preklad, original)
+        CteniTitulku.shared.pridat(preklad: preklad, original: original)
+    }
+
+    /// Další krok fronty (další titulek z fronty / schovat), naplánovaný podle FrontaTitulku.zaKolik.
+    private func frontaDal() {
+        frontaKrok?.cancel()
+        let nyni = Self.ms()
+        if let a = fronta.dalsi(nyni: nyni) {
+            if a == "H" {
+                naTv?("", nil)
+            } else {
+                let d = String(a.dropFirst()).components(separatedBy: FrontaVolby.shared.SEP)
+                Zaznam.pis("QUEUE|next")
+                ukazatTitulek(d.first ?? "", original: d.count > 1 ? d[1] : "")
+            }
+        }
+        let za = fronta.zaKolik(nyni: Self.ms())
+        guard za >= 0 else { return }
+        let krok = DispatchWorkItem { [weak self] in Task { @MainActor in self?.frontaDal() } }
+        frontaKrok = krok
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(max(za, 20))), execute: krok)
+    }
+
+    /// Fronta pryč (konec spojení): nic nečeká, nic se neschovává později.
+    private func frontaVymazat() {
+        frontaKrok?.cancel(); frontaKrok = nil
+        fronta.vymazat()
+    }
+
+    private func schovatUkol() {
+        poradiUpozorneni += 1
+        naTvUkol?(UpozorneniVolba.shared.SKRYT)
+        poradiTelefonu += 1
+        naTvUkol?(TelefonVolba.shared.SKRYT)
+        poradiUkolu += 1
+        naTvUkol?(UkolHry(hraId: "").schovat())
+        poradiTipu += 1
+        naTvUkol?(TipyHry(hraId: "").schovat())
+    }
+
+    func odpojit() {
+        schovatUkol()
+        frontaVymazat()
+        chceSpojeni = false
+        dalsiPokus?.cancel()
+        dalsiPokus = nil
+        pripojenoOd = nil
+        spojeni?.odpojit()
+        spojeni = nil
+        spojeniStav = nil
+        snimku = 0
+        dekodovanychSnimku = 0
+        posledniTitulek = ""
+        posledniPreklad = nil
+        sledovaniSnimku?.invalidate()
+        sledovaniSnimku = nil
+    }
+
+    /// Spojení přerušené odchodem z aplikace – po návratu se obnoví samo.
+    private var obnovitPoNavratu = false
+
+    /// Aplikace jde na pozadí: iOS ji brzy zastaví, spojení se proto ukončí čistě (PS5 jinak čeká na mrtvé spojení).
+    func doPozadi() {
+        guard chceSpojeni else { return }
+        odpojit()
+        obnovitPoNavratu = true
+    }
+
+    /// Zpět v aplikaci: spojit znovu, bylo-li spojeno před odchodem (napřed dotaz, jestli PS5 nespí).
+    func zPozadi() {
+        guard obnovitPoNavratu else { return }
+        obnovitPoNavratu = false
+        pripojit()
+    }
+}
+
+struct Ps5Screen: View {
+    @ObservedObject var appModel: Model
+    @ObservedObject private var model = Ps5Model.shared
+    @State private var zobrazitPrihlaseni = false
+
+    var body: some View {
+        Form {
+            Section(Texty.t("ps5_sekce_ucet")) {
+                if let ucet = model.ucet {
+                    Text(Texty.t("ps5_ucet_pouzit", ucet.jmeno))
+                    Button(Texty.t("ps5_jiny_ucet")) { model.jinyUcet() }
+                } else if model.probihaPrihlaseni {
+                    HStack { ProgressView(); Text(Texty.t("ps5_prihlasovani")) }
+                } else {
+                    Button(Texty.t("ps5_prihlasit")) { zobrazitPrihlaseni = true }
+                }
+            }
+
+            if model.ucet != nil {
+                Section(Texty.t("ps5_sekce_parovani")) {
+                    if let host = model.host {
+                        Text(Texty.t("ps5_sparovano", host.nazev.isEmpty ? host.ip : host.nazev))
+                        Button(Texty.t("ps5_zapomenout"), role: .destructive) { model.zapomenoutPs5() }
+                    } else {
+                        TextField(Texty.t("ps5_adresa"), text: $model.adresa)
+                            .keyboardType(.numbersAndPunctuation)
+                            .textInputAutocapitalization(.never)
+                        if model.hledaPs5 {
+                            HStack { ProgressView(); Text(Texty.t("ps5_hledam")) }
+                        } else {
+                            Button(Texty.t("ps5_najit")) { model.najitPs5() }
+                        }
+                        if model.nalezenePs5.count > 1 {
+                            ForEach(model.nalezenePs5, id: \.ip) { n in
+                                Button { model.adresa = n.ip } label: {
+                                    HStack {
+                                        Text(n.nazev + " · " + n.ip)
+                                        Spacer()
+                                        if model.adresa == n.ip { Image(systemName: "checkmark") }
+                                    }
+                                }
+                            }
+                        } else if model.hledaniHotovo, model.nalezenePs5.isEmpty, !model.hledaPs5 {
+                            Text(Texty.t("ps5_nenalezena")).foregroundColor(.orange)
+                        }
+                        TextField(Texty.t("ps5_kod"), text: $model.kod)
+                            .keyboardType(.numberPad)
+                        if model.probihaParovani {
+                            HStack { ProgressView(); Text(Texty.t("ps5_parovani_probiha")) }
+                            Button(Texty.t("ps5_zrusit")) { model.zrusitParovani() }
+                        } else {
+                            Button(Texty.t("ps5_sparovat")) { model.sparovat() }
+                        }
+                    }
+                }
+            }
+
+            if let host = model.host {
+                Section(Texty.t("ps5_sekce_spojeni")) {
+                    spojeniObsah(host: host)
+                    Toggle(Texty.t("ps5_probouzet"), isOn: Binding(get: { Ps5Model.probouzet },
+                                                                   set: { Ps5Model.probouzet = $0; model.objectWillChange.send() }))
+                }
+            }
+
+            if let chyba = model.chyba {
+                Section { Text(chyba).foregroundColor(.red) }
+            }
+        }
+        .navigationTitle(Texty.t("ps5_nadpis"))
+        .sheet(isPresented: $zobrazitPrihlaseni) {
+            PrihlaseniWrapper { kod in model.prihlasitHotovo(kod) }
+        }
+        .onAppear { model.naTv = { [weak appModel] text, original in appModel?.posliTitulek(text, original: original) } }
+    }
+
+    @ViewBuilder private func spojeniObsah(host: Ps5Host) -> some View {
+        switch model.spojeniStav {
+        case nil:
+            Button(Texty.t("ps5_pripojit")) { model.pripojit() }
+        case .pripojovani:
+            HStack { ProgressView(); Text(Texty.t("ps5_pripojovani")) }
+            Button(Texty.t("ps5_odpojit"), role: .destructive) { model.odpojit() }
+        case .pripojeno:
+            Text(Texty.t("ps5_pripojeno"))
+            Text(Texty.t("ps5_snimku", model.snimku))
+            Text(Texty.t("ps5_snimku_dekodovano", model.dekodovanychSnimku))
+            if !model.posledniTitulek.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Texty.t("ps5_titulky")).font(.caption).foregroundColor(.secondary)
+                    Text(model.posledniTitulek)
+                    if let preklad = model.posledniPreklad {
+                        Text(preklad).foregroundColor(.yellow)
+                    }
+                }
+            }
+            Button(Texty.t("ps5_odpojit"), role: .destructive) { model.odpojit() }
+        case .zadostOKod(let spatny):
+            TextField(Texty.t("ps5_ucet_kod"), text: $model.ucetKod)
+                .keyboardType(.numberPad)
+            if spatny { Text(Texty.t("ps5_ucet_kod_spatny")).foregroundColor(.red) }
+            Button(Texty.t("ps5_potvrdit")) { model.zadatKodKonzole(model.ucetKod) }
+            Button(Texty.t("ps5_odpojit"), role: .destructive) { model.odpojit() }
+        case .konec(let duvod):
+            Text(Texty.t("ps5_konec", duvod))
+            Button(Texty.t("ps5_pripojit")) { model.pripojit() }
+        case .spi:
+            Text(Texty.t("ps5_spi")).foregroundColor(.orange)
+            Button(Texty.t("ps5_odpojit"), role: .destructive) { model.odpojit() }
+        case .znovu(let duvod):
+            HStack { ProgressView(); Text(Texty.t("ps5_znovu", duvod)) }
+            Button(Texty.t("ps5_odpojit"), role: .destructive) { model.odpojit() }
+        }
+    }
+}
+
+/// SwiftUI obal nad PrihlaseniView (UIKit WKWebView) – stránka Sony se do SwiftUI nedá napsat přímo.
+private struct PrihlaseniWrapper: UIViewControllerRepresentable {
+    let naKod: (String) -> Void
+
+    func makeUIViewController(context: Context) -> PrihlaseniView {
+        let vc = PrihlaseniView()
+        vc.naKod = naKod
+        return vc
+    }
+
+    func updateUIViewController(_ uiViewController: PrihlaseniView, context: Context) {}
+}

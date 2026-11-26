@@ -1,0 +1,475 @@
+<!doctype html>
+<!-- INTERNÍ stránka (25. 11. 2026, přání majitele): nahrání zkušebního ReCaptionu do iPhonu programem Sideloadly
+     (bez účtu Apple Developer, platí 7 dní). Majitel ji posílá jednotlivým testerům – NIKDE na ni neodkazovat
+     (menu, úvodní stránka, aplikace) a nechat noindex. Soubor .ipa: recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa
+     (vydání ios-zkusebni nahrává Codemagic, workflow „ReCaption pro iPhone“). Vzhled podle pruvodce.html, samostatné HTML. -->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="obrazky/ikona.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReCaption pro iPhone – zkušební nahrání</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f14;--bg2:#151923;--karta:#1a1f2b;--cara:#2a3142;--text:#eef1f6;--slaby:#9aa3b5;--zluta:#f2c14e;--zluta2:#ffd979;--zelena:#4cd08a;--modra:#5ab0ff;--oranzova:#f0a04b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--zluta)}
+.lista{position:sticky;top:0;z-index:10;background:rgba(13,15,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--cara)}
+.lista .obal{display:flex;align-items:center;gap:14px;height:58px;max-width:1180px;margin:0 auto;padding:0 20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text)}
+.logo img{width:32px;height:32px;display:block}
+.stitek{margin-left:auto;font-size:13px;font-weight:600;color:var(--oranzova);border:1px solid var(--cara);border-radius:99px;padding:3px 10px;white-space:nowrap}
+
+.obsah{max-width:1180px;margin:0 auto;padding:20px 20px 0;display:grid;grid-template-columns:280px 1fr;gap:28px}
+@media (max-width:860px){.obsah{grid-template-columns:1fr;padding:0 16px}.bok{display:none}}
+.bok{position:sticky;top:82px;align-self:start}
+.bok h2{font-size:14px;color:var(--slaby);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 12px}
+.bok ol{list-style:none;margin:0;padding:0}
+.bok li{margin:0 0 4px}
+.bok button{width:100%;text-align:left;font:inherit;color:var(--slaby);background:none;border:0;border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.bok button:hover{background:var(--karta);color:var(--text)}
+.bok button .c{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;border:1px solid var(--cara);font-size:13px;font-weight:700}
+.bok button.hotovy .c{background:rgba(76,208,138,.15);border-color:transparent;color:var(--zelena)}
+.bok button.ted{background:var(--karta);color:var(--text);font-weight:600}
+.bok button.ted .c{background:var(--zluta);border-color:var(--zluta);color:#1a1300}
+
+.postup{position:sticky;top:58px;z-index:5;background:var(--bg);padding:12px 0;margin:0 0 10px;border-bottom:1px solid var(--cara)}
+.postup .radek{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;font-size:15px;color:var(--slaby);margin:0 0 8px}
+.postup .radek b{color:var(--text);font-size:16px}
+.lista-postupu{display:flex;gap:5px}
+.lista-postupu i{position:relative;flex:1;height:12px;border-radius:6px;background:#262d3d;overflow:hidden}
+.lista-postupu i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--zluta),var(--zluta2));border-radius:6px;transition:width .25s}
+.tlacitka{display:flex;gap:10px;justify-content:space-between;margin:10px 0 0}
+.tl{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border-radius:12px;font:600 15px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--cara)}
+.tl.hlavni{background:var(--zluta);border-color:var(--zluta);color:#1a1300;margin-left:auto}
+.tl.hlavni:hover{background:var(--zluta2)}
+.tl.dalsi{background:var(--karta);color:var(--text)}
+.tl[hidden]{display:none}
+@media (max-width:560px){.tl{padding:12px 16px}.tl.hlavni{flex:1}}
+
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;margin:8px 0 4px;font-weight:800}
+.podtitul{color:var(--slaby);margin:0 0 16px;font-size:15px}
+.kde{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#263045;color:#cfd8ea;margin:0 6px 10px 0}
+.volby{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:6px 0 14px}
+.srovnani{width:100%;border-collapse:collapse;font-size:14px}
+.srovnani th,.srovnani td{text-align:left;padding:7px 8px;border-top:1px solid var(--cara);vertical-align:top;color:#d5dae4}
+.srovnani th{color:var(--slaby);font-weight:600}
+pre.prikaz{background:var(--bg2);border:1px solid var(--cara);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:13.5px;margin:6px 0 8px;color:#eef1f6}
+@media (max-width:560px){.volby{grid-template-columns:1fr}}
+.volba{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font:inherit;color:var(--text);background:var(--bg2);border:2px solid var(--cara);border-radius:16px;padding:16px 18px;cursor:pointer}
+.volba b{font-size:18px}
+.volba span{color:var(--slaby);font-size:14px}
+.volba:hover{border-color:var(--zluta)}
+.volba.vybrana{border-color:var(--zluta);background:rgba(242,193,78,.08)}
+.volba.vybrana b::after{content:" ✓";color:var(--zluta)}
+[data-os][hidden]{display:none!important}
+.krok{display:none}
+.krok.ted{display:block}
+.panel{background:var(--karta);border:1px solid var(--cara);border-radius:18px;padding:22px;margin:0 0 14px}
+@media (max-width:560px){.panel{padding:16px}}
+.panel h3{font-size:17px;margin:0 0 6px}
+.panel p,.panel li{color:#d5dae4}
+.panel p:first-child{margin-top:0}
+.panel p:last-child,.panel ul:last-child,.panel ol:last-child{margin-bottom:0}
+.panel ol,.panel ul{padding-left:1.3em;margin:8px 0}
+.panel li{margin:6px 0}
+.pozn{color:var(--slaby);font-size:14px}
+.umi{list-style:none;padding:0!important}
+.umi li{padding-left:24px;position:relative}
+.umi li:before{content:"✔";position:absolute;left:0;color:var(--zelena)}
+.omez li::marker{color:var(--oranzova)}
+.cesta{font-weight:600;color:var(--text)}
+.stahnout{display:inline-flex;align-items:center;gap:8px;margin:6px 6px 6px 0;padding:12px 18px;border-radius:12px;background:var(--zluta);color:#1a1300!important;font-weight:600;text-decoration:none}
+.stahnout.vedlejsi{background:var(--bg2);color:var(--text)!important;border:1px solid var(--cara)}
+.qr{float:right;margin:0 0 10px 16px;text-align:center;font-size:12px;color:var(--slaby);max-width:170px}
+.qr #qr{background:#fff;border-radius:10px;padding:10px;width:170px;height:170px;display:grid;place-items:center}
+.qr #qr img,.qr #qr svg{display:block;width:150px;height:150px}
+.qr .adr{word-break:break-all;margin-top:6px}
+@media (max-width:560px){.qr{float:none;margin:0 auto 12px}}
+.pata{max-width:1180px;margin:0 auto;padding:24px 20px 40px;color:var(--slaby);font-size:13px}
+code{font-size:14px;background:var(--bg2);border:1px solid var(--cara);border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+<header class="lista">
+  <div class="obal">
+    <span class="logo"><img src="obrazky/ikona.svg" alt="">ReCaption</span>
+    <span class="stitek">iPhone · zkušební</span>
+  </div>
+</header>
+
+<div class="obsah">
+  <aside class="bok"><h2>Kroky</h2><ol id="bok"></ol></aside>
+  <main>
+    <div class="postup">
+      <div class="radek"><b id="postup-krok"></b><span id="postup-nazev"></span></div>
+      <div class="lista-postupu" id="lista"></div>
+      <div class="tlacitka">
+        <button class="tl dalsi" id="zpet">‹ Zpět</button>
+        <button class="tl hlavni" id="dal">Pokračovat ›</button>
+      </div>
+    </div>
+
+    <!-- 0: rozcestník – kliknutí volbu jen označí, dál se jde tlačítkem Pokračovat (jako pomoc/pruvodce.html) -->
+    <section class="krok" data-nazev="Počítač">
+      <h1>ReCaption do iPhonu</h1>
+      <p class="podtitul">Jak se bude nahrávat? Průvodce pak ukáže jen kroky pro tuhle cestu.</p>
+      <div class="volby">
+        <button class="volba" data-volba="win"><b>Windows · Sideloadly</b><span>Nejjednodušší na PC: hotový soubor aplikace se nahraje programem Sideloadly.</span></button>
+        <button class="volba" data-volba="mac"><b>Mac · Sideloadly</b><span>Nejjednodušší na Macu: hotový soubor aplikace se nahraje programem Sideloadly.</span></button>
+        <button class="volba" data-volba="xcode"><b>Mac · Xcode</b><span>Oficiální nástroj Applu: aplikace se sestaví z kódu přímo v Macu. Víc práce napoprvé.</span></button>
+      </div>
+      <div class="panel">
+        <h3>Co která cesta obnáší</h3>
+        <table class="srovnani">
+          <tr><th></th><th>Sideloadly (Windows, Mac)</th><th>Xcode (jen Mac)</th></tr>
+          <tr><th>Instalace</th><td>Malý program (+ na Windows iTunes a iCloud)</td><td>Xcode z App Storu (kolem 10 GB) a pár nástrojů v Terminálu</td></tr>
+          <tr><th>Napoprvé</th><td>Asi 15 minut</td><td>Asi 45–60 minut (stažení Xcode, sestavení)</td></tr>
+          <tr><th>Aplikace</th><td>Hotový soubor .ipa ke stažení</td><td>Sestaví se z kódu v Macu – vždy nejnovější</td></tr>
+          <tr><th>Apple ID</th><td>Zadává se do programu Sideloadly</td><td>Jen do Xcode (Apple)</td></tr>
+          <tr><th>Platnost</th><td colspan="2">7 dní, pak znovu nahrát (Apple ID zdarma, nejvýš 3 takové aplikace)</td></tr>
+          <tr><th>Po 7 dnech</th><td>Stáhnout .ipa a znovu Start</td><td>V Xcode znovu ▶ Run</td></tr>
+        </table>
+      </div>
+      <p class="pozn">Bez počítače to nejde – počítač s kabelem je potřeba při každém nahrání (jednou za 7 dní). Nahrávání přímo z iPhonu (SideStore) přibude jako další možnost, až bude vyzkoušené.</p>
+    </section>
+
+    <!-- 1 -->
+    <section class="krok" data-nazev="Úvod">
+      <h1>Co iPhone umí a co je potřeba</h1>
+      <p class="podtitul">Zkušební nahrání do iPhonu <span data-os="win mac">programem Sideloadly</span><span data-os="xcode">přes Xcode</span> – bez placeného účtu Apple Developer.</p>
+      <div class="panel">
+        <h3>Co iPhone umí</h3>
+        <ul class="umi">
+          <li>Spojení s aplikací ReCaption v TV LG nebo Samsung – iPhone čte a překládá místo telefonu s Androidem.</li>
+          <li>Přihlášení účtem PlayStation a spárování PS5.</li>
+          <li>Čtení anglických titulků z obrazu PS5.</li>
+          <li>Překlad přes DeepL (vlastní klíč) i offline překladačem Applu (od iOS 18).</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Omezení</h3>
+        <ul class="omez">
+          <li>Aplikace platí <b>7 dní</b>, pak se nahraje znovu<span data-os="xcode"> (v Xcode ▶ Run)</span>.</li>
+          <li>Takto nahrané aplikace mohou být v iPhonu nejvýš <b>3</b>.</li>
+          <li>PS5 se v síti nehledá – adresa PS5 se zadává ručně.</li>
+          <li>Zkušební verze, na skutečném iPhonu s PS5 zatím neověřená. Cokoli nemusí fungovat.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Co je potřeba</h3>
+        <ul>
+          <li><span data-os="win">PC s Windows</span><span data-os="mac xcode">Mac</span><span data-os="nic">Počítač (Windows nebo Mac)</span> a kabel k iPhonu – jen při nahrání, jednou za 7 dní.</li>
+          <li data-os="xcode">Na Macu asi 20 GB volného místa (Xcode a sestavení) a připojení k internetu.</li>
+          <li>Apple ID – stačí běžné zdarma, žádný placený účet. Kdo ho nemá (nebo nechce použít to hlavní), založí si nové na <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> → Vytvořit Apple účet. Musí mít zapnuté dvoufázové ověření (kód přijde na iPhone nebo SMS).</li>
+          <li data-os="win mac">Sideloadly se nijak neregistruje – je zdarma, přihlašuje se jen Apple ID při nahrání.</li>
+          <li data-os="xcode">Xcode je zdarma; Apple ID se v něm přidá jako „Personal Team“ (bez placeného účtu).</li>
+          <li>TV LG nebo Samsung s aplikací ReCaption v TV, ve stejné Wi-Fi jako iPhone.</li>
+          <li>PS5 a druhý účet PlayStation (ne herní).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="krok" data-os="win" data-nazev="Programy ve Windows">
+      <h1>Programy ve Windows</h1>
+      <p class="podtitul">Jednou, v PC.</p>
+      <span class="kde">💻 PC</span>
+      <div class="panel">
+        <ol>
+          <li><b>iTunes</b> ze stránek Apple: <a href="https://www.apple.com/itunes/download/win64" target="_blank" rel="noopener">iTunes pro Windows</a> (odkaz rovnou stáhne instalátor).</li>
+          <li><b>iCloud</b> ze stránek Apple.</li>
+          <li><b>Sideloadly</b>: <a href="https://sideloadly.io" target="_blank" rel="noopener">sideloadly.io</a> → stáhnout verzi pro Windows a nainstalovat.</li>
+        </ol>
+        <p class="pozn">iTunes a iCloud z Microsoft Storu Sideloadly nemusí najít – nainstalovat verze ze stránek Apple (už nainstalované ze Storu napřed odinstalovat). Odkazy na správné verze jsou i na sideloadly.io u stažení.</p>
+      </div>
+    </section>
+
+    <section class="krok" data-os="mac" data-nazev="Program v Macu">
+      <h1>Sideloadly v Macu</h1>
+      <p class="podtitul">Jednou, v Macu.</p>
+      <span class="kde">💻 Mac</span>
+      <div class="panel">
+        <ol>
+          <li>Na <a href="https://sideloadly.io" target="_blank" rel="noopener">sideloadly.io</a> stáhnout verzi pro <b>macOS</b> (soubor <code>.dmg</code>). Stejný soubor je pro Macy s Apple Silicon (M1 a novější) i s Intelem.</li>
+          <li>Stažený <code>.dmg</code> otevřít a ikonu Sideloadly přetáhnout do složky <b>Aplikace</b>.</li>
+          <li>Sideloadly spustit z Aplikací. Když macOS hlásí, že aplikaci nelze otevřít: <span class="cesta">Nastavení systému → Soukromí a zabezpečení</span> → dole u Sideloadly <b>Přesto otevřít</b> → potvrdit heslem Macu.</li>
+          <li>iPhone připojit kabelem. Když se Mac zeptá <b>Povolit připojení příslušenství?</b> → <b>Povolit</b>. V iPhonu <b>Důvěřovat tomuto počítači</b> a zadat kód iPhonu.</li>
+          <li>Ve Finderu vlevo má být vidět iPhone – pak ho uvidí i Sideloadly.</li>
+        </ol>
+        <p class="pozn">iTunes ani iCloud se na Macu neinstalují – vše potřebné má macOS.</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="krok" data-os="xcode" data-nazev="Xcode v Macu">
+      <h1>Xcode a nástroje v Macu</h1>
+      <p class="podtitul">Jednou, v Macu.</p>
+      <span class="kde">💻 Mac</span>
+      <div class="panel">
+        <ol>
+          <li><b>Xcode</b> z App Storu (zdarma). Po stažení jednou spustit, dokončit instalaci a nechat doinstalovat iOS (Xcode se sám zeptá; jinak <span class="cesta">Xcode → Settings → Components</span>).</li>
+          <li>Otevřít <b>Terminál</b> a nainstalovat Homebrew – příkaz je na <a href="https://brew.sh" target="_blank" rel="noopener">brew.sh</a> (zkopírovat a vložit do Terminálu, zadat heslo Macu).</li>
+          <li>V Terminálu nainstalovat Javu 17 a CMake (potřebuje je sestavení):
+            <pre class="prikaz">brew install --cask temurin@17
+brew install cmake</pre></li>
+          <li>V Xcode: <span class="cesta">Xcode → Settings → Accounts → +</span> → Apple Account → přihlásit Apple ID. Vznikne „Personal Team“ zdarma.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="krok" data-nazev="Režim pro vývojáře">
+      <h1>Režim pro vývojáře v iPhonu</h1>
+      <p class="podtitul">Jednou, v iPhonu.</p>
+      <span class="kde">📱 iPhone</span>
+      <div class="panel">
+        <figure class="qr"><div id="qr"></div><figcaption>Postup v telefonu<div class="adr" id="qr-adr"></div></figcaption></figure>
+        <ol>
+          <li><span class="cesta">Nastavení → Soukromí a zabezpečení → Režim pro vývojáře</span> → zapnout.</li>
+          <li>iPhone se restartuje a po startu se ještě jednou zeptá – <b>Zapnout</b> a zadat kód iPhonu.</li>
+        </ol>
+        <p class="pozn" data-os="win mac">Položka Režim pro vývojáře se někdy ukáže až po prvním nahrání aplikace (Nahrání Sideloadly). Když chybí, pokračovat a vrátit se sem potom.</p>
+        <p class="pozn" data-os="xcode">Položka Režim pro vývojáře se ukáže, až se iPhone poprvé připojí k Xcode (další krok). Když chybí, pokračovat a vrátit se sem potom.</p>
+        <p class="pozn"><b>Nezaměnit s Režimem blokování</b> (Lockdown Mode) – to je jiná položka, extrémní ochrana proti útokům. Ten se nezapíná.</p>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="krok" data-os="win mac" data-nazev="Stažení aplikace">
+      <h1>Stažení ReCaption-iPhone.ipa</h1>
+      <p class="podtitul">Do <span data-os="win">PC</span><span data-os="mac">Macu</span><span data-os="nic">počítače</span>, ne do iPhonu. Po 7 dnech stáhnout znovu – může tu být novější verze.</p>
+      <span class="kde"><span data-os="win">💻 PC</span><span data-os="mac">💻 Mac</span><span data-os="nic">💻 PC / Mac</span></span>
+      <div class="panel">
+        <a class="stahnout" href="https://recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa">⬇ Stáhnout ReCaption-iPhone.ipa</a>
+        <p class="pozn">Soubor uložit třeba na plochu<span data-os="mac"> (nebo nechat ve Stažených souborech)</span>. Když se stažení nepovede (stránka „Nenalezeno“), napsat majiteli – soubor ještě není připravený.</p>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="krok" data-os="win mac" data-nazev="Nahrání Sideloadly">
+      <h1>Nahrání do iPhonu</h1>
+      <p class="podtitul">Program Sideloadly v <span data-os="win">PC</span><span data-os="mac">Macu</span><span data-os="nic">počítači</span>.</p>
+      <span class="kde"><span data-os="win">💻 PC</span><span data-os="mac">💻 Mac</span><span data-os="nic">💻 PC / Mac</span></span><span class="kde">📱 iPhone</span>
+      <div class="panel">
+        <ol>
+          <li>iPhone připojit kabelem k <span data-os="win">PC</span><span data-os="mac">Macu</span><span data-os="nic">počítači</span> a odemknout. V iPhonu <b>Důvěřovat tomuto počítači</b> a zadat kód iPhonu.<span data-os="mac"> Když se Mac zeptá na připojení příslušenství → <b>Povolit</b>.</span></li>
+          <li>Spustit Sideloadly – nahoře má být vidět iPhone.</li>
+          <li>Soubor <code>ReCaption-iPhone.ipa</code> přetáhnout do okna Sideloadly (na ikonu IPA).</li>
+          <li>Do pole <b>Apple ID</b> vyplnit e-mail Apple ID.</li>
+          <li><b>Start</b> → zadat heslo Apple ID a kód, který přijde na jiné zařízení Apple (nebo SMS).</li>
+          <li>Počkat na <b>Done</b>.</li>
+        </ol>
+        <p class="pozn">Když Sideloadly hlásí obsazené Bundle ID (identifikátor aplikace): otevřít <b>Advanced options</b>, zaškrtnout změnu Bundle ID (Change Bundle ID) a dát znovu Start.</p>
+      </div>
+      <div class="panel">
+        <h3>Časté potíže</h3>
+        <ul>
+          <li><b>Sideloadly iPhone nevidí:</b> iPhone odemknout a potvrdit Důvěřovat<span data-os="win">; iTunes ze stránek Apple (ne z Microsoft Storu) a spuštěné iTunes musí iPhone vidět</span><span data-os="mac">; iPhone musí být vidět ve Finderu vlevo</span>; zkusit jiný kabel nebo port.</li>
+          <li><b>Přihlášení Apple ID nejde:</b> zkontrolovat heslo a zadat kód ze dvoufázového ověření, který přijde na jiné zařízení Apple nebo SMS.</li>
+          <li><b>Limit App ID</b> („maximum App ID limit“): Apple ID zdarma smí za 7 dní vytvořit jen pár identifikátorů aplikací. Počkat pár dní, nebo použít jiné Apple ID.</li>
+          <li><b>Limit 3 aplikací:</b> s Apple ID zdarma můžou být takto nahrané nejvýš 3 aplikace – jinou takovou aplikaci z iPhonu smazat.</li>
+          <li><b>Aplikaci nejde spustit („Nedůvěryhodný vývojář“):</b> další krok – důvěřovat profilu.</li>
+          <li><b>Po 7 dnech nejde spustit:</b> znovu stáhnout .ipa a nahrát, nastavení v iPhonu zůstane.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="krok" data-os="xcode" data-nazev="Sestavení v Xcode">
+      <h1>Sestavení a nahrání z Xcode</h1>
+      <p class="podtitul">V Terminálu stáhnout kód a připravit projekt, pak v Xcode ▶ Run.</p>
+      <span class="kde">💻 Mac</span><span class="kde">📱 iPhone</span>
+      <div class="panel">
+        <h3>1. Kód a příprava (Terminál)</h3>
+        <pre class="prikaz">git clone https://github.com/ReCaptionAS/ReCaption.git
+cd ReCaption
+git checkout ios-dil2-ps5
+bash ios/priprav.sh
+open ios/ReCaption.xcodeproj</pre>
+        <p class="pozn"><code>priprav.sh</code> napoprvé běží 10–20 minut (sestaví knihovnu pro PS5 a společnou logiku, doinstaluje drobné nástroje a vytvoří projekt). Kdyby se zeptal na instalaci vývojářských nástrojů, potvrdit.</p>
+      </div>
+      <div class="panel">
+        <h3>2. Podpis (Xcode)</h3>
+        <ol>
+          <li>Vlevo kliknout na projekt <b>ReCaption</b> → target <b>ReCaption</b> → záložka <b>Signing &amp; Capabilities</b>.</li>
+          <li><b>Team</b>: vybrat své jméno (Personal Team).</li>
+          <li>Když Xcode hlásí obsazený <b>Bundle Identifier</b>, změnit ho na jedinečný, např. <code>cz.recaption.prijmeni</code>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>3. Nahrání do iPhonu</h3>
+        <ol>
+          <li>iPhone připojit kabelem a odemknout, <b>Důvěřovat tomuto počítači</b>.</li>
+          <li>Nahoře v Xcode vybrat jako cíl svůj iPhone (ne simulátor) a kliknout na <b>▶</b> (Run).</li>
+          <li>Poprvé Xcode chvíli připravuje iPhone; když iPhone chce Režim pro vývojáře, zapnout ho (předchozí krok) a dát ▶ znovu.</li>
+        </ol>
+        <p class="pozn">Novější verze: v Terminálu ve složce ReCaption <code>git pull</code> a <code>bash ios/priprav.sh</code>, pak v Xcode ▶. Po 7 dnech stačí ▶.</p>
+      </div>
+    </section>
+
+    <section class="krok" data-nazev="První spuštění">
+      <h1>První spuštění</h1>
+      <p class="podtitul">V iPhonu a v TV.</p>
+      <span class="kde">📱 iPhone</span><span class="kde">📺 TV</span>
+      <div class="panel">
+        <ol>
+          <li><span class="cesta">Nastavení → Obecné → Správa VPN a zařízení</span> → profil s vlastním Apple ID → <b>Důvěřovat</b>.</li>
+          <li>Spustit ReCaption v iPhonu a <b>povolit přístup k místní síti</b>.</li>
+          <li>V TV spustit aplikaci ReCaption. V iPhonu na Domů má být <b>TV · připojeno</b>.</li>
+          <li>Tlačítko <b>Zkušební věta do TV</b> – věta se má ukázat v pruhu v TV.</li>
+        </ol>
+        <p class="pozn">Když se TV nepřipojí: iPhone i TV ve stejné Wi-Fi, přístup k místní síti povolený (Nastavení → Soukromí a zabezpečení → Místní síť → ReCaption).</p>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="krok" data-nazev="PS5 a titulky">
+      <h1>PS5 a titulky</h1>
+      <p class="podtitul">Spárování PS5 s iPhonem, pak jazyk překladu.</p>
+      <span class="kde">📱 iPhone</span><span class="kde">🎮 PS5</span>
+      <div class="panel">
+        <h3>1. Účet PlayStation</h3>
+        <ol>
+          <li>V iPhonu stránka <b>Konzole</b> → <b>Přihlásit účtem PlayStation</b>.</li>
+          <li>Přihlásit se <b>druhým (sekundárním) účtem</b> – ne herním. S herním účtem by PS5 při hraní vypnula ovladač a obraz.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>2. Spárování</h3>
+        <ol>
+          <li>Na PS5 přepnout na ten druhý účet.</li>
+          <li><span class="cesta">Nastavení → Systém → Remote Play → Propojit zařízení</span> – PS5 ukáže osmimístné číslo.</li>
+          <li>Adresa PS5: <span class="cesta">Nastavení → Síť → Stav připojení → Adresa IP (IPv4)</span>, např. <code>192.168.1.23</code>.</li>
+          <li>V iPhonu na stránce Konzole vyplnit <b>Adresa PlayStation</b> a <b>Osmimístný kód z PS5</b> → <b>Spárovat</b>.</li>
+          <li>Na PS5 přepnout zpět na herní účet, v iPhonu <b>Připojit</b>. Kdyby se iPhone ptal na čtyřmístný kód účtu, je to přihlašovací kód druhého účtu na PS5.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>3. Titulky</h3>
+        <ol>
+          <li>Stránka Titulky → <b>Jazyk překladu</b>.</li>
+          <li>Řádek <b>Offline překlad</b> → <b>Stáhnout jazyk</b> (jen iOS 18 a novější).</li>
+          <li>Volitelně <b>Lepší překlad (DeepL)</b> → vložit vlastní klíč DeepL (<a href="https://recaption.pages.dev/deepl.html" target="_blank" rel="noopener">jak získat klíč</a>).</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="krok" data-nazev="Hotovo">
+      <h1>Hotovo</h1>
+      <p class="podtitul">Spustit hru s anglickými titulky – překlad se má ukázat v TV.</p>
+      <div class="panel">
+        <h3>Po 7 dnech</h3>
+        <p>Aplikace přestane jít spustit. <span data-os="win mac">Znovu stáhnout .ipa a nahrát Sideloadly (Start).</span><span data-os="xcode">V Xcode iPhone připojit a znovu ▶ Run.</span> Spárování a nastavení v iPhonu zůstanou.</p>
+      </div>
+      <div class="panel">
+        <h3>Když něco nejde</h3>
+        <p>Poslat majiteli:</p>
+        <ul>
+          <li>snímek obrazovky stránky <b>Konzole</b> v iPhonu (i s chybou, je-li tam),</li>
+          <li>verzi aplikace (<span class="cesta">Nastavení</span> v ReCaptionu – řádek ReCaption pro iPhone … · zkušební),</li>
+          <li>model iPhonu a verzi iOS, a krátce, co se stalo (kde se to zastavilo, případně snímek z TV).</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="pata">Interní stránka pro testery. <span lang="en">Internal test page: sideloading the test build of ReCaption for iPhone with Sideloadly (free Apple ID, valid 7 days).</span><br>Aplikace není produktem společnosti Sony Interactive Entertainment ani Apple.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  // Rozcestník (přání majitele): v úvodu volba Windows / Mac, pak jen kroky a texty té cesty.
+  // Volba v adrese (?os=mac) i v prohlížeči; bez volby jsou vidět společné kroky a Pokračovat počká na volbu.
+  var vse = document.querySelectorAll('.krok');
+  var os = (/[?&]os=(win|mac|xcode)/.exec(location.search) || [])[1] || '';
+  try { if (!os) os = localStorage.getItem('iphone_test_os') || ''; } catch (e) {}
+  if (os !== 'win' && os !== 'mac' && os !== 'xcode') os = '';
+  // data-os může vyjmenovat víc cest („win mac“); „nic“ = text, dokud není zvoleno
+  function plati(el) { return (' ' + el.getAttribute('data-os') + ' ').indexOf(' ' + (os || 'nic') + ' ') >= 0; }
+  var kroky = [], N = 0;
+  var bok = document.getElementById('bok'), lista = document.getElementById('lista');
+  var zpet = document.getElementById('zpet'), dal = document.getElementById('dal');
+  var k = 0;
+  var m = /^#(\d+)$/.exec(location.hash);
+
+  function sestav() {
+    kroky = [];
+    for (var i = 0; i < vse.length; i++) {
+      if (!vse[i].getAttribute('data-os') || plati(vse[i])) kroky.push(vse[i]); else vse[i].className = 'krok';
+    }
+    // bez volby počítače jen úvod s rozcestníkem (čísla kroků se pak nemění podle cesty)
+    if (!os) { for (var r = 1; r < kroky.length; r++) kroky[r].className = 'krok'; kroky = kroky.slice(0, 1); }
+    N = kroky.length;
+    // texty uvnitř kroků: jen zvolený počítač („nic“ = dokud není zvoleno)
+    var t = document.querySelectorAll('.krok [data-os]');
+    for (var j = 0; j < t.length; j++) t[j].hidden = !plati(t[j]);
+    var v = document.querySelectorAll('.volba');
+    for (var q = 0; q < v.length; q++) v[q].className = 'volba' + (v[q].getAttribute('data-volba') === os ? ' vybrana' : '');
+    var hb = '', hl = '';
+    for (var i2 = 0; i2 < N; i2++) {
+      hb += '<li><button data-k="' + i2 + '"><span class="c">' + (i2 + 1) + '</span>' + kroky[i2].getAttribute('data-nazev') + '</button></li>';
+      hl += '<i><b></b></i>';
+    }
+    bok.innerHTML = hb; lista.innerHTML = hl;
+  }
+  sestav();
+  if (m && os) k = Math.min(Math.max(parseInt(m[1], 10) - 1, 0), N - 1);
+
+  document.querySelector('.volby').onclick = function (e) {
+    var b = e.target.closest ? e.target.closest('.volba') : null;
+    if (!b) return;
+    os = b.getAttribute('data-volba');
+    try { localStorage.setItem('iphone_test_os', os); } catch (e2) {}
+    sestav();
+    ukaz(0, false);     // volba se jen označí – dál tlačítkem Pokračovat
+  };
+
+  function ukaz(novy, posun) {
+    k = novy;
+    for (var i = 0; i < N; i++) {
+      kroky[i].className = 'krok' + (i === k ? ' ted' : '');
+      bok.children[i].firstChild.className = i < k ? 'hotovy' : (i === k ? 'ted' : '');
+      lista.children[i].firstChild.style.width = i <= k ? '100%' : '0';
+    }
+    document.getElementById('postup-krok').textContent = 'Krok ' + (k + 1) + ' z ' + N;
+    document.getElementById('postup-nazev').textContent = kroky[k].getAttribute('data-nazev');
+    zpet.hidden = k === 0;
+    dal.hidden = k === N - 1 && N > 1;
+    // bez volby počítače se z prvního kroku dál nejde – nejdřív Windows / Mac
+    dal.disabled = k === 0 && !os;
+    dal.style.opacity = dal.disabled ? '0.45' : '';
+    try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
+    if (posun) window.scrollTo(0, 0);
+  }
+  zpet.onclick = function () { if (k > 0) ukaz(k - 1, true); };
+  dal.onclick = function () { if (k < N - 1 && (os || k > 0)) ukaz(k + 1, true); };
+  bok.onclick = function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (b && (os || b.getAttribute('data-k') === '0')) ukaz(parseInt(b.getAttribute('data-k'), 10), true);
+  };
+  ukaz(k, false);
+
+  // QR s adresou této stránky (i se zvoleným počítačem) – otevřít postup v telefonu
+  function kresliQr() {
+    var adresa = (location.protocol.indexOf('http') === 0 ? location.origin + location.pathname : 'https://recaption.pages.dev/iphone-test') + (os ? '?os=' + os : '');
+    document.getElementById('qr-adr').textContent = adresa.replace(/^https?:\/\//, '');
+    try {
+      var q = qrcode(0, 'M');
+      q.addData(adresa); q.make();
+      document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    } catch (e) {
+      document.getElementById('qr').style.display = 'none';
+    }
+  }
+  kresliQr();
+  document.querySelector('.volby').addEventListener('click', function () { kresliQr(); });
+})();
+</script>
+</body>
+</html>

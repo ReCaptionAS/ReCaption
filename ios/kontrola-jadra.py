@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+# Kontrola společného jádra (app/src/main/java/cz/recaption/core + ios/jadro/src/most) před buildem iPhonu – najde to,
+# co Kotlin pro iPhone neumí, dřív než Codemagic (build trvá ~25 min). Spustit z kořene repa: python ios/kontrola-jadra.py
+# Hlavně po sloučení main do větve iPhonu (přibývají soubory jen pro Android) a po úpravě jádra.
+#
+# Hlídá:
+#  - třídy z java.* / javax.*, které náhrady v ios/jadro/src/nahrady nemají (Socket, File, ByteBuffer, concurrent…),
+#  - TvSender.* kromě json (na iPhonu je jen náhrada s json),
+#  - regulární výrazy, které Kotlin pro iPhone neumí (\p{N}, Regex.escape → \Q…\E),
+#  - testy jádra se stejnými věcmi (a ::class.java, System.getenv), které nejsou ve vyřazených testech.
+# Soubory a testy vyřazené v ios/jadro/build.gradle.kts se přeskočí. Konec s chybou = něco opravit nebo vyřadit.
+import glob, os, re, sys
+
+KOREN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+os.chdir(KOREN)
+gradle = open('ios/jadro/build.gradle.kts', encoding='utf-8').read()
+vyrazene = set(re.findall(r'"(\w+\.kt)"', gradle))
+
+nahrady = set()
+for f in glob.glob('ios/jadro/src/nahrady/java/*.kt'):
+    balik = None
+    for radek in open(f, encoding='utf-8'):
+        m = re.match(r'package (java\.\w+)', radek)
+        if m: balik = m.group(1)
+        m = re.match(r'\s*(?:open |abstract )?(?:class|object|typealias|interface)\s+(\w+)', radek)
+        if m and balik: nahrady.add(balik + '.' + m.group(1))
+
+JAVA = re.compile(r'\b(?:java|javax)\.[a-z]+(?:\.[a-z]+)*\.[A-Z]\w*')
+TV = re.compile(r'TvSender\.(?!json\b)([A-Za-z_]\w*)')
+chyby = []
+
+def projdi(soubor, test):
+    s = open(soubor, encoding='utf-8').read()
+    # komentáře pryč, ať se nehlásí zmínky v dokumentaci
+    s = re.sub(r'/\*.*?\*/', '', s, flags=re.S)
+    s = re.sub(r'//[^\n]*', '', s)
+    najdene = {j for j in JAVA.findall(s) if j not in nahrady}
+    najdene |= {'TvSender.' + t for t in TV.findall(s) if t != 'kt'}
+    if re.search(r'\\\\p\{N\}|\\p\{N\}', s): najdene.add('\\p{N}')
+    if 'Regex.escape' in s and not test: najdene.add('Regex.escape (zkontrolovat, jestli se nespojuje do (?i: …)')
+    if test:
+        if '::class.java' in s: najdene.add('::class.java')
+        if 'System.getenv' in s: najdene.add('System.getenv')
+    if najdene: chyby.append((soubor, sorted(najdene)))
+
+for f in sorted(glob.glob('app/src/main/java/cz/recaption/core/*.kt')) + sorted(glob.glob('ios/jadro/src/most/*.kt')):
+    if os.path.basename(f) not in vyrazene: projdi(f, False)
+# testy jádra jsou od 26. 11. 2026 v soukromém ReCaption-data (RECAPTION_TESTY, jinak ReCaption-data vedle repa); bez nich se přeskočí
+TESTY = os.environ.get('RECAPTION_TESTY') or os.path.join('..', 'Recaption-data', 'testy', 'src', 'test', 'kotlin', 'cz', 'recaption', 'core')
+for f in sorted(glob.glob(os.path.join(TESTY, '*.kt'))):
+    if os.path.basename(f) not in vyrazene: projdi(f, True)
+
+# Regex.escape je v jádru odedávna a na iPhonu prochází, kde se nepoužívá uvnitř (?i: … ) – jen upozornění
+vazne = [(f, [n for n in v if not n.startswith('Regex.escape')]) for f, v in chyby]
+vazne = [(f, v) for f, v in vazne if v]
+for f, v in chyby:
+    print(('CHYBA ' if any(not n.startswith('Regex.escape') for n in v) else 'pozor ') + f + ': ' + ', '.join(v))
+print('hotovo:', 'v pořádku' if not vazne else f'{len(vazne)} souborů k opravě nebo vyřazení v ios/jadro/build.gradle.kts')
+sys.exit(1 if vazne else 0)

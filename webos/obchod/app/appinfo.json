@@ -1,0 +1,16 @@
+{
+  "id": "cz.recaption.tv",
+  "version": "1.6.6",
+  "vendor": "ReCaption",
+  "type": "web",
+  "main": "index.html",
+  "title": "ReCaption",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0E1014",
+  "iconColor": "#F2C14E",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": ["systemconfig.query", "network.query", "settings.query"],
+  "screenSaverProperties": { "preferredType": 2 }
+}

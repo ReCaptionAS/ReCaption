@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varianta „box“ (1.3.1, Play Protect – viz app/build.gradle.kts): bez kamery – tu appka používá jen
+     v telefonu (čtení adresy/Passphrase z obrazovky TV LG, LgScanActivity). Usnadnění a SYSTEM_ALERT_WINDOW
+     zůstávají (box jimi kreslí pruh s překladem přes hru). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+</manifest>

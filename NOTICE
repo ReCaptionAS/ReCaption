@@ -1,0 +1,29 @@
+ReCaption
+Svobodný software pod licencí GNU Affero General Public License v3.0 (soubor LICENSE).
+Free software under the GNU Affero General Public License v3.0 (file LICENSE).
+Upravené dílo vycházející z projektů uvedených níže, úpravy z roku 2026 / modified work, changes made in 2026.
+Bez jakékoli záruky / without any warranty. Zdrojový kód / source code: https://github.com/ReCaptionAS/ReCaption
+
+Použité projekty a převzatý kód / Projects and code used
+--------------------------------------------------------
+
+- chiaki-ng (https://github.com/streetpea/chiaki-ng) a Chiaki (Florian Märkl a přispěvatelé),
+  AGPL-3.0 – spojení s PlayStationem (submodul third_party/chiaki-ng, naše úpravy v app/src/main/cpp,
+  app/src/main/java/com/metallic, ios/chiaki).
+- xbox-xcloud-player (unknownskl, https://github.com/unknownskl/xbox-xcloud-player), MIT.
+- XStreaming (Geocld, https://github.com/Geocld/XStreaming), AGPL-3.0.
+- WebRTC (https://webrtc.org/), sestavení stream-webrtc-android (https://github.com/GetStream/webrtc-android),
+  BSD / Apache-2.0.
+- JSch (https://github.com/mwiede/jsch), BSD.
+- dadb (mobile.dev, https://github.com/mobile-dev-inc/dadb) a okio (Square), Apache-2.0.
+- ZXing (https://github.com/zxing/zxing), Apache-2.0.
+- Google ML Kit (rozpoznání textu, offline překlad) – podmínky Google ML Kit.
+- Písma Noto Sans Hebrew / Thai / Devanagari (Google), SIL Open Font License 1.1 (webos/obchod/app/fonty/OFL.txt).
+
+Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
+
+Úplný přehled pro hráče / overview for players: https://recaption.pages.dev/licence.html
+
+Aplikace není produktem společnosti Sony Interactive Entertainment ani Microsoft.
+„PlayStation“, „PS5“ a „Xbox“ jsou ochranné známky svých vlastníků.

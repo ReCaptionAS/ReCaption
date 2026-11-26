@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Varianta "box" (vše na Android TV / Google TV / krabičce, 1.3.2) se jmenuje jinak než "telefon" –
+     ať hráč pozná podle názvu appky (ikona, Nastavení -> Aplikace, dotaz Play Protectu), kterou
+     verzi instaluje. Obě appky mají stejné cz.recaption, jen jiný viditelný název. -->
+<resources>
+    <string name="app_name">ReCaption TV</string>
+</resources>
