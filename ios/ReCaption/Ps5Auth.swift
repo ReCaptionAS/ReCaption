@@ -80,7 +80,11 @@ enum Ps5Auth {
 final class PrihlaseniView: UIViewController, WKNavigationDelegate {
     var naKod: ((String) -> Void)?
     var naZruseni: (() -> Void)?
+    /// „Otevřít v prohlížeči“ – okno se zavře a přihlášení pokračuje ve výchozím prohlížeči (PrihlaseniSony.swift)
+    var naProhlizec: (() -> Void)?
     private var webView: WKWebView!
+    /// adresa právě otevřené stránky (jen doména), ať je vidět, že je to stránka Sony
+    private let adresa = UILabel()
     private var hotovo = false
 
     override func viewDidLoad() {
@@ -93,6 +97,21 @@ final class PrihlaseniView: UIViewController, WKNavigationDelegate {
         zavrit.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(zavrit)
 
+        let prohlizec = UIButton(type: .system)
+        prohlizec.setTitle(Texty.t("ps_otevrit_prohlizec"), for: .normal)
+        prohlizec.setTitleColor(UIColor(red: 242 / 255, green: 193 / 255, blue: 78 / 255, alpha: 1), for: .normal)
+        prohlizec.addTarget(self, action: #selector(doProhlizece), for: .touchUpInside)
+        prohlizec.translatesAutoresizingMaskIntoConstraints = false
+        prohlizec.isHidden = naProhlizec == nil
+        view.addSubview(prohlizec)
+
+        adresa.textColor = UIColor(white: 0.7, alpha: 1)
+        adresa.font = .preferredFont(forTextStyle: .footnote)
+        adresa.lineBreakMode = .byTruncatingMiddle
+        adresa.text = "🔒 " + (Ps5Auth.prihlasovaciUrl.host ?? "")
+        adresa.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(adresa)
+
         let store = WKWebsiteDataStore.nonPersistent()
         let konfig = WKWebViewConfiguration()
         konfig.websiteDataStore = store
@@ -104,13 +123,27 @@ final class PrihlaseniView: UIViewController, WKNavigationDelegate {
         NSLayoutConstraint.activate([
             zavrit.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             zavrit.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            webView.topAnchor.constraint(equalTo: zavrit.bottomAnchor, constant: 8),
+            prohlizec.centerYAnchor.constraint(equalTo: zavrit.centerYAnchor),
+            prohlizec.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            adresa.topAnchor.constraint(equalTo: zavrit.bottomAnchor, constant: 4),
+            adresa.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            adresa.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            webView.topAnchor.constraint(equalTo: adresa.bottomAnchor, constant: 6),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
 
         webView.load(URLRequest(url: Ps5Auth.prihlasovaciUrl))
+    }
+
+    @objc private func doProhlizece() {
+        hotovo = true
+        naProhlizec?()   // okno zavře SwiftUI (vazba sheetu)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        adresa.text = "🔒 " + (webView.url?.host ?? "")
     }
 
     @objc private func zrusit() {

@@ -8,6 +8,8 @@ final class AndroidTvTests: XCTestCase {
         let cs = Set(TextyAndroidTv.tabulky["cs"]!.keys)
         for kod in ["cs", "sk", "en", "pl", "de", "hu", "uk", "es", "fr", "it", "hi"] {
             XCTAssertEqual(Set(TextyAndroidTv.tabulky[kod].map { Array($0.keys) } ?? []), cs, kod)
+            XCTAssertEqual(Set(TextyPrihlaseni.tabulky[kod].map { Array($0.keys) } ?? []),
+                           Set(TextyPrihlaseni.tabulky["cs"]!.keys), kod)
         }
     }
 

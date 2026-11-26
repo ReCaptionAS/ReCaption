@@ -1666,6 +1666,7 @@ enum Texty {
     static func t(_ klic: String) -> String {
         if let s = tabulky[jazyk]?[klic] ?? en[klic] { return s }
         if let s = TextyAndroidTv.tabulky[jazyk]?[klic] ?? TextyAndroidTv.tabulky["en"]?[klic] { return s }
+        if let s = TextyPrihlaseni.tabulky[jazyk]?[klic] ?? TextyPrihlaseni.tabulky["en"]?[klic] { return s }
         return ReCaptionJadro.shared.text(lang: jazyk, key: klic)
     }
 

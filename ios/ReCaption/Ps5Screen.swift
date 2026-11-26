@@ -576,7 +576,8 @@ struct Ps5Screen: View {
                 } else if model.probihaPrihlaseni {
                     HStack { ProgressView(); Text(Texty.t("ps5_prihlasovani")) }
                 } else {
-                    Button(Texty.t("ps5_prihlasit")) { zobrazitPrihlaseni = true }
+                    // v aplikaci / ve výchozím prohlížeči s vložením adresy „redirect“ (PrihlaseniSony.swift)
+                    PrihlaseniSonyVolby(velka: false) { kod in model.prihlasitHotovo(kod) }
                 }
             }
 

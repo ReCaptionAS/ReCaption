@@ -120,7 +120,7 @@ final class PomocnikPrihlaseni: ObservableObject {
 /// Obrazovka pomocníka (sheet nad Domů): účet uložený v iPhonu, nebo přihlášení Sony; výsledek nahoře.
 struct PomocnikPrihlaseniView: View {
     @ObservedObject var pomocnik = PomocnikPrihlaseni.shared
-    @State private var prihlaseni = false
+    @State private var jiny = false
     private let ulozeny = Ps5Ulozeni.nactiUcet()
 
     var body: some View {
@@ -143,11 +143,12 @@ struct PomocnikPrihlaseniView: View {
                 case .hotovo:
                     tlacitko(Texty.t("ps5_zavrit"), hlavni: true) { pomocnik.zavri() }
                 default:
-                    if let u = ulozeny {
+                    if let u = ulozeny, !jiny {
                         tlacitko(Texty.t("ps5_ucet_pouzit", u.jmeno.isEmpty ? "?" : u.jmeno), hlavni: true) { pomocnik.posli(u) }
-                        tlacitko(Texty.t("ps5_jiny_ucet"), hlavni: false) { prihlaseni = true }
+                        tlacitko(Texty.t("ps5_jiny_ucet"), hlavni: false) { jiny = true }
                     } else {
-                        tlacitko(Texty.t("ps5_prihlasit"), hlavni: true) { prihlaseni = true }
+                        // v aplikaci / ve výchozím prohlížeči (PrihlaseniSony.swift)
+                        PrihlaseniSonyVolby(velka: true) { kod in pomocnik.kodZPrihlaseni(kod) }
                     }
                 }
                 Spacer()
@@ -161,9 +162,6 @@ struct PomocnikPrihlaseniView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(Texty.t("ps5_zavrit")) { pomocnik.zavri() }.foregroundColor(zluta)
                 }
-            }
-            .sheet(isPresented: $prihlaseni) {
-                PomocnikWebView { kod in pomocnik.kodZPrihlaseni(kod) }
             }
         }
         .preferredColorScheme(.dark)
@@ -188,17 +186,4 @@ private struct Bod: View {
             Text(text).foregroundColor(.white)
         }
     }
-}
-
-/// Přihlášení Sony (PrihlaseniView z Ps5Auth.swift) pro SwiftUI.
-private struct PomocnikWebView: UIViewControllerRepresentable {
-    let naKod: (String) -> Void
-
-    func makeUIViewController(context: Context) -> PrihlaseniView {
-        let vc = PrihlaseniView()
-        vc.naKod = naKod
-        return vc
-    }
-
-    func updateUIViewController(_ uiViewController: PrihlaseniView, context: Context) {}
 }
