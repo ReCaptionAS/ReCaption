@@ -90,6 +90,9 @@ kotlin {
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
+                // 26. 11. 2026 v ReCaption-data: assertSame / LgInstall.manifest / java.lang.Integer – jen pro Android
+                "LgInstallPrepisTest.kt",
+                "XboxPrepisTest.kt",
             )
             dependencies { implementation(kotlin("test")) }
         }
