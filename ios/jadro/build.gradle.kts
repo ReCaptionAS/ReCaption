@@ -78,6 +78,7 @@ kotlin {
                 "SpeakersAndChoicesTest.kt",
                 "TvLookTest.kt",
                 "TvPhoneMessageTest.kt",
+                "HlaseniW8c273uvTest.kt",   // TvSender.phoneMessage – iPhone má zprávy do TV ve Swiftu
                 "TvSenderTest.kt",
                 "TvSettingsTest.kt",
                 "ReportUploadTest.kt",
