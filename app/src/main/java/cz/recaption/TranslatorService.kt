@@ -1221,7 +1221,7 @@ class TranslatorService : Service() {
                 if (labels) {
                     // od 0.97.115 (přání majitele): každá položka hned vpravo od originálu, vybraná černě v bílém pruhu hry
                     ov.hide()
-                    val list = if (photo) cz.recaption.core.GameMenu.photoLabels(view, items) else cz.recaption.core.GameMenu.pauseLabels(view, items)
+                    val list = if (photo) cz.recaption.core.GameMenu.photoLabels(view, items) else cz.recaption.core.GameMenu.pauseLabels(view, items, spec.layout.pauseCol)
                     val all0 = list + cz.recaption.core.GameMenu.sideLabels(view.side, side, bg = if (photo) cz.recaption.core.GameMenu.SETTINGS_BG else 0, selected = view.sideSel) +
                         listOfNotNull(cz.recaption.core.GameMenu.headLabel(view.head, head, if (photo) cz.recaption.core.GameMenu.SETTINGS_BG else 0))
                     ov.showMenuLabels(0, all0)
@@ -1493,6 +1493,8 @@ class TranslatorService : Service() {
     @Volatile private var phoneFreeBase: FloatArray? = null
     /** Ukázaný je seznam konverzací (náhledy ve výšce svých řádků), ne panel. */
     @Volatile private var phoneFreeList = false
+    /** Telefon jako ve hře ([Prefs.phoneShape], od 1.4-rc13) – jen s panelem vedle telefonu (ne přes text, ne na volné straně). */
+    @Volatile private var phoneShape = false
 
     /** Postavy profilu hry (jméno → žena?) pro úkol: oprava useknutého jména a 4. pád („Následuj Briana“, od 0.97.115). */
     @Volatile private var objCast: Map<String, Boolean> = emptyMap()
@@ -1504,6 +1506,7 @@ class TranslatorService : Service() {
         phoneOn = Prefs.phonePanel(this) && phoneSpec != null
         phoneOver = Prefs.phoneOver(this)
         phoneFree = !phoneOver && Prefs.phoneFree(this)
+        phoneShape = !phoneOver && !phoneFree && Prefs.phoneShape(this)
         phoneZone = cz.recaption.core.PhoneZone(profile.phoneSpots)
         phoneSpots = profile.phoneSpots.map { it.box }
         phoneOpen.reset()
@@ -1671,13 +1674,22 @@ class TranslatorService : Service() {
             phoneFollow.rebase(-dx, -dy)
         } else phoneFollow.reset()
         phoneFreeBase = freeBox; phoneFreeList = isList
-        val side = freeBox ?: S.panel(read)
+        // telefon jako ve hře: panel velký jako displej (z brány, jinak odhadem z textu), řádky ve výšce jako v telefonu
+        val display = if (phoneShape && freeBox == null) (phoneOpen.box ?: S.displayOf(read)) else null
+        val side = freeBox ?: display?.let { S.shapePanel(read, it) } ?: S.panel(read)
         phoneBase = read
         phoneRef = if (read.card) null else cropProfile(crop, floatArrayOf(read.left, read.top, read.right, read.bottom))
         phoneRefX = 0f; phoneRefY = 0f
         ov.phoneShift(phoneFollow.x, phoneFollow.y)
         phoneShown = true
-        if (phoneOver && !read.card) {
+        if (display != null) {
+            // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
+            val pics = phoneBlankImages
+            val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
+            val msgs = keep.map { i -> texts[i] to (if (isList || read.card) 's' else read.sides.getOrElse(i) { 's' }) }
+            val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
+            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys)
+        } else if (phoneOver && !read.card) {
             // přímo přes původní text v telefonu (od 0.97.110): každý odstavec na svém místě
             val items = texts.indices.mapNotNull { i -> read.boxes.getOrNull(i)?.takeIf { texts[i].isNotBlank() }?.let { texts[i] to it } }
             ov.showPhoneOver(items, read.lineH, side)
@@ -2280,7 +2292,11 @@ class TranslatorService : Service() {
                 // překlad doběhl až po novém začátku (pauza, změna jazyka, jiná oblast) → neukazuje se
                 if (!tracker.confirmShown(action.text, token)) return
                 // pokus DeepL (výchozí vypnuto): řádek, který už DeepL překládal, se vezme rovnou z jeho paměti
-                val deeplJob = deeplKey?.let { DeeplTranslator.plan(it, lang, action.text, glossary, source) }
+                // předchozí repliky téhož rozhovoru jako kontext pro DeepL (od 1.4-rc13, hlášení DR5P-8666)
+                val nowCtx = SystemClock.uptimeMillis()
+                val ctx = deeplContext.before(action.text, nowCtx)
+                deeplContext.add(action.text, nowCtx, correction)
+                val deeplJob = deeplKey?.let { DeeplTranslator.plan(it, lang, action.text, glossary, source, ctx) }
                 val fromDeepl = deeplJob?.let { DeeplTranslator.cached(it) }
                 val segs = if (deeplJob != null && fromDeepl != null) {
                     DeeplTranslator.stats.fromCache(); tp(cz.recaption.core.Deepl.logLine(0, "cache", 0))
@@ -2450,11 +2466,18 @@ class TranslatorService : Service() {
                     // DeepL jako u titulků (paměť, nejvýš 2,5 s), jinak offline. Pokyn („Drive to the harbor“) ne:
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
+                    // od 1.4-rc13 (hlášení FMXD-2D97, majitel): pokyn jde do DeepL jako „Please …“ a „Prosím,“ se uřízne – rozkaz
+                    // i s DeepL („Vrať se za Jasonem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
-                    val segs = (if (command) null else deeplKey)?.let { DeeplTranslator.plan(it, lang, ch.text, glossary, source) }?.let { job ->
+                    val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(ch.text) else ch.text
+                    val segs = deeplKey?.let { DeeplTranslator.plan(it, lang, ask, glossary, source) }?.let { job ->
                         val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.tryStart())
                             withTimeoutOrNull(cz.recaption.core.Deepl.WAIT_MS) { DeeplTranslator.fetch(job) }?.texts else null
-                        texts?.let { DeeplTranslator.merge(offline, job, it) }
+                        texts?.let { t ->
+                            if (!command) DeeplTranslator.merge(offline, job, t)
+                            else cz.recaption.core.ObjectiveImperative.finish(TextLogic.joinSegments(DeeplTranslator.merge(offline, job, t)).replace('\n', ' '))
+                                ?.let { listOf(cz.recaption.core.Segment(null, it)) }
+                        }
                     } ?: offline
                     val text = cz.recaption.core.ObjectiveImperative.leave(ch.text,
                         cz.recaption.core.ObjectiveImperative.accusative(ch.text, segs.joinToString(" ") { it.body }.trim(), lang) { cast[it] }, lang)
@@ -2602,6 +2625,9 @@ class TranslatorService : Service() {
     }
 
     // ---------------- pokus: DeepL ----------------
+
+    /** Předchozí repliky rozhovoru pro DeepL (`context`). */
+    private val deeplContext = cz.recaption.core.DeeplContext()
 
     /** Klíč DeepL, když je pokus zapnutý (jinak null a vše běží jako dřív). Nikam se nevypisuje. */
     @Volatile private var deeplKey: String? = null

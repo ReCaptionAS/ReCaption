@@ -2887,6 +2887,11 @@ class MainActivity : Activity() {
                     Prefs.setPhoneOver(this, i == 1); Prefs.setPhoneFree(this, i == 2); applyToService(); render(true)
                 }
             }, "gamephoneplace"), 8)
+            // telefon jako ve hře (od 1.4-rc13): jen u panelu vedle telefonu, popis při zapnutí
+            if (place == 0) add(tagged(ui.settingRow(t("gp_phone_shape"), onOff(Prefs.phoneShape(this))) {
+                if (Prefs.phoneShape(this)) { Prefs.setPhoneShape(this, false); applyToService(); render(true) }
+                else confirmOn(t("gp_phone_shape"), t("gp_phone_shape_desc")) { Prefs.setPhoneShape(this, true); applyToService(); render(true) }
+            }, "gamephoneshape"), 8)
         }
         // tipy hry vlevo nahoře („Tip: …“): jen u her se známými tipy (zatím výchozí vypnuto, popis při zapnutí
         if (game.cornerSpec != null) add(tagged(ui.settingRow(t("gp_tip"), onOff(Prefs.gameTips(this))) {
@@ -4221,6 +4226,6 @@ class MainActivity : Activity() {
 }
 
 object BuildInfo {
-    const val VERSION = "verze 1.4-rc11"
-    const val VERSION_CODE = 356
+    const val VERSION = "verze 1.4-rc14"
+    const val VERSION_CODE = 359
 }

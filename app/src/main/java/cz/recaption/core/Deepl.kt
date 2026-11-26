@@ -120,10 +120,14 @@ object Deepl {
      * aby je DeepL nepřekládal („Dutch“ je jméno, ne „Holanďan“). Když výraz ze slovníku v původním
      * textu doslova není (nahrazuje se překladem), vezme se upravený text se značkami.
      */
-    fun source(raw: String, prepared: OfflinePrep.Prepared?): String {
-        val names = prepared?.names.orEmpty()
-        if (names.isEmpty()) return xmlEsc(raw)
-        if (names.all { nameRx(it).containsMatchIn(raw) }) {
+    fun source(raw: String, prepared: OfflinePrep.Prepared?, free: (String) -> Boolean = { false }): String {
+        val all = prepared?.names.orEmpty()
+        // jména postav ([free]) bez značky – DeepL je smí skloňovat („za Jasonem“, „ke Calovi“; od 1.4-rc13, hlášení
+        // FMXD-2D97, REMF-W7MG); jestli je opravdu nepřeložil, hlídá [namesKept]
+        val names = all.filterNot(free)
+        if (names.isEmpty() && all.all { nameRx(it).containsMatchIn(raw) }) return xmlEsc(raw)
+        if (all.isEmpty()) return xmlEsc(raw)
+        if (all.all { nameRx(it).containsMatchIn(raw) }) {
             val rx = Regex(names.sortedByDescending { it.length }.joinToString("|") { "(?<![A-Za-z'\\-])" + Regex.escape(it) + "(?![A-Za-z\\-])" })
             val sb = StringBuilder()
             var last = 0
@@ -138,10 +142,22 @@ object Deepl {
         var last = 0
         for (m in token.findAll(prepared!!.protectedText)) {
             sb.append(xmlEsc(prepared.protectedText.substring(last, m.range.first)))
-            sb.append(names.getOrNull(m.groupValues[1].toInt() - 1)?.let { keep(it) } ?: xmlEsc(m.value))
+            sb.append(all.getOrNull(m.groupValues[1].toInt() - 1)?.let { if (free(it)) xmlEsc(it) else keep(it) } ?: xmlEsc(m.value))
             last = m.range.last + 1
         }
         return sb.append(xmlEsc(prepared.protectedText.substring(last))).toString()
+    }
+
+    /**
+     * Zůstala v překladu [tr] jména postav z [names], která jsou v originálu [body]? Stačí kmen (bez posledních dvou písmen,
+     * aspoň 3 – „Jasonem“, „Calovi“, „Vickina“). false = DeepL jméno přeložil nebo vynechal → vzít offline překlad.
+     */
+    fun namesKept(body: String, tr: String, names: Collection<String>): Boolean = names.all { n ->
+        if (!nameRx(n).containsMatchIn(body)) return@all true
+        n.split(' ').filter { it.length >= 2 }.all { w ->
+            val stem = w.take(maxOf(3, w.length - 2))
+            Regex("(?<!\\p{L})" + Regex.escape(stem), RegexOption.IGNORE_CASE).containsMatchIn(tr)
+        }
     }
 
     private fun nameRx(n: String) = Regex("(?<![A-Za-z'\\-])" + Regex.escape(n) + "(?![A-Za-z\\-])")
@@ -152,9 +168,15 @@ object Deepl {
      * (němčina, francouzština, italština, španělština, polština); u ostatních jazyků ho DeepL
      * tiše ignoruje (varianta „prefer_“ nikdy neskončí chybou). [source] = jazyk titulků ([SourceLang.deepl]).
      */
-    fun requestJson(texts: List<String>, target: String, source: String = "EN"): String =
+    fun requestJson(texts: List<String>, target: String, source: String = "EN", context: String? = null): String =
         "{\"text\":[" + texts.joinToString(",") { jsonStr(it) } + "],\"source_lang\":" + jsonStr(source) + ",\"target_lang\":" + jsonStr(target) +
+            // předchozí repliky téhož rozhovoru (od 1.4-rc13, hlášení DR5P-8666 – věta přes dva titulky, slang): DeepL je
+            // jen čte, nepřekládá a neúčtuje
+            (if (context.isNullOrBlank()) "" else ",\"context\":" + jsonStr(context.take(CONTEXT_MAX))) +
             ",\"formality\":\"prefer_less\",\"tag_handling\":\"xml\",\"ignore_tags\":[\"$KEEP_TAG\"],\"preserve_formatting\":true}"
+
+    /** Nejvýš tolik znaků kontextu (předchozí repliky). */
+    const val CONTEXT_MAX = 600
 
     /** Kolik znaků se účtuje (DeepL počítá text bez značek). */
     fun billedChars(texts: List<String>): Int = texts.sumOf { unwrap(it).length }
