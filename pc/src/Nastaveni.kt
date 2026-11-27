@@ -144,6 +144,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     var sber: Boolean get() = text("sber", "true") == "true"; set(v) = nastav("sber", v)
     var sberOdeslano: Long get() = text("sberOdeslano", "0").toLongOrNull() ?: 0L; set(v) = nastav("sberOdeslano", v)
 
+    /** Odhad hry, který hráč odmítl („Nechat“) – znovu se nenabídne (jako `Prefs.dismissGameGuess`). */
+    var odhadNe: String get() = text("odhadNe", ""); set(v) = nastav("odhadNe", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

@@ -259,6 +259,8 @@ class Ctecka(
     private val sber: (String, String?, String) -> Unit = { _, _, _ -> },
     /** Spojení s TV, které drží okno aplikace i mimo čtení (jako `TvIdle` na Androidu); null = vlastní po dobu čtení. */
     private val sdilenyTv: TvSender? = null,
+    /** Každý ukázaný anglický titulek (odhad hry). */
+    private val naTitulek: (String) -> Unit = {},
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -475,6 +477,7 @@ class Ctecka(
             lastSegs = u.segs
             sender?.show(u.text, TvSender.partsJson(u.segs, u.colors), u.look)
             pruh?.ukaz(u.segs, u.colors, u.spot, u.orig)
+            naTitulek(u.en)
             TextLogic.segments(u.en).let { if (profil.prompts) TextLogic.markPrompt(it) else it }.forEach { s ->
                 sber(if (s.prompt) cz.recaption.core.LineBank.POKYN else cz.recaption.core.LineBank.REPLIKA, s.speaker, s.body)
             }

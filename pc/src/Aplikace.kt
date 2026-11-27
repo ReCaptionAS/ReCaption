@@ -671,8 +671,10 @@ private class Aplikace {
             else -> rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · chybí", "Připravit") { pripravit() }
         }
 
-        // hra (univerzální profil = řádek není, jako na Androidu)
+        // hra (univerzální profil = řádek není, jako na Androidu); odhad z jmen v titulcích s nabídkou přepnout
+        val g = odhadHry
         if (nast.hra != "all") rHra.nastav(B.OK, "Hra · " + nazevHry(nast.hra))
+        else if (g != null) rHra.nastav(B.MUTED, g.title + "?", I18n.t(Lang.CS, "gp_switch")) { nabidniOdhad(g) }
         else rHra.nastav(B.MUTED, "")
     }
 
@@ -1108,6 +1110,7 @@ private class Aplikace {
             tipy = nast.tipy,
             sber = { druh, mluvci, text -> if (!nast.ukazka) SberPc.pridej(nast, nast.hra, mluvci, text, druh) },
             sdilenyTv = if (vystup != "pc") tvSpojeni() else null,
+            naTitulek = ::odhadZTitulku,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1469,6 +1472,33 @@ private class Aplikace {
                 if (doTv) "tv" else null, nast.tvNazev.takeIf { doTv && it.isNotBlank() })
             return obsah
         }
+    }
+
+    // ---- odhad hry z jmen v titulcích (jako GameGuess na Androidu – nic nepřepíná samo) ----
+
+    private var odhad = cz.recaption.core.GameGuess()
+    @Volatile private var odhadHry: cz.recaption.core.GameProfile? = null
+
+    /** Z vlákna čtení: anglický titulek → odhad hry (jen s univerzálním profilem a odhad, který hráč neodmítl). */
+    private fun odhadZTitulku(text: String) {
+        if (nast.hra != "all") return
+        val g = synchronized(this) { odhad.onText(text); odhad.guess() } ?: return
+        if (g.id == nast.odhadNe || g.id == odhadHry?.id) return
+        odhadHry = g
+        zapis("GAME|guess ${g.id}")
+        SwingUtilities.invokeLater { obnovDomu() }
+    }
+
+    private fun nabidniOdhad(g: cz.recaption.core.GameProfile) {
+        val volby = arrayOf(I18n.t(Lang.CS, "gp_switch"), I18n.t(Lang.CS, "gp_keep"))
+        val i = javax.swing.JOptionPane.showOptionDialog(okno, "<html><body style='width:380px'>" +
+            I18n.t(Lang.CS, "gp_guess_desc").replace("%s", g.title) + "</body></html>", g.title + "?",
+            javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.PLAIN_MESSAGE, null, volby, volby[0])
+        if (i == 0) { nast.hra = g.id; restart() } else if (i == 1) nast.odhadNe = g.id
+        odhadHry = null
+        odhad = cz.recaption.core.GameGuess()
+        radky.forEach { it.obnov() }
+        obnovDomu()
     }
 
     /** Sbírání textů ze hry: popis (`ln_help`), stav, Odeslat teď / Vypnout a smazat, nebo Zapnout. */
