@@ -632,7 +632,9 @@ final class LgInstalator: @unchecked Sendable {
         var celkem = 0
         func posoud(_ radek: Data) throws -> Bool {
             let text = String(decoding: radek, as: UTF8.self)
-            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (try hotovo(text))
+            // `try` před celým výrazem – && je rethrows a s `try` jen uvnitř závorky Swift výraz nepřeloží
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+            return try hotovo(text)
         }
         for try await vystup in try await klient.executeCommandStream(prikaz) {
             try pokracovat()
