@@ -19,6 +19,12 @@ Pouští ho čtečka (pc/src/Main.kt) a mluví s ním po řádcích přes standa
   OBLAST <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole      (zlomky 0–1 posledního snímku)
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text   (jas = 90. percentil v rámečku – bílé písmo)
+  MRIZKA <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> sloupců <tab> řádků
+      -> OK <tab> šířka <tab> výška <tab> jasy oddělené mezerou (řádek po řádku, 0–255; z každého řádku mřížky
+         vodorovný řez jeho středem, bod = průměr přes šířku políčka – jako PhoneGate.sample v core)
+  TELEFON <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> natočení <tab> vzorky jasu (čárky, jako PhoneScreen.samples) <tab> text
   MENU
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text
@@ -495,6 +501,36 @@ class Prekladac:
         return self.detok.detokenize(slova)
 
 
+def jas(obraz):
+    """Jas bodů (0–255) z BGR – jako jasová rovina na Androidu."""
+    return (obraz[:, :, 0] * 0.114 + obraz[:, :, 1] * 0.587 + obraz[:, :, 2] * 0.299).astype(np.int32)
+
+
+def mrizka(sedy, l, t, r, b, cols, rows):
+    """Mřížka jasu jako PhoneGate.sample v core: z každého řádku řez jeho středem, bod = průměr přes šířku políčka."""
+    h, w = sedy.shape
+    x0 = min(max(int(l * w), 0), w - 1); x1 = min(max(int(r * w), x0 + 1), w)
+    y0 = min(max(int(t * h), 0), h - 1); y1 = min(max(int(b * h), y0 + 1), h)
+    out = []
+    for ri in range(rows):
+        y = min(y0 + (y1 - y0) * (2 * ri + 1) // (2 * rows), h - 1)
+        radek = sedy[y]
+        for c in range(cols):
+            a = x0 + (x1 - x0) * c // cols
+            bb = max(a + 1, x0 + (x1 - x0) * (c + 1) // cols)
+            out.append(int(radek[a:min(bb, w)].mean()) if a < w else 0)
+    return out
+
+
+def vzorky(sedy, l, t, r, b):
+    """Jasy bodů v obdélníku, nejvýš 48 × 10 vzorků – jako PhoneScreen.samples v core."""
+    h, w = sedy.shape
+    x0 = min(max(l, 0), w - 1); x1 = min(max(r, x0 + 1), w)
+    y0 = min(max(t, 0), h - 1); y1 = min(max(b, y0 + 1), h)
+    sx = max(1, (x1 - x0) // 48); sy = max(1, (y1 - y0) // 10)
+    return [int(v) for v in sedy[y0:y1:sy, x0:x1:sx].ravel()]
+
+
 def velka(text):
     """Řádek psaný velkými písmeny čtečka občas vrátí s pár malými („We HAVe TO GET Out“).
     Když velká písmena jasně převažují, bere se celý jako velký; o zbytek se postará čtečka."""
@@ -655,6 +691,41 @@ def main():
                 ven("OK", len(radky), w // krok, h // krok, int((time.time() - t0) * 1000))
                 for r in radky:
                     ven(*r)
+            elif cast[0] == "MRIZKA":
+                if posledni is None:
+                    ven("CHYBA", "žádný snímek")
+                    continue
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                cols, rows = int(cast[5]), int(cast[6])
+                ven("OK", w, h, " ".join(str(v) for v in mrizka(jas(posledni), l, t, r, b, cols, rows)))
+            elif cast[0] == "TELEFON":
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0 = max(0, int(w * l)), max(0, int(h * t))
+                x1, y1 = min(w, max(x0 + 8, int(w * r))), min(h, max(y0 + 8, int(h * b)))
+                vyrez = posledni[y0:y1, x0:x1]
+                sedy = jas(vyrez)
+                vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+                    dx = ctyruhelnik[1][0] - ctyruhelnik[0][0]
+                    uhel = (ctyruhelnik[1][1] - ctyruhelnik[0][1]) / dx if dx > 8 else 0.0
+                    vz = vzorky(sedy, rl, rt, rr, rb)
+                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, "%.4f" % uhel, ",".join(str(v) for v in vz),
+                                  text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
             elif cast[0] == "OBLAST":
                 # výřez obrazu (tipy hry vlevo nahoře, telefon ve hře…) – řádky v souřadnicích celého snímku
                 if posledni is None:

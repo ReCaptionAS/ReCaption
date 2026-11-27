@@ -1111,6 +1111,7 @@ private class Aplikace {
             sber = { druh, mluvci, text -> if (!nast.ukazka) SberPc.pridej(nast, nast.hra, mluvci, text, druh) },
             sdilenyTv = if (vystup != "pc") tvSpojeni() else null,
             naTitulek = ::odhadZTitulku,
+            telefon = nast.telefon,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1199,6 +1200,7 @@ private class Aplikace {
         val rUkol = volba("Úkol pod titulky", anoNe, { if (nast.ukol) 0 else 1 }) { nast.ukol = it == 0; restart() }
         val rMenu = volba("Překlad menu hry", anoNe, { if (nast.menuHry) 0 else 1 }) { nast.menuHry = it == 0; restart() }
         val rTipy = volba("Tipy hry", anoNe, { if (nast.tipy) 0 else 1 }) { nast.tipy = it == 0; restart() }
+        val rTelefon = volba("Překlad telefonu ve hře", anoNe, { if (nast.telefon) 0 else 1 }) { nast.telefon = it == 0; restart() }
         // rada, jak hru nastavit, aby se titulky četly: pozadí titulků) – texty z aplikace pro Android
         val rRada = Radek("", { GameProfiles.of(nast.hra).hint?.let { I18n.t(Lang.CS, it + "_val") } ?: "" }) { _ ->
             GameProfiles.of(nast.hra).hint?.let { h ->
@@ -1214,6 +1216,7 @@ private class Aplikace {
             rUkol.isVisible = g.prompts
             rMenu.isVisible = g.menuSpec != null
             rTipy.isVisible = g.cornerSpec != null
+            rTelefon.isVisible = g.cornerSpec != null
             hra.revalidate(); hra.repaint()
         }
         hra.add(volba("Hra", profily.map { nazevHry(it.id) }, { profily.indexOfFirst { p -> p.id == nast.hra }.coerceAtLeast(0) }) {
@@ -1223,6 +1226,7 @@ private class Aplikace {
         hra.add(rPokyny)
         hra.add(rMenu)
         hra.add(rTipy)
+        hra.add(rTelefon)
         hra.add(rUkol)
         podleHry()
         val karta = Karta()

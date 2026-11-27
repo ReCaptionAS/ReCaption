@@ -154,6 +154,27 @@ private class Helper(python: String, script: File, model: String, lang: String, 
     class Menu(val lines: List<MenuLine>, val w: Int, val h: Int, val ms: Long)
 
     /** Horní část posledního snímku pro menu hry ([cz.recaption.core.GameMenu]). */
+    /** Mřížka jasu posledního snímku (zlomky) – (šířka, výška, jasy po řádcích). */
+    fun mrizka(box: FloatArray, cols: Int, rows: Int): Triple<Int, Int, IntArray>? {
+        val p = ask("MRIZKA", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}", "$cols", "$rows").split('\t')
+        if (p[0] != "OK" || p.size < 4) return null
+        val v = p[3].split(' ').mapNotNull { it.toIntOrNull() }.toIntArray()
+        return if (v.size == cols * rows) Triple(p[1].toInt(), p[2].toInt(), v) else null
+    }
+
+    /** Řádky výřezu telefonu: řádek s natočením a vzorky jasu (jako PhoneScreen.samples); druhá hodnota = [šířka, výška] snímku. */
+    fun telefon(box: FloatArray): Pair<List<Pair<MenuLine, IntArray>>, IntArray>? {
+        val head = ask("TELEFON", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 7)
+            if (p.size < 7) null else MenuLine(p[6], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), -1,
+                angle = p[4].toFloatOrNull() ?: 0f) to p[5].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        }
+        return lines to intArrayOf(head[2].toInt(), head[3].toInt())
+    }
+
     fun menu(): Menu? {
         val head = ask("MENU").split('\t')
         if (head[0] != "OK") return null
@@ -261,6 +282,8 @@ class Ctecka(
     private val sdilenyTv: TvSender? = null,
     /** Každý ukázaný anglický titulek (odhad hry). */
     private val naTitulek: (String) -> Unit = {},
+    /** Překlad telefonu ve hře (jen u profilu s rohem ovládání a polohami telefonu, jako `Prefs.phonePanel`). */
+    private val telefon: Boolean = false,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -577,6 +600,13 @@ class Ctecka(
 
         // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
         val tipyZapnute = tipy && profil.cornerSpec != null
+        // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
+        val tel = if (telefon && profil.cornerSpec != null && sender != null) TelefonPc(profil, lang, helper::mrizka, helper::telefon,
+            { t, mluvci -> translateSegments(t)?.let { segs ->
+                // rod 1. osoby podle kontaktu (příchozí zpráva) – jako menuTranslate(…, speaker) na Androidu
+                val text = TextLogic.joinSegments(segs).replace('\n', ' ')
+                if (mluvci != null) slovnik.genders(lang, t, text, mluvci) else text } ?: t },
+            { m -> sender.sendPhone(m) }, ::zapis).also { hlas("Překlad telefonu ve hře zapnutý.") } else null
         val tipTracker = cz.recaption.core.TipTracker()
         var tipAt = 0L
         var tipVidet = false
@@ -716,7 +746,10 @@ class Ctecka(
             }
             if (hideAt in 1..System.currentTimeMillis()) { hideAt = 0; hide() }
             // tip až po titulcích kola a jen když se titulek neustaluje (jako vedlejší čtení na Androidu, `SideReads`)
-            if (r is Helper.Read.Frame || r == Helper.Read.Same) { if (tracker.isSettled) tip(System.currentTimeMillis()) }
+            if (r is Helper.Read.Frame || r == Helper.Read.Same) {
+                if (tracker.isSettled) tip(System.currentTimeMillis())
+                if (tracker.isSettled && !menuShown) tel?.tik(System.currentTimeMillis())
+            } else tel?.schovej()
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
                 is ShowQueue.Action.Show -> { zobraz(a.value); zapis("QUEUE|next ${fronta.waitingCount}") }
                 ShowQueue.Action.Hide -> hide()

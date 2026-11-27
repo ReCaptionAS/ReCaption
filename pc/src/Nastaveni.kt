@@ -147,6 +147,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Odhad hry, který hráč odmítl („Nechat“) – znovu se nenabídne (jako `Prefs.dismissGameGuess`). */
     var odhadNe: String get() = text("odhadNe", ""); set(v) = nastav("odhadNe", v)
 
+    /** Překlad telefonu ve hře (jen hry s profilem, který telefon zná – u GTA VI jako na Androidu výchozí zapnuto). */
+    var telefon: Boolean get() = text("telefon", "true") == "true"; set(v) = nastav("telefon", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
