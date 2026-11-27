@@ -1201,6 +1201,7 @@ private class Aplikace {
             vlastniSlovnik = nast.slovnik(nast.jazyk),
             predmety = nast.predmety,
             rychle = nast.rychle,
+            oblastOd = if (nast.oblast == "polovina") 0.5f else 2f / 3f,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1530,6 +1531,9 @@ private class Aplikace {
                     nast.vystup = Nastaveni.VYSTUPY[it].first; r.obnov(); obnovDomu(); restart()
                 }
             }.also { radky += it })
+            add(volba("Oblast čtení", listOf("Spodní třetina", "Spodní polovina"), { if (nast.oblast == "polovina") 1 else 0 }) {
+                nast.oblast = if (it == 1) "polovina" else "tretina"; novyVzhled(); restart()
+            })
             add(volba("Rychlejší čtení", listOf("Ano", "Ne"), { if (nast.rychle) 0 else 1 }) {
                 nast.rychle = it == 0
                 if (nast.rychle) javax.swing.JOptionPane.showMessageDialog(okno, TextyPc.dlg("<html><b>Rychlejší čtení</b><br><br>" +

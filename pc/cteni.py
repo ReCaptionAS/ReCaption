@@ -667,6 +667,7 @@ def main():
     p.add_argument("--zaznam", default="", help="složka pro snímky hry (ladění); bez toho se nic neukládá")
     p.add_argument("--zaznam-s", type=float, default=2.0, help="nejkratší odstup snímků záznamu v sekundách")
     p.add_argument("--rychle", action="store_true", help="Rychlejší čtení: číst jen pás s textem (TextBand v core)")
+    p.add_argument("--oblast-od", type=float, default=OBLAST_OD, help="odkud se čte (zlomek výšky; výchozí spodní třetina)")
     a = p.parse_args()
     if a.okna:
         import Quartz
@@ -846,7 +847,7 @@ def main():
                 if zaznamnik:
                     zaznamnik.mozna(obraz)
                 h, w = obraz.shape[:2]
-                y0 = int(h * OBLAST_OD)
+                y0 = int(h * a.oblast_od)
                 vyrez = obraz[y0:h]
                 # hrubý otisk výřezu: když se od minula nezměnil, číst znovu netřeba
                 # (průměr jasu po čtverečcích 8×8; stačí jediný změněný čtvereček – i jednoslovný

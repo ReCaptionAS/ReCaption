@@ -184,7 +184,11 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
-    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena, origPismo)
+    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena, origPismo,
+        if (oblast == "polovina") 0.5f else 2f / 3f)
+
+    /** Oblast čtení titulků: „tretina“ (spodní třetina, výchozí jako na Androidu) / „polovina“ (spodní polovina – titulky výš). */
+    var oblast: String get() = text("oblast", "tretina").let { if (it == "polovina") it else "tretina" }; set(v) = nastav("oblast", v)
 
     /** Obnovit výchozí vzhled (Titulky → dole, jako na Androidu): klíče vzhledu pryč, platí výchozí hodnoty. */
     fun obnovVzhled() {

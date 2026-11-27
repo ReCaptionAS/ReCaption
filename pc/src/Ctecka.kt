@@ -83,7 +83,7 @@ object Nastroje {
 
 /** Spojení s pomocníkem `cteni.py` (viz popis řádků tam). */
 private class Helper(python: String, script: File, model: String, lang: String, window: String, errors: File?, record: File?,
-                     rychle: Boolean = false) {
+                     rychle: Boolean = false, oblastOd: Float = 2f / 3f) {
     sealed class Read {
         object Same : Read()
         data class Error(val text: String) : Read()
@@ -99,6 +99,7 @@ private class Helper(python: String, script: File, model: String, lang: String, 
         if (window.isNotEmpty()) { cmd += "--okno"; cmd += window }
         if (record != null) { cmd += "--zaznam"; cmd += record.absolutePath }
         if (rychle) cmd += "--rychle"
+        if (oblastOd != 2f / 3f) { cmd += "--oblast-od"; cmd += oblastOd.toString() }
         val pb = ProcessBuilder(cmd)
         // Mac: Python je uvnitř aplikace – své pomocné soubory (.pyc) nesmí zapisovat do ní (porušil by se její podpis)
         if (Os.mac) pb.environment()["PYTHONPYCACHEPREFIX"] = File(Nastroje.slozka, "pyc").path
@@ -328,6 +329,8 @@ class Ctecka(
     private val predmety: Boolean = false,
     /** Rychlejší čtení: jen pás s textem (jako `Prefs.fastRead`, od Androidu 1.00 výchozí zapnuto). */
     private val rychle: Boolean = false,
+    /** Odkud se čtou titulky (zlomek výšky obrazu): 2/3 = spodní třetina (výchozí, jako Android), 0,5 = spodní polovina. */
+    private val oblastOd: Float = 2f / 3f,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -382,7 +385,7 @@ class Ctecka(
                 zapis("CTENI = text ze spodní třetiny obrazu, souřadnice v celém obraze [vlevo,nahoře-vpravo,dole]; snímky celé hry jsou snimek-*.jpg")
             }
             log("Načítám čtení textu a překladač…")
-            helper = Helper(python, pomocnik, model.path, jazyk, okno, chyby, slozka, rychle)
+            helper = Helper(python, pomocnik, model.path, jazyk, okno, chyby, slozka, rychle, oblastOd)
             if (konec) return
             hlas((if (demo) "Běží ukázka (bez PlayStationu)." else if (okno == CEKA_NA_OKNO) "Čeká na obraz z PS5." else "Čtu okno „$okno“.") +
                 (if (deepl) " Překlad DeepL online + offline." else " Překlad offline."))

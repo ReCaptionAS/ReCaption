@@ -226,10 +226,12 @@ data class Vzhled(
     val jmena: Boolean = true,
     /** Velikost originálu 12–48; 0 = 78 % písma překladu (pruh na PC) / 62 % (TV). */
     val origPismo: Int = 0,
+    /** Odkud se čtou titulky (zlomek výšky obrazu) – pro TV (oblast čtení v `TvLook`). */
+    val oblastOd: Float = 2f / 3f,
 ) {
     /** Rozložení pro TV ([cz.recaption.core.TvLook]): čte se spodní třetina, „Dole“ = pevné místo dole. */
     fun layout(): ScreenLayout {
-        val l = ScreenLayout(read = Zone(0.05f, 2f / 3f, 0.95f, 1f))
+        val l = ScreenLayout(read = Zone(0.05f, oblastOd, 0.95f, 1f))
         return if (poloha == Poloha.DOLE) l.copy(cover = false, hug = false, barCenterY = 0.92f) else l.withPosition(poloha.tv)
     }
 
