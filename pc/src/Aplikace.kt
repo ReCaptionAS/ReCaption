@@ -1142,7 +1142,7 @@ private class Aplikace {
         // okno chiaki-ng se otevře přes celou plochu – ReCaption zpět dopředu při každém (znovu)připojení,
         // ne jen 12 s po zapnutí čtečky: PS5 může být v klidovém režimu a připojit se mnohem později
         var bylBezi = false
-        val t = CteckaTv(exe, k, { ctecka }, ::zapis, klice = klice, kodUctu = ::kodUctuPs5, zmena = {
+        val t = CteckaTv(exe, k, { ctecka }, ::zapis, klice = klice, kodUctu = ::kodUctuPs5, probouzet = { nast.probouzet }, zmena = {
             SwingUtilities.invokeLater {
                 obnovDomu()
                 val bezi = cteckaTv?.faze == CteckaTv.Faze.BEZI
@@ -1461,6 +1461,13 @@ private class Aplikace {
                 { listOf(0, 25, 50, 75, 100).indexOf(nast.hlasitost).let { if (it < 0) 4 else it } }) {
                 nast.hlasitost = listOf(0, 25, 50, 75, 100)[it]; hraSpoj?.hlasitost = nast.hlasitost
             }.also { jenPc += it })
+            add(volba("Probouzet PlayStation", listOf("Ne", "Ano"), { if (nast.probouzet) 1 else 0 }) {
+                nast.probouzet = it == 1
+                if (nast.probouzet) javax.swing.JOptionPane.showMessageDialog(okno, "<html><b>Probouzet PlayStation</b><br><br>" +
+                    "Čtečka PS5 z klidového režimu probudí sama. PS5 se pak zapne na účtu pro ReCaption –<br>" +
+                    "pro hraní je potřeba přepnout na herní účet. Bez volby se čeká na zapnutí ovladačem.</html>", "ReCaption",
+                    javax.swing.JOptionPane.PLAIN_MESSAGE)
+            }.also { jenCtecka += it })
             add(volba(Os.text("Nezhasínat PC při překladu"), listOf("Ne", "Ano"), { if (nast.nezhasinat) 1 else 0 }) {
                 nast.nezhasinat = it == 1
                 if (nast.nezhasinat) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(

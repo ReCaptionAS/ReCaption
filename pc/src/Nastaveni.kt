@@ -175,6 +175,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     fun slovnik(lang: String): String? = p.getProperty("slovnik.$lang")
     fun slovnik(lang: String, v: String?) { if (v.isNullOrBlank()) p.remove("slovnik.$lang") else p.setProperty("slovnik.$lang", v); uloz() }
 
+    /** Čtečka probouzí PS5 z klidového režimu (jako `Prefs.ps5Wake` na Androidu – výchozí vypnuto, zapne ji na účtu pro ReCaption). */
+    var probouzet: Boolean get() = text("probouzet", "false") == "true"; set(v) = nastav("probouzet", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

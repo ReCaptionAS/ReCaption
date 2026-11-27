@@ -27,7 +27,10 @@ internal class CteckaTv(
     private val klice: Pair<ByteArray, ByteArray>? = null,
     /** Kód účtu na PS5 pro vestavěné spojení (uložený, nebo dotaz v okně). */
     private val kodUctu: (Boolean) -> String? = { null },
+    /** Probouzet PS5 z klidového režimu (volba, výchozí vypnuto). */
+    private val probouzet: () -> Boolean = { false },
 ) {
+    private var probuzenoAt = 0L
     /** Vestavěné spojení právě připojené (jen bez chiaki-ng) – pro stav a počet snímků. */
     @Volatile var spojeni: RemotePlay.Spojeni? = null
         private set
@@ -95,7 +98,13 @@ internal class CteckaTv(
                 when {
                     n == null -> { faze = Faze.NENALEZENA; cekej(4000); continue }
                     !n.pripravena -> {
-                        if (faze != Faze.KLID) log("PS5 · ${konzole.jmeno} · klidový režim · čeká se na zapnutí ovladačem")
+                        // s volbou Probouzet PlayStation (jako na Androidu, výchozí vypnuto) se PS5 probudí – zapne se na účtu pro ReCaption
+                        val cislo = konzole.probuzeni
+                        if (probouzet() && cislo != null && System.currentTimeMillis() - probuzenoAt > 60_000) {
+                            probuzenoAt = System.currentTimeMillis()
+                            log("PS5 · ${konzole.jmeno} · probouzení")
+                            runCatching { Chiaki.probud(n.adresa, cislo) }
+                        } else if (faze != Faze.KLID) log("PS5 · ${konzole.jmeno} · klidový režim · čeká se na zapnutí ovladačem")
                         faze = Faze.KLID; cekej(4000); continue
                     }
                 }
