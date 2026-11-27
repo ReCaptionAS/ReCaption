@@ -397,6 +397,7 @@ private class Aplikace {
         obsah.add(svislePosuvne(domu()), "Domů")
         obsah.add(svislePosuvne(titulky()), "Titulky")
         obsah.add(svislePosuvne(nastaveni()), "Nastavení")
+        obsah.add(svislePosuvne(stranka(*NapovedaPc.stranka().toTypedArray())), "Nápověda")
         obsah.add(pruvodce, "Průvodce")
         okno.add(levyPanel, BorderLayout.WEST)
         okno.add(obsah, BorderLayout.CENTER)
@@ -451,7 +452,7 @@ private class Aplikace {
         else System.getProperty("recaption.snimek")?.let { slozka ->
             Timer(3000) {
                 java.io.File(slozka).mkdirs()
-                for (s in listOf("Domů", "Titulky", "Nastavení")) {
+                for (s in listOf("Domů", "Titulky", "Nastavení", "Nápověda")) {
                     prepni(s)
                     okno.contentPane.validate()
                     val c = okno.contentPane
@@ -493,7 +494,7 @@ private class Aplikace {
         panel.border = EmptyBorder(24, 14, 20, 14)
         panel.preferredSize = Dimension(220, 0)
         panel.add(popisek("ReCaption", 26, B.ACCENT, true).vlevo().apply { border = EmptyBorder(0, 12, 26, 0) })
-        listOf("Domů", "Titulky").forEach { panel.add(polozkaMenu(it, it)) }
+        listOf("Domů", "Titulky", "Nápověda").forEach { panel.add(polozkaMenu(it, it)) }
         panel.add(Box.createVerticalGlue())
         panel.add(polozkaMenu("⚙  Nastavení", "Nastavení"))
         return panel
