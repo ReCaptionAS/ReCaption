@@ -361,7 +361,7 @@ private class Aplikace {
             pripravuje = { priprava?.isAlive == true },
             pripravaChyba = { pripravaChyba },
             pripravit = { pripravit() },
-            chiaki = { Chiaki.exe() != null },
+            chiaki = { Chiaki.exe() != null || vestaveneSpojeni() },
             stahovani = { stahovani },
             stahnoutChiaki = { stahnoutChiaki() },
             konzole = { vybranaKonzole()?.jmeno },
