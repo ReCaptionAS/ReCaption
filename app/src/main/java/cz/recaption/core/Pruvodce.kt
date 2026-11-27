@@ -362,7 +362,7 @@ object Pruvodce {
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("downloader")),
         Podkrok("stahnout", tx("Stáhnout ReCaption TV", "Download ReCaption TV"), kde(TV), listOf(
             ol(i("V Downloaderu zvolit řádek s adresou.", "In Downloader select the address field."),
-                i("Napsat <span class=\"kod\">8438934</span> → <b>Go</b>.", "Type <span class=\"kod\">8438934</span> → <b>Go</b>."),
+                i("Napsat <span class=\"kod\">7251949</span> → <b>Go</b>.", "Type <span class=\"kod\">7251949</span> → <b>Go</b>."),
                 i("Počkat na stažení. Ukáže se stránka? Zvolit žluté <b>ReCaption-TV.apk</b>.", "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>.")),
             pozn("Kód nejde? Napsat <b>recaption.pages.dev/tv</b>.", "Code not working? Type <b>recaption.pages.dev/tv</b>."),
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader")),
@@ -828,6 +828,7 @@ object Pruvodce {
         return linkedMapOf(
             "na_telefon" to na("telefon"), "na_jine" to na("jine"), "na_ovladac" to na("ovladac"),
             "na_iphone" to f { l -> volba("na", "iphone", cte.copy(na = "iphone"), l)!!.first },
+            "tv_atv_display" to f { l -> volba("tv", "atv_display", atv, l)!!.first },
         ).let { m -> m + m.mapKeys { it.key + "_t" }.mapValues { (_, t) -> T(bezIkony(t.cs), bezIkony(t.en)) } } + linkedMapOf(   // _t = bez ikony
             "parovani" to f { l -> pocet(n, l) + " (" + (if (l == "cs") "„" else "\"") + app(l, "pg_sub").replace("%1", "1").replace("%2", "$n") + (if (l == "cs") "“" else "\"") + ")" },
             "parovani_n" to f { "$n" },

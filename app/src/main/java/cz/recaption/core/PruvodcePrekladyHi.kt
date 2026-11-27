@@ -94,7 +94,7 @@ internal object PruvodcePrekladyHi {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "फ़ाइलों तक पहुँच → <b>Allow</b>, समाचार को <b>OK</b> से बंद करें।",
         "Download ReCaption TV" to "ReCaption TV डाउनलोड करें",
         "In Downloader select the address field." to "Downloader में पते वाली पंक्ति चुनें।",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "<span class=\"kod\">8438934</span> टाइप करें → <b>Go</b>।",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "<span class=\"kod\">7251949</span> टाइप करें → <b>Go</b>।",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "डाउनलोड पूरा होने तक रुकें। कोई पेज दिखे? पीला <b>ReCaption-TV.apk</b> चुनें।",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "कोड काम नहीं कर रहा? <b>recaption.pages.dev/tv</b> टाइप करें।",
         "Allow installing" to "इंस्टॉल की अनुमति दें",

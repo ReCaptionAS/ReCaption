@@ -7,7 +7,7 @@ ReCaption only needs to be put onto a TV or Android box **once**. After that, ne
 from inside the app: the Home page shows **Update** – just choose it and confirm the installation.
 Pairing and settings are kept.
 
-**Code for Downloader:** **8438934** · short address (fallback): `recaption.pages.dev/tv`
+**Code for Downloader:** **7251949** · short address (fallback): `recaption.pages.dev/tv`
 **Direct link to the ReCaption TV app:** https://recaption.pages.dev/stahnout/tv
 (**ReCaption TV** goes on Android TV, **ReCaption** on the phone. The phone app doesn't suit the TV – it can't show
 subtitles over the game. If it ended up on the TV by mistake, Home shows a row with a **Fix** button that installs the right app by itself.)
@@ -45,7 +45,7 @@ onto the TV. Nothing is sent from a phone or copied to a flash drive.
 
 1. In Downloader, **Home** is selected on the left and there is an address box on the right. Select it and a
    keyboard appears.
-2. Type the code **8438934** and choose **Go**. (Fallback if the code doesn't work: the address **`recaption.pages.dev/tv`**
+2. Type the code **7251949** and choose **Go**. (Fallback if the code doesn't work: the address **`recaption.pages.dev/tv`**
    – without `https://`; capital letters don't matter.)
 3. The download starts by itself (a percentage is shown). It takes a moment – the file is tens of MB.
    - If instead of downloading you see a page saying "Downloading ReCaption…", choose the yellow

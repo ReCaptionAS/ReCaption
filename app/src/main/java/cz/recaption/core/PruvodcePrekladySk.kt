@@ -98,7 +98,7 @@ internal object PruvodcePrekladySk {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "Prístup k súborom → <b>Povoliť</b>, novinky zavrieť <b>OK</b>.",
         "Download ReCaption TV" to "Stiahnuť ReCaption TV",
         "In Downloader select the address field." to "V Downloaderi zvoliť riadok s adresou.",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "Napísať <span class=\"kod\">8438934</span> → <b>Go</b>.",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "Napísať <span class=\"kod\">7251949</span> → <b>Go</b>.",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "Počkať na stiahnutie. Ukáže sa stránka? Zvoliť žlté <b>ReCaption-TV.apk</b>.",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "Kód nejde? Napísať <b>recaption.pages.dev/tv</b>.",
         "Allow installing" to "Povoliť inštaláciu",

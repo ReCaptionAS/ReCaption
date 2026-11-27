@@ -83,7 +83,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
     { tv: ['atv'], na: ['pc'], nazev: 'Android TV + 💻 computer',
       popis: 'ReCaption runs right on the TV. You set it up from a computer on the same network – the TV shows the address.',
       kroky: [
-        { n: 'ReCaption on the TV', kde: 'TV', t: 'On the TV the <b>Downloader</b> app and code <b>8438934</b> – <a href="android-tv.html#downloader">step-by-step guide</a>. (With the <code>adb</code> tool: <code>adb connect &lt;TV address&gt;</code> and <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption on the TV', kde: 'TV', t: 'On the TV the <b>Downloader</b> app and code <b>7251949</b> – <a href="android-tv.html#downloader">step-by-step guide</a>. (With the <code>adb</code> tool: <code>adb connect &lt;TV address&gt;</code> and <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
         { n: 'Languages', kde: 'TV', t: 'The setup guide starts with languages and below them the options <b><!--f:na_telefon-->📱 Helper on an Android phone<!--/f--></b> (recommended), <b><!--f:na_jine-->🌐 Web in a browser<!--/f--></b> and <b><!--f:na_ovladac-->📺 TV remote only<!--/f--></b>.', v: 'krok-jazyky' },
         { n: 'Set up from the computer', kde: 'computer', t: 'On the same network, open in a browser the address the TV shows under the QR code (💻 http://192.168…). On the page: 1 · sign in with the 🔵 ReCaption account (copy the address of the almost empty “redirect” page and paste it back on the ReCaption page), 2 · the eight-digit number from the PS5, 3 · the DeepL key (optional). The TV pairs by itself and the list on the TV gets ticked off.' },
         { n: 'Offline translation', kde: 'TV', t: 'Continue on the TV → download the language → Better translation (DeepL, can be skipped).', v: 'krok-preklad' },
@@ -103,7 +103,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
     { tv: ['atv'], na: ['iphone'], nazev: 'Android TV + 📱 iPhone',
       popis: 'There is no ReCaption for iPhone and none is needed – the iPhone only helps with sign-in.',
       kroky: [
-        { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app on the TV and code <b>8438934</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app on the TV and code <b>7251949</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
         { n: 'Languages', kde: 'TV', t: 'Choose <b><!--f:na_jine-->🌐 Web in a browser<!--/f--></b> → scan the QR code with the iPhone Camera (same Wi-Fi). The <b>ReCaption · TV settings</b> page opens in Safari.', v: 'krok-jazyky' },
         { n: 'Sign-in and PS5', kde: 'iPhone', t: 'Sign in with the 🔵 ReCaption account (on the “redirect” page tap the address → <b>Copy</b> → back to the ReCaption tab), the number from the PS5 (hold your finger in the field → <b>Scan Text</b>) and the DeepL key. Without copying the “redirect” address: <a href="zkratka.html">the ReCaption shortcut for iPhone</a>.' },
         { n: 'Offline translation', kde: 'TV', t: 'Continue on the TV → download the language → Better translation (DeepL, can be skipped).', v: 'krok-preklad' },
@@ -113,7 +113,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
     { tv: ['atv'], na: ['tv'], nazev: 'Android TV + 📺 just the remote',
       popis: 'No phone or computer – the whole setup guide (<!--f:kroky_atv-->6 steps<!--/f-->) works with the TV remote.',
       kroky: [
-        { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app and code <b>8438934</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app and code <b>7251949</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
         { n: 'Languages', kde: 'TV', t: 'Keep <b>Set up right on the TV</b> and Continue.', v: 'krok-jazyky' },
         { n: 'Console', kde: 'TV', t: 'Choose PlayStation or Xbox.', v: 'krok-konzole' },
         { n: 'Offline translation', kde: 'TV', t: 'Download the language and Better translation (DeepL, can be skipped).', v: 'krok-preklad' },

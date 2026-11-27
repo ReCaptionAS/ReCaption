@@ -79,7 +79,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['atv'], na: ['pc'], nazev: 'Android TV + 💻 počítač',
       popis: 'ReCaption běží přímo v televizi. Nastavuje se z počítače ve stejné síti – adresu ukáže TV.',
       kroky: [
-        { n: 'ReCaption do TV', kde: 'TV', t: 'V TV aplikace <b>Downloader</b> a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod krok za krokem</a>. (S nástrojem <code>adb</code>: <code>adb connect &lt;adresa TV&gt;</code> a <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption do TV', kde: 'TV', t: 'V TV aplikace <b>Downloader</b> a kód <b>7251949</b> – <a href="android-tv.html#downloader">návod krok za krokem</a>. (S nástrojem <code>adb</code>: <code>adb connect &lt;adresa TV&gt;</code> a <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Průvodce začne jazyky a pod nimi volbami <b><!--f:na_telefon-->📱 Pomocník v telefonu s Androidem<!--/f--></b> (doporučeno), <b><!--f:na_jine-->🌐 Web v prohlížeči<!--/f--></b> a <b><!--f:na_ovladac-->📺 Jen ovladač TV<!--/f--></b>.', v: 'krok-jazyky' },
         { n: 'Nastavit z počítače', kde: 'počítač', t: 'Na stejné síti v prohlížeči adresa, kterou TV ukáže pod čtverečkem (💻 http://192.168…). Na stránce: 1 · přihlášení 🔵 účtem pro ReCaption (adresa skoro prázdné stránky „redirect“ se zkopíruje a vloží zpět na stránku ReCaption), 2 · osmimístné číslo z PS5, 3 · klíč DeepL (nepovinné). TV se spáruje sama a seznam v TV se odškrtá.' },
         { n: 'Offline překlad', kde: 'TV', t: 'Pokračovat na TV → stažení jazyka → Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
@@ -99,7 +99,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['atv'], na: ['iphone'], nazev: 'Android TV + 📱 iPhone',
       popis: 'ReCaption pro iPhone není a není potřeba – iPhone jen pomáhá s přihlášením.',
       kroky: [
-        { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> v TV a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> v TV a kód <b>7251949</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Zvolit <b><!--f:na_jine-->🌐 Web v prohlížeči<!--/f--></b> → naskenovat čtvereček Fotoaparátem iPhonu (stejná Wi-Fi). V Safari se otevře stránka <b>ReCaption · nastavení TV</b>.', v: 'krok-jazyky' },
         { n: 'Přihlášení a PS5', kde: 'iPhone', t: 'Přihlášení 🔵 účtem pro ReCaption (na stránce „redirect“ klepnout na adresu → <b>Kopírovat</b> → zpět na kartu ReCaption), číslo z PS5 (podržet prst v políčku → <b>Skenovat text</b>) a klíč DeepL. Bez kopírování adresy „redirect“: <a href="zkratka.html">zkratka ReCaption pro iPhone</a>.' },
         { n: 'Offline překlad', kde: 'TV', t: 'Pokračovat na TV → stažení jazyka → Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
@@ -109,7 +109,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
     { tv: ['atv'], na: ['tv'], nazev: 'Android TV + 📺 jen ovladač',
       popis: 'Bez telefonu nebo počítače – celý průvodce (<!--f:kroky_atv-->6 kroků<!--/f-->) jde ovladačem TV.',
       kroky: [
-        { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> a kód <b>8438934</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
+        { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> a kód <b>7251949</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Nechat <b>Nastavit přímo na TV</b> a Pokračovat.', v: 'krok-jazyky' },
         { n: 'Konzole', kde: 'TV', t: 'Volba PlayStation nebo Xbox.', v: 'krok-konzole' },
         { n: 'Offline překlad', kde: 'TV', t: 'Stažení jazyka a Lepší překlad (DeepL, jde přeskočit).', v: 'krok-preklad' },
