@@ -317,6 +317,8 @@ class Ctecka(
     private val sber: (String, String?, String) -> Unit = { _, _, _ -> },
     /** Spojení s TV, které drží okno aplikace i mimo čtení (jako `TvIdle` na Androidu); null = vlastní po dobu čtení. */
     private val sdilenyTv: TvSender? = null,
+    /** Pruh pro tip hry na PC (hraní na PC – na Androidu okno popisu menu); null = tipy jen do TV. */
+    private val pruhTipu: Pruh? = null,
     /** Každý ukázaný anglický titulek (odhad hry). */
     private val naTitulek: (String) -> Unit = {},
     /** Překlad telefonu ve hře (jen u profilu s rohem ovládání a polohami telefonu, jako `Prefs.phonePanel`). */
@@ -398,6 +400,7 @@ class Ctecka(
         } finally {
             pruh?.schovej()
             pruhUkolu?.schovej()
+            pruhTipu?.schovej()
             sender?.hide(); if (sdilenyTv == null) sender?.stop()
             helper?.stop()
             ulozPamet()
@@ -733,7 +736,7 @@ class Ctecka(
             val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h) { it.bright >= 170 })
             if (!zmena) return
             if (t == null) {
-                if (tipVidet) { tipVidet = false; sender?.sendMenuDesc(TvSender.menuDescMessage(null, null)); zapis("TIP|off") }
+                if (tipVidet) { tipVidet = false; sender?.sendMenuDesc(TvSender.menuDescMessage(null, null)); pruhTipu?.schovej(); zapis("TIP|off") }
                 return
             }
             val pr = translateSegments(t.text)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: return
@@ -741,6 +744,11 @@ class Ctecka(
             val v = vzhled()
             val px = Math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).coerceIn(22, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, 0).coerceAtLeast(22))
             sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
+            // na PC přes anglický tip (pruh na místě tipu, výška řádku jako v originále)
+            pruhTipu?.let { p ->
+                val b = H.place(t)
+                p.ukaz(listOf(Segment(null, pr)), emptyMap(), Misto((b[0] + b[2]) / 2f, b[1], b[3], t.lineH))
+            }
             sber(cz.recaption.core.LineBank.TIP, null, t.text)
             hlas("tip: ${t.text}  →  $pr (${m.ms} ms)")
         }
