@@ -46,6 +46,11 @@ internal object RemotePlay {
         fun rp_ovladac(s: Pointer, tlacitka: Int, l2: Byte, r2: Byte, lx: Short, ly: Short, rx: Short, ry: Short): Int
         fun rp_zvuk_pripoj(s: Pointer, hlasitost: Int): Pointer?
         fun rp_zvuk_free(z: Pointer)
+        fun rp_pad_start(): Int
+        fun rp_pad_jmeno(): String
+        fun rp_pad_cti(tlacitka: com.sun.jna.ptr.IntByReference, l2: com.sun.jna.ptr.ByteByReference, r2: com.sun.jna.ptr.ByteByReference,
+                       lx: com.sun.jna.ptr.ShortByReference, ly: com.sun.jna.ptr.ShortByReference,
+                       rx: com.sun.jna.ptr.ShortByReference, ry: com.sun.jna.ptr.ShortByReference): Int
     }
 
     interface Udalost : Callback { fun invoke(typ: Int, hodnota: Int, text: String?, ctx: Pointer?) }

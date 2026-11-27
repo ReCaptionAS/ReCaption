@@ -618,7 +618,7 @@ private class Aplikace {
             else -> {
                 when {
                     vestaveneHra() -> rOkno.nastav(if (hraje) B.OK else B.MUTED,
-                        if (hraje) "Hra na PC · vestavěné spojení · " + (if (Ovladac.cti() != null) "ovladač připojen" else "ovladač nenalezen")
+                        if (hraje) "Hra na PC · vestavěné spojení · " + (Ovladac.jmeno.ifEmpty { "ovladač" } + " · " + (if (hraOkno != null) "připojen" else ""))
                         else "Vestavěné spojení s PS5 · bez chiaki-ng")
                     stahovani != null -> rOkno.nastav(B.MUTED, "chiaki-ng · stahování ${stahovani} %")
                     exe == null -> rOkno.nastav(B.WARN, "chiaki-ng · chybí", "Stáhnout") { stahnoutChiaki() }

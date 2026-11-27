@@ -12,6 +12,7 @@
 #include <libavutil/frame.h>
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 #ifdef _WIN32
@@ -19,7 +20,7 @@
 #endif
 
 /** Verze vrstvy pro PC – okno aplikace ji zapíše do Záznamu (ověření, že se načetla správná knihovna). */
-int rp_pc_version(void) { return 3; }
+int rp_pc_version(void) { return 4; }
 
 /**
  * Hlavička sdílené paměti (32 bajtů) a za ní obraz BGR (3 bajty na bod, řádky bez mezer). [seq] je liché během
@@ -334,4 +335,106 @@ void rp_zvuk_free(RpZvuk *z)
 	if(z->opus)
 		opus_decoder_destroy(z->opus);
 	free(z);
+}
+
+// ---------------- ovladač přes SDL2 (DualSense, DualShock 4, Xbox, další) ----------------
+//
+// SDL2 je v knihovně staticky (pc/chiaki/CMakeLists.txt). Volá se z jednoho vlákna okna aplikace (init i čtení),
+// ~250× za sekundu. DualSense / DualShock: tlačítka 1 : 1 (touchpad, Create, PS); ostatní: Back = touchpad, Back + Start = PS.
+
+#include <SDL.h>
+
+static int sdl_stav = 0;            // 0 = nezkoušeno, 1 = běží, -1 = nejde
+static SDL_GameController *pad = NULL;
+static char pad_jmeno[128];
+
+/** Spustí SDL (jen ovladače). 0 = v pořádku. */
+int rp_pad_start(void)
+{
+	if(sdl_stav)
+		return sdl_stav > 0 ? 0 : -1;
+	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5, "1");
+	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4, "1");
+	if(SDL_Init(SDL_INIT_GAMECONTROLLER) < 0)
+	{
+		sdl_stav = -1;
+		return -1;
+	}
+	sdl_stav = 1;
+	return 0;
+}
+
+/** Jméno připojeného ovladače (pro Domů) – prázdné = žádný. */
+const char *rp_pad_jmeno(void) { return pad ? pad_jmeno : ""; }
+
+static int16_t osa(SDL_GameControllerAxis a) { return (int16_t)SDL_GameControllerGetAxis(pad, a); }
+static int tl(SDL_GameControllerButton b) { return SDL_GameControllerGetButton(pad, b) ? 1 : 0; }
+
+/**
+ * Stav prvního ovladače ve tvaru pro rp_ovladac (tlačítka ChiakiControllerButton, spouště 0–255, páčky s osou Y dolů).
+ * Vrací 1 = ovladač je, 0 = žádný, -1 = SDL nejde.
+ */
+int rp_pad_cti(uint32_t *tlacitka, uint8_t *l2, uint8_t *r2, int16_t *lx, int16_t *ly, int16_t *rx, int16_t *ry)
+{
+	if(sdl_stav <= 0)
+		return -1;
+	SDL_GameControllerUpdate();
+	if(pad && !SDL_GameControllerGetAttached(pad))
+	{
+		SDL_GameControllerClose(pad);
+		pad = NULL;
+	}
+	if(!pad)
+	{
+		SDL_PumpEvents();
+		for(int i = 0; i < SDL_NumJoysticks(); i++)
+			if(SDL_IsGameController(i) && (pad = SDL_GameControllerOpen(i)))
+			{
+				const char *n = SDL_GameControllerName(pad);
+				snprintf(pad_jmeno, sizeof(pad_jmeno), "%s", n ? n : "ovladač");
+				break;
+			}
+		if(!pad)
+			return 0;
+	}
+	SDL_GameControllerType typ = SDL_GameControllerGetType(pad);
+	int ps = typ == SDL_CONTROLLER_TYPE_PS4 || typ == SDL_CONTROLLER_TYPE_PS5;
+	uint32_t t = 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_A) ? CHIAKI_CONTROLLER_BUTTON_CROSS : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_B) ? CHIAKI_CONTROLLER_BUTTON_MOON : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_X) ? CHIAKI_CONTROLLER_BUTTON_BOX : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_Y) ? CHIAKI_CONTROLLER_BUTTON_PYRAMID : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) ? CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_DPAD_UP) ? CHIAKI_CONTROLLER_BUTTON_DPAD_UP : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_DPAD_DOWN) ? CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_LEFTSHOULDER) ? CHIAKI_CONTROLLER_BUTTON_L1 : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) ? CHIAKI_CONTROLLER_BUTTON_R1 : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_LEFTSTICK) ? CHIAKI_CONTROLLER_BUTTON_L3 : 0;
+	t |= tl(SDL_CONTROLLER_BUTTON_RIGHTSTICK) ? CHIAKI_CONTROLLER_BUTTON_R3 : 0;
+	int back = tl(SDL_CONTROLLER_BUTTON_BACK), start = tl(SDL_CONTROLLER_BUTTON_START);
+	if(ps)
+	{
+		t |= start ? CHIAKI_CONTROLLER_BUTTON_OPTIONS : 0;
+		t |= back ? CHIAKI_CONTROLLER_BUTTON_SHARE : 0;
+		t |= tl(SDL_CONTROLLER_BUTTON_TOUCHPAD) ? CHIAKI_CONTROLLER_BUTTON_TOUCHPAD : 0;
+		t |= tl(SDL_CONTROLLER_BUTTON_GUIDE) ? CHIAKI_CONTROLLER_BUTTON_PS : 0;
+	}
+	else if(back && start)
+		t |= CHIAKI_CONTROLLER_BUTTON_PS;
+	else
+	{
+		t |= start ? CHIAKI_CONTROLLER_BUTTON_OPTIONS : 0;
+		t |= back ? CHIAKI_CONTROLLER_BUTTON_TOUCHPAD : 0;
+		t |= tl(SDL_CONTROLLER_BUTTON_GUIDE) ? CHIAKI_CONTROLLER_BUTTON_PS : 0;
+	}
+	*tlacitka = t;
+	*l2 = (uint8_t)(osa(SDL_CONTROLLER_AXIS_TRIGGERLEFT) >> 7);
+	*r2 = (uint8_t)(osa(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) >> 7);
+	*lx = osa(SDL_CONTROLLER_AXIS_LEFTX);
+	*ly = osa(SDL_CONTROLLER_AXIS_LEFTY);
+	*rx = osa(SDL_CONTROLLER_AXIS_RIGHTX);
+	*ry = osa(SDL_CONTROLLER_AXIS_RIGHTY);
+	return 1;
 }

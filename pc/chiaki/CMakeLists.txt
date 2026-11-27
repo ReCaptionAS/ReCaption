@@ -81,12 +81,32 @@ FetchContent_Declare(opus
 )
 FetchContent_MakeAvailable(opus)
 
+# SDL2 jen kvůli ovladačům (DualSense, DualShock 4, Xbox…) pro hraní přímo na PC – staticky, bez obrazu a zvuku SDL
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_STATIC_PIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
+set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+set(SDL_AUDIO OFF CACHE BOOL "" FORCE)
+set(SDL_RENDER OFF CACHE BOOL "" FORCE)
+set(SDL_POWER OFF CACHE BOOL "" FORCE)
+set(SDL_FILESYSTEM OFF CACHE BOOL "" FORCE)
+set(SDL_LOCALE OFF CACHE BOOL "" FORCE)
+set(SDL_MISC OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(sdl2
+	GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+	GIT_TAG release-2.30.9
+	GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(sdl2)
+
 add_library(recaption_rp SHARED ../../ios/chiaki/plchiaki.c rp_pc.c)
 set_target_properties(recaption_rp PROPERTIES PREFIX "" OUTPUT_NAME recaption_rp)
 if(APPLE)
 	set_target_properties(recaption_rp PROPERTIES PREFIX "lib")
 endif()
-target_link_libraries(recaption_rp PRIVATE chiaki-lib opus)
+target_link_libraries(recaption_rp PRIVATE chiaki-lib opus SDL2::SDL2-static)
 # FFmpeg jen s dekodérem H.264 / H.265 (sestav.sh ho sestaví staticky do RP_FFMPEG)
 set(RP_FFMPEG "" CACHE PATH "složka sestaveného FFmpeg (include, lib)")
 target_include_directories(recaption_rp PRIVATE "${RP_FFMPEG}/include")

@@ -146,8 +146,36 @@ internal object Ovladac {
     }
     private val stav = XInputState()
 
-    /** Stav prvního připojeného ovladače, nebo null (žádný / jen Mac). */
+    private val tl = com.sun.jna.ptr.IntByReference()
+    private val l2r = com.sun.jna.ptr.ByteByReference(); private val r2r = com.sun.jna.ptr.ByteByReference()
+    private val lxr = com.sun.jna.ptr.ShortByReference(); private val lyr = com.sun.jna.ptr.ShortByReference()
+    private val rxr = com.sun.jna.ptr.ShortByReference(); private val ryr = com.sun.jna.ptr.ShortByReference()
+    @Volatile private var sdl: Boolean? = null
+    /** Jméno ovladače z SDL (Domů), prázdné = žádný / jen XInput. */
+    @Volatile var jmeno = ""
+        private set
+
+    /**
+     * Stav prvního ovladače: napřed SDL v knihovně pro spojení s PS5 (DualSense, DualShock 4, Xbox…), když nejde, XInput.
+     * Volat vždy z jednoho vlákna (SDL). null = žádný ovladač.
+     */
     fun cti(): Stav? {
+        val k = RemotePlay.knihovna()
+        if (k != null && sdl != false) {
+            if (sdl == null) sdl = runCatching { k.rp_pad_start() == 0 }.getOrDefault(false)
+            if (sdl == true) {
+                val r = k.rp_pad_cti(tl, l2r, r2r, lxr, lyr, rxr, ryr)
+                if (r == 1) {
+                    jmeno = k.rp_pad_jmeno()
+                    return Stav(tl.value, l2r.value.toInt() and 0xFF, r2r.value.toInt() and 0xFF, lxr.value, lyr.value, rxr.value, ryr.value)
+                }
+                jmeno = ""
+            }
+        }
+        return ctiXInput()
+    }
+
+    private fun ctiXInput(): Stav? {
         val x = xinput ?: return null
         (0 until 4).firstOrNull { x.XInputGetState(it, stav) == 0 } ?: return null
         val b = stav.wButtons.toInt() and 0xFFFF
