@@ -367,6 +367,7 @@ private class Aplikace {
             konzole = { vybranaKonzole()?.jmeno },
             sparovat = { sparovat() },
             zadatKlic = { zadatKlic() },
+            vestavene = { vestaveneSpojeni() },
             hotovo = { spustit -> zavriPruvodce(); if (spustit) spustitNeboZastavit() },
         ))
     }

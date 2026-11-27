@@ -40,6 +40,8 @@ internal class PruvodcePc(private val nast: Nastaveni, private val a: Akce) : JP
         val konzole: () -> String?,
         val sparovat: () -> Unit,
         val zadatKlic: () -> Unit,
+        /** Čtečka jede přes vestavěné spojení s PS5 – chiaki-ng potřeba není. */
+        val vestavene: () -> Boolean = { false },
         /** Konec průvodce; [spustit] = rovnou Spustit / Hrát. */
         val hotovo: (spustit: Boolean) -> Unit,
     )
@@ -182,6 +184,7 @@ internal class PruvodcePc(private val nast: Nastaveni, private val a: Akce) : JP
                 else -> stavRadek(false, "Překlad · chybí", "Připravit", a.pripravit)
             })
             add(when {
+                a.vestavene() -> stavRadek(true, "Spojení s PS5 · vestavěné")
                 chiaki -> stavRadek(true, "chiaki-ng · připravený")
                 p != null -> stavRadek(false, "chiaki-ng · stahování $p %")
                 else -> stavRadek(false, "chiaki-ng · chybí", "Stáhnout", a.stahnoutChiaki)
@@ -275,7 +278,8 @@ internal class PruvodcePc(private val nast: Nastaveni, private val a: Akce) : JP
             add(stavRadek(true, "${Lang.of(nast.jazyk).label} · " + if (nast.deepl && DeeplPc.ma()) "DeepL online + offline" else "offline"))
             add(stavRadek(true, if (nast.ctecka) "Čtečka pro TV LG / Samsung" else Os.text("Hraji na PC")))
             add(stavRadek(a.pripraveno(), if (a.pripraveno()) "Překlad · připravený" else "Překlad · chybí"))
-            add(stavRadek(a.chiaki(), if (a.chiaki()) "chiaki-ng · připravený" else "chiaki-ng · chybí"))
+            add(if (a.vestavene()) stavRadek(true, "Spojení s PS5 · vestavěné")
+                else stavRadek(a.chiaki(), if (a.chiaki()) "chiaki-ng · připravený" else "chiaki-ng · chybí"))
             add(stavRadek(k != null, k?.let { "$it · spárováno" } ?: "PS5 · nespárováno"))
         }
         val vse = a.pripraveno() && a.chiaki() && k != null
