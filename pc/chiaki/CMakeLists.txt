@@ -69,12 +69,24 @@ set(libevent_DIR "${CMAKE_CURRENT_SOURCE_DIR}/cmake" CACHE PATH "" FORCE)
 
 add_subdirectory(../../third_party/chiaki-ng chiaki-ng EXCLUDE_FROM_ALL)
 
+# Opus: zvuk z PS5 pro hraní přímo na PC (rp_pc.c dekóduje sám – knihovna chiaki-ng zůstává bez Opusu jako na Androidu)
+set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(opus
+	GIT_REPOSITORY https://github.com/xiph/opus.git
+	GIT_TAG v1.5.2
+	GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(opus)
+
 add_library(recaption_rp SHARED ../../ios/chiaki/plchiaki.c rp_pc.c)
 set_target_properties(recaption_rp PROPERTIES PREFIX "" OUTPUT_NAME recaption_rp)
 if(APPLE)
 	set_target_properties(recaption_rp PROPERTIES PREFIX "lib")
 endif()
-target_link_libraries(recaption_rp PRIVATE chiaki-lib)
+target_link_libraries(recaption_rp PRIVATE chiaki-lib opus)
 # FFmpeg jen s dekodérem H.264 / H.265 (sestav.sh ho sestaví staticky do RP_FFMPEG)
 set(RP_FFMPEG "" CACHE PATH "složka sestaveného FFmpeg (include, lib)")
 target_include_directories(recaption_rp PRIVATE "${RP_FFMPEG}/include")
@@ -87,5 +99,5 @@ target_include_directories(recaption_rp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/chi
 if(WIN32)
 	# bez DLL běhového prostředí MinGW vedle (libgcc, winpthread) – jen systémové knihovny Windows
 	target_link_options(recaption_rp PRIVATE -static -static-libgcc -Wl,--export-all-symbols)
-	target_link_libraries(recaption_rp PRIVATE ws2_32 iphlpapi bcrypt advapi32)
+	target_link_libraries(recaption_rp PRIVATE ws2_32 iphlpapi bcrypt advapi32 winmm)
 endif()

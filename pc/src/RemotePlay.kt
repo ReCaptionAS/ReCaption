@@ -43,6 +43,9 @@ internal object RemotePlay {
         fun rp_dekoder_dekodovano(d: Pointer): Long
         fun rp_dekoder_chyb(d: Pointer): Long
         fun rp_dekoder_free(d: Pointer)
+        fun rp_ovladac(s: Pointer, tlacitka: Int, l2: Byte, r2: Byte, lx: Short, ly: Short, rx: Short, ry: Short): Int
+        fun rp_zvuk_pripoj(s: Pointer, hlasitost: Int): Pointer?
+        fun rp_zvuk_free(z: Pointer)
     }
 
     interface Udalost : Callback { fun invoke(typ: Int, hodnota: Int, text: String?, ctx: Pointer?) }
@@ -102,6 +105,9 @@ internal object RemotePlay {
         /** Zdroj pro čtení titulků (`Ctecka.okno`, `cteni.py`). */
         val zdroj: String get() = "sdilene:" + soubor.absolutePath
 
+        /** Sdílená paměť pro okno hry ([HraOkno]) – null, dokud spojení s obrazem nezačalo. */
+        @Synchronized fun mapa(): java.nio.MappedByteBuffer? = mapa
+
         @Synchronized fun ukazatel(): Pointer? = runCatching {
             val m = mapa ?: run {
                 soubor.parentFile?.mkdirs()
@@ -128,7 +134,16 @@ internal object RemotePlay {
         private val sObrazem: Boolean = false,
         /** Čtyřmístný kód účtu na PS5, když o něj konzole požádá ([špatný] = minulý nesedí); null = nezadán. Volá se z vlákna knihovny. */
         private val kodUctu: (spatny: Boolean) -> String? = { null },
+        /** Hraní přímo na PC: 60 snímků/s, každý snímek do obrazu, zvuk a ovladač ([ovladac]). */
+        private val hrani: Boolean = false,
     ) {
+        @Volatile private var zvuk: Pointer? = null
+
+        /** Stav ovladače do PS5 (jen [hrani]). */
+        fun ovladac(s: Ovladac.Stav) {
+            val r = relace ?: return
+            nactena?.rp_ovladac(r, s.tlacitka, s.l2.toByte(), s.r2.toByte(), s.lx, s.ly, s.rx, s.ry)
+        }
         @Volatile private var dekoder: Pointer? = null
         /** Snímků dekódovaných do obrazu (jen s [sObrazem]). */
         val dekodovano: Long get() = dekoder?.let { nactena?.rp_dekoder_dekodovano(it) } ?: 0L
@@ -180,11 +195,11 @@ internal object RemotePlay {
             log("RP|připojování k $adresa (${if (sObrazem) "1080p" else "720p"}30 H.264)")
             val fn = videoFunkce
             val cil = if (sObrazem) Obraz.ukazatel() else null
-            val d = if (sObrazem && fn != null && cil != null) k.rp_dekoder_novy(0, cil, Obraz.VELIKOST, 80) else null
+            val d = if (sObrazem && fn != null && cil != null) k.rp_dekoder_novy(0, cil, Obraz.VELIKOST, if (hrani) 0 else 80) else null
             if (sObrazem && d == null) log("RP|dekodér obrazu nejde vytvořit – jen spojení")
             dekoder = d
             val s = if (d != null && fn != null) k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
-                4, 30, 0, zaznam.path, false, udalost, fn, d, err)
+                4, if (hrani) 60 else 30, 0, zaznam.path, false, udalost, fn, d, err)
             else k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
                 3, 30, 0, zaznam.path, false, udalost, video, null, err)
             if (s == null) {
@@ -194,6 +209,7 @@ internal object RemotePlay {
                 return false
             }
             relace = s
+            if (hrani) zvuk = k.rp_zvuk_pripoj(s, 100)
             val e = k.pl_session_start(s)
             if (e != 0) { stav("nespojeno · ${k.pl_error_string(e)}"); log("RP|start selhal: ${k.pl_error_string(e)}"); uvolni(); return false }
             return true
@@ -216,6 +232,8 @@ internal object RemotePlay {
             k.pl_session_free(s)
             dekoder?.let { k.rp_dekoder_free(it) }
             dekoder = null
+            zvuk?.let { k.rp_zvuk_free(it) }
+            zvuk = null
         }
     }
 }

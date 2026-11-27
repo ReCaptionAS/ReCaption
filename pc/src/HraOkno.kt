@@ -1,0 +1,166 @@
+package cz.recaption.pc
+
+import com.sun.jna.Library
+import com.sun.jna.Native
+import com.sun.jna.Structure
+import java.awt.Color
+import java.awt.Dimension
+import java.awt.Graphics
+import java.awt.Graphics2D
+import java.awt.RenderingHints
+import java.awt.event.KeyAdapter
+import java.awt.event.KeyEvent
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import java.awt.image.BufferedImage
+import java.awt.image.DataBufferByte
+import javax.swing.JFrame
+import javax.swing.JPanel
+import javax.swing.SwingUtilities
+import javax.swing.Timer
+import kotlin.concurrent.thread
+
+/**
+ * Hraní přímo na PC bez chiaki-ng (zkušební): okno s obrazem z PS5 ze sdílené paměti ([RemotePlay.Obraz] – tentýž obraz
+ * čte i čtení titulků) a ovladač Xbox / kompatibilní přes XInput (Windows). F11 nebo dvojklik = celá obrazovka, Esc = z ní ven.
+ * Titulek okna [TITULEK] hledá pruh s překladem ([OknoHry]) – musí zůstat jedinečný.
+ */
+internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val zavreno: () -> Unit) {
+    companion object { const val TITULEK = "ReCaption · hra na PC" }
+
+    private val okno = JFrame(TITULEK)
+    @Volatile private var obraz: BufferedImage? = null
+    private var seq = -1L
+    private val platno = object : JPanel() {
+        override fun paintComponent(g: Graphics) {
+            g.color = Color.BLACK
+            g.fillRect(0, 0, width, height)
+            val o = obraz ?: return
+            // poměr stran 16 : 9, černé okraje
+            val sk = minOf(width.toDouble() / o.width, height.toDouble() / o.height)
+            val w = (o.width * sk).toInt(); val h = (o.height * sk).toInt()
+            (g as Graphics2D).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            g.drawImage(o, (width - w) / 2, (height - h) / 2, w, h, null)
+        }
+    }
+    private val obnova = Timer(8) { nactiSnimek() }
+    @Volatile private var bezi = true
+    private var celaObrazovka = false
+    private var predtim: java.awt.Rectangle? = null
+
+    init {
+        okno.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
+        okno.contentPane.add(platno)
+        platno.preferredSize = Dimension(1280, 720)
+        okno.pack()
+        okno.setLocationRelativeTo(null)
+        okno.addWindowListener(object : WindowAdapter() {
+            override fun windowClosed(e: WindowEvent) { zastav(); zavreno() }
+        })
+        val klavesy = object : KeyAdapter() {
+            override fun keyPressed(e: KeyEvent) {
+                when (e.keyCode) {
+                    KeyEvent.VK_F11 -> prepniCelou()
+                    KeyEvent.VK_ESCAPE -> if (celaObrazovka) prepniCelou()
+                }
+            }
+        }
+        okno.addKeyListener(klavesy)
+        platno.addMouseListener(object : java.awt.event.MouseAdapter() {
+            override fun mouseClicked(e: java.awt.event.MouseEvent) { if (e.clickCount == 2) prepniCelou() }
+        })
+        okno.isVisible = true
+        obnova.start()
+        // ovladač ~250× za sekundu, do PS5 jen změna
+        thread(isDaemon = true, name = "pc-ovladac") {
+            var minule: Ovladac.Stav? = null
+            while (bezi) {
+                val s = Ovladac.cti()
+                if (s != null && s != minule) { minule = s; ovladac(s) }
+                Thread.sleep(4)
+            }
+        }
+    }
+
+    private fun prepniCelou() {
+        celaObrazovka = !celaObrazovka
+        val zarizeni = okno.graphicsConfiguration.device
+        okno.dispose()
+        okno.isUndecorated = celaObrazovka
+        if (celaObrazovka) { predtim = okno.bounds; okno.bounds = zarizeni.defaultConfiguration.bounds }
+        else predtim?.let { okno.bounds = it }
+        okno.isVisible = true
+        okno.toFront()
+    }
+
+    /** Nový snímek ze sdílené paměti (jen když se změnil). */
+    private fun nactiSnimek() {
+        val m = RemotePlay.Obraz.mapa()?.duplicate()?.order(java.nio.ByteOrder.LITTLE_ENDIAN) ?: return
+        val s = m.getLong(16)
+        if (s == seq || s % 2L == 1L) return
+        val w = m.getInt(4); val h = m.getInt(8)
+        if (w <= 0 || h <= 0 || w > 1920 || h > 1080) return
+        val o = obraz?.takeIf { it.width == w && it.height == h } ?: BufferedImage(w, h, BufferedImage.TYPE_3BYTE_BGR)
+        val data = (o.raster.dataBuffer as DataBufferByte).data
+        m.position(32)
+        m.get(data, 0, w * h * 3)
+        seq = s
+        obraz = o
+        platno.repaint()
+    }
+
+    fun zastav() {
+        bezi = false
+        obnova.stop()
+        SwingUtilities.invokeLater { if (okno.isDisplayable) okno.dispose() }
+    }
+}
+
+/**
+ * Ovladač přes XInput (Xbox a kompatibilní, Windows). Tlačítka na PS5: A = ×, B = ○, X = □, Y = △, LB/RB = L1/R1,
+ * LT/RT = L2/R2, páčky a jejich stisk = L3/R3, Start = Options, Back = touchpad (mapa), Back + Start = tlačítko PS.
+ */
+internal object Ovladac {
+    data class Stav(val tlacitka: Int, val l2: Int, val r2: Int, val lx: Short, val ly: Short, val rx: Short, val ry: Short)
+
+    @Suppress("PropertyName", "unused")
+    @Structure.FieldOrder("dwPacketNumber", "wButtons", "bLeftTrigger", "bRightTrigger", "sThumbLX", "sThumbLY", "sThumbRX", "sThumbRY")
+    class XInputState : Structure() {
+        @JvmField var dwPacketNumber = 0
+        @JvmField var wButtons: Short = 0
+        @JvmField var bLeftTrigger: Byte = 0
+        @JvmField var bRightTrigger: Byte = 0
+        @JvmField var sThumbLX: Short = 0
+        @JvmField var sThumbLY: Short = 0
+        @JvmField var sThumbRX: Short = 0
+        @JvmField var sThumbRY: Short = 0
+    }
+
+    @Suppress("FunctionName")
+    interface XInput : Library { fun XInputGetState(index: Int, state: XInputState): Int }
+
+    private val xinput: XInput? by lazy {
+        if (!Os.windows) null else listOf("xinput1_4", "xinput9_1_0", "xinput1_3").firstNotNullOfOrNull { n ->
+            runCatching { Native.load(n, XInput::class.java) }.getOrNull()
+        }
+    }
+    private val stav = XInputState()
+
+    /** Stav prvního připojeného ovladače, nebo null (žádný / jen Mac). */
+    fun cti(): Stav? {
+        val x = xinput ?: return null
+        (0 until 4).firstOrNull { x.XInputGetState(it, stav) == 0 } ?: return null
+        val b = stav.wButtons.toInt() and 0xFFFF
+        fun m(xb: Int, cb: Int) = if (b and xb != 0) cb else 0
+        val back = b and 0x0020 != 0; val start = b and 0x0010 != 0
+        var t = m(0x1000, 1 shl 0) or m(0x2000, 1 shl 1) or m(0x4000, 1 shl 2) or m(0x8000, 1 shl 3) or
+            m(0x0004, 1 shl 4) or m(0x0008, 1 shl 5) or m(0x0001, 1 shl 6) or m(0x0002, 1 shl 7) or
+            m(0x0100, 1 shl 8) or m(0x0200, 1 shl 9) or m(0x0040, 1 shl 10) or m(0x0080, 1 shl 11)
+        t = if (back && start) t or (1 shl 15) else t or (if (start) 1 shl 12 else 0) or (if (back) 1 shl 14 else 0)
+        // osa Y: XInput nahoru kladně, PS5 (jako SDL v chiaki-ng) dolů kladně
+        fun inv(v: Short): Short = (-(v.toInt())).coerceIn(-32768, 32767).toShort()
+        val l2 = stav.bLeftTrigger.toInt() and 0xFF; val r2 = stav.bRightTrigger.toInt() and 0xFF
+        return Stav(t, l2, r2,
+            stav.sThumbLX, inv(stav.sThumbLY), stav.sThumbRX, inv(stav.sThumbRY))
+    }
+}

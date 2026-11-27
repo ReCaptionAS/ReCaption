@@ -574,12 +574,13 @@ private class Aplikace {
         if (nast.ctecka) { obnovDomuCtecka(); return }
         val s = stav
         val bezi = vlakno?.isAlive == true
-        val hraje = chiaki?.isAlive == true
+        val hraje = chiaki?.isAlive == true || hraSpoj != null
         val k = krok
         val pripravuje = priprava?.isAlive == true
         val pripraveno = Nastroje.pripraveno(nast.jazyk)
         val sChiaki = nast.zdroj == "chiaki"
-        val exe = if (sChiaki) Chiaki.exe() else null
+        // vestavěné spojení (pokus) chiaki-ng nepotřebuje
+        val exe = if (sChiaki && vestaveneHra()) java.io.File(".") else if (sChiaki) Chiaki.exe() else null
         val konzole = vybranaKonzole()
         velkyStav.text = when {
             pripravuje -> "Příprava…"
@@ -616,6 +617,9 @@ private class Aplikace {
             }
             else -> {
                 when {
+                    vestaveneHra() -> rOkno.nastav(if (hraje) B.OK else B.MUTED,
+                        if (hraje) "Hra na PC · vestavěné spojení · " + (if (Ovladac.cti() != null) "ovladač připojen" else "ovladač nenalezen")
+                        else "Vestavěné spojení s PS5 · bez chiaki-ng")
                     stahovani != null -> rOkno.nastav(B.MUTED, "chiaki-ng · stahování ${stahovani} %")
                     exe == null -> rOkno.nastav(B.WARN, "chiaki-ng · chybí", "Stáhnout") { stahnoutChiaki() }
                     hraje -> rOkno.nastav(B.OK, "chiaki-ng · hraje se")
@@ -857,7 +861,7 @@ private class Aplikace {
 
     private fun spustitNeboZastavit() {
         when {
-            vlakno?.isAlive == true || chiaki?.isAlive == true || krok != null || cteckaBezi() -> zastavit()
+            vlakno?.isAlive == true || chiaki?.isAlive == true || krok != null || cteckaBezi() || hraSpoj != null -> zastavit()
             nast.ctecka -> cistProTv()
             nast.zdroj == "chiaki" -> hrat()
             else -> spustit()
@@ -886,6 +890,36 @@ private class Aplikace {
         }
         pin?.let { nast.kodUctu = it }
         return pin
+    }
+
+    /** Hraní na PC přes vestavěné spojení (pokus): okno ReCaptionu s obrazem, zvuk a ovladač – bez chiaki-ng. */
+    private fun vestaveneHra() = !nast.ctecka && nast.zdroj == "chiaki" && nast.vestavene && RemotePlay.soubor() != null
+
+    @Volatile private var hraOkno: HraOkno? = null
+    @Volatile private var hraSpoj: RemotePlay.Spojeni? = null
+
+    /** Z vlákna „hrat“: herním účtem (spárování pro hraní na PC), obraz do okna i do čtení titulků. Vrací po konci hry. */
+    private fun hratVestavene(k: Chiaki.Konzole, n: Chiaki.Nalez) {
+        val klice = Chiaki.klice(k.jmeno, null) ?: return selhalo("spárování · klíče nenalezeny")
+        val konecHry = java.util.concurrent.CountDownLatch(1)
+        SwingUtilities.invokeAndWait { hraOkno = HraOkno({ st -> hraSpoj?.ovladac(st) }) { konecHry.countDown() } }
+        val s = RemotePlay.Spojeni(n.adresa, klice.first, klice.second, { t -> zapis("PS5 · $t"); SwingUtilities.invokeLater { obnovDomu() } },
+            ::zapis, sObrazem = true, kodUctu = ::kodUctuPs5, hrani = true)
+        hraSpoj = s
+        if (!s.spust()) { hraSpoj = null; hraOkno?.zastav(); hraOkno = null; return selhalo("spojení s PS5 se nepovedlo") }
+        for (i in 1..150) { if (s.pripojeno || s.konec != null || hraSpoj == null) break; Thread.sleep(200) }
+        if (!s.pripojeno) { s.zastav(); hraSpoj = null; hraOkno?.zastav(); hraOkno = null; return selhalo("PS5 · ${s.konec ?: "nepřipojeno"}") }
+        zapis("Hraní na PC (vestavěné spojení): ${k.jmeno} (${n.adresa})")
+        hra = OknoHry(HraOkno.TITULEK)
+        krok = null
+        SwingUtilities.invokeLater { spustit(RemotePlay.Obraz.zdroj) }
+        while (s.konec == null && hraSpoj != null && konecHry.count > 0) Thread.sleep(300)
+        zapis("Hraní skončilo.")
+        hraSpoj = null
+        s.zastav()
+        hraOkno?.zastav(); hraOkno = null
+        ctecka?.zastav()
+        SwingUtilities.invokeLater { obnovDomu() }
     }
 
     /** Čtečka pro TV jede přes vestavěné spojení (volba + knihovna je v balíčku). */
@@ -1005,7 +1039,8 @@ private class Aplikace {
 
     /** Hrát: najít PS5, případně probudit, spustit hru v chiaki-ng přes celou obrazovku a číst titulky. */
     private fun hrat() {
-        val exe = Chiaki.exe() ?: return
+        val exe = Chiaki.exe()
+        if (exe == null && !vestaveneHra()) return
         val k = vybranaKonzole() ?: return
         krok = "Hledání PS5…"
         stav = Stav(Stav.Faze.STOJI)
@@ -1030,7 +1065,8 @@ private class Aplikace {
                 if (krok == null) return@thread
                 ps5 = n
                 krok = "Spouštění hry…"; ui()
-                val p = Chiaki.hraj(exe, k.jmeno, n.adresa)
+                if (vestaveneHra()) { hratVestavene(k, n); return@thread }
+                val p = Chiaki.hraj(exe!!, k.jmeno, n.adresa)
                 chiaki = p
                 zapis("chiaki-ng: ${k.jmeno} (${n.adresa})")
                 val oknoChiaki = OknoHry("pid:${p.pid()}")
@@ -1144,6 +1180,8 @@ private class Aplikace {
         ctecka?.zastav()
         chiaki?.destroy()
         cteckaTv?.zastav()
+        hraOkno?.zastav(); hraOkno = null
+        hraSpoj?.let { s -> hraSpoj = null; thread(isDaemon = true) { s.zastav() } }
         thread(isDaemon = true) {
             vlakno?.join(3000)
             SwingUtilities.invokeLater { obnovDomu() }
@@ -1365,11 +1403,12 @@ private class Aplikace {
                 nast.vestavene = nove
                 if (nove) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(
                     "<html><b>Vestavěné spojení s PS5</b> (zkušební)<br><br>" +
-                        "Čtečka pro TV se k PS5 připojí přímo z ReCaptionu – jako telefon, bez programu chiaki-ng.<br>" +
-                        "Obraz se na PC neukazuje, jen se z něj čtou titulky.<br>" +
-                        "Spárování zůstává stejné.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                        "ReCaption se k PS5 připojí sám, bez programu chiaki-ng. Spárování zůstává stejné.<br><br>" +
+                        "Čtečka pro TV: jako telefon – obraz se na PC neukazuje, jen se z něj čtou titulky.<br>" +
+                        "Hraji na PC: hra v okně ReCaptionu se zvukem, ovladač Xbox (XInput).<br>" +
+                        "F11 nebo dvojklik = celá obrazovka · Back = touchpad (mapa) · Back + Start = tlačítko PS.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 obnovDomu()
-            }.also { jenCtecka += it })
+            })
             add(volba(Os.text("Nezhasínat PC při překladu"), listOf("Ne", "Ano"), { if (nast.nezhasinat) 1 else 0 }) {
                 nast.nezhasinat = it == 1
                 if (nast.nezhasinat) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(

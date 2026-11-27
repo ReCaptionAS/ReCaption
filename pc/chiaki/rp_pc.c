@@ -19,7 +19,7 @@
 #endif
 
 /** Verze vrstvy pro PC – okno aplikace ji zapíše do Záznamu (ověření, že se načetla správná knihovna). */
-int rp_pc_version(void) { return 2; }
+int rp_pc_version(void) { return 3; }
 
 /**
  * Hlavička sdílené paměti (32 bajtů) a za ní obraz BGR (3 bajty na bod, řádky bez mezer). [seq] je liché během
@@ -175,4 +175,163 @@ void rp_dekoder_free(RpDekoder *d)
 	av_packet_free(&d->pkt);
 	av_frame_free(&d->f);
 	free(d);
+}
+
+// ---------------- hraní přímo na PC (zkušební): ovladač a zvuk ----------------
+//
+// PLSession z plchiaki.c má ChiakiSession jako první člen struktury (struct pl_session_t { ChiakiSession session; … }),
+// takže ukazatel na PLSession je zároveň ukazatelem na ChiakiSession – vrstvu sdílenou s iPhonem tím netřeba měnit.
+
+#include <chiaki/session.h>
+#include <chiaki/controller.h>
+#include <opus.h>
+
+static ChiakiSession *relace(PLSession *s) { return (ChiakiSession *)s; }
+
+/**
+ * Stav ovladače z PC (XInput / klávesnice v okně aplikace): tlačítka jako ChiakiControllerButton, spouště 0–255,
+ * páčky -32768…32767 (osa Y dolů kladná, jako SDL v chiaki-ng). Volá okno aplikace ~250× za sekundu jen při změně.
+ */
+int rp_ovladac(PLSession *s, uint32_t tlacitka, uint8_t l2, uint8_t r2, int16_t lx, int16_t ly, int16_t rx, int16_t ry)
+{
+	if(!s)
+		return -1;
+	ChiakiControllerState st;
+	chiaki_controller_state_set_idle(&st);
+	st.buttons = tlacitka;
+	st.l2_state = l2;
+	st.r2_state = r2;
+	st.left_x = lx;
+	st.left_y = ly;
+	st.right_x = rx;
+	st.right_y = ry;
+	return (int)chiaki_session_set_controller_state(relace(s), &st);
+}
+
+/** Zvuk z PS5: Opus → PCM 16 bitů → výstup systému (Windows waveOut; Mac zatím bez zvuku). */
+typedef struct
+{
+	OpusDecoder *opus;
+	int kanaly;
+	int16_t pcm[5760 * 2];
+	ChiakiAudioSink sink;
+#ifdef _WIN32
+	HWAVEOUT wo;
+	WAVEHDR hlavicky[12];
+	int16_t *data[12];
+	size_t velikost;
+	int dalsi;
+#endif
+	volatile int hlasitost;   // 0–100
+} RpZvuk;
+
+static void zvuk_hlavicka(ChiakiAudioHeader *h, void *user)
+{
+	RpZvuk *z = user;
+	if(z->opus)
+		return;
+	int e = 0;
+	z->kanaly = h->channels ? h->channels : 2;
+	z->opus = opus_decoder_create((opus_int32)(h->rate ? h->rate : 48000), z->kanaly, &e);
+	if(e != OPUS_OK)
+	{
+		z->opus = NULL;
+		return;
+	}
+#ifdef _WIN32
+	WAVEFORMATEX f;
+	memset(&f, 0, sizeof(f));
+	f.wFormatTag = WAVE_FORMAT_PCM;
+	f.nChannels = (WORD)z->kanaly;
+	f.nSamplesPerSec = h->rate ? h->rate : 48000;
+	f.wBitsPerSample = 16;
+	f.nBlockAlign = (WORD)(f.nChannels * 2);
+	f.nAvgBytesPerSec = f.nSamplesPerSec * f.nBlockAlign;
+	if(waveOutOpen(&z->wo, WAVE_MAPPER, &f, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
+		z->wo = NULL;
+	z->velikost = sizeof(z->pcm);
+	for(int i = 0; i < 12; i++)
+	{
+		z->data[i] = calloc(1, z->velikost);
+		memset(&z->hlavicky[i], 0, sizeof(WAVEHDR));
+		z->hlavicky[i].dwFlags = WHDR_DONE;
+	}
+#endif
+}
+
+static void zvuk_snimek(uint8_t *buf, size_t len, void *user)
+{
+	RpZvuk *z = user;
+	if(!z->opus)
+		return;
+	int n = opus_decode(z->opus, buf, (opus_int32)len, z->pcm, 5760, 0);
+	if(n <= 0)
+		return;
+	int h = z->hlasitost;
+	if(h < 100)
+		for(int i = 0; i < n * z->kanaly; i++)
+			z->pcm[i] = (int16_t)(z->pcm[i] * h / 100);
+#ifdef _WIN32
+	if(!z->wo)
+		return;
+	// volná vyrovnávací paměť; když jsou všechny ve hře (zvuk se zpožďuje), snímek se zahodí – radši výpadek než zpoždění
+	for(int k = 0; k < 12; k++)
+	{
+		int i = (z->dalsi + k) % 12;
+		WAVEHDR *w = &z->hlavicky[i];
+		if(!(w->dwFlags & WHDR_DONE))
+			continue;
+		if(w->dwFlags & WHDR_PREPARED)
+			waveOutUnprepareHeader(z->wo, w, sizeof(WAVEHDR));
+		size_t bajtu = (size_t)n * z->kanaly * 2;
+		memcpy(z->data[i], z->pcm, bajtu);
+		memset(w, 0, sizeof(WAVEHDR));
+		w->lpData = (LPSTR)z->data[i];
+		w->dwBufferLength = (DWORD)bajtu;
+		waveOutPrepareHeader(z->wo, w, sizeof(WAVEHDR));
+		waveOutWrite(z->wo, w, sizeof(WAVEHDR));
+		z->dalsi = (i + 1) % 12;
+		return;
+	}
+#endif
+}
+
+/** Zvuk ke spojení – volat po pl_session_create a před pl_session_start. NULL = bez zvuku. */
+RpZvuk *rp_zvuk_pripoj(PLSession *s, int hlasitost)
+{
+	if(!s)
+		return NULL;
+	RpZvuk *z = calloc(1, sizeof(RpZvuk));
+	if(!z)
+		return NULL;
+	z->hlasitost = hlasitost < 0 ? 0 : (hlasitost > 100 ? 100 : hlasitost);
+	z->sink.user = z;
+	z->sink.header_cb = zvuk_hlavicka;
+	z->sink.frame_cb = zvuk_snimek;
+	chiaki_session_set_audio_sink(relace(s), &z->sink);
+	return z;
+}
+
+void rp_zvuk_hlasitost(RpZvuk *z, int hlasitost) { if(z) z->hlasitost = hlasitost < 0 ? 0 : (hlasitost > 100 ? 100 : hlasitost); }
+
+/** Uvolnit až po pl_session_join. */
+void rp_zvuk_free(RpZvuk *z)
+{
+	if(!z)
+		return;
+#ifdef _WIN32
+	if(z->wo)
+	{
+		waveOutReset(z->wo);
+		for(int i = 0; i < 12; i++)
+			if(z->hlavicky[i].dwFlags & WHDR_PREPARED)
+				waveOutUnprepareHeader(z->wo, &z->hlavicky[i], sizeof(WAVEHDR));
+		waveOutClose(z->wo);
+	}
+	for(int i = 0; i < 12; i++)
+		free(z->data[i]);
+#endif
+	if(z->opus)
+		opus_decoder_destroy(z->opus);
+	free(z);
 }
