@@ -738,6 +738,7 @@ class Ctecka(
             hlas("tip: ${t.text}  →  $pr (${m.ms} ms)")
         }
 
+        var vedlejsi = 0
         while (!konec) {
             val now = System.currentTimeMillis()
             noveOkno?.let { o ->
@@ -867,10 +868,14 @@ class Ctecka(
             if (hideAt in 1..System.currentTimeMillis()) { hideAt = 0; hide() }
             // tip až po titulcích kola a jen když se titulek neustaluje (jako vedlejší čtení na Androidu, `SideReads`)
             if (r is Helper.Read.Frame || r == Helper.Read.Same) {
-                if (tracker.isSettled) tip(System.currentTimeMillis())
-                if (tracker.isSettled) roh(System.currentTimeMillis())
-                if (tracker.isSettled) predmety(System.currentTimeMillis())
-                if (tracker.isSettled && !menuShown) tel?.tik(System.currentTimeMillis())
+                // vedlejší čtení (tip, roh, předměty, telefon) jen po ustálení titulku a nejvýš jedno za kolo – pomocník čte
+                // obrázky po jednom, titulky mají přednost (jako `SideReads` na Androidu); kdo není na řadě, počká na další kolo
+                if (tracker.isSettled) when (vedlejsi++ % 4) {
+                    0 -> tip(System.currentTimeMillis())
+                    1 -> roh(System.currentTimeMillis())
+                    2 -> predmety(System.currentTimeMillis())
+                    else -> if (!menuShown) tel?.tik(System.currentTimeMillis())
+                }
                 if (!menuShown) tel?.sleduj(System.currentTimeMillis())
             } else tel?.schovej()
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
