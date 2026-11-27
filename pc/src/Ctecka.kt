@@ -2,6 +2,7 @@ package cz.recaption.pc
 
 import cz.recaption.core.Deepl
 import cz.recaption.core.BuiltinPhrases
+import cz.recaption.core.Captions
 import cz.recaption.core.GameMenu
 import cz.recaption.core.GameProfiles
 import cz.recaption.core.Glossary
@@ -384,7 +385,11 @@ class Ctecka(
             val parts = TextLogic.segments(text).let { if (profil.prompts) TextLogic.markPrompt(it) else it }
             val bodies = parts.map { TextLogic.normalizeCase(it.body) }
             val quick = bodies.map { QuickWords.lookup(jazyk, it) }
-            val ask = bodies.indices.filter { quick[it] == null && slovnik.sentence(TextLogic.forTranslator(bodies[it])) == null }
+            // popisky zvuků v závorkách („[laughs]“) zvlášť jako na Androidu od 0.97.116: vlastní slovník, jinak offline, zpátky do závorek
+            val pieces = bodies.map { Captions.pieces(it) }
+            val ask = bodies.indices.filter {
+                quick[it] == null && pieces[it].none { p -> p.second } && slovnik.sentence(TextLogic.forTranslator(bodies[it])) == null
+            }
             val online = if (deepl && ask.isNotEmpty()) {
                 val t0 = System.currentTimeMillis()
                 DeeplPc.preloz(lang, ask.map { TextLogic.forTranslator(bodies[it]) }, slovnik)?.also {
@@ -396,6 +401,21 @@ class Ctecka(
             val result = ArrayList<Segment>()
             parts.forEachIndexed { i, s ->
                 val body = bodies[i]
+                if (pieces[i].any { it.second }) {
+                    val kusy = ArrayList<String>()
+                    for ((t, cap) in pieces[i]) {
+                        if (cap) {
+                            val (inner, music) = Captions.inner(t)
+                            val w = Captions.word(inner, lang) ?: (if (inner.isEmpty()) "" else prelozOffline(helper, TextLogic.forTranslator(inner)) ?: return null)
+                            kusy += if (inner.isEmpty()) t else Captions.wrap(TextLogic.finishTranslation(inner, w), music)
+                        } else {
+                            val tr0 = QuickWords.lookup(jazyk, t) ?: prelozOffline(helper, TextLogic.forTranslator(t)) ?: return null
+                            kusy += TextLogic.finishTranslation(t, slovnik.genders(lang, t, tr0, s.speaker))
+                        }
+                    }
+                    result.add(Segment(s.speaker?.let { TextLogic.normalizeName(it) }, kusy.joinToString(" "), s.choice, s.prompt, caption = s.caption))
+                    return@forEachIndexed
+                }
                 val fromDeepl = online?.getOrNull(ask.indexOf(i))?.let { Natural.fix(lang, body, it) }
                 val raw = quick[i] ?: fromDeepl ?: prelozOffline(helper, TextLogic.forTranslator(body)) ?: return null
                 // rod postav (mluvčí, oslovený) – až po paměti překladů, ta je jen podle textu
