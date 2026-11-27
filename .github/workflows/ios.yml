@@ -44,16 +44,48 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Stažené knihovny z minulého sestavení (ci/klic-gradle.sh: klíč bez čísla verze, jinak by se nikdy nepoužily)
+      - name: Klíče mezipamětí
+        id: gk
+        working-directory: .
+        run: |
+          echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
+          echo "chiaki=$(git ls-tree HEAD third_party/chiaki-ng | cut -c15-54)-${{ hashFiles('ios/chiaki/**', 'ios/priprav.sh') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-ios-${{ steps.gk.outputs.klic }}
+          restore-keys: gradle-${{ runner.os }}-ios-
+      # hotová knihovna pro PS5 (ios/priprav.sh ji při stejných zdrojích jen zkopíruje, jinak přeloží a uloží sem)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.recaption-chiaki
+          key: chiaki-ios-${{ steps.gk.outputs.chiaki }}
 
       - uses: actions/cache@v4
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('ios/jadro/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
 
       - name: Knihovna pro PS5, společná logika a projekt pro Xcode
         working-directory: .
         run: ios/priprav.sh
+
+      # Společná logika pro iPhone (Jadro.xcframework, překlad 6–9 min) se úloze „ipa“ předá hotová – je z téhož commitu,
+      # takže ji nemusí překládat podruhé (27. 11. 2026). tar kvůli právům a odkazům uvnitř balíčku.
+      - name: Hotová společná logika pro úlohu ipa
+        working-directory: .
+        run: tar -cf jadro.tar ios/jadro/build/XCFrameworks/release/Jadro.xcframework
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jadro-ios
+          path: jadro.tar
+          retention-days: 1
+          compression-level: 1
 
       # testy logiky z Androidu jsou od 26. 11. 2026 v soukromém ReCaption-data (testy/) – jen s RECAPTION_DATA_TOKEN,
       # jinak běží jen testy v ios/jadro/src/testy (s upozorněním)
@@ -98,7 +130,7 @@ jobs:
       - name: Testy
         run: |
           xcodebuild test -project ReCaption.xcodeproj -scheme ReCaption \
-            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO | tail -n 40
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -n 40
           exit ${PIPESTATUS[0]}
 
       - name: Sestavení pro simulátor
@@ -158,16 +190,43 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Stažené knihovny z minulého sestavení (ci/klic-gradle.sh: klíč bez čísla verze, jinak by se nikdy nepoužily)
+      - name: Klíče mezipamětí
+        id: gk
+        working-directory: .
+        run: |
+          echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
+          echo "chiaki=$(git ls-tree HEAD third_party/chiaki-ng | cut -c15-54)-${{ hashFiles('ios/chiaki/**', 'ios/priprav.sh') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-ios-${{ steps.gk.outputs.klic }}
+          restore-keys: gradle-${{ runner.os }}-ios-
+      # hotová knihovna pro PS5 (ios/priprav.sh ji při stejných zdrojích jen zkopíruje, jinak přeloží a uloží sem)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.recaption-chiaki
+          key: chiaki-ios-${{ steps.gk.outputs.chiaki }}
 
       - uses: actions/cache@v4
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('ios/jadro/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
 
+      # hotová společná logika z úlohy „zkouska“ (tentýž commit); kdyby chyběla, priprav.sh ji přeloží jako dřív
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: jadro-ios
       - name: Knihovna pro PS5, společná logika a projekt pro Xcode
         working-directory: .
-        run: ios/priprav.sh
+        run: |
+          if [ -f jadro.tar ]; then tar -xf jadro.tar && rm jadro.tar && export RECAPTION_JADRO_HOTOVE=1; fi
+          ios/priprav.sh
 
       - name: Sestavení pro iPhone bez podpisu
         run: |

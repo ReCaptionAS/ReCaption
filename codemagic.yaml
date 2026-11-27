@@ -34,6 +34,8 @@ workflows:
       cache_paths:
         - $HOME/.konan
         - $HOME/.gradle/caches
+        # hotová knihovna pro PS5 (ios/priprav.sh: při stejných zdrojích se jen zkopíruje, překlad ~4 min odpadne)
+        - $HOME/.recaption-chiaki
     scripts:
       # během pár sekund: věci, které Kotlin pro iPhone neumí (java.net, java.io.File, \p{N}…) – dřív než 25 min buildu
       - name: Kontrola společného jádra pro iPhone
@@ -63,7 +65,7 @@ workflows:
         script: |
           set -o pipefail
           xcodebuild test -project ReCaption.xcodeproj -scheme ReCaption \
-            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO | tail -n 40
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -n 40
       - name: Sestavení pro simulátor
         working_directory: ios
         script: |

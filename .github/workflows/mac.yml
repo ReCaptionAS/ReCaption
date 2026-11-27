@@ -48,7 +48,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Stažené knihovny z minulého sestavení (ci/klic-gradle.sh: klíč bez čísla verze, jinak by se nikdy nepoužily)
+      - name: Klíč mezipaměti knihoven
+        id: gk
+        shell: bash
+        run: echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-pc-${{ steps.gk.outputs.klic }}
+          restore-keys: gradle-${{ runner.os }}-pc-
 
       - uses: astral-sh/setup-uv@v6
 
