@@ -1841,7 +1841,9 @@ class MainActivity : Activity() {
                 }
                 old != null -> row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
                     " · " + t("h_ver_new").replace("%s", old.second), "htvapp", t(if (type == TvType.LG) "lg_update" else "w_install"), {
-                        if (type == TvType.LG && LgUpdate.direct(this)) LgUpdate.start(this) { runOnUiThread { if (!isFinishing && section == Section.HOME) render(keepFocus = true) } }
+                        // appka pro TV (box) do TV LG nahrát neumí – rovnou hláška „nahrát z telefonu nebo PC“ (openInstall),
+                        // ne pokus, který skončí chybou spojení (krabička, která TV LG spárovala ještě s 1.3.1)
+                        if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.direct(this)) LgUpdate.start(this) { runOnUiThread { if (!isFinishing && section == Section.HOME) render(keepFocus = true) } }
                         else TvChoice.openInstall(this, type, update = true)
                     })
                 current != null -> row(Theme.OK, "ReCaption " + t("h_ver_tv").replace("%s", "$tvName $current"), "htvapp")

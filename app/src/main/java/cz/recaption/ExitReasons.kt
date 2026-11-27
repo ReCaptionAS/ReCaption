@@ -53,7 +53,12 @@ object ExitReasons {
                 .takeLast(15).forEach { sb.append("knihovna: ").append(it.trim().take(160)).append('\n') }
         } else {
             val traces = try {
-                e.traceInputStream?.use { s -> String(s.readBytes().take(400_000).toByteArray(), Charsets.UTF_8) }
+                // jen začátek výpisu (hlavní vlákno je nahoře) – nečíst celý několikamegabajtový soubor do paměti
+                e.traceInputStream?.use { s ->
+                    val buf = ByteArray(400_000); var n = 0
+                    while (n < buf.size) { val r = s.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                    String(buf, 0, n, Charsets.UTF_8)
+                }
             } catch (_: Throwable) { null }
             traces?.let { sb.append(AutoReport.mainThread(it)).append('\n') }
         }
