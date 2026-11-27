@@ -55,6 +55,18 @@ jobs:
       - name: Sestavit ReCaption pro počítač
         run: ./gradlew -p pc installDist --console=plain
 
+      # vestavěné spojení s PS5 (zkušební, pc/chiaki – jako v pc.yml pro Windows) jako librecaption_rp.dylib vedle jarů;
+      # když se nepovede, balíček vznikne i tak (aplikace pak vestavěné spojení nenabídne). Zvuk při hraní na Macu zatím ne.
+      - name: Spojení s PS5 – knihovna
+        continue-on-error: true
+        run: |
+          git submodule update --init --depth 1 third_party/chiaki-ng
+          git -C third_party/chiaki-ng submodule update --init --depth 1 third-party/nanopb third-party/jerasure third-party/gf-complete third-party/curl
+          brew install ninja protobuf > /dev/null || true
+          python3 -m venv /tmp/rp-venv && /tmp/rp-venv/bin/pip -q install protobuf
+          PYTHON=/tmp/rp-venv/bin/python bash pc/chiaki/sestav.sh
+          cp pc/chiaki/build/librecaption_rp.dylib pc/build/install/recaption-pc/lib/
+
       - name: Aplikace ReCaption.app (Java uvnitř)
         run: |
           VERZE=$(sed -n 's/.*versionName = "\([0-9.]*\).*/\1/p' app/build.gradle.kts | head -1)

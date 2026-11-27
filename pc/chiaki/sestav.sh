@@ -12,6 +12,9 @@ ROOT="$PWD/$B"
 
 # FFmpeg jen s dekodérem H.264 / H.265 (obraz z PS5), staticky, bez dalších knihoven – asi 2 MB v knihovně
 FF_VERZE=7.1.1
+# Mac: FFmpeg pro macOS 12 a novější (jako zbytek knihovny, pc/chiaki/CMakeLists.txt)
+MAC_MIN=""
+[ "$(uname)" = Darwin ] && MAC_MIN="-mmacosx-version-min=12.0"
 if [ ! -f "$ROOT/ffmpeg/lib/libavcodec.a" ]; then
   if [ ! -d "$ROOT/ffmpeg-$FF_VERZE" ]; then
     curl -fsSL "https://ffmpeg.org/releases/ffmpeg-$FF_VERZE.tar.xz" -o "$ROOT/ffmpeg.tar.xz"
@@ -20,7 +23,7 @@ if [ ! -f "$ROOT/ffmpeg/lib/libavcodec.a" ]; then
   ( cd "$ROOT/ffmpeg-$FF_VERZE" && ./configure --prefix="$ROOT/ffmpeg" --enable-static --disable-shared --enable-pic \
       --disable-everything --disable-programs --disable-doc --disable-network --disable-autodetect \
       --disable-avdevice --disable-avformat --disable-avfilter --disable-swresample --disable-swscale \
-      --enable-decoder=h264,hevc --enable-parser=h264,hevc > "$ROOT/ffmpeg-configure.log" 2>&1 \
+      --enable-decoder=h264,hevc --enable-parser=h264,hevc ${MAC_MIN:+--extra-cflags=$MAC_MIN --extra-ldflags=$MAC_MIN} > "$ROOT/ffmpeg-configure.log" 2>&1 \
     || { tail -40 "$ROOT/ffmpeg-configure.log"; tail -40 ffbuild/config.log 2>/dev/null; exit 1; } )
   ( cd "$ROOT/ffmpeg-$FF_VERZE" && make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" install > "$ROOT/ffmpeg-make.log" 2>&1 \
     || { tail -60 "$ROOT/ffmpeg-make.log"; exit 1; } )

@@ -67,6 +67,12 @@ FetchContent_MakeAvailable(libevent)
 set(PL_LIBEVENT_INCLUDE_DIRS "${libevent_SOURCE_DIR}/include;${libevent_BINARY_DIR}/include")
 set(libevent_DIR "${CMAKE_CURRENT_SOURCE_DIR}/cmake" CACHE PATH "" FORCE)
 
+# Mac: chiaki-ng na Apple Silicon vnutí CMAKE_OSX_DEPLOYMENT_TARGET = verze macOS stroje do cache (jako u iPhonu, ios/chiaki) –
+# knihovna by pak chtěla macOS 26. Běžná proměnná s CMP0126 NEW má přednost; balíček je pro macOS 12 a novější.
+if(APPLE)
+	set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
+	set(CMAKE_OSX_DEPLOYMENT_TARGET 12.0)
+endif()
 add_subdirectory(../../third_party/chiaki-ng chiaki-ng EXCLUDE_FROM_ALL)
 
 # Opus: zvuk z PS5 pro hraní přímo na PC (rp_pc.c dekóduje sám – knihovna chiaki-ng zůstává bez Opusu jako na Androidu)
