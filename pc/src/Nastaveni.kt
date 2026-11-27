@@ -156,6 +156,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Menu vpravo dole: 0 vypnuto (výchozí jako na Androidu), 1 nad seznamem, 2 přes text. */
     var roh: Int get() = cislo("roh", 0).coerceIn(0, 2); set(v) = nastav("roh", v)
 
+    /** Pokyny u předmětů (výchozí vypnuto jako na Androidu). */
+    var predmety: Boolean get() = text("predmety", "false") == "true"; set(v) = nastav("predmety", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

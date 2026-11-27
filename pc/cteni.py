@@ -25,6 +25,10 @@ Pouští ho čtečka (pc/src/Main.kt) a mluví s ním po řádcích přes standa
   TELEFON <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> natočení <tab> vzorky jasu (čárky, jako PhoneScreen.samples) <tab> text
+  PREDMETY <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole      (pokyny u předmětů – zlomky posledního snímku)
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> výřez vlevo od textu „x0,y0,š,v,jasy…“ <tab> text
+         (výřez = kde WorldPrompts.iconLeft hledá ikonu tlačítka: 3,8 výšky řádku doleva, 0,6 nad a pod)
   MENU
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text
@@ -723,6 +727,34 @@ def main():
                     vz = vzorky(sedy, rl, rt, rr, rb)
                     radky.append((rl + x0, rt + y0, rr + x0, rb + y0, "%.4f" % uhel, ",".join(str(v) for v in vz),
                                   text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
+            elif cast[0] == "PREDMETY":
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0 = max(0, int(w * l)), max(0, int(h * t))
+                x1, y1 = min(w, max(x0 + 8, int(w * r))), min(h, max(y0 + 8, int(h * b)))
+                cely = jas(posledni)
+                vysledek, _ = ocr(np.ascontiguousarray(posledni[y0:y1, x0:x1]), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)) + x0, int(min(ys)) + y0, int(max(xs)) + x0, int(max(ys)) + y0
+                    kus = cely[rt:max(rt + 1, rb), rl:max(rl + 1, rr)]
+                    jas90 = int(np.percentile(kus, 90)) if kus.size else 0
+                    lh = rb - rt
+                    vx = max(0, int(rl - lh * 3.8)); vy = max(0, int(rt - lh * 0.6)); vy2 = min(h, int(rb + lh * 0.6))
+                    vyrez = cely[vy:vy2, vx:max(vx + 1, rl)]
+                    popis = "%d,%d,%d,%d," % (vx, vy, vyrez.shape[1], vyrez.shape[0]) + ",".join(str(int(v)) for v in vyrez.ravel())
+                    radky.append((rl, rt, rr, rb, jas90, popis, text.replace("\t", " ").replace("\n", " ")))
                 ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
                 for rr_ in radky:
                     ven(*rr_)

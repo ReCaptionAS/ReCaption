@@ -1164,6 +1164,7 @@ private class Aplikace {
             naTitulek = ::odhadZTitulku,
             telefon = nast.telefon,
             roh = nast.roh,
+            predmety = nast.predmety,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1254,6 +1255,7 @@ private class Aplikace {
         val rUkol = volba("Úkol pod titulky", anoNe, { if (nast.ukol) 0 else 1 }) { nast.ukol = it == 0; restart() }
         val rMenu = volba("Překlad menu hry", anoNe, { if (nast.menuHry) 0 else 1 }) { nast.menuHry = it == 0; restart() }
         val rTipy = volba("Tipy hry", anoNe, { if (nast.tipy) 0 else 1 }) { nast.tipy = it == 0; restart() }
+        val rPredmety = volba("Pokyny u předmětů", anoNe, { if (nast.predmety) 0 else 1 }) { nast.predmety = it == 0; restart() }
         val rRoh = volba("Menu vpravo dole", listOf("Vypnuto", "Nad seznamem", "Přes text"), { nast.roh }) { nast.roh = it; restart() }
         val rTelefon = volba("Překlad telefonu ve hře", anoNe, { if (nast.telefon) 0 else 1 }) { nast.telefon = it == 0; restart() }
         // rada, jak hru nastavit, aby se titulky četly: pozadí titulků) – texty z aplikace pro Android
@@ -1273,6 +1275,7 @@ private class Aplikace {
             rTipy.isVisible = g.cornerSpec != null
             rTelefon.isVisible = g.cornerSpec != null
             rRoh.isVisible = g.cornerSpec != null
+            rPredmety.isVisible = g.cornerSpec != null
             hra.revalidate(); hra.repaint()
         }
         hra.add(volba("Hra", profily.map { nazevHry(it.id) }, { profily.indexOfFirst { p -> p.id == nast.hra }.coerceAtLeast(0) }) {
@@ -1284,6 +1287,7 @@ private class Aplikace {
         hra.add(rTipy)
         hra.add(rTelefon)
         hra.add(rRoh)
+        hra.add(rPredmety)
         hra.add(rUkol)
         podleHry()
         val karta = Karta()

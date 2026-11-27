@@ -175,6 +175,31 @@ private class Helper(python: String, script: File, model: String, lang: String, 
         return lines to intArrayOf(head[2].toInt(), head[3].toInt())
     }
 
+    /** Pokyny u předmětů: řádky výřezu a u každého, jestli má vlevo ikonu tlačítka (WorldPrompts.iconLeft z výřezu jasu). */
+    fun predmety(box: FloatArray): Menu? {
+        val head = ask("PREDMETY", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val ikony = HashMap<MenuLine, Boolean>()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 7)
+            if (p.size < 7) return@mapNotNull null
+            val l = MenuLine(p[6], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt())
+            val v = p[5].split(',').mapNotNull { it.toIntOrNull() }
+            if (v.size >= 4 && v[2] > 0 && v[3] > 0 && v.size >= 4 + v[2] * v[3]) {
+                val gray = v.subList(4, 4 + v[2] * v[3]).toIntArray()
+                // souřadnice ve výřezu (vlevo nahoře = x0, y0); text začíná na pravém okraji výřezu
+                ikony[l] = cz.recaption.core.WorldPrompts.iconLeft(gray, v[2], v[3], l.left - v[0], l.top - v[1], l.bottom - v[1])
+            }
+            l
+        }
+        predmetyIkony = ikony
+        return Menu(lines, head[2].toInt(), head[3].toInt(), head[4].toLong())
+    }
+    /** Ikony tlačítek u řádků posledního čtení [predmety]. */
+    var predmetyIkony: Map<MenuLine, Boolean> = emptyMap()
+        private set
+
     fun menu(): Menu? {
         val head = ask("MENU").split('\t')
         if (head[0] != "OK") return null
@@ -286,6 +311,8 @@ class Ctecka(
     private val telefon: Boolean = false,
     /** Menu vpravo dole: 0 = vypnuto, 1 = nad seznamem, 2 = přes text (jako `Prefs.cornerMenu`, jen u her s rohem ovládání). */
     private val roh: Int = 0,
+    /** Pokyny u předmětů („OPEN DOOR“ – jako `Prefs.worldPrompts`, jen u her s rohem ovládání). */
+    private val predmety: Boolean = false,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -604,6 +631,33 @@ class Ctecka(
         val tipyZapnute = tipy && profil.cornerSpec != null
         // menu vpravo dole (Android od 0.97.88, `startCorner` / `checkCorner`): jen do TV, nejvýš 1× za 1 s (s ukázaným 0,5 s)
         val rohSpec = if (roh > 0 && sender != null) profil.cornerSpec else null
+        // pokyny u předmětů (Android od 0.97.88, `startWorld` / `checkWorld`): jen do TV, ne při titulku v pruhu (čtení titulků má přednost)
+        val predmetyZap = predmety && profil.cornerSpec != null && sender != null
+        val worldTracker = cz.recaption.core.WorldTracker()
+        val worldSlova = HashMap<String, String>()
+        var worldAt = 0L
+        fun predmety(now: Long) {
+            if (!predmetyZap || menuShown) return
+            if (now - worldAt < (if (shown) 2000 else if (worldTracker.current.isEmpty()) 1000 else 700)) return
+            worldAt = now
+            val W = cz.recaption.core.WorldPrompts
+            val m = helper.predmety(floatArrayOf(W.ZONE_L, W.ZONE_T, W.ZONE_R, W.ZONE_B)) ?: return
+            val ikony = helper.predmetyIkony
+            val (pokyny, zmena) = worldTracker.update(W.read(m.lines, m.w, m.h) { l -> ikony[l] == true })
+            if (!zmena) return
+            if (pokyny.isEmpty()) { sender?.sendWorld(TvSender.worldMessage(emptyList())); zapis("WORLD|off"); return }
+            val polozky = pokyny.map { p ->
+                val tr = worldSlova.getOrPut(p.text) {
+                    translateSegments(cz.recaption.core.CornerPrompts.titleCase(p.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: p.text
+                }.uppercase(java.util.Locale.ROOT)
+                val hh = (p.bottom - p.top) * 1.3f; val cy = (p.top + p.bottom) / 2f
+                tr to floatArrayOf(p.left, cy - hh / 2f, p.right, cy + hh / 2f)
+            }
+            val pismo = pokyny.map { w -> (if (w.lineH > 0f) w.lineH else w.bottom - w.top) * 0.68f }.average().toFloat()
+            sender?.sendWorld(TvSender.worldMessage(polozky, Math.round(pismo * TvLook.SCREEN_H), maxOf(vzhled().pozadi, 85), "#FFFFFF"))
+            pokyny.forEach { sber(cz.recaption.core.LineBank.PREDMET, null, it.text) }
+            zapis("WORLD|show|" + pokyny.joinToString(",") { it.text })
+        }
         val rohTracker = cz.recaption.core.CornerTracker()
         val rohSlova = HashMap<String, String>()
         var rohAt = 0L
@@ -786,6 +840,7 @@ class Ctecka(
             if (r is Helper.Read.Frame || r == Helper.Read.Same) {
                 if (tracker.isSettled) tip(System.currentTimeMillis())
                 if (tracker.isSettled) roh(System.currentTimeMillis())
+                if (tracker.isSettled) predmety(System.currentTimeMillis())
                 if (tracker.isSettled && !menuShown) tel?.tik(System.currentTimeMillis())
             } else tel?.schovej()
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
