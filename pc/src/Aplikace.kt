@@ -442,7 +442,8 @@ private class Aplikace {
         }
         // pád při minulém běhu → automatické hlášení (jako REASON_CRASH na Androidu)
         HlaseniPc.pady.length().let { velikost ->
-            if (velikost > nast.padyNahlaseno) {
+            // ne při snímcích pro ladění (zkušební spuštění vývojáře by jinak poslala hlášení o vlastních pádech)
+            if (velikost > nast.padyNahlaseno && System.getProperty("recaption.snimek") == null) {
                 nast.padyNahlaseno = velikost
                 thread(isDaemon = true) { HlaseniPc.automaticky(nast, cz.recaption.core.AutoReport.REASON_CRASH, ::obsahHlaseni, ::zapis) }
             } else if (velikost < nast.padyNahlaseno) nast.padyNahlaseno = velikost
