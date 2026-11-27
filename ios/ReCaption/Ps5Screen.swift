@@ -33,6 +33,9 @@ final class Ps5Model: ObservableObject {
     private let pomale = PomaleCteni()
     /// Kdy spojení skončilo (s) – opakované výpadky (3 za 90 s, Ps5.flapping) pošlou automatické hlášení.
     private var konceSpojeni: [TimeInterval] = []
+    /// Krátké výpadky dat během spojení (ms, kdy začaly) a jestli právě jeden trvá – jako stallTimes / stallLogged na Androidu.
+    private var vypadky: [Int64] = []
+    private var vypadekTrva = false
 
     /// Pošle hotový text do TV (Model.posliTitulek) – nastaví Ps5Screen, ať Ps5Model nemusí znát celou appku.
     var naTv: ((String, String?) -> Void)?
@@ -278,6 +281,7 @@ final class Ps5Model: ObservableObject {
             let ted = Date()
             pripojenoOd = ted; zmenaDat = ted; zmenaObrazu = ted
             posledniSnimky = 0; posledniDekodovane = 0
+            vypadky = []; vypadekTrva = false
             spojeniStav = stav
         case .konec(let duvod):
             skoncilo(duvod)
@@ -370,6 +374,29 @@ final class Ps5Model: ObservableObject {
         if snimku != posledniSnimky { posledniSnimky = snimku; zmenaDat = ted }
         if dekodovanychSnimku != posledniDekodovane { posledniDekodovane = dekodovanychSnimku; zmenaObrazu = ted }
         func ms(_ d: Date) -> Int64 { Int64(ted.timeIntervalSince(d) * 1000) }
+        // krátké výpadky dat (každý pod 45 s) v řadě: spojení se nikdy úplně nezhroutí, jen „škytá“ – 3 za 90 s = obnovit
+        // ho samo (TranslatorService.watchLink na Androidu, Ps5.flapping)
+        let j = ReCaptionJadro.shared
+        let bezDat = ms(zmenaDat)
+        if bezDat > j.ps5VypadekMs, !vypadekTrva {
+            vypadekTrva = true
+            Zaznam.pis("PS5|stall: z konzole nic nepřichází \(bezDat / 1000) s")
+            let t = Self.ms()
+            vypadky = vypadky.filter { t - $0 <= HlaseniIos.shared.oknoVypadku } + [t]
+            if j.ps5Kolisani(vypadku: Int32(vypadky.count)) {
+                Zaznam.pis("PS5|flapping: \(vypadky.count)× výpadek za \(HlaseniIos.shared.oknoVypadku / 1000) s, spojení se obnoví samo")
+                vypadky = []
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    HlaseniModel.automaticky(duvod: HlaseniIos.shared.duvodVypadky, appModel: Model.posledni)
+                }
+                skoncilo("flapping")
+                return
+            }
+        } else if bezDat < j.ps5VypadekMs, vypadekTrva {
+            vypadekTrva = false
+            Zaznam.pis("PS5|stall: data zase chodí")
+        }
         let r = ReCaptionJadro.shared.ps5Hlidani(spojenoMs: ms(od), bezObrazuMs: ms(zmenaObrazu), bezDatMs: ms(zmenaDat))
         if r != 0 { skoncilo(Texty.t(r == 1 ? "ps5_obraz_stoji" : "ps5_data_nechodi")) }
     }

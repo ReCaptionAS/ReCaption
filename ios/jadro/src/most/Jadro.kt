@@ -157,6 +157,12 @@ object ReCaptionJadro {
      * Hlídání obrazu za spojení (Ps5.watchdog jako na Androidu): 0 = v pořádku, 1 = data chodí, ale nic se nedekóduje
      * (12 s) → spojit znovu, 2 = z PS5 nechodí nic 45 s → spojit znovu.
      */
+    /** Od kolika ms bez dat z PS5 jde o výpadek (`PS5|stall`, Ps5.NET_STALL_LOG_MS jako na Androidu). */
+    val ps5VypadekMs: Long get() = Ps5.NET_STALL_LOG_MS
+
+    /** Tolik výpadků během okna (Ps5.FLAP_WINDOW_MS) = spojení „škytá“ → obnovit ho (Ps5.flapping jako na Androidu). */
+    fun ps5Kolisani(vypadku: Int): Boolean = Ps5.flapping(vypadku)
+
     fun ps5Hlidani(spojenoMs: Long, bezObrazuMs: Long, bezDatMs: Long): Int = when (Ps5.watchdog(spojenoMs, bezObrazuMs, bezDatMs)) {
         Ps5.Watchdog.OK -> 0
         Ps5.Watchdog.DECODER -> 1

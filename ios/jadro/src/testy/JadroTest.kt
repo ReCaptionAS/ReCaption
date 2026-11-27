@@ -435,6 +435,9 @@ class JadroTest {
         assertEquals(0, ReCaptionJadro.ps5Hlidani(5_000, 20_000, 20_000))      // krátce po spojení se nehlídá
         assertEquals(1, ReCaptionJadro.ps5Hlidani(60_000, 13_000, 1_000))      // data chodí, obraz ne
         assertEquals(2, ReCaptionJadro.ps5Hlidani(60_000, 50_000, 46_000))     // nechodí nic
+        assertEquals(8_000L, ReCaptionJadro.ps5VypadekMs)
+        assertEquals(false, ReCaptionJadro.ps5Kolisani(2))
+        assertEquals(true, ReCaptionJadro.ps5Kolisani(3))
     }
 
     @Test fun ps5Opakovani() {
