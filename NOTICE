@@ -10,13 +10,18 @@ Použité projekty a převzatý kód / Projects and code used
 - chiaki-ng (https://github.com/streetpea/chiaki-ng) a Chiaki (Florian Märkl a přispěvatelé),
   AGPL-3.0 – spojení s PlayStationem (submodul third_party/chiaki-ng, naše úpravy v app/src/main/cpp,
   app/src/main/java/com/metallic, ios/chiaki).
-- xbox-xcloud-player (unknownskl, https://github.com/unknownskl/xbox-xcloud-player), MIT.
-- XStreaming (Geocld, https://github.com/Geocld/XStreaming), AGPL-3.0.
+- Xbox: postup spojení (adresy a tvary zpráv služeb Microsoftu a vzdáleného hraní) odpovídá otevřeným projektům
+  xbox-xcloud-player (https://github.com/unknownskl/xbox-xcloud-player, MIT) a XStreaming
+  (https://github.com/Geocld/XStreaming, AGPL-3.0); kód ReCaptionu pro Xbox je napsaný vlastní cestou, nic z nich
+  se nepřebírá. / The Xbox connection follows the protocol as documented by these projects; ReCaption's Xbox code
+  is its own, no code is taken from them.
 - WebRTC (https://webrtc.org/), sestavení stream-webrtc-android (https://github.com/GetStream/webrtc-android),
   BSD / Apache-2.0.
 - JSch (https://github.com/mwiede/jsch), BSD.
 - dadb (mobile.dev, https://github.com/mobile-dev-inc/dadb) a okio (Square), Apache-2.0.
 - ZXing (https://github.com/zxing/zxing), Apache-2.0.
+- iPhone: Citadel (https://github.com/orlandos-nl/Citadel), MIT; SwiftNIO a swift-nio-ssh, Apache-2.0;
+  WebRTC (https://github.com/stasel/WebRTC), BSD-3.
 - Google ML Kit (rozpoznání textu, offline překlad) – podmínky Google ML Kit.
 - Písma Noto Sans Hebrew / Thai / Devanagari (Google), SIL Open Font License 1.1 (webos/obchod/app/fonty/OFL.txt).
 
