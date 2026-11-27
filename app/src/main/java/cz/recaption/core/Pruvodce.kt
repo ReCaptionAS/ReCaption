@@ -413,7 +413,7 @@ object Pruvodce {
     private val JAZYKY = Krok("jazyky", T("Jazyky", "Languages"), listOf(
         Podkrok("jazyky", tx("Jazyky", "Languages"), KDE_APP, listOf(
             ul(i("<b>Jazyk aplikace</b> – nabídky ReCaptionu.", "<b>App language</b> – ReCaption's menus."),
-                i("<b>Překládat z</b> – jazyk titulků ve hře (obvykle angličtina).", "<b>Translate from</b> – the game's subtitle language (usually English).", NE_IPH),
+                i("<b>Překládat z</b> – jazyk titulků ve hře (obvykle angličtina).", "<b>Translate from</b> – the game's subtitle language (usually English)."),
                 i("<b>Jazyk překladu</b> – do čeho překládat.", "<b>Translation language</b> – what to translate into.")),
         ), klip = Klip(null), app = "langs"),
         // Android TV: čím se nastavuje zbytek (na) – jen postup, volba je v 0.1
@@ -423,7 +423,9 @@ object Pruvodce {
             ol(i("Zvolit <b>📱 Pomocník v telefonu s Androidem</b>.", "Choose <b>📱 Helper on an Android phone</b>."),
                 i("Čtvereček v TV naskenovat telefonem.", "Scan the QR code on the TV with the phone."),
                 i("Zvolit <b>V aplikaci ReCaption (Android)</b>.", "Choose <b>In the ReCaption app (Android)</b>."),
-                i("Účet, PS5 a DeepL nastavit v telefonu.", "Set up the account, PS5 and DeepL on the phone."),
+                i("Účet, PS5 a DeepL nastavit v telefonu.", "Set up the account, PS5 and DeepL on the phone.", PS),
+                // Xbox: přihlášení je v kroku Konzole, nastavení telefonem má jen DeepL (phoneSetupScreen)
+                i("DeepL nastavit v telefonu.", "Set up DeepL on the phone.", XBOX),
                 i("V TV zmáčknout <b>Pokračovat na TV</b>.", "On the TV press <b>Continue on the TV</b>."),
                 kdy = k(na = "telefon", cesta = "downloader,usb")),
             // nahráno z telefonu: telefon je s TV spojený sám (AtvInstallActivity → TV dostala klíč), nic se neskenuje
@@ -434,7 +436,9 @@ object Pruvodce {
             ol(i("Zvolit <b>🌐 Web v prohlížeči</b>.", "Choose <b>🌐 Web in a browser</b>."),
                 i("Čtvereček v TV naskenovat telefonem nebo iPhonem – v počítači napsat adresu pod ním.", "Scan the QR code on the TV with a phone or iPhone – on a computer type the address below it."),
                 i("Zvolit <b>Pokračovat v prohlížeči</b>.", "Choose <b>Continue in the browser</b>."),
-                i("Účet, PS5 a DeepL nastavit na stránce.", "Set up the account, PS5 and DeepL on the page."),
+                i("Účet, PS5 a DeepL nastavit na stránce.", "Set up the account, PS5 and DeepL on the page.", PS),
+                // Xbox: přihlášení je v kroku Konzole, nastavení telefonem má jen DeepL (phoneSetupScreen)
+                i("DeepL nastavit na stránce.", "Set up DeepL on the page.", XBOX),
                 i("V TV zmáčknout <b>Pokračovat na TV</b>.", "On the TV press <b>Continue on the TV</b>."),
                 kdy = k(na = "jine", cesta = "downloader,usb")),
         ), kdy = ATV),
@@ -443,8 +447,8 @@ object Pruvodce {
     // ---------------- 2 · Zařízení a TV ----------------
     private val ZARIZENI = Krok("zarizeni", T("Zařízení a TV", "Device and TV"), listOf(
         Podkrok("zarizeni", tx("Zařízení", "Device"), KDE_APP, listOf(
-            // telefon (se SIM) krok Zařízení přeskočí sám (MainActivity.autoStep / obviousReader) – web to řekne, v aplikaci ho vidí jen tablet
-            p(vs(v(k(tv = "lg,samsung,atv_display", beh = "web"), "Telefon tento krok přeskočí sám. Tablet: zvolit <b>Telefon nebo tablet</b> → <b>Pokračovat</b>.", "A phone skips this step by itself. Tablet: choose <b>Phone or tablet</b> → <b>Continue</b>."),
+            // telefon i tablet krok Zařízení přeskočí samy (MainActivity.autoStep / obviousReader) – web to řekne
+            p(vs(v(k(tv = "lg,samsung,atv_display", beh = "web"), "Telefon i tablet tento krok přeskočí samy.", "A phone or tablet skips this step by itself."),
                 v(POTREBA_TELEFON, "Zvolit <b>Telefon nebo tablet</b> → <b>Pokračovat</b>.", "Choose <b>Phone or tablet</b> → <b>Continue</b>."),
                 v(null, "Zvolit <b>Celá appka v TV</b> → <b>Pokračovat</b> (TV čte a překládá sama).", "Choose <b>Full app on the TV</b> → <b>Continue</b> (the TV reads and translates by itself)."))),
             pozn("Slabší TV? <b>Jen zobrazovat – čte telefon</b>: čte a překládá ReCaption v telefonu, TV jen ukazuje pruh. Pak v 0.1 zvolit <b>Android TV (jen zobrazuje)</b>. Přepnout jde kdykoli: ⚙ → Obecné → <b>Zařízení</b>.",
@@ -494,7 +498,10 @@ object Pruvodce {
             ol(i("V TV: <b>Domů</b> → <b>Aplikace</b> → na ovladači zadat <b>1 2 3 4 5</b>.", "On the TV: <b>Home</b> → <b>Apps</b> → enter <b>1 2 3 4 5</b> on the remote."),
                 i("<b>Developer mode</b> → <b>On</b>.", "<b>Developer mode</b> → <b>On</b>."),
                 i("Do <b>Host PC IP</b> napsat adresu telefonu (ReCaption v telefonu ji ukazuje v řádku <b>Host PC IP</b>) → <b>OK</b>.",
-                    "In <b>Host PC IP</b> enter the phone's address (ReCaption on the phone shows it in the <b>Host PC IP</b> row) → <b>OK</b>."),
+                    "In <b>Host PC IP</b> enter the phone's address (ReCaption on the phone shows it in the <b>Host PC IP</b> row) → <b>OK</b>.", NE_IPH),
+                // s iPhonem se nahrává z Androidu nebo z počítače (podkrok „android“) – adresa toho zařízení, ne iPhonu
+                i("Do <b>Host PC IP</b> napsat adresu telefonu s Androidem, ze kterého se nahrává (z počítače adresu počítače) → <b>OK</b>.",
+                    "In <b>Host PC IP</b> enter the address of the Android phone used for installing (from a computer: the computer's address) → <b>OK</b>.", IPH),
                 i("TV restartovat: podržet vypínač, dokud TV nezhasne a znovu nenaběhne.", "Restart the TV: hold the power button until the TV turns off and back on.")),
         ), kdy = k(tv = "samsung"), klip = Klip("dev")),
         Podkrok("apps", tx("Apps2Samsung do telefonu", "Apps2Samsung on the phone"), kde(TEL), listOf(
@@ -600,9 +607,9 @@ object Pruvodce {
             ol(i("Čtvereček v TV naskenovat telefonem.", "Scan the QR code on the TV with a phone.", k(na = "ovladac")),
                 i("Otevřít <a href=\"https://www.deepl.com/your-account/keys\" target=\"_blank\" rel=\"noopener\">stránku s klíči</a>.", "Open <a href=\"https://www.deepl.com/your-account/keys\" target=\"_blank\" rel=\"noopener\">the keys page</a>."),
                 i("U klíče zmáčknout <b>ikonu kopírování</b> (žádný není? <b>Create key</b>).", "Press the <b>copy icon</b> next to the key (none there? <b>Create key</b>)."),
-                i("V ReCaptionu podržet prst v políčku → <b>Vložit</b>.", "In ReCaption long-press the field → <b>Paste</b>.", ANDR_CTE),
+                i("V ReCaptionu podržet prst v políčku → <b>Vložit</b> → <b>Uložit a ověřit klíč</b>.", "In ReCaption long-press the field → <b>Paste</b> → <b>Save and check key</b>.", KAMERA),
                 i("V iPhonu: <b>Titulky</b> → <b>Lepší překlad (DeepL)</b> → <b>Klíč DeepL</b> podržet prst → <b>Vložit</b> → <b>Uložit</b>.", "On the iPhone: <b>Subtitles</b> → <b>Better translation (DeepL)</b> → long-press <b>DeepL key</b> → <b>Paste</b> → <b>Save</b>.", IPH),
-                i("Na stránce ReCaption podržet prst v políčku → <b>Vložit</b> → <b>Odeslat do TV</b>.", "On the ReCaption page long-press the field → <b>Paste</b> → <b>Send to TV</b>.", ATV),
+                i("Na stránce ReCaption podržet prst v políčku → <b>Vložit</b> → <b>Odeslat do TV</b>.", "On the ReCaption page long-press the field → <b>Paste</b> → <b>Send to TV</b>.", k(tv = "atv", na = "ovladac,jine")),
                 i("Hotovo, když svítí <b>✔ DeepL je nastavený</b>.", "Done when <b>✔ DeepL is set up</b> shows.", NE_IPH),
                 i("Hotovo, když Domů ukazuje <b>DeepL online + offline</b>.", "Done when Home shows <b>DeepL online + offline</b>.", IPH)),
         ), kdy = k(dl = "ano"), klip = Klip("klic")),
@@ -701,7 +708,8 @@ object Pruvodce {
             v(POTREBA_TELEFON, "🎮 PS5 + 📱 telefon + 📺 TV", "🎮 PS5 + 📱 phone + 📺 TV"), v(null, "🎮 PS5 + 📺 TV", "🎮 PS5 + 📺 TV")), listOf(
             ol(i("Na PS5 přepnout zpět na 🟢 <b>herní účet</b>.", "On the PS5 switch back to the 🟢 <b>gaming account</b>.", PS),
                 i("V TV spustit <b>ReCaption</b> → vybrat HDMI s konzolí.", "On the TV start <b>ReCaption</b> → pick the HDMI input with the console.", LGS),
-                i("V TV otevřít <b>ReCaption TV</b> – zobrazovač se spustí a telefon si najde sám.", "On the TV open <b>ReCaption TV</b> – the display starts and finds the phone by itself.", ATV_DISPLAY),
+                i("V TV otevřít <b>ReCaption TV</b> – zobrazovač se spustí a telefon si najde sám.", "On the TV open <b>ReCaption TV</b> – the display starts and finds the phone by itself.", k(tv = "atv_display", na = "telefon")),
+                i("V TV otevřít <b>ReCaption TV</b> – zobrazovač se spustí a iPhone si najde sám.", "On the TV open <b>ReCaption TV</b> – the display starts and finds the iPhone by itself.", k(tv = "atv_display", na = "iphone")),
                 i("V telefonu zmáčknout <b>▶</b> (Spustit).", "On the phone press <b>▶</b> (Start).", ANDR_CTE),
                 i("V iPhonu na Domů zmáčknout <b>▶</b> (■ = konec).", "On the iPhone, on Home, press <b>▶</b> (■ = stop).", IPH),
                 i("V ReCaptionu zmáčknout <b>▶</b> (Spustit) → <b>Zpět do hry</b>.", "In ReCaption press <b>▶</b> (Start) → <b>Back to game</b>.", ATV),
@@ -715,7 +723,7 @@ object Pruvodce {
                 "Home says <b>This app is for a different device type</b>? Press <b>Fix</b> – the right app downloads and installs by itself.", kdy = k(na = "telefon,ovladac,jine", beh = "web")),
         ), klip = Klip("hrat"), app = "done"),
         Podkrok("telefon", tx("Telefon při hraní", "The phone while playing"), kde(TEL), listOf(
-            ul(i("Telefon na nabíječku, stejná Wi‑Fi jako PS5 a TV.", "Phone on the charger, same Wi‑Fi as the PS5 and TV."),
+            ul(i("Telefon na nabíječku, stejná Wi‑Fi jako konzole a TV.", "Phone on the charger, same Wi‑Fi as the console and TV."),
                 i("Zapnout ⚙ Nastavení → Obecné → Telefon jako čtečka → <b>Nezhasínat displej telefonu</b> (se zhasnutým čte pomalu).", "Turn on ⚙ Settings → General → Phone as a reader → <b>Keep phone screen on</b> (with it off, reading is slow)."),
                 i("<b>☾</b> na Domů ztmaví displej, čte se dál.", "<b>☾</b> on Home darkens the screen, reading goes on."),
                 i("Když se zeptá na běh na pozadí → <b>Povolit</b>. Telefon Samsung: tamtéž <b>Nikdy neuspávat telefon (Samsung)</b>.", "When asked about background use → <b>Allow</b>. Samsung phone: in the same place <b>Never let the phone sleep (Samsung)</b>.")),
@@ -727,7 +735,7 @@ object Pruvodce {
                 i("Kolik dní zbývá do nového nahrání, ukazuje Domů.", "Home shows how many days are left until the next install.")),
         ), kdy = IPH),
         Podkrok("vic", tx("Víc TV nebo konzolí", "More TVs or consoles"), KDE_APP, listOf(
-            ul(i("<b>Další PS5</b>: Konzole → <b>Spárovat další PS5</b>.", "<b>Another PS5</b>: Console → <b>Pair another PS5</b>.", NE_IPH),
+            ul(i("<b>Další PS5</b>: Konzole → <b>Spárovat další PS5</b>.", "<b>Another PS5</b>: Console → <b>Pair another PS5</b>.", k(na = "telefon,ovladac,jine", ko = "ps5")),
                 i("<b>PS5 i Xbox</b>: ⚙ Nastavení → Obecné → <b>Konzole</b>.", "<b>PS5 and Xbox</b>: ⚙ Settings → General → <b>Console</b>.", NE_IPH),
                 i("<b>iPhone</b>: zatím jedna PS5; víc TV nebo Xbox umí telefon s Androidem.", "<b>iPhone</b>: one PS5 for now; more TVs or Xbox work with an Android phone.", IPH),
                 i("<b>Dvě TV LG / Samsung</b>: stačí jeden telefon.", "<b>Two LG / Samsung TVs</b>: one phone is enough.", NE_IPH),

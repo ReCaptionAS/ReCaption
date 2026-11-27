@@ -918,7 +918,9 @@ class MainActivity : Activity() {
                 // s PlayStationem); výchozí je dál průvodce na TV – OK na Pokračovat jde jako dřív (zkouška kliká naslepo).
                 // Bez nadpisu a popisu – volby jsou celé věty, ať se krok vejde na obrazovku TV i s tlačítky.
                 // od šablony průvodce (24. 11. 2026) stejné tři volby jako web („Čím nastavovat?“) a i pro Xbox
-                if (RemoteHost.eligible(this)) {
+                // jen Android TV s celou appkou: tablet / krabička jako čtečka pro LG / Samsung čte sama a zobrazovač nic z toho
+                // nepotřebuje (účet, PS5 i DeepL nastavuje telefon, který čte)
+                if (RemoteHost.eligible(this) && !Prefs.readerDevice(this) && !displayMode()) {
                     val st = pStav()
                     fun volba(v: String, tag: String, selected: Boolean, onPick: () -> Unit) =
                         cz.recaption.core.Pruvodce.volba("na", v, st, uiCode())?.let { (n, d) -> option(n, d, selected, tag, onPick) }
@@ -966,7 +968,10 @@ class MainActivity : Activity() {
                 val type = Prefs.tvType(this)
                 // telefon pruh přes hru neukáže – jen posílá do televize LG / Samsung
                 // v režimu „Nastavuji TV“ jde o Android TV – jiný typ nenabízet
-                for (tt in TvType.values()) if ((tt != TvType.ANDROID || !Prefs.readerDevice(this)) && (!remote || tt == TvType.ANDROID)) {
+                // televize s Android TV sama LG ani Samsung být nemůže (jako TvChoice.show) – dřív zvolený typ zůstává
+                val builtIn = NetInfo.isTvDevice(this) && NetInfo.isBuiltInTv(this)
+                for (tt in TvType.values()) if ((tt != TvType.ANDROID || !Prefs.readerDevice(this)) && (!remote || tt == TvType.ANDROID) &&
+                    (!builtIn || tt == TvType.ANDROID || tt == type)) {
                     val nazev = cz.recaption.core.Pruvodce.volba("tv", tvKlic(tt), pStav(), uiCode())?.first ?: TvChoice.label(this, tt)
                     val popis = when (tt) { TvType.ANDROID -> t("tv_android_d"); TvType.ANDROID_DISPLAY -> t("tv_android_display_d"); else -> null }
                     option(nazev, popis, tt == type, "wtv_${tt.key}") {
@@ -1231,12 +1236,14 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Na čem ReCaption běží, je jasné (od 1.00, přání majitele): Android TV / box → false (ne čtečka), telefon → true;
-     * null = nejasné (tablet bez mobilní sítě, telefon, který hráč v pomocníkovi označil za TV / box) – krok Zařízení zůstane.
+     * Na čem ReCaption běží, je jasné (od 1.00, přání majitele): Android TV / box → false (ne čtečka), telefon a od 1.4 i tablet
+     * v appce pro telefon → true; null = nejasné (tablet / krabička bez příznaku TV v appce pro TV, telefon, který hráč
+     * v pomocníkovi označil za TV / box) – krok Zařízení zůstane.
      */
     private fun obviousReader(): Boolean? = when {
         NetInfo.isTvDevice(this) -> false
-        NetInfo.isHandheld(this) && (!Prefs.forceTv(this) || Prefs.tvSend(this)) -> true
+        // tablet bez SIM v appce pro telefon (bez Usnadnění a kreslení přes hru) jinak než čtečkou být nemůže
+        (NetInfo.isHandheld(this) || !NetInfo.isBoxFlavor()) && (!Prefs.forceTv(this) || Prefs.tvSend(this)) -> true
         else -> null
     }
 

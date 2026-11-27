@@ -361,7 +361,12 @@ object Prefs {
      * podle zařízení. Sama volba nic nepřepíná – pomocník v telefonu se dál řídí [forceTv].
      */
     fun readerDevice(c: Context): Boolean =
-        if (p(c).contains("reader_device")) bool(c, "reader_device", false) else NetInfo.isHandheld(c)
+        if (p(c).contains("reader_device")) bool(c, "reader_device", false) else defaultReader(c)
+    /**
+     * Výchozí: telefon (se SIM) a od 1.4 i tablet bez SIM v appce pro telefon – ta neumí kreslit přes hru ani Usnadnění,
+     * takže jinak než čtečka pro TV LG / Samsung / zobrazovač být nemůže (dřív tablet začínal jako Android TV).
+     */
+    private fun defaultReader(c: Context): Boolean = NetInfo.isHandheld(c) || !NetInfo.isTvDevice(c) && !NetInfo.isBoxFlavor()
     fun setReaderDevice(c: Context, v: Boolean) = setBool(c, "reader_device", v)
 
     // ---- hra a slovník ----
