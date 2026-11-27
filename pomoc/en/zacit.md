@@ -101,7 +101,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
         { n: 'Play', kde: 'PS5', t: 'On the PS5 back to the 🟢 game account, TV on the PS5’s HDMI input.' }
       ] },
     { tv: ['atv'], na: ['iphone'], nazev: 'Android TV + 📱 iPhone',
-      popis: 'There is no ReCaption for iPhone and none is needed – the iPhone only helps with sign-in.',
+      popis: 'ReCaption on the iPhone is not needed here – the iPhone only helps with sign-in.',
       kroky: [
         { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app on the TV and code <b>7251949</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
         { n: 'Languages', kde: 'TV', t: 'Choose <b><!--f:na_jine-->🌐 Web in a browser<!--/f--></b> → scan the QR code with the iPhone Camera (same Wi-Fi). The <b>ReCaption · TV settings</b> page opens in Safari.', v: 'krok-jazyky' },

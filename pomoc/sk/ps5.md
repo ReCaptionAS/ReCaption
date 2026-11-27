@@ -22,7 +22,7 @@ a do ReCaptionu sa heslo nepíše nikdy. ReCaption si pamätá len číslo a men
 |---|---|---|
 | **Android TV / box** s ovládačom | 🔵 | v telefóne (Android aj iPhone) alebo v prehliadači počítača: naskenovať štvorček z TV → stránka ReCaption → prihlásenie Sony; ovládačom TV sa nič nepíše |
 | **Telefón s Androidom** (pomocník, alebo čítačka pre TV LG / Samsung) | 🔵 | priamo v ReCaptione v telefóne, na stránke Sony; pomocník začína vždy načisto, e-mail a heslo sa píšu zakaždým |
-| **iPhone** (len stránka z TV, aplikácia pre iPhone nie je) | 🔵 | v Safari na stránke Sony, potom skopírovať adresu prázdnej stránky „redirect“ a vložiť ju na stránku ReCaption |
+| **iPhone** (stránka z TV; skúšobná aplikácia pre iPhone sa prihlasuje rovnako) | 🔵 | v Safari na stránke Sony, potom skopírovať adresu prázdnej stránky „redirect“ a vložiť ju na stránku ReCaption |
 | **PC – Čítačka pre TV** (hra ide z PS5 do TV) | 🔵 | v telefóne cez štvorček z okna PC, alebo v prehliadači PC |
 | **PC – Hrám na PC** (hra beží v okne chiaki-ng) | 🟢 | v telefóne cez štvorček z okna PC, alebo v prehliadači PC; druhý účet tu nie je potrebný |
 | **PS5** (raz, pri pridaní 🔵 používateľa – bod 2) | 🔵 | priamo na PS5 ovládačom, alebo telefónom cez štvorček, ktorý PS5 sama ponúkne |

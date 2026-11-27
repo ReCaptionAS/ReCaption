@@ -97,7 +97,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
         { n: 'Hrát', kde: 'PS5', t: 'Na PS5 zpět na 🟢 herní účet, TV na HDMI s PS5.' }
       ] },
     { tv: ['atv'], na: ['iphone'], nazev: 'Android TV + 📱 iPhone',
-      popis: 'ReCaption pro iPhone není a není potřeba – iPhone jen pomáhá s přihlášením.',
+      popis: 'ReCaption do iPhonu tady potřeba není – iPhone jen pomáhá s přihlášením.',
       kroky: [
         { n: 'ReCaption do TV', kde: 'TV', t: 'Aplikace <b>Downloader</b> v TV a kód <b>7251949</b> – <a href="android-tv.html#downloader">návod</a>.', v: 'krok-instalace-downloader' },
         { n: 'Jazyky', kde: 'TV', t: 'Zvolit <b><!--f:na_jine-->🌐 Web v prohlížeči<!--/f--></b> → naskenovat čtvereček Fotoaparátem iPhonu (stejná Wi-Fi). V Safari se otevře stránka <b>ReCaption · nastavení TV</b>.', v: 'krok-jazyky' },
