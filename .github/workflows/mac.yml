@@ -24,10 +24,6 @@ name: ReCaption pro Mac
 # pro Android, která měnila společnou logiku, chodil majiteli e-mail „build failed“. Spustit: Actions → Run workflow.
 on:
   workflow_dispatch:
-    inputs:
-      stroj:
-        description: "Mac u GitHubu (Apple Silicon): macos-26, macos-15, macos-14 – když jeden typ nemá volno, zkusit jiný"
-        default: macos-26
 
 permissions:
   contents: write
@@ -45,7 +41,7 @@ env:
 
 jobs:
   balicek:
-    runs-on: ${{ inputs.stroj || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -243,7 +239,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["${{ inputs.stroj || 'macos-26' }}"]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     continue-on-error: true
