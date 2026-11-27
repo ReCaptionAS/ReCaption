@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Úvodní stránka recaption.pages.dev (od 1.00-rc6, přání majitele: „ať to trochu vypadá“). Samostatné HTML bez Jekyllu;
      podrobný průvodce podle TV je zacit.md, návody v ostatních *.md.
-     Jazyk cs / en: text česky v HTML, anglicky ve slovníku EN ve skriptu dole (data-i); volba v localStorage recaption_lang, ?lang=en|cs. Stažení přes krátké adresy Workeru (/stahnout, /stahnout/pc, /stahnout/mac). -->
+     Jazyk (11 jazyků aplikace, výběr v jazyk.js): text česky v HTML, ostatní ve slovníku T ve skriptu dole (data-i; chybí-li klíč,
+     slovenština česky, ostatní anglicky); volba v localStorage recaption_lang, ?lang=xx. Stažení přes krátké adresy Workeru (/stahnout, /stahnout/pc, /stahnout/mac). -->
 <html lang="cs">
 <head>
 <meta charset="utf-8">
@@ -42,8 +43,8 @@ a{color:var(--zluta)}
 @media (max-width:720px){.menu > a:not(.vzdy){display:none}}
 .menu{align-items:center}
 .jazyk{color:var(--slaby);font-weight:600;font-size:14px;white-space:nowrap;border:1px solid var(--cara);border-radius:8px;padding:4px 8px}
-.jazyk a{color:var(--slaby);font-size:14px;cursor:pointer;text-decoration:none}
-.jazyk a.on{color:var(--text)}
+.jazyk{position:relative;display:inline-block}
+.jazyk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 @media (max-width:440px){.lista .obal{gap:10px;padding:0 12px}.menu{gap:10px}.menu .kt{display:none}.logo{font-size:16px}}
 
 /* úvod */
@@ -220,7 +221,7 @@ footer a{color:var(--slaby)}
       <a href="#jak" data-i="nav_jak">Jak to funguje</a>
       <a href="pruvodce.html" data-i="nav_pruvodce">Průvodce</a>
       <a href="#otazky" data-i="nav_otazky">Otázky</a>
-      <span class="jazyk vzdy"><a data-lang="cs" lang="cs">CZ</a> · <a data-lang="en" lang="en">EN</a></span>
+      <span class="jazyk vzdy" id="jazyk"></span>
       <a class="vzdy fb" href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener" title="Facebook" aria-label="ReCaption na Facebooku"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
       <a class="vzdy kafe" href="podporit.html">☕<span class="kt" data-i="nav_kafe"> Podpořit</span></a>
       <a class="vzdy tl" href="#stahnout" data-i="nav_stahnout">Stáhnout</a>
@@ -349,23 +350,19 @@ footer a{color:var(--slaby)}
   </div>
 </footer>
 
+<script src="jazyk.js"></script>
 <script>
 (function () {
-  // ---- jazyk stránky: ?lang=cs|en > uložená volba (localStorage recaption_lang) > jazyk prohlížeče (cs, sk → čeština) ----
-  // Česky je text přímo v HTML, anglicky ze slovníku EN podle data-i. Odkazy na návody (*.md) vedou v angličtině do en/.
-  var KLIC = 'recaption_lang';
-  function zjisti() {
-    var m = /[?&]lang=(cs|en)(&|$)/.exec(location.search);
-    if (m) { try { localStorage.setItem(KLIC, m[1]); } catch (e) {} return m[1]; }
-    try { var s = localStorage.getItem(KLIC); if (s === 'cs' || s === 'en') return s; } catch (e) {}
-    var n = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    return /^(cs|sk)/i.test(n) ? 'cs' : 'en';
-  }
-  var J = zjisti();
+  // ---- jazyk stránky (jazyk.js): ?lang=xx > uložená volba (localStorage recaption_lang) > jazyk prohlížeče ----
+  // Česky je text přímo v HTML, ostatní jazyky ze slovníku T podle data-i. Odkazy na návody (*.md) vedou do složky jazyka
+  // (sk/, pl/, de/), jinak do en/.
+  var RJ = window.RecaptionJazyk;
+  var J = RJ.zjisti();
   var VERZE = null;
-  var EN = {
-    nav_jak: 'How it works', nav_pruvodce: 'Setup guide', nav_videa: 'Video guides', nav_otazky: 'FAQ', nav_kafe: ' Support', nav_stahnout: 'Download',
-    h1: 'Game subtitles <span>in your language</span> right on your TV',
+  var T = {
+  en: {
+    nav_jak: 'How it works', nav_pruvodce: 'Setup guide', nav_otazky: 'FAQ', nav_kafe: ' Support', nav_stahnout: 'Download',
+    h1: 'Game subtitles <span>in 36 languages</span> right on your TV',
     podtitul: 'ReCaption reads the English subtitles of your PlayStation&nbsp;5 or Xbox game, translates them and shows them in a bar over the picture. The game still goes to the TV over the cable, unchanged.',
     tl_android: '⬇ Download', tl_atv: '⬇ Download', st_tel_h: '📱 Phone', st_tv_h: '📺 Android TV', st_tv_kod: 'On the TV, the Downloader app, code<span class="st-kod">7251949</span>', tl_pruvodce: 'Setup guide', st_rovnou: 'or download directly:',
     verze: 'Current version',
@@ -415,48 +412,577 @@ footer a{color:var(--slaby)}
     vyzva_p: 'Download, go through the guide and play. Setup takes a few minutes.',
     vyzva_android: '⬇ ReCaption for phones', vyzva_tv: '⬇ ReCaption for Android TV',
     vyzva_atv: 'Installing on Android TV: the Downloader app, code <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">steps</a>',
-    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">source code (AGPL-3.0)</a> · <a href="en/licence.html">Licence and credits</a> · <a href="novinky.html">What\'s new</a> · <a href="podporit.html">Support ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
-    pata_2: 'This app is not a product of Sony Interactive Entertainment or Microsoft. “PlayStation”, “PS5” and “Xbox” are trademarks of their owners.'
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">source code (AGPL-3.0)</a> · <a href="licence.html">Licence and credits</a> · <a href="novinky.html">What\'s new</a> · <a href="podporit.html">Support ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'This app is not a product of Sony Interactive Entertainment or Microsoft. “PlayStation”, “PS5” and “Xbox” are trademarks of their owners.',
+    _title: 'ReCaption – game subtitles in your language',
+    _desc: 'ReCaption reads English subtitles from your PlayStation 5 or Xbox game, translates them offline and shows them in a bar over the picture on your TV. Free.',
+    _verze: 'Version '
+  },
+  sk: {
+    nav_jak: 'Ako to funguje', nav_pruvodce: 'Sprievodca', nav_otazky: 'Otázky', nav_kafe: ' Podporiť', nav_stahnout: 'Stiahnuť',
+    h1: 'Titulky z hry <span>v 36 jazykoch</span> priamo na televízore',
+    podtitul: 'ReCaption číta anglické titulky z hry na PlayStatione&nbsp;5 alebo Xboxe, preloží ich a ukáže v pruhu cez obraz. Hra ide ďalej káblom do TV bez zmeny.',
+    tl_android: '⬇ Stiahnuť', tl_atv: '⬇ Stiahnuť', st_tel_h: '📱 Telefón', st_tv_h: '📺 Android TV', st_tv_kod: 'V TV aplikácia Downloader, kód<span class="st-kod">7251949</span>', tl_pruvodce: 'Sprievodca nastavením', st_rovnou: 'alebo rovno stiahnuť:',
+    verze: 'Aktuálna verzia',
+    verze_kde: '· Android TV, telefón, tablet · aj <a href="pc.html">Windows</a> (skúšobne)',
+    kafe_tl: '☕ Prispieť na kávu',
+    tv_aria: 'Ukážka: preklad titulkov v pruhu cez obraz hry',
+    ukol: 'Choď do <em>prístavu</em>',
+    pruh: '<b>NINA:</b> Musíme odtiaľto vypadnúť. Hneď.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Ukážka – preklad sa ukáže cez anglický titulok, originál môže zostať pod ním',
+    jak_h: 'Ako to funguje',
+    jak_p: 'Rovnako ako aplikácia Remote Play si ReCaption z konzoly po domácej sieti vezme kópiu obrazu. Hrá sa normálne – na TV, ovládačom, s HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Číta titulky</h3><p>Z kópie obrazu prečíta anglické titulky, mená postáv aj úlohu v hre. Len text – nič sa nenahráva.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Preloží ich</h3><p>Offline priamo v zariadení, hovorovo a s tykaním. Kto chce ešte lepší preklad, pripojí vlastný kľúč DeepL.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Ukáže na TV</h3><p>Pruh s prekladom cez anglický titulok – veľkosť, poloha, pozadie aj farby mien sa dajú nastaviť ovládačom.</p>',
+    tv_h: 'Sprievodca nastavením',
+    q_tv: '1. Aký TV?',
+    q_na: '2. Čím nastavovať?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption beží priamo v TV</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>číta telefón s Androidom, TV ukazuje pruh</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>číta telefón s Androidom, TV ukazuje pruh</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@sk-->Android TV (len zobrazuje)<!--/f--></b><small>slabšie TV – ReCaption TV len ukazuje pruh, číta a prekladá telefón</small>',
+    pozn_disp: 'Slabší Android TV len ukazuje pruh – číta a prekladá telefón s Androidom (skúšobne iPhone). ReCaption TV do TV nahrá telefón.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@sk-->Pomocník v telefóne s Androidom<!--/f--></b><small>odporúčané, nepovinné – aplikácia v telefóne s Androidom prevedie všetkým, číslo z PS5 prečíta kamerou</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@sk-->Len ovládač TV<!--/f--></b><small>bez aplikácie – sprievodca priamo v TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@sk-->Web v prehliadači<!--/f--></b><small>telefón, iPhone alebo počítač – štvorček z TV, nič sa neinštaluje</small>',
+    pozn_atv: 'Android TV číta titulky sám, telefón nepotrebuje – pomocník v telefóne len zjednoduší nastavenie.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Telefón s Androidom</b><small>odporúčané – telefón číta titulky pre TV a prevedie nastavením (stačí aj starší, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@sk-->iPhone (skúšobný)<!--/f--></b><small>iPhone číta titulky pre TV – nahranie z počítača programom Sideloadly, platí 7 dní</small>',
+    pozn_tv: 'TV LG a Samsung si obraz hry samy neprečítajú – číta a nastavuje telefón s Androidom, skúšobne aj iPhone.',
+    qr_tel: 'naskenovať telefónom',
+    zacit: 'Začať sprievodcu →',
+    umi_h: 'Čo ReCaption vie',
+    umi_1: '<div class="ikona">🌍</div><h3>36 jazykov prekladu</h3><p>Slovenčina, čeština, poľština, nemčina, maďarčina, ukrajinčina a ďalšie – z angličtiny aj iných jazykov titulkov.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Pozná hry</h3><p>Mená postáv sa neprekladajú, ženské postavy hovoria v ženskom rode. Pri hrách ako GTA VI aj úloha, menu a telefón v hre.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Súkromie</h3><p>Preklad beží v zariadení. Žiadny účet, heslo k PlayStationu sa píše len na stránke Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Rýchle</h3><p>Titulok je preložený zlomok sekundy po zobrazení. Rýchle repliky sa nepreskočia.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Podľa seba</h3><p>Veľkosť, poloha, pozadie, farebné mená, originál pod prekladom – zvlášť pre každý TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Zadarmo</h3><p>Bez predplatného a reklám. Kto chce, môže <a href="podporit.html">prispieť na kávu</a>.</p>',
+    faq_h: 'Časté otázky',
+    faq_1: '<summary>Je potrebné niečo na PlayStatione?</summary><p>Druhý (bezplatný) účet PlayStation len pre ReCaption a zapnuté Remote Play. Hrá sa ďalej na hernom účte – <a href="ps5.html">návod na 5 minút</a>.</p>',
+    faq_2: '<summary>Spomalí to hru alebo obraz?</summary><p>Nie. Hra ide do TV káblom ako predtým, ReCaption si len berie kópiu obrazu po sieti a cez ňu kreslí pruh.</p>',
+    faq_3: '<summary>Funguje to s každou hrou?</summary><p>S každou hrou, ktorá má anglické titulky (alebo titulky v inom jazyku latinkou). Niektoré hry ReCaption pozná lepšie – mená postáv, úlohy, menu.</p>',
+    faq_4: '<summary>Je potrebný internet?</summary><p>Len na stiahnutie aplikácie a jazyka. Preklad potom beží offline; DeepL (nepovinný) online.</p>',
+    faq_5: '<summary>Dá sa použiť iPhone?</summary><p>Na prihlásenie a nastavenie áno. Pri TV LG a Samsung skúšobne aj ako čítačka titulkov namiesto telefónu s Androidom – v sprievodcovi zvoliť <b><!--f:na_iphone_t@sk-->iPhone (skúšobný)<!--/f--></b>; do iPhonu sa nahráva z počítača programom Sideloadly a platí 7 dní.</p>',
+    faq_6: '<summary>Niečo nefunguje</summary><p>Android: v aplikácii <!--f:poslat_android@sk-->⚙ Nastavenia → Experimentálne → Ladenie a hlásenia → Poslať vývojárovi<!--/f-->. iPhone: <!--f:poslat_iphone@sk-->Domov → Poslať vývojárovi<!--/f-->. Príde kód, podľa ktorého sa problém dohľadá.</p>',
+    vyzva_h: 'Vyskúšať to ešte dnes večer',
+    vyzva_p: 'Stiahnuť, prejsť sprievodcu a hrať. Nastavenie zaberie pár minút.',
+    vyzva_android: '⬇ ReCaption pre telefón', vyzva_tv: '⬇ ReCaption pre Android TV',
+    vyzva_atv: 'Inštalácia do Android TV: aplikácia Downloader, kód <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">postup</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">zdrojový kód (AGPL-3.0)</a> · <a href="licence.html">Licencia a poďakovanie</a> · <a href="novinky.html">Novinky</a> · <a href="podporit.html">Podporiť ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Aplikácia nie je produktom spoločnosti Sony Interactive Entertainment ani Microsoftu. „PlayStation“, „PS5“ a „Xbox“ sú ochranné známky ich vlastníkov.',
+    _title: 'ReCaption – titulky z hry v slovenčine',
+    _desc: 'ReCaption číta anglické titulky z hry na PlayStatione 5 alebo Xboxe, offline ich preloží a ukáže v pruhu cez obraz na TV. Zadarmo.',
+    _verze: 'Verzia '
+  },
+  pl: {
+    nav_jak: 'Jak to działa', nav_pruvodce: 'Przewodnik konfiguracji', nav_otazky: 'Pytania', nav_kafe: ' Wesprzyj', nav_stahnout: 'Pobierz',
+    h1: 'Napisy z gry <span>w 36 językach</span> prosto na telewizorze',
+    podtitul: 'ReCaption czyta angielskie napisy z gry na PlayStation&nbsp;5 lub Xboxie, tłumaczy je i pokazuje w pasku nad obrazem. Gra nadal trafia do telewizora kablem, bez zmian.',
+    tl_android: '⬇ Pobierz', tl_atv: '⬇ Pobierz', st_tel_h: '📱 Telefon', st_tv_h: '📺 Android TV', st_tv_kod: 'Na TV aplikacja Downloader, kod<span class="st-kod">7251949</span>', tl_pruvodce: 'Przewodnik konfiguracji', st_rovnou: 'albo pobrać bezpośrednio:',
+    verze: 'Aktualna wersja',
+    verze_kde: '· Android TV, telefon, tablet · także <a href="pc.html">Windows</a> (testowo)',
+    kafe_tl: '☕ Postaw nam kawę',
+    tv_aria: 'Przykład: tłumaczenie napisów w pasku nad obrazem gry',
+    ukol: 'Jedź do <em>portu</em>',
+    pruh: '<b>NINA:</b> Musimy się stąd wydostać. Już.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Przykład – tłumaczenie pojawia się nad angielskim napisem, oryginał może zostać pod nim',
+    jak_h: 'Jak to działa',
+    jak_p: 'Tak jak aplikacja Remote Play, ReCaption pobiera kopię obrazu z konsoli przez sieć domową. Gra się jak zwykle – na telewizorze, kontrolerem, przez HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Czyta napisy</h3><p>Z kopii obrazu odczytuje angielskie napisy, imiona postaci i zadanie w grze. Tylko tekst – nic nie jest nagrywane.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Tłumaczy je</h3><p>Offline, bezpośrednio w urządzeniu, potocznym językiem. Dla jeszcze lepszego tłumaczenia można dodać własny klucz DeepL.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Pokazuje je na TV</h3><p>Pasek z tłumaczeniem nad angielskim napisem – rozmiar, położenie, tło i kolory imion ustawia się pilotem.</p>',
+    tv_h: 'Przewodnik konfiguracji',
+    q_tv: '1. Jaki TV?',
+    q_na: '2. Konfigurować na czym?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption działa bezpośrednio na telewizorze</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>czyta telefon z Androidem, TV pokazuje pasek</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>czyta telefon z Androidem, TV pokazuje pasek</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@pl-->Android TV (tylko wyświetla)<!--/f--></b><small>słabsze TV – ReCaption TV tylko pokazuje pasek, czyta i tłumaczy telefon</small>',
+    pozn_disp: 'Słabszy Android TV tylko pokazuje pasek – czyta i tłumaczy telefon z Androidem (testowo iPhone). Telefon wgrywa ReCaption TV na telewizor.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@pl-->Pomocnik w telefonie z Androidem<!--/f--></b><small>zalecane, opcjonalne – aplikacja w telefonie z Androidem przeprowadzi przez wszystko, kamera odczyta numer z PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@pl-->Tylko pilot TV<!--/f--></b><small>bez aplikacji – kreator bezpośrednio na TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@pl-->Strona w przeglądarce<!--/f--></b><small>telefon, iPhone lub komputer – kod QR z TV, nic do instalowania</small>',
+    pozn_atv: 'Android TV czyta napisy sam i nie potrzebuje telefonu – pomocnik w telefonie tylko ułatwia konfigurację.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Telefon z Androidem</b><small>zalecane – telefon czyta napisy dla TV i prowadzi przez konfigurację (wystarczy starszy, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@pl-->iPhone (testowy)<!--/f--></b><small>iPhone czyta napisy dla TV – wgrywany z komputera programem Sideloadly, ważny 7 dni</small>',
+    pozn_tv: 'Telewizory LG i Samsung same nie odczytają obrazu gry – czyta i konfiguruje telefon z Androidem, testowo także iPhone.',
+    qr_tel: 'zeskanować telefonem',
+    zacit: 'Uruchomić przewodnik →',
+    umi_h: 'Co potrafi ReCaption',
+    umi_1: '<div class="ikona">🌍</div><h3>36 języków tłumaczenia</h3><p>Polski, czeski, słowacki, niemiecki, węgierski, ukraiński i inne – z angielskiego i innych języków napisów.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Zna gry</h3><p>Imiona postaci nie są tłumaczone, postacie kobiece mówią w rodzaju żeńskim. W grach takich jak GTA VI także zadanie, menu i telefon w grze.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Prywatność</h3><p>Tłumaczenie odbywa się w urządzeniu. Bez konta; hasło do PlayStation wpisuje się tylko na stronie Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Szybko</h3><p>Napis jest przetłumaczony ułamek sekundy po pojawieniu się. Szybkie kwestie nie są pomijane.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Po swojemu</h3><p>Rozmiar, położenie, tło, kolorowe imiona, oryginał pod tłumaczeniem – osobno dla każdego TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Za darmo</h3><p>Bez subskrypcji, bez reklam. Komu się spodoba, może <a href="podporit.html">postawić nam kawę</a>.</p>',
+    faq_h: 'Pytania',
+    faq_1: '<summary>Czy na PlayStation coś jest potrzebne?</summary><p>Drugie (darmowe) konto PlayStation tylko dla ReCaption, z włączonym Remote Play. Gra się dalej na koncie do gry – <a href="ps5.html">poradnik na 5 minut</a>.</p>',
+    faq_2: '<summary>Czy spowalnia grę albo obraz?</summary><p>Nie. Gra idzie do telewizora kablem jak dotąd; ReCaption tylko pobiera kopię obrazu przez sieć i rysuje nad nim pasek.</p>',
+    faq_3: '<summary>Czy działa z każdą grą?</summary><p>Z każdą grą, która ma angielskie napisy (albo napisy w innym języku pisanym alfabetem łacińskim). Niektóre gry ReCaption zna lepiej – imiona postaci, zadania, menu.</p>',
+    faq_4: '<summary>Czy potrzebny jest internet?</summary><p>Tylko do pobrania aplikacji i języka. Tłumaczenie działa potem offline; DeepL (opcjonalnie) online.</p>',
+    faq_5: '<summary>Mam iPhone’a – czy da się go użyć?</summary><p>Do logowania i konfiguracji tak. Przy telewizorze LG lub Samsung testowo także jako czytnik napisów zamiast telefonu z Androidem – w przewodniku wybrać <b><!--f:na_iphone_t@pl-->iPhone (testowy)<!--/f--></b>; na iPhone’a wgrywa się go z komputera programem Sideloadly i jest ważny 7 dni.</p>',
+    faq_6: '<summary>Coś nie działa</summary><p>Android: w aplikacji <!--f:poslat_android@pl-->⚙ Ustawienia → Eksperymentalne → Debugowanie i zgłoszenia → Wysłać do twórcy<!--/f-->. iPhone: <!--f:poslat_iphone@pl-->Start → Wysłać do twórcy<!--/f-->. Otrzymuje się kod, po którym można odnaleźć problem.</p>',
+    vyzva_h: 'Wypróbować jeszcze dziś wieczorem',
+    vyzva_p: 'Pobrać, przejść przewodnik i grać. Konfiguracja zajmuje kilka minut.',
+    vyzva_android: '⬇ ReCaption na telefon', vyzva_tv: '⬇ ReCaption na Android TV',
+    vyzva_atv: 'Instalacja na Android TV: aplikacja Downloader, kod <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">instrukcja</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">kod źródłowy (AGPL-3.0)</a> · <a href="licence.html">Licencja i podziękowania</a> · <a href="novinky.html">Nowości</a> · <a href="podporit.html">Wesprzyj ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Aplikacja nie jest produktem firmy Sony Interactive Entertainment ani Microsoft. „PlayStation”, „PS5” i „Xbox” są znakami towarowymi ich właścicieli.',
+    _title: 'ReCaption – napisy z gry po polsku',
+    _desc: 'ReCaption czyta angielskie napisy z gry na PlayStation 5 lub Xboxie, tłumaczy je offline i pokazuje w pasku nad obrazem na TV. Za darmo.',
+    _verze: 'Wersja '
+  },
+  de: {
+    nav_jak: 'So funktioniert es', nav_pruvodce: 'Einrichtungsassistent', nav_otazky: 'Fragen', nav_kafe: ' Unterstützen', nav_stahnout: 'Herunterladen',
+    h1: 'Spiel-Untertitel <span>in 36 Sprachen</span> direkt auf dem Fernseher',
+    podtitul: 'ReCaption liest die englischen Untertitel eines Spiels auf der PlayStation&nbsp;5 oder Xbox, übersetzt sie und zeigt sie in einem Balken über dem Bild. Das Spiel geht weiterhin unverändert per Kabel zum Fernseher.',
+    tl_android: '⬇ Herunterladen', tl_atv: '⬇ Herunterladen', st_tel_h: '📱 Handy', st_tv_h: '📺 Android TV', st_tv_kod: 'Auf dem TV die App Downloader, Code<span class="st-kod">7251949</span>', tl_pruvodce: 'Einrichtungsassistent', st_rovnou: 'oder direkt herunterladen:',
+    verze: 'Aktuelle Version',
+    verze_kde: '· Android TV, Handy, Tablet · auch <a href="pc.html">Windows</a> (experimentell)',
+    kafe_tl: '☕ Einen Kaffee spendieren',
+    tv_aria: 'Beispiel: Übersetzung der Untertitel in einem Balken über dem Spielbild',
+    ukol: 'Zum <em>Hafen</em> fahren',
+    pruh: '<b>NINA:</b> Wir müssen hier raus. Sofort.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Beispiel (Deutsch) – die Übersetzung erscheint über dem englischen Untertitel, das Original kann darunter bleiben',
+    jak_h: 'So funktioniert es',
+    jak_p: 'Wie die App Remote Play holt sich ReCaption über das Heimnetz eine Kopie des Bildes von der Konsole. Gespielt wird wie gewohnt – am Fernseher, mit dem Controller, über HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Liest die Untertitel</h3><p>Aus der Kopie des Bildes liest es die englischen Untertitel, die Namen der Figuren und die Aufgabe im Spiel. Nur Text – nichts wird aufgezeichnet.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Übersetzt sie</h3><p>Offline, direkt auf dem Gerät, in Alltagssprache. Für eine noch bessere Übersetzung lässt sich ein eigener DeepL-Schlüssel hinzufügen.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Zeigt sie auf dem Fernseher</h3><p>Ein Balken mit der Übersetzung über dem englischen Untertitel – Größe, Position, Hintergrund und Farben der Namen lassen sich mit der Fernbedienung einstellen.</p>',
+    tv_h: 'Einrichtungsassistent',
+    q_tv: '1. Welcher TV?',
+    q_na: '2. Womit einrichten?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption läuft direkt auf dem Fernseher</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>ein Android-Handy liest, der TV zeigt den Balken</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>ein Android-Handy liest, der TV zeigt den Balken</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@de-->Android TV (nur Anzeige)<!--/f--></b><small>schwächere TVs – ReCaption TV zeigt nur den Balken, ein Handy liest und übersetzt</small>',
+    pozn_disp: 'Ein schwächerer Android TV zeigt nur den Balken – ein Android-Handy (experimentell ein iPhone) liest und übersetzt. Das Handy lädt ReCaption TV auf den Fernseher.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@de-->Helfer auf einem Android-Handy<!--/f--></b><small>empfohlen, optional – die App auf einem Android-Handy führt durch alles, die Kamera liest die Nummer der PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@de-->Nur TV-Fernbedienung<!--/f--></b><small>ohne App – der Assistent direkt auf dem Fernseher</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@de-->Web im Browser<!--/f--></b><small>Handy, iPhone oder Computer – QR-Code vom TV, nichts zu installieren</small>',
+    pozn_atv: 'Android TV liest die Untertitel selbst und braucht kein Handy – die Hilfe auf dem Handy erleichtert nur die Einrichtung.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Android-Handy</b><small>empfohlen – das Handy liest die Untertitel für den TV und führt durch die Einrichtung (auch ein älteres genügt, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@de-->iPhone (Test)<!--/f--></b><small>das iPhone liest die Untertitel für den TV – Installation vom Computer mit Sideloadly, 7 Tage gültig</small>',
+    pozn_tv: 'TVs von LG und Samsung können das Spielbild nicht selbst lesen – ein Android-Handy liest und richtet ein, experimentell auch ein iPhone.',
+    qr_tel: 'mit dem Handy scannen',
+    zacit: 'Assistent starten →',
+    umi_h: 'Was ReCaption kann',
+    umi_1: '<div class="ikona">🌍</div><h3>36 Übersetzungssprachen</h3><p>Deutsch, Tschechisch, Slowakisch, Polnisch, Ungarisch, Ukrainisch und weitere – aus dem Englischen und anderen Untertitelsprachen.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Kennt Spiele</h3><p>Namen der Figuren werden nicht übersetzt, weibliche Figuren sprechen in weiblicher Form. Bei Spielen wie GTA VI auch die Aufgabe, Menüs und das Handy im Spiel.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Privatsphäre</h3><p>Die Übersetzung läuft auf dem Gerät. Kein Konto; das Passwort für die PlayStation wird nur auf der Seite von Sony eingegeben.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Schnell</h3><p>Ein Untertitel ist einen Bruchteil einer Sekunde nach dem Erscheinen übersetzt. Schnelle Repliken werden nicht ausgelassen.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Nach Wunsch</h3><p>Größe, Position, Hintergrund, farbige Namen, das Original unter der Übersetzung – für jeden Fernseher einzeln.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Kostenlos</h3><p>Kein Abo, keine Werbung. Wer möchte, kann <a href="podporit.html">einen Kaffee spendieren</a>.</p>',
+    faq_h: 'Fragen',
+    faq_1: '<summary>Wird auf der PlayStation etwas benötigt?</summary><p>Ein zweites (kostenloses) PlayStation-Konto nur für ReCaption, mit eingeschaltetem Remote Play. Gespielt wird weiter mit dem Spielkonto – <a href="ps5.html">Anleitung in 5 Minuten</a>.</p>',
+    faq_2: '<summary>Bremst es das Spiel oder das Bild?</summary><p>Nein. Das Spiel geht wie bisher per Kabel zum Fernseher; ReCaption holt sich nur über das Netz eine Kopie des Bildes und zeichnet den Balken darüber.</p>',
+    faq_3: '<summary>Funktioniert es mit jedem Spiel?</summary><p>Mit jedem Spiel, das englische Untertitel hat (oder Untertitel in einer anderen Sprache in lateinischer Schrift). Manche Spiele kennt ReCaption besser – Namen der Figuren, Aufgaben, Menüs.</p>',
+    faq_4: '<summary>Wird Internet benötigt?</summary><p>Nur zum Herunterladen der App und der Sprache. Die Übersetzung läuft dann offline; DeepL (optional) online.</p>',
+    faq_5: '<summary>Geht es mit einem iPhone?</summary><p>Für Anmeldung und Einrichtung ja. Mit einem TV von LG oder Samsung experimentell auch als Lesegerät für die Untertitel statt eines Android-Handys – im Assistenten <b><!--f:na_iphone_t@de-->iPhone (Test)<!--/f--></b> wählen; es wird vom Computer mit Sideloadly auf das iPhone geladen und ist 7 Tage gültig.</p>',
+    faq_6: '<summary>Etwas funktioniert nicht</summary><p>Android: in der App <!--f:poslat_android@de-->⚙ Einstellungen → Experimentell → Fehlersuche und Berichte → An Entwickler senden<!--/f-->. iPhone: <!--f:poslat_iphone@de-->Start → An Entwickler senden<!--/f-->. Es erscheint ein Code, über den sich das Problem finden lässt.</p>',
+    vyzva_h: 'Heute Abend ausprobieren',
+    vyzva_p: 'Herunterladen, den Assistenten durchgehen und spielen. Die Einrichtung dauert ein paar Minuten.',
+    vyzva_android: '⬇ ReCaption für das Handy', vyzva_tv: '⬇ ReCaption für Android TV',
+    vyzva_atv: 'Installation auf Android TV: App Downloader, Code <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">Ablauf</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">Quellcode (AGPL-3.0)</a> · <a href="licence.html">Lizenz und Danksagung</a> · <a href="novinky.html">Neuigkeiten</a> · <a href="podporit.html">Unterstützen ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Die App ist kein Produkt von Sony Interactive Entertainment oder Microsoft. „PlayStation“, „PS5“ und „Xbox“ sind Marken ihrer Inhaber.',
+    _title: 'ReCaption – Spieluntertitel auf Deutsch',
+    _desc: 'ReCaption liest englische Untertitel aus Spielen auf der PlayStation 5 oder Xbox, übersetzt sie offline und zeigt sie in einem Balken über dem Bild auf dem Fernseher. Kostenlos.',
+    _verze: 'Version '
+  },
+  hu: {
+    nav_jak: 'Hogyan működik', nav_pruvodce: 'Beállítási útmutató', nav_otazky: 'GYIK', nav_kafe: ' Támogatás', nav_stahnout: 'Letöltés',
+    h1: 'Játékfeliratok <span>36 nyelven</span> közvetlenül a TV-n',
+    podtitul: 'A ReCaption beolvassa a PlayStation&nbsp;5 vagy Xbox játék angol feliratait, lefordítja őket, és egy sávban megjeleníti a kép felett. A játék továbbra is változatlanul, kábelen megy a TV-re.',
+    tl_android: '⬇ Letöltés', tl_atv: '⬇ Letöltés', st_tel_h: '📱 Telefon', st_tv_h: '📺 Android TV', st_tv_kod: 'A TV-n a Downloader alkalmazásban, kód:<span class="st-kod">7251949</span>', tl_pruvodce: 'Beállítási útmutató', st_rovnou: 'vagy közvetlen letöltés:',
+    verze: 'Aktuális verzió',
+    verze_kde: '· Android TV, telefon, táblagép · továbbá <a href="pc.html">Windows</a> (kísérleti)',
+    kafe_tl: '☕ Egy kávé a fejlesztőnek',
+    tv_aria: 'Példa: feliratfordítás egy sávban a játék képe felett',
+    ukol: 'Menni a <em>kikötőbe</em>',
+    pruh: '<b>NINA:</b> El kell tűnnünk innen. Most.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Példa (magyarul) – a fordítás az angol felirat felett jelenik meg, az eredeti alatta maradhat',
+    jak_h: 'Hogyan működik',
+    jak_p: 'A Remote Play alkalmazáshoz hasonlóan a ReCaption az otthoni hálózaton keresztül másolatot kap a konzol képéről. A játék a megszokott módon folyik – a TV-n, kontrollerrel, HDMI-n keresztül.',
+    jak_1: '<span class="cislo">1</span><h3>Beolvassa a feliratokat</h3><p>A kép másolatából beolvassa az angol feliratokat, a szereplők nevét és a játékbeli feladatot. Csak szöveget – semmit sem rögzít.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Lefordítja őket</h3><p>Offline, közvetlenül az eszközön, köznyelven. Még jobb fordításhoz saját DeepL-kulcs is megadható.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Megjeleníti a TV-n</h3><p>Egy sáv a fordítással az angol felirat felett – a méret, a helyzet, a háttér és a nevek színe a távirányítóval állítható.</p>',
+    tv_h: 'Beállítási útmutató',
+    q_tv: '1. Melyik TV?',
+    q_na: '2. Mivel történik a beállítás?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – a ReCaption közvetlenül a TV-n fut</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>egy androidos telefon olvas, a TV mutatja a sávot</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>egy androidos telefon olvas, a TV mutatja a sávot</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@hu-->Android TV (csak megjelenít)<!--/f--></b><small>gyengébb TV-k – a ReCaption TV csak a sávot mutatja, egy telefon olvas és fordít</small>',
+    pozn_disp: 'Egy gyengébb Android TV csak a sávot mutatja – egy androidos telefon (kísérletileg iPhone) olvas és fordít. A ReCaption TV-t a telefon telepíti a TV-re.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@hu-->Segítő androidos telefonon<!--/f--></b><small>ajánlott, nem kötelező – az androidos telefonon futó alkalmazás mindenen végigvezet, a kamera beolvassa a PS5 számát</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@hu-->Csak a tévé távirányítója<!--/f--></b><small>alkalmazás nélkül – az útmutató közvetlenül a TV-n</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@hu-->Web böngészőben<!--/f--></b><small>telefon, iPhone vagy számítógép – QR-kód a TV-ről, semmit sem kell telepíteni</small>',
+    pozn_atv: 'Az Android TV maga olvassa a feliratokat, telefonra nincs szükség – a telefonos segéd csak a beállítást könnyíti meg.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Androidos telefon</b><small>ajánlott – a telefon olvassa a feliratokat a TV számára, és végigvezet a beállításon (egy régebbi is megfelel, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@hu-->iPhone (próba)<!--/f--></b><small>az iPhone olvassa a feliratokat a TV számára – számítógépről, Sideloadly segítségével telepíthető, 7 napig érvényes</small>',
+    pozn_tv: 'Az LG és Samsung TV-k maguk nem tudják beolvasni a játék képét – egy androidos telefon olvas és állít be, kísérletileg iPhone is.',
+    qr_tel: 'beolvasás telefonnal',
+    zacit: 'Útmutató indítása →',
+    umi_h: 'Mit tud a ReCaption',
+    umi_1: '<div class="ikona">🌍</div><h3>36 fordítási nyelv</h3><p>Cseh, szlovák, lengyel, német, magyar, ukrán és még sok más – angolról és más feliratnyelvekről.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Ismeri a játékokat</h3><p>A szereplők nevét nem fordítja le, a női szereplők női nyelvtani alakokban beszélnek. Az olyan játékoknál, mint a GTA VI, a feladatot, a menüket és a játékbeli telefont is.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Adatvédelem</h3><p>A fordítás az eszközön fut. Nincs fiók; a PlayStation-jelszót csak a Sony oldalán kell megadni.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Gyors</h3><p>A feliratot a megjelenése után a másodperc töredéke alatt lefordítja. A gyors replikák sem maradnak ki.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Testre szabható</h3><p>Méret, helyzet, háttér, színes nevek, az eredeti a fordítás alatt – minden TV-hez külön.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Ingyenes</h3><p>Előfizetés és reklámok nélkül. Aki elégedett, <a href="podporit.html">meghívhatja a fejlesztőt egy kávéra</a>.</p>',
+    faq_h: 'GYIK',
+    faq_1: '<summary>Kell valami a PlayStationön?</summary><p>Egy második (ingyenes) PlayStation-fiók csak a ReCaption számára, bekapcsolt Remote Play funkcióval. A játék továbbra is a saját játékfiókon folyik – <a href="ps5.html">5 perces útmutató</a>.</p>',
+    faq_2: '<summary>Lassítja a játékot vagy a képet?</summary><p>Nem. A játék ugyanúgy kábelen megy a TV-re, mint eddig; a ReCaption csak a kép másolatát kapja meg a hálózaton, és arra rajzolja a sávot.</p>',
+    faq_3: '<summary>Minden játékkal működik?</summary><p>Minden olyan játékkal, amelyben van angol felirat (vagy más, latin betűs nyelvű felirat). Néhány játékot a ReCaption jobban ismer – szereplőneveket, feladatokat, menüket.</p>',
+    faq_4: '<summary>Kell hozzá internet?</summary><p>Csak az alkalmazás és a nyelv letöltéséhez. Utána a fordítás offline fut; a DeepL (nem kötelező) online.</p>',
+    faq_5: '<summary>iPhone-nal is használható?</summary><p>Bejelentkezéshez és beállításhoz igen. LG vagy Samsung TV esetén kísérletileg feliratolvasóként is, androidos telefon helyett – az útmutatóban a <b><!--f:na_iphone_t@hu-->iPhone (próba)<!--/f--></b> lehetőséget kell választani; az iPhone-ra számítógépről, Sideloadly segítségével telepíthető, és 7 napig érvényes.</p>',
+    faq_6: '<summary>Valami nem működik</summary><p>Android: az alkalmazásban <!--f:poslat_android@hu-->⚙ Beállítások → Kísérleti → Hibakeresés és jelentések → Küldés a fejlesztőnek<!--/f-->. iPhone: <!--f:poslat_iphone@hu-->Kezdőlap → Küldés a fejlesztőnek<!--/f-->. Ekkor egy kód jelenik meg, amely alapján a hiba visszakereshető.</p>',
+    vyzva_h: 'Kipróbálható még ma este',
+    vyzva_p: 'Letölteni, végigmenni az útmutatón, és játszani. A beállítás néhány percet vesz igénybe.',
+    vyzva_android: '⬇ ReCaption telefonra', vyzva_tv: '⬇ ReCaption Android TV-re',
+    vyzva_atv: 'Telepítés Android TV-re: Downloader alkalmazás, kód <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">lépések</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">forráskód (AGPL-3.0)</a> · <a href="licence.html">Licenc és köszönetnyilvánítás</a> · <a href="novinky.html">Újdonságok</a> · <a href="podporit.html">Támogatás ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Ez az alkalmazás nem a Sony Interactive Entertainment vagy a Microsoft terméke. A „PlayStation”, „PS5” és „Xbox” a tulajdonosaik védjegyei.',
+    _title: 'ReCaption – játékfeliratok magyarul',
+    _desc: 'A ReCaption beolvassa a PlayStation 5 vagy Xbox játék angol feliratait, offline lefordítja őket, és egy sávban megjeleníti a TV képe felett. Ingyenes.',
+    _verze: 'Verzió '
+  },
+  uk: {
+    nav_jak: 'Як це працює', nav_pruvodce: 'Майстер налаштування', nav_otazky: 'Питання', nav_kafe: ' Підтримати', nav_stahnout: 'Завантажити',
+    h1: 'Субтитри з гри <span>36 мовами</span> просто на телевізорі',
+    podtitul: 'ReCaption зчитує англійські субтитри гри на PlayStation&nbsp;5 або Xbox, перекладає їх і показує в смузі поверх зображення. Гра й далі йде на TV кабелем без змін.',
+    tl_android: '⬇ Завантажити', tl_atv: '⬇ Завантажити', st_tel_h: '📱 Телефон', st_tv_h: '📺 Android TV', st_tv_kod: 'На TV у застосунку Downloader, код<span class="st-kod">7251949</span>', tl_pruvodce: 'Майстер налаштування', st_rovnou: 'або завантажити напряму:',
+    verze: 'Поточна версія',
+    verze_kde: '· Android TV, телефон, планшет · також <a href="pc.html">Windows</a> (експериментально)',
+    kafe_tl: '☕ Пригостити кавою',
+    tv_aria: 'Приклад: переклад субтитрів у смузі поверх зображення гри',
+    ukol: 'Дістатися до <em>порту</em>',
+    pruh: '<b>NINA:</b> Треба звідси вибиратися. Негайно.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Приклад (українською) – переклад з\'являється поверх англійського субтитру, оригінал може лишатися під ним',
+    jak_h: 'Як це працює',
+    jak_p: 'Так само, як застосунок Remote Play, ReCaption отримує копію зображення з консолі через домашню мережу. Гра йде як завжди – на TV, з контролером, через HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Зчитує субтитри</h3><p>З копії зображення зчитує англійські субтитри, імена персонажів і поточне завдання в грі. Лише текст – нічого не записується.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Перекладає їх</h3><p>Офлайн, прямо на пристрої, звичайною розмовною мовою. Для ще кращого перекладу можна додати власний ключ DeepL.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Показує їх на TV</h3><p>Смуга з перекладом поверх англійського субтитру – розмір, положення, тло й кольори імен налаштовуються пультом.</p>',
+    tv_h: 'Майстер налаштування',
+    q_tv: '1. Який TV?',
+    q_na: '2. Чим налаштовувати?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption працює прямо на TV</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>зчитує телефон з Android, TV показує смугу</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>зчитує телефон з Android, TV показує смугу</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@uk-->Android TV (лише показує)<!--/f--></b><small>слабші TV – ReCaption TV лише показує смугу, зчитує й перекладає телефон</small>',
+    pozn_disp: 'Слабший Android TV лише показує смугу – зчитує й перекладає телефон з Android (експериментально iPhone). ReCaption TV на TV встановлює телефон.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@uk-->Помічник у телефоні з Android<!--/f--></b><small>рекомендовано, необов\'язково – застосунок на телефоні з Android проводить через усі кроки, камера зчитує номер PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@uk-->Лише пульт ТВ<!--/f--></b><small>без застосунку – майстер прямо на TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@uk-->Веб у браузері<!--/f--></b><small>телефон, iPhone або комп\'ютер – QR-код з TV, нічого не треба встановлювати</small>',
+    pozn_atv: 'Android TV зчитує субтитри самостійно й не потребує телефона – помічник у телефоні лише полегшує налаштування.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Телефон з Android</b><small>рекомендовано – телефон зчитує субтитри для TV і проводить через налаштування (підійде й старіший, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@uk-->iPhone (тестовий)<!--/f--></b><small>iPhone зчитує субтитри для TV – встановлюється з комп\'ютера через Sideloadly, діє 7 днів</small>',
+    pozn_tv: 'TV LG і Samsung не можуть самі зчитати зображення гри – зчитує й налаштовує телефон з Android, експериментально також iPhone.',
+    qr_tel: 'відсканувати телефоном',
+    zacit: 'Почати майстер →',
+    umi_h: 'Що вміє ReCaption',
+    umi_1: '<div class="ikona">🌍</div><h3>36 мов перекладу</h3><p>Чеська, словацька, польська, німецька, угорська, українська та інші – з англійської та інших мов субтитрів.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Знає ігри</h3><p>Імена персонажів не перекладаються, жіночі персонажі говорять у жіночому роді. В іграх на кшталт GTA VI також завдання, меню й телефон у грі.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Приватність</h3><p>Переклад працює на пристрої. Без облікового запису; пароль PlayStation вводиться лише на сторінці Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Швидко</h3><p>Субтитр перекладається за частку секунди після появи. Швидкі репліки не пропускаються.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>На свій смак</h3><p>Розмір, положення, тло, кольорові імена, оригінал під перекладом – окремо для кожного TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Безкоштовно</h3><p>Без передплати й реклами. Хто хоче подякувати, може <a href="podporit.html">пригостити кавою</a>.</p>',
+    faq_h: 'Питання',
+    faq_1: '<summary>Чи потрібно щось на PlayStation?</summary><p>Другий (безкоштовний) обліковий запис PlayStation лише для ReCaption, з увімкненим Remote Play. Гра й далі йде на ігровому обліковому записі – <a href="ps5.html">інструкція на 5 хвилин</a>.</p>',
+    faq_2: '<summary>Чи сповільнює це гру або зображення?</summary><p>Ні. Гра йде на TV кабелем, як і раніше; ReCaption лише отримує копію зображення через мережу й малює поверх неї смугу.</p>',
+    faq_3: '<summary>Чи працює з кожною грою?</summary><p>З кожною грою, що має англійські субтитри (або субтитри іншою мовою латинкою). Деякі ігри ReCaption знає краще – імена персонажів, завдання, меню.</p>',
+    faq_4: '<summary>Чи потрібен інтернет?</summary><p>Лише для завантаження застосунку та мови. Далі переклад працює офлайн; DeepL (необов\'язково) – онлайн.</p>',
+    faq_5: '<summary>Чи можна використати iPhone?</summary><p>Для входу й налаштування – так. З TV LG або Samsung експериментально також як зчитувач субтитрів замість телефона з Android – у майстрі вибрати <b><!--f:na_iphone_t@uk-->iPhone (тестовий)<!--/f--></b>; на iPhone встановлюється з комп\'ютера через Sideloadly й діє 7 днів.</p>',
+    faq_6: '<summary>Щось не працює</summary><p>Android: у застосунку <!--f:poslat_android@uk-->⚙ Налаштування → Експериментальне → Налагодження й звіти → Надіслати розробнику<!--/f-->. iPhone: <!--f:poslat_iphone@uk-->Головна → Надіслати розробнику<!--/f-->. З\'явиться код, за яким можна знайти проблему.</p>',
+    vyzva_h: 'Спробувати вже сьогодні ввечері',
+    vyzva_p: 'Завантажити, пройти майстер і грати. Налаштування займає кілька хвилин.',
+    vyzva_android: '⬇ ReCaption для телефонів', vyzva_tv: '⬇ ReCaption для Android TV',
+    vyzva_atv: 'Встановлення на Android TV: застосунок Downloader, код <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">кроки</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">вихідний код (AGPL-3.0)</a> · <a href="licence.html">Ліцензія та подяки</a> · <a href="novinky.html">Що нового</a> · <a href="podporit.html">Підтримати ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Цей застосунок не є продуктом Sony Interactive Entertainment чи Microsoft. «PlayStation», «PS5» і «Xbox» – торговельні марки їхніх власників.',
+    _title: 'ReCaption – субтитри ігор українською',
+    _desc: 'ReCaption зчитує англійські субтитри гри на PlayStation 5 або Xbox, перекладає їх офлайн і показує в смузі поверх зображення на TV. Безкоштовно.',
+    _verze: 'Версія '
+  },
+  es: {
+    nav_jak: 'Cómo funciona', nav_pruvodce: 'Guía de configuración', nav_otazky: 'Preguntas', nav_kafe: ' Apoyar', nav_stahnout: 'Descargar',
+    h1: 'Subtítulos del juego <span>en 36 idiomas</span> directamente en la TV',
+    podtitul: 'ReCaption lee los subtítulos en inglés del juego de PlayStation&nbsp;5 o Xbox, los traduce y los muestra en una barra sobre la imagen. El juego sigue llegando a la TV por el cable, sin cambios.',
+    tl_android: '⬇ Descargar', tl_atv: '⬇ Descargar', st_tel_h: '📱 Teléfono', st_tv_h: '📺 Android TV', st_tv_kod: 'En la TV, la app Downloader, código<span class="st-kod">7251949</span>', tl_pruvodce: 'Guía de configuración', st_rovnou: 'o descargar directamente:',
+    verze: 'Versión actual',
+    verze_kde: '· Android TV, teléfono, tableta · también <a href="pc.html">Windows</a> (experimental)',
+    kafe_tl: '☕ Invitar a un café',
+    tv_aria: 'Ejemplo: traducción de subtítulos en una barra sobre la imagen del juego',
+    ukol: 'Ir al <em>puerto</em>',
+    pruh: '<b>NINA:</b> Tenemos que salir de aquí. Ya.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Ejemplo (español) – la traducción aparece sobre el subtítulo en inglés, el original puede quedar debajo',
+    jak_h: 'Cómo funciona',
+    jak_p: 'Igual que la app Remote Play, ReCaption recibe una copia de la imagen de la consola a través de la red doméstica. Se juega como siempre: en la TV, con el mando, por HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Lee los subtítulos</h3><p>De la copia de la imagen lee los subtítulos en inglés, los nombres de los personajes y el objetivo del juego. Solo texto: no se graba nada.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Los traduce</h3><p>Sin conexión, en el propio dispositivo, en lenguaje cotidiano. Para una traducción aún mejor, se puede añadir una clave propia de DeepL.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Los muestra en la TV</h3><p>Una barra con la traducción sobre el subtítulo en inglés: tamaño, posición, fondo y colores de los nombres se ajustan con el mando a distancia.</p>',
+    tv_h: 'Guía de configuración',
+    q_tv: '1. ¿Qué TV?',
+    q_na: '2. ¿Con qué configurar?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption funciona directamente en la TV</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>un teléfono Android lee, la TV muestra la barra</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>un teléfono Android lee, la TV muestra la barra</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@es-->Android TV (solo muestra)<!--/f--></b><small>TV menos potentes – ReCaption TV solo muestra la barra, un teléfono lee y traduce</small>',
+    pozn_disp: 'Una Android TV menos potente solo muestra la barra: un teléfono Android (de forma experimental un iPhone) lee y traduce. El teléfono instala ReCaption TV en la TV.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@es-->Ayuda en un móvil Android<!--/f--></b><small>recomendado, opcional – la app en un teléfono Android guía por todo el proceso, la cámara lee el número de la PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@es-->Solo el mando de la TV<!--/f--></b><small>sin app – la guía directamente en la TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@es-->Web en un navegador<!--/f--></b><small>un teléfono, iPhone u ordenador – código QR desde la TV, sin instalar nada</small>',
+    pozn_atv: 'Android TV lee los subtítulos por sí sola y no necesita teléfono: el asistente del teléfono solo facilita la configuración.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Teléfono Android</b><small>recomendado – el teléfono lee los subtítulos para la TV y guía la configuración (sirve uno antiguo, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@es-->iPhone (de prueba)<!--/f--></b><small>el iPhone lee los subtítulos para la TV – se instala desde un ordenador con Sideloadly, válido 7 días</small>',
+    pozn_tv: 'Las TV LG y Samsung no pueden leer por sí mismas la imagen del juego: un teléfono Android lee y configura, de forma experimental también un iPhone.',
+    qr_tel: 'escanear con el teléfono',
+    zacit: 'Iniciar la guía →',
+    umi_h: 'Qué hace ReCaption',
+    umi_1: '<div class="ikona">🌍</div><h3>36 idiomas de traducción</h3><p>Checo, eslovaco, polaco, alemán, húngaro, ucraniano y más, desde el inglés y otros idiomas de subtítulos.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Conoce los juegos</h3><p>Los nombres de los personajes no se traducen y los personajes femeninos hablan en femenino. En juegos como GTA VI, también el objetivo, los menús y el teléfono del juego.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Privacidad</h3><p>La traducción se hace en el dispositivo. Sin cuenta; la contraseña de PlayStation solo se escribe en la página de Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Rápido</h3><p>Un subtítulo se traduce una fracción de segundo después de aparecer. Las frases rápidas no se pierden.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>A medida</h3><p>Tamaño, posición, fondo, nombres en color, el original bajo la traducción, por separado para cada TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Gratis</h3><p>Sin suscripción ni anuncios. Si gusta, se puede <a href="podporit.html">invitar a un café</a>.</p>',
+    faq_h: 'Preguntas',
+    faq_1: '<summary>¿Hace falta algo en la PlayStation?</summary><p>Una segunda cuenta de PlayStation (gratuita) solo para ReCaption, con Remote Play activado. Se sigue jugando con la cuenta de juego habitual – <a href="ps5.html">guía de 5 minutos</a>.</p>',
+    faq_2: '<summary>¿Ralentiza el juego o la imagen?</summary><p>No. El juego llega a la TV por el cable como antes; ReCaption solo recibe una copia de la imagen por la red y dibuja la barra encima.</p>',
+    faq_3: '<summary>¿Funciona con todos los juegos?</summary><p>Con todos los juegos que tienen subtítulos en inglés (o en otro idioma con alfabeto latino). ReCaption conoce mejor algunos juegos: nombres de personajes, objetivos, menús.</p>',
+    faq_4: '<summary>¿Hace falta internet?</summary><p>Solo para descargar la app y el idioma. Después la traducción funciona sin conexión; DeepL (opcional), en línea.</p>',
+    faq_5: '<summary>¿Se puede usar un iPhone?</summary><p>Para iniciar sesión y configurar, sí. Con una TV LG o Samsung, de forma experimental también como lector de subtítulos en lugar de un teléfono Android: elegir <b><!--f:na_iphone_t@es-->iPhone (de prueba)<!--/f--></b> en la guía; se instala en el iPhone desde un ordenador con Sideloadly y es válido 7 días.</p>',
+    faq_6: '<summary>Algo no funciona</summary><p>Android: en la app <!--f:poslat_android@es-->⚙ Ajustes → Experimental → Depuración e informes → Enviar al desarrollador<!--/f-->. iPhone: <!--f:poslat_iphone@es-->Inicio → Enviar al desarrollador<!--/f-->. Se obtiene un código con el que se puede localizar el problema.</p>',
+    vyzva_h: 'Para probar esta misma noche',
+    vyzva_p: 'Descargar, seguir la guía y jugar. La configuración lleva unos minutos.',
+    vyzva_android: '⬇ ReCaption para teléfonos', vyzva_tv: '⬇ ReCaption para Android TV',
+    vyzva_atv: 'Instalación en Android TV: la app Downloader, código <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">pasos</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">código fuente (AGPL-3.0)</a> · <a href="licence.html">Licencia y créditos</a> · <a href="novinky.html">Novedades</a> · <a href="podporit.html">Apoyar ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Esta app no es un producto de Sony Interactive Entertainment ni de Microsoft. «PlayStation», «PS5» y «Xbox» son marcas registradas de sus propietarios.',
+    _title: 'ReCaption – subtítulos de juegos en español',
+    _desc: 'ReCaption lee los subtítulos en inglés de los juegos de PlayStation 5 o Xbox, los traduce sin conexión y los muestra en una barra sobre la imagen de la TV. Gratis.',
+    _verze: 'Versión '
+  },
+  fr: {
+    nav_jak: 'Fonctionnement', nav_pruvodce: 'Guide d’installation', nav_otazky: 'Questions', nav_kafe: ' Soutenir', nav_stahnout: 'Télécharger',
+    h1: 'Les sous-titres du jeu <span>en 36 langues</span> directement sur la TV',
+    podtitul: 'ReCaption lit les sous-titres anglais d’un jeu PlayStation&nbsp;5 ou Xbox, les traduit et les affiche dans une bande par-dessus l’image. Le jeu continue d’arriver sur la TV par le câble, sans changement.',
+    tl_android: '⬇ Télécharger', tl_atv: '⬇ Télécharger', st_tel_h: '📱 Téléphone', st_tv_h: '📺 Android TV', st_tv_kod: 'Sur la TV, l’app Downloader, code<span class="st-kod">7251949</span>', tl_pruvodce: 'Guide d’installation', st_rovnou: 'ou télécharger directement :',
+    verze: 'Version actuelle',
+    verze_kde: '· Android TV, téléphone, tablette · aussi <a href="pc.html">Windows</a> (expérimental)',
+    kafe_tl: '☕ Offrir un café',
+    tv_aria: 'Exemple : traduction des sous-titres dans une bande par-dessus l’image du jeu',
+    ukol: 'Rejoindre le <em>port</em>',
+    pruh: '<b>NINA :</b> Il faut sortir d’ici. Tout de suite.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Exemple (français) – la traduction apparaît par-dessus le sous-titre anglais, l’original peut rester en dessous',
+    jak_h: 'Fonctionnement',
+    jak_p: 'Comme l’app Remote Play, ReCaption reçoit une copie de l’image de la console par le réseau domestique. Le jeu se joue comme d’habitude – sur la TV, à la manette, en HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Lit les sous-titres</h3><p>Dans la copie de l’image, il lit les sous-titres anglais, les noms des personnages et l’objectif du jeu. Uniquement le texte – rien n’est enregistré.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Les traduit</h3><p>Hors ligne, directement sur l’appareil, dans une langue naturelle. Pour une traduction encore meilleure, il est possible d’ajouter une clé DeepL personnelle.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Les affiche sur la TV</h3><p>Une bande avec la traduction par-dessus le sous-titre anglais – taille, position, fond et couleurs des noms se règlent avec la télécommande.</p>',
+    tv_h: 'Guide d’installation',
+    q_tv: '1. Quelle TV ?',
+    q_na: '2. Configurer avec ?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption fonctionne directement sur la TV</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>un téléphone Android lit, la TV affiche la bande</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>un téléphone Android lit, la TV affiche la bande</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@fr-->Android TV (affichage seul)<!--/f--></b><small>TV moins puissantes – ReCaption TV affiche seulement la bande, un téléphone lit et traduit</small>',
+    pozn_disp: 'Une Android TV moins puissante affiche seulement la bande – un téléphone Android (à titre expérimental un iPhone) lit et traduit. Le téléphone installe ReCaption TV sur la TV.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@fr-->Assistant sur un téléphone Android<!--/f--></b><small>recommandé, facultatif – l’app sur un téléphone Android guide à travers toutes les étapes, l’appareil photo lit le numéro de la PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@fr-->Télécommande de la TV seule<!--/f--></b><small>sans app – le guide directement sur la TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@fr-->Web dans un navigateur<!--/f--></b><small>un téléphone, un iPhone ou un ordinateur – QR code depuis la TV, rien à installer</small>',
+    pozn_atv: 'Android TV lit les sous-titres seule et n’a pas besoin de téléphone – l’assistant sur le téléphone facilite seulement la configuration.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Téléphone Android</b><small>recommandé – le téléphone lit les sous-titres pour la TV et guide la configuration (un ancien modèle suffit, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@fr-->iPhone (à l’essai)<!--/f--></b><small>l’iPhone lit les sous-titres pour la TV – installation depuis un ordinateur avec Sideloadly, valable 7 jours</small>',
+    pozn_tv: 'Les TV LG et Samsung ne peuvent pas lire elles-mêmes l’image du jeu – un téléphone Android lit et configure, à titre expérimental aussi un iPhone.',
+    qr_tel: 'scanner avec le téléphone',
+    zacit: 'Lancer le guide →',
+    umi_h: 'Ce que ReCaption sait faire',
+    umi_1: '<div class="ikona">🌍</div><h3>36 langues de traduction</h3><p>Français, italien, allemand, espagnol, polonais, tchèque et bien d’autres – depuis l’anglais et d’autres langues de sous-titres.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Connaît les jeux</h3><p>Les noms des personnages ne sont pas traduits, les personnages féminins parlent au féminin. Pour des jeux comme GTA VI, aussi l’objectif, les menus et le téléphone du jeu.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Confidentialité</h3><p>La traduction se fait sur l’appareil. Aucun compte ; le mot de passe PlayStation se saisit uniquement sur la page de Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Rapide</h3><p>Un sous-titre est traduit une fraction de seconde après son apparition. Les répliques rapides ne sont pas sautées.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Sur mesure</h3><p>Taille, position, fond, noms en couleur, l’original sous la traduction – séparément pour chaque TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Gratuit</h3><p>Sans abonnement, sans publicité. Pour soutenir le projet : <a href="podporit.html">offrir un café</a>.</p>',
+    faq_h: 'Questions fréquentes',
+    faq_1: '<summary>Faut-il quelque chose sur la PlayStation ?</summary><p>Un deuxième compte PlayStation (gratuit) réservé à ReCaption, avec Remote Play activé. Le jeu continue sur le compte de jeu habituel – <a href="ps5.html">guide de 5 minutes</a>.</p>',
+    faq_2: '<summary>Le jeu ou l’image sont-ils ralentis ?</summary><p>Non. Le jeu arrive sur la TV par le câble comme avant ; ReCaption reçoit seulement une copie de l’image par le réseau et dessine la bande par-dessus.</p>',
+    faq_3: '<summary>Est-ce que ça marche avec tous les jeux ?</summary><p>Avec tous les jeux qui ont des sous-titres anglais (ou dans une autre langue en alphabet latin). ReCaption connaît mieux certains jeux – noms des personnages, objectifs, menus.</p>',
+    faq_4: '<summary>Faut-il Internet ?</summary><p>Seulement pour télécharger l’app et la langue. La traduction fonctionne ensuite hors ligne ; DeepL (facultatif) en ligne.</p>',
+    faq_5: '<summary>Un iPhone peut-il servir ?</summary><p>Pour la connexion et la configuration, oui. Avec une TV LG ou Samsung, à titre expérimental aussi comme lecteur de sous-titres à la place d’un téléphone Android – choisir <b><!--f:na_iphone_t@fr-->iPhone (à l’essai)<!--/f--></b> dans le guide ; l’installation sur l’iPhone se fait depuis un ordinateur avec Sideloadly et reste valable 7 jours.</p>',
+    faq_6: '<summary>Quelque chose ne fonctionne pas</summary><p>Android : dans l’app <!--f:poslat_android@fr-->⚙ Réglages → Expérimental → Débogage et rapports → Envoyer au développeur<!--/f-->. iPhone : <!--f:poslat_iphone@fr-->Accueil → Envoyer au développeur<!--/f-->. Un code est fourni, grâce auquel le problème peut être retrouvé.</p>',
+    vyzva_h: 'À essayer dès ce soir',
+    vyzva_p: 'Télécharger, suivre le guide et jouer. La configuration prend quelques minutes.',
+    vyzva_android: '⬇ ReCaption pour téléphone', vyzva_tv: '⬇ ReCaption pour Android TV',
+    vyzva_atv: 'Installation sur Android TV : l’app Downloader, code <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">étapes</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">code source (AGPL-3.0)</a> · <a href="licence.html">Licence et remerciements</a> · <a href="novinky.html">Nouveautés</a> · <a href="podporit.html">Soutenir ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Cette application n’est pas un produit de Sony Interactive Entertainment ni de Microsoft. « PlayStation », « PS5 » et « Xbox » sont des marques de leurs propriétaires.',
+    _title: 'ReCaption – sous-titres de jeux en français',
+    _desc: 'ReCaption lit les sous-titres anglais d’un jeu PlayStation 5 ou Xbox, les traduit hors ligne et les affiche dans une bande par-dessus l’image sur la TV. Gratuit.',
+    _verze: 'Version '
+  },
+  it: {
+    nav_jak: 'Come funziona', nav_pruvodce: 'Guida all’installazione', nav_otazky: 'Domande', nav_kafe: ' Sostenere', nav_stahnout: 'Download',
+    h1: 'I sottotitoli del gioco <span>in 36 lingue</span> direttamente sulla TV',
+    podtitul: 'ReCaption legge i sottotitoli inglesi di un gioco per PlayStation&nbsp;5 o Xbox, li traduce e li mostra in una barra sopra l’immagine. Il gioco continua ad arrivare alla TV via cavo, senza modifiche.',
+    tl_android: '⬇ Download', tl_atv: '⬇ Download', st_tel_h: '📱 Telefono', st_tv_h: '📺 Android TV', st_tv_kod: 'Sulla TV, l’app Downloader, codice<span class="st-kod">7251949</span>', tl_pruvodce: 'Guida all’installazione', st_rovnou: 'oppure scaricare direttamente:',
+    verze: 'Versione attuale',
+    verze_kde: '· Android TV, telefono, tablet · anche <a href="pc.html">Windows</a> (sperimentale)',
+    kafe_tl: '☕ Offrire un caffè',
+    tv_aria: 'Esempio: traduzione dei sottotitoli in una barra sopra l’immagine del gioco',
+    ukol: 'Raggiungere il <em>porto</em>',
+    pruh: '<b>NINA:</b> Dobbiamo andarcene da qui. Subito.<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'Esempio (italiano) – la traduzione appare sopra il sottotitolo inglese, l’originale può restare sotto',
+    jak_h: 'Come funziona',
+    jak_p: 'Come l’app Remote Play, ReCaption riceve una copia dell’immagine dalla console tramite la rete domestica. Si gioca come sempre – sulla TV, con il controller, via HDMI.',
+    jak_1: '<span class="cislo">1</span><h3>Legge i sottotitoli</h3><p>Dalla copia dell’immagine legge i sottotitoli inglesi, i nomi dei personaggi e l’obiettivo del gioco. Solo il testo – non viene registrato nulla.</p>',
+    jak_2: '<span class="cislo">2</span><h3>Li traduce</h3><p>Offline, direttamente sul dispositivo, in una lingua naturale. Per una traduzione ancora migliore si può aggiungere una propria chiave DeepL.</p>',
+    jak_3: '<span class="cislo">3</span><h3>Li mostra sulla TV</h3><p>Una barra con la traduzione sopra il sottotitolo inglese – dimensione, posizione, sfondo e colori dei nomi si regolano con il telecomando.</p>',
+    tv_h: 'Guida all’installazione',
+    q_tv: '1. Quale TV?',
+    q_na: '2. Configurare con?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption funziona direttamente sulla TV</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>un telefono Android legge, la TV mostra la barra</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>un telefono Android legge, la TV mostra la barra</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@it-->Android TV (solo visualizza)<!--/f--></b><small>TV meno potenti – ReCaption TV mostra solo la barra, un telefono legge e traduce</small>',
+    pozn_disp: 'Una Android TV meno potente mostra solo la barra – un telefono Android (in via sperimentale un iPhone) legge e traduce. Il telefono installa ReCaption TV sulla TV.',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@it-->Assistente su un telefono Android<!--/f--></b><small>consigliato, facoltativo – l’app su un telefono Android guida attraverso tutto, la fotocamera legge il numero della PS5</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@it-->Solo telecomando della TV<!--/f--></b><small>senza app – la guida direttamente sulla TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@it-->Web nel browser<!--/f--></b><small>un telefono, iPhone o computer – codice QR dalla TV, niente da installare</small>',
+    pozn_atv: 'Android TV legge i sottotitoli da sola e non ha bisogno del telefono – l’assistente sul telefono rende solo più facile la configurazione.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Telefono Android</b><small>consigliato – il telefono legge i sottotitoli per la TV e guida la configurazione (va bene anche uno vecchio, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@it-->iPhone (in prova)<!--/f--></b><small>l’iPhone legge i sottotitoli per la TV – si installa da un computer con Sideloadly, valido 7 giorni</small>',
+    pozn_tv: 'Le TV LG e Samsung non possono leggere da sole l’immagine del gioco – un telefono Android legge e configura, in via sperimentale anche un iPhone.',
+    qr_tel: 'scansionare con il telefono',
+    zacit: 'Avviare la guida →',
+    umi_h: 'Cosa sa fare ReCaption',
+    umi_1: '<div class="ikona">🌍</div><h3>36 lingue di traduzione</h3><p>Italiano, francese, tedesco, spagnolo, polacco, ceco e altre – dall’inglese e da altre lingue dei sottotitoli.</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>Conosce i giochi</h3><p>I nomi dei personaggi non vengono tradotti, i personaggi femminili parlano al femminile. Per giochi come GTA VI anche l’obiettivo, i menu e il telefono nel gioco.</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>Privacy</h3><p>La traduzione avviene sul dispositivo. Nessun account; la password PlayStation si inserisce solo sulla pagina di Sony.</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>Veloce</h3><p>Un sottotitolo viene tradotto una frazione di secondo dopo la sua comparsa. Le battute rapide non vengono saltate.</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>Su misura</h3><p>Dimensione, posizione, sfondo, nomi colorati, l’originale sotto la traduzione – separatamente per ogni TV.</p>',
+    umi_6: '<div class="ikona">☕</div><h3>Gratis</h3><p>Nessun abbonamento, nessuna pubblicità. Per sostenere il progetto: <a href="podporit.html">offrire un caffè</a>.</p>',
+    faq_h: 'Domande frequenti',
+    faq_1: '<summary>Serve qualcosa sulla PlayStation?</summary><p>Un secondo account PlayStation (gratuito) solo per ReCaption, con Remote Play attivato. Si continua a giocare con il proprio account di gioco – <a href="ps5.html">guida di 5 minuti</a>.</p>',
+    faq_2: '<summary>Rallenta il gioco o l’immagine?</summary><p>No. Il gioco arriva alla TV via cavo come prima; ReCaption riceve solo una copia dell’immagine tramite la rete e disegna la barra sopra.</p>',
+    faq_3: '<summary>Funziona con tutti i giochi?</summary><p>Con tutti i giochi che hanno sottotitoli in inglese (o in un’altra lingua in alfabeto latino). ReCaption conosce meglio alcuni giochi – nomi dei personaggi, obiettivi, menu.</p>',
+    faq_4: '<summary>Serve Internet?</summary><p>Solo per scaricare l’app e la lingua. Poi la traduzione funziona offline; DeepL (facoltativo) online.</p>',
+    faq_5: '<summary>Si può usare un iPhone?</summary><p>Per l’accesso e la configurazione sì. Con una TV LG o Samsung, in via sperimentale anche come lettore di sottotitoli al posto di un telefono Android – scegliere <b><!--f:na_iphone_t@it-->iPhone (in prova)<!--/f--></b> nella guida; si installa sull’iPhone da un computer con Sideloadly ed è valido 7 giorni.</p>',
+    faq_6: '<summary>Qualcosa non funziona</summary><p>Android: nell’app <!--f:poslat_android@it-->⚙ Impostazioni → Sperimentale → Debug e segnalazioni → Inviare allo sviluppatore<!--/f-->. iPhone: <!--f:poslat_iphone@it-->Home → Inviare allo sviluppatore<!--/f-->. Si riceve un codice con cui il problema può essere ritrovato.</p>',
+    vyzva_h: 'Da provare stasera',
+    vyzva_p: 'Scaricare, seguire la guida e giocare. La configurazione richiede pochi minuti.',
+    vyzva_android: '⬇ ReCaption per telefono', vyzva_tv: '⬇ ReCaption per Android TV',
+    vyzva_atv: 'Installazione su Android TV: l’app Downloader, codice <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">passaggi</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">codice sorgente (AGPL-3.0)</a> · <a href="licence.html">Licenza e ringraziamenti</a> · <a href="novinky.html">Novità</a> · <a href="podporit.html">Sostenere ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'Questa app non è un prodotto di Sony Interactive Entertainment né di Microsoft. “PlayStation”, “PS5” e “Xbox” sono marchi dei rispettivi proprietari.',
+    _title: 'ReCaption – sottotitoli dei giochi in italiano',
+    _desc: 'ReCaption legge i sottotitoli inglesi di un gioco per PlayStation 5 o Xbox, li traduce offline e li mostra in una barra sopra l’immagine sulla TV. Gratis.',
+    _verze: 'Versione '
+  },
+  hi: {
+    nav_jak: 'यह कैसे काम करता है', nav_pruvodce: 'सेटअप गाइड', nav_otazky: 'सवाल', nav_kafe: ' सहयोग', nav_stahnout: 'डाउनलोड',
+    h1: 'गेम के सबटाइटल <span>36 भाषाओं में</span> सीधे TV पर',
+    podtitul: 'ReCaption PlayStation&nbsp;5 या Xbox गेम के अंग्रेज़ी सबटाइटल पढ़ता है, उनका अनुवाद करता है और उन्हें तस्वीर के ऊपर एक पट्टी में दिखाता है। गेम पहले की तरह केबल से TV तक जाता है, बिना किसी बदलाव के।',
+    tl_android: '⬇ डाउनलोड', tl_atv: '⬇ डाउनलोड', st_tel_h: '📱 फ़ोन', st_tv_h: '📺 Android TV', st_tv_kod: 'TV पर Downloader ऐप, कोड<span class="st-kod">7251949</span>', tl_pruvodce: 'सेटअप गाइड', st_rovnou: 'या सीधे डाउनलोड:',
+    verze: 'मौजूदा संस्करण',
+    verze_kde: '· Android TV, फ़ोन, टैबलेट · साथ ही <a href="pc.html">Windows</a> (प्रायोगिक)',
+    kafe_tl: '☕ एक कॉफ़ी का सहयोग',
+    tv_aria: 'उदाहरण: गेम की तस्वीर के ऊपर पट्टी में सबटाइटल का अनुवाद',
+    ukol: '<em>बंदरगाह</em> तक पहुँचना',
+    pruh: '<b>NINA:</b> हमें यहाँ से निकलना होगा। अभी।<small><b>NINA:</b> We need to get out of here. Now.</small>',
+    popisek_tv: 'उदाहरण (हिन्दी) – अनुवाद अंग्रेज़ी सबटाइटल के ऊपर दिखता है, मूल पाठ उसके नीचे रह सकता है',
+    jak_h: 'यह कैसे काम करता है',
+    jak_p: 'Remote Play ऐप की तरह ReCaption घर के नेटवर्क से कंसोल की तस्वीर की एक कॉपी लेता है। खेलना हमेशा की तरह होता है – TV पर, कंट्रोलर से, HDMI के ज़रिए।',
+    jak_1: '<span class="cislo">1</span><h3>सबटाइटल पढ़ता है</h3><p>तस्वीर की कॉपी से अंग्रेज़ी सबटाइटल, किरदारों के नाम और गेम का उद्देश्य पढ़ता है। सिर्फ़ टेक्स्ट – कुछ भी रिकॉर्ड नहीं होता।</p>',
+    jak_2: '<span class="cislo">2</span><h3>अनुवाद करता है</h3><p>ऑफ़लाइन, सीधे डिवाइस पर, आम बोलचाल की भाषा में। और भी बेहतर अनुवाद के लिए अपनी DeepL कुंजी जोड़ी जा सकती है।</p>',
+    jak_3: '<span class="cislo">3</span><h3>TV पर दिखाता है</h3><p>अंग्रेज़ी सबटाइटल के ऊपर अनुवाद वाली पट्टी – आकार, जगह, पृष्ठभूमि और नामों के रंग रिमोट से बदले जा सकते हैं।</p>',
+    tv_h: 'सेटअप गाइड',
+    q_tv: '1. कौन-सा TV?',
+    q_na: '2. किससे सेट करना है?',
+    tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption सीधे TV पर चलता है</small>',
+    tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>Android फ़ोन पढ़ता है, TV पट्टी दिखाता है</small>',
+    tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>Android फ़ोन पढ़ता है, TV पट्टी दिखाता है</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@hi-->Android TV (केवल डिस्प्ले)<!--/f--></b><small>कमज़ोर TV – ReCaption TV सिर्फ़ पट्टी दिखाता है, फ़ोन पढ़ता और अनुवाद करता है</small>',
+    pozn_disp: 'कमज़ोर Android TV सिर्फ़ पट्टी दिखाता है – Android फ़ोन (प्रायोगिक रूप से iPhone) पढ़ता और अनुवाद करता है। फ़ोन ही TV पर ReCaption TV इंस्टॉल करता है।',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@hi-->Android फ़ोन पर सहायक<!--/f--></b><small>सुझाया गया, वैकल्पिक – Android फ़ोन का ऐप हर क़दम पर मार्गदर्शन करता है, कैमरा PS5 का नंबर पढ़ लेता है</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@hi-->केवल TV रिमोट<!--/f--></b><small>बिना ऐप – गाइड सीधे TV पर</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@hi-->ब्राउज़र में वेब<!--/f--></b><small>फ़ोन, iPhone या कंप्यूटर – TV से QR कोड, कुछ भी इंस्टॉल नहीं करना</small>',
+    pozn_atv: 'Android TV सबटाइटल ख़ुद पढ़ता है और उसे फ़ोन की ज़रूरत नहीं – फ़ोन वाला सहायक सिर्फ़ सेटअप आसान बनाता है।',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Android फ़ोन</b><small>सुझाया गया – फ़ोन TV के लिए सबटाइटल पढ़ता है और सेटअप में मार्गदर्शन करता है (पुराना फ़ोन भी चलेगा, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@hi-->iPhone (परीक्षण)<!--/f--></b><small>iPhone TV के लिए सबटाइटल पढ़ता है – कंप्यूटर से Sideloadly के ज़रिए इंस्टॉल होता है, 7 दिन तक मान्य</small>',
+    pozn_tv: 'LG और Samsung TV गेम की तस्वीर ख़ुद नहीं पढ़ सकते – Android फ़ोन पढ़ता और सेटअप करता है, प्रायोगिक रूप से iPhone भी।',
+    qr_tel: 'फ़ोन से स्कैन करना',
+    zacit: 'गाइड शुरू करना →',
+    umi_h: 'ReCaption क्या-क्या कर सकता है',
+    umi_1: '<div class="ikona">🌍</div><h3>अनुवाद की 36 भाषाएँ</h3><p>हिन्दी, जर्मन, फ़्रेंच, स्पेनिश, पोलिश, चेक और कई अन्य – अंग्रेज़ी और सबटाइटल की दूसरी भाषाओं से।</p>',
+    umi_2: '<div class="ikona">🎮</div><h3>गेम को जानता है</h3><p>किरदारों के नाम अनुवाद नहीं होते, महिला किरदार स्त्रीलिंग में बोलती हैं। GTA VI जैसे गेम में उद्देश्य, मेनू और गेम का फ़ोन भी।</p>',
+    umi_3: '<div class="ikona">🔒</div><h3>निजता</h3><p>अनुवाद डिवाइस पर ही होता है। कोई खाता नहीं; PlayStation का पासवर्ड सिर्फ़ Sony के पेज पर डाला जाता है।</p>',
+    umi_4: '<div class="ikona">⚡</div><h3>तेज़</h3><p>सबटाइटल दिखने के एक पल बाद ही उसका अनुवाद हो जाता है। तेज़ संवाद भी छूटते नहीं।</p>',
+    umi_5: '<div class="ikona">🎨</div><h3>अपने हिसाब से</h3><p>आकार, जगह, पृष्ठभूमि, रंगीन नाम, अनुवाद के नीचे मूल पाठ – हर TV के लिए अलग।</p>',
+    umi_6: '<div class="ikona">☕</div><h3>मुफ़्त</h3><p>न सदस्यता, न विज्ञापन। पसंद आने पर <a href="podporit.html">एक कॉफ़ी का सहयोग</a> दिया जा सकता है।</p>',
+    faq_h: 'अक्सर पूछे जाने वाले सवाल',
+    faq_1: '<summary>क्या PlayStation पर कुछ चाहिए?</summary><p>सिर्फ़ ReCaption के लिए एक दूसरा (मुफ़्त) PlayStation खाता, जिसमें Remote Play चालू हो। खेलना अपने गेमिंग खाते पर ही जारी रहता है – <a href="ps5.html">5 मिनट की गाइड</a>।</p>',
+    faq_2: '<summary>क्या इससे गेम या तस्वीर धीमी होती है?</summary><p>नहीं। गेम पहले की तरह केबल से TV तक जाता है; ReCaption नेटवर्क से सिर्फ़ तस्वीर की कॉपी लेता है और उसके ऊपर पट्टी बनाता है।</p>',
+    faq_3: '<summary>क्या यह हर गेम के साथ चलता है?</summary><p>हर उस गेम के साथ जिसमें अंग्रेज़ी सबटाइटल हों (या लैटिन लिपि वाली किसी दूसरी भाषा में)। कुछ गेम ReCaption बेहतर जानता है – किरदारों के नाम, उद्देश्य, मेनू।</p>',
+    faq_4: '<summary>क्या इंटरनेट चाहिए?</summary><p>सिर्फ़ ऐप और भाषा डाउनलोड करने के लिए। उसके बाद अनुवाद ऑफ़लाइन चलता है; DeepL (वैकल्पिक) ऑनलाइन।</p>',
+    faq_5: '<summary>क्या iPhone काम आ सकता है?</summary><p>साइन-इन और सेटअप के लिए, हाँ। LG या Samsung TV के साथ प्रायोगिक रूप से Android फ़ोन की जगह सबटाइटल पढ़ने के लिए भी – गाइड में <b><!--f:na_iphone_t@hi-->iPhone (परीक्षण)<!--/f--></b> चुनना; यह iPhone पर कंप्यूटर से Sideloadly के ज़रिए इंस्टॉल होता है और 7 दिन तक मान्य रहता है।</p>',
+    faq_6: '<summary>कुछ काम नहीं कर रहा</summary><p>Android: ऐप में <!--f:poslat_android@hi-->⚙ सेटिंग → प्रायोगिक → डीबगिंग और रिपोर्ट → डेवलपर को भेजें<!--/f-->। iPhone: <!--f:poslat_iphone@hi-->होम → डेवलपर को भेजें<!--/f-->। एक कोड मिलता है, जिससे समस्या ढूँढी जा सकती है।</p>',
+    vyzva_h: 'आज शाम ही आज़माना',
+    vyzva_p: 'डाउनलोड करना, गाइड पूरी करना और खेलना। सेटअप में कुछ ही मिनट लगते हैं।',
+    vyzva_android: '⬇ फ़ोन के लिए ReCaption', vyzva_tv: '⬇ Android TV के लिए ReCaption',
+    vyzva_atv: 'Android TV पर इंस्टॉल: Downloader ऐप, कोड <b>7251949</b> · <a href="pruvodce.html#tv=atv&amp;na=ovladac&amp;in=downloader&amp;k=0&amp;p=2">क़दम</a>',
+    pata_1: '© ReCaption · <a href="https://github.com/ReCaptionAS/ReCaption">सोर्स कोड (AGPL-3.0)</a> · <a href="licence.html">लाइसेंस और आभार</a> · <a href="novinky.html">नया क्या है</a> · <a href="podporit.html">सहयोग ☕</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a>',
+    pata_2: 'यह ऐप Sony Interactive Entertainment या Microsoft का उत्पाद नहीं है। “PlayStation”, “PS5” और “Xbox” अपने-अपने मालिकों के ट्रेडमार्क हैं।',
+    _title: 'ReCaption – गेम के सबटाइटल हिन्दी में',
+    _desc: 'ReCaption PlayStation 5 या Xbox गेम के अंग्रेज़ी सबटाइटल पढ़ता है, ऑफ़लाइन अनुवाद करता है और TV पर तस्वीर के ऊपर एक पट्टी में दिखाता है। मुफ़्त।',
+    _verze: 'संस्करण '
+  }
   };
-  var NAVODY = /^(android-tv|deepl|lg|mac|pc|podporit|ps5|samsung|telefon|xbox|zacit|zkratka)\.html/;
-  var CS = {}, HLAVA = { cs: [document.title, ''], en: ['ReCaption – game subtitles in your language', 'ReCaption reads English subtitles from your PlayStation 5 or Xbox game, translates them offline and shows them in a bar over the picture on your TV. Free.'] };
-  var md = document.querySelector('meta[name=description]');
-  HLAVA.cs[1] = md ? md.getAttribute('content') : '';
+  // text klíče k v jazyce J; null = česky z HTML (čeština, slovenštině chybějící klíč), jinak chybějící klíč anglicky
+  function tr(k) {
+    if (J === 'cs') return null;
+    var d = T[J];
+    if (d && d[k] != null) return d[k];
+    return J === 'sk' ? null : T.en[k];
+  }
+  var NAVODY = /^(android-tv|deepl|lg|licence|mac|novinky|pc|podporit|ps5|samsung|soukromi|telefon|xbox|zacit|zkratka)\.html/;
+  var CS = {}, md = document.querySelector('meta[name=description]');
+  CS._title = document.title; CS._desc = md ? md.getAttribute('content') : ''; CS._verze = 'Verze ';
+  function slovo(k) { var x = tr(k); return x == null ? CS[k] : x; }
 
   function pouzij() {
     document.documentElement.lang = J;
-    document.title = HLAVA[J][0];
-    if (md) md.setAttribute('content', HLAVA[J][1]);
+    document.title = slovo('_title');
+    if (md) md.setAttribute('content', slovo('_desc'));
     var el = document.querySelectorAll('[data-i]');
     for (var i = 0; i < el.length; i++) {
       var k = el[i].getAttribute('data-i');
       if (!(k in CS)) CS[k] = el[i].innerHTML;
       var otevreno = el[i].tagName === 'DETAILS' && el[i].open;
-      el[i].innerHTML = J === 'en' && EN[k] ? EN[k] : CS[k];
+      el[i].innerHTML = slovo(k);
       if (otevreno) el[i].open = true;
     }
     var ar = document.querySelectorAll('[data-i-aria]');
     for (var a = 0; a < ar.length; a++) {
       var ka = ar[a].getAttribute('data-i-aria');
       if (!(('aria_' + ka) in CS)) CS['aria_' + ka] = ar[a].getAttribute('aria-label');
-      ar[a].setAttribute('aria-label', J === 'en' ? EN[ka] : CS['aria_' + ka]);
+      var xa = tr(ka); ar[a].setAttribute('aria-label', xa == null ? CS['aria_' + ka] : xa);
     }
-    if (VERZE) document.getElementById('verze').textContent = (J === 'en' ? 'Version ' : 'Verze ') + VERZE;
+    if (VERZE) document.getElementById('verze').textContent = slovo('_verze') + VERZE;
     var odk = document.querySelectorAll('a[href]');
     for (var o = 0; o < odk.length; o++) {
-      var h = odk[o].getAttribute('href').replace(/^en\//, '');
-      if (NAVODY.test(h)) odk[o].setAttribute('href', (J === 'en' ? 'en/' : '') + h);
+      var h = odk[o].getAttribute('href').replace(/^(en|sk|pl|de)\//, '');
+      if (NAVODY.test(h)) odk[o].setAttribute('href', RJ.slozka(J) + h);
     }
-    var jl = document.querySelectorAll('.jazyk a');
-    for (var j = 0; j < jl.length; j++) jl[j].className = jl[j].getAttribute('data-lang') === J ? 'on' : '';
   }
-  var jl = document.querySelectorAll('.jazyk a');
-  for (var z = 0; z < jl.length; z++) jl[z].onclick = function () {
-    J = this.getAttribute('data-lang');
-    try { localStorage.setItem(KLIC, J); } catch (e) {}
-    try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lang=(cs|en)(?=&|$)/, '').replace(/^&/, '?') + location.hash); } catch (e) {}
+  RJ.prepinac(document.getElementById('jazyk'), J, function (l) {
+    J = l;
+    try { history.replaceState(null, '', RJ.bezLang()); } catch (e) {}
     pouzij();
-  };
+  });
   pouzij();
 
   // číslo verze z kanálu latest (např. „250 1.00-rc6“)
@@ -465,7 +991,7 @@ footer a{color:var(--slaby)}
     x.open('GET', '/d/latest/version.txt');
     x.onload = function () {
       var t = (x.responseText || '').trim().split(/\s+/);
-      if (x.status === 200 && t[1]) { VERZE = t[1]; document.getElementById('verze').textContent = (J === 'en' ? 'Version ' : 'Verze ') + VERZE; }
+      if (x.status === 200 && t[1]) { VERZE = t[1]; document.getElementById('verze').textContent = slovo('_verze') + VERZE; }
     };
     x.send();
   } catch (e) {}

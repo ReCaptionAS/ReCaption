@@ -1,0 +1,97 @@
+---
+lang: de
+---
+# ReCaption für Windows-PCs (experimentell)
+
+Ein Computer kann statt eines Android-Handys das Lesegerät für einen **TV von LG oder Samsung** sein – praktisch vor allem
+mit einem iPhone. Das Spiel geht von der PS5 per Kabel zum TV und gespielt wird wie immer mit dem 🟢 Spielkonto. Der Computer verbindet sich
+über Remote Play mit dem 🔵 Konto für ReCaption mit der PS5, liest das Bild, übersetzt und schickt fertige Sätze an ReCaption auf dem TV.
+
+Benötigt: **Windows 10 oder 11 (64 Bit)** im selben Heimnetz wie PS5 und TV, etwa 1,5 GB Speicherplatz.
+Mac: Die Version für Mac ist in Vorbereitung und noch nicht zum Herunterladen verfügbar ([was nötig sein wird](mac.md)).
+
+<a id="stazeni"></a>
+## 1. Herunterladen und starten
+
+1. **[ReCaption-PC.zip herunterladen](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
+   (etwa 250 MB).
+2. Das ZIP entpacken (Rechtsklick → **Alle extrahieren**), z. B. in die Dokumente, und im Ordner **ReCaption.exe** starten.
+   Es wird nichts installiert; durch Löschen des Ordners verschwindet ReCaption. Neue Version = erneut herunterladen und entpacken, die Einstellungen bleiben.
+3. Die App ist nicht signiert, daher kann Windows „Der Computer wurde durch Windows geschützt“ anzeigen –
+   **Weitere Informationen → Trotzdem ausführen**.
+
+<a id="povoleni"></a>
+## 2. Berechtigungen (nur beim ersten Mal)
+
+- **Firewall** – auf die Frage von Windows **Zugriff zulassen** (PS5 und TV werden im Heimnetz gesucht, TV und Handy
+  verbinden sich mit dem Computer).
+- Das Bild des Spielfensters gibt Windows ohne weitere Berechtigung frei.
+
+<a id="priprava"></a>
+## 3. Vorbereitung (nur beim ersten Mal)
+
+Auf der Seite **Start**:
+
+- **Übersetzung · fehlt → Vorbereiten** – lädt das Übersetzungsmodell für die gewählte Sprache herunter (etwa eine Minute).
+- **chiaki-ng · fehlt → Herunterladen** – das Programm für Remote Play, über das sich der Computer mit der PS5 verbindet (etwa 120 MB).
+
+<a id="ctecka"></a>
+## 4. Lesegerät für den TV
+
+1. **⚙ Einstellungen → Verwendung → Lesegerät für den TV** (unter Windows ist Spielen am PC voreingestellt).
+2. **PS5 · nicht gekoppelt → Koppeln** – 🔵 Konto für ReCaption (zweiter Benutzer auf der PS5, siehe [Anleitung zur PS5](ps5.md#ucet)):
+   mit dem Handy (auch iPhone) über den QR-Code anmelden, dann auf der PS5 unter dem 🔵 Benutzer **Settings → System →
+   Remote Play → Pair Device** (in älterer Systemsoftware Link Device) und die achtstellige Nummer in ReCaption eintippen.
+   Danach auf der PS5 zurück zum 🟢 Spielkonto.
+3. ReCaption auf den TV: mit einem Android-Handy nach [LG](lg.md) / [Samsung](samsung.md); nur vom Computer aus
+   [LG über webOS Dev Manager](lg.md#pocitac) / [Samsung über Apps2Samsung für Computer](samsung.md#pocitac).
+4. Am TV **ReCaption** starten und den HDMI-Eingang mit der PS5 wählen – der TV findet den Computer im Netz selbst.
+5. **Starten.** Dann die PS5 mit dem Controller einschalten – der Computer verbindet sich selbst, weckt die PS5 aber nicht von sich aus. Das Fenster von chiaki-ng kann
+   hinter anderen Fenstern bleiben, nur **nicht minimieren** (ein minimiertes Fenster meldet ReCaption auf Start mit der Schaltfläche Fenster wiederherstellen).
+   Der Ton vom Computer ist stumm.
+6. Der Computer darf nicht in den Ruhezustand gehen: am Netzteil lassen und in ReCaption **⚙ → Verwendung → PC beim Übersetzen wach halten · Ja** (solange die Übersetzung läuft,
+   schläft der PC nicht ein und der Bildschirm bleibt an; nach Stopp gelten wieder die Einstellungen von Windows).
+
+<a id="hrani"></a>
+## 5. Direkt am Computer spielen
+
+**⚙ → Verwendung → Spielen am PC** und die Schaltfläche **Spielen**: Das Spiel läuft im Fenster von chiaki-ng auf dem Computer mit dem 🟢 Spielkonto
+und die Übersetzung erscheint in einem Balken über dem Spielfenster (⚙ → Ausgabe: Balken am PC, TV oder beides).
+
+---
+
+## Gemeinsam für Windows und Mac
+
+<a id="ucet"></a>
+### Welches PlayStation-Konto (je nach Verwendung)
+
+Beide Verwendungen haben eine eigene Kopplung und ein eigenes Konto – ein Wechsel in ⚙ → Verwendung löscht nichts.
+
+| ⚙ → Verwendung | Wo gespielt wird | Konto beim Koppeln | Auf der PS5 beim Koppeln |
+|---|---|---|---|
+| **Lesegerät für den TV** | auf der PS5, Bild per Kabel zum TV | 🔵 **Konto für ReCaption** (zweiter Benutzer auf der PS5, [Anleitung](ps5.md#ucet)) | zu 🔵 wechseln, Remote Play → Pair Device; dann zurück zu 🟢 |
+| **Spielen am PC / am Mac** | im Fenster von chiaki-ng auf dem Computer | 🟢 **Spielkonto** – ein zweites Konto ist hier nicht nötig | unter dem 🟢 Spielbenutzer Enable Remote Play und Pair Device |
+
+- E-Mail und Passwort werden nur auf der Seite von Sony eingegeben – auf dem Handy über den QR-Code aus dem Fenster von ReCaption oder mit der Schaltfläche
+  **Im Browser anmelden** auf diesem Computer. In ReCaption oder chiaki-ng wird kein Passwort eingegeben.
+- **Achtung beim Lesegerät für den TV:** Der Browser am Computer ist oft mit dem 🟢 Spielkonto angemeldet (vom Spielen oder vom PlayStation Store)
+  und Sony fragt dann nicht nach dem Passwort und nimmt dieses Konto. Daher in einem privaten Fenster oder mit dem Handy anmelden. (Ein Spielkonto, mit dem
+  bereits Spielen am PC / am Mac gekoppelt wurde, erkennt ReCaption selbst: „Konto · Spielkonto“.)
+- Im Spiel auf der PS5 (Lesegerät für den TV) wird weiter mit dem 🟢 Spielkonto gespielt. Das gekoppelte 🔵 Konto verbindet sich nach Starten selbst mit der PS5.
+
+<a id="rozdily"></a>
+### Windows und Mac
+
+App-Fenster, die Seiten Start / Untertitel / ⚙ Einstellungen, Lesen, Übersetzung, DeepL, Spielprofile und das Senden an den TV sind gleich.
+Unterschiedlich ist nur, was das System erlaubt:
+
+| | Windows | Mac |
+|---|---|---|
+| Computer | Windows 10 / 11, 64 Bit | Apple Silicon (M1 und neuer), macOS 12+ |
+| Paket | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → Ordner Programme |
+| Voreingestellte Verwendung | Spielen am PC | Lesegerät für den TV |
+| Berechtigungen | Firewall | Bildschirmaufnahme, Lokales Netzwerk |
+| Minimiertes Fenster von chiaki-ng | ReCaption erkennt es, Schaltfläche Fenster wiederherstellen | wird nicht erkannt – Fenster offen lassen |
+| DeepL-Schlüssel | von Windows verschlüsselt | Schlüsselbund |
+| Beim Übersetzen wach halten | ⚙ → PC wach halten (PC schläft nicht, Bildschirm bleibt an) | ⚙ → Mac wach halten (zusätzlich Deckel offen lassen) |
+| Spielaufzeichnung in einen Ordner | `zaznamy` neben dem Ordner ReCaption | `~/Library/Application Support/ReCaptionTools/zaznamy` |

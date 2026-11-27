@@ -76,8 +76,8 @@ jobs:
             cloudflare
             testy
           persist-credentials: false
-      - name: Kontrola průvodce (data ze šablony core/Pruvodce.kt)
-        run: RECAPTION_VEREJNE="$PWD" node _data/testy/web/pruvodce-web.test.js
+      - name: Kontrola průvodce (data ze šablony core/Pruvodce.kt) a úplnosti překladů webu
+        run: RECAPTION_VEREJNE="$PWD" node _data/testy/web/pruvodce-web.test.js && RECAPTION_VEREJNE="$PWD" node _data/testy/web/web-jazyky.test.js
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./pomoc

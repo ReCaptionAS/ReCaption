@@ -4,7 +4,8 @@
      Od 24. 11. 2026 jedna šablona pro web i aplikaci: kroky, podkroky, texty, klipy a podmínky jsou v app/src/main/java/cz/recaption/core/Pruvodce.kt,
      odtud vygenerované do pruvodce-data.js (gradlew -p ReCaption-data/testy test -Ppruvodce; test PruvodceTest hlídá soulad).
      Tahle stránka jen vykresluje – texty kroků sem nepatří. Video u podkroku: id → videa/<id>-<cs|en>.mp4, délky z videa/kroky.json.
-     Jazyk: cs / en (?lang=…, localStorage recaption_lang, jinak jazyk prohlížeče – cs a sk = čeština). -->
+     Jazyk: 11 jazyků aplikace (jazyk.js: ?lang=…, localStorage recaption_lang, jinak jazyk prohlížeče); texty chybějící v datech:
+     slovenština česky, ostatní anglicky (jako Pruvodce.T.get). -->
 <html lang="cs">
 <head>
 <meta charset="utf-8">
@@ -32,8 +33,8 @@ a{color:var(--zluta)}
 .lista nav a.fb:hover{color:#4a95f5}
 .lista nav .tl{background:var(--zluta);color:#1a1300;padding:7px 14px;border-radius:10px;font-weight:600}
 .jazyk{color:var(--slaby);font-weight:600;font-size:14px;white-space:nowrap;border:1px solid var(--cara);border-radius:8px;padding:4px 8px}
-.jazyk a{font-size:14px!important;cursor:pointer}
-.jazyk a.on{color:var(--text)!important}
+.jazyk{position:relative;display:inline-block}
+.jazyk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 @media (max-width:640px){.lista nav > a:not(.tl):not(.kafe){display:none}}
 @media (max-width:440px){.lista .obal{gap:10px;padding:0 12px}.lista nav{gap:10px}.lista nav .kt{display:none}.logo{font-size:16px}}
 
@@ -137,7 +138,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     <nav>
       <a href="./#jak" data-t="nav_jak">Jak to funguje</a>
       <a href="pruvodce.html" data-t="nav_pruvodce">Průvodce</a>
-      <span class="jazyk"><a data-lang="cs" lang="cs">CZ</a> · <a data-lang="en" lang="en">EN</a></span>
+      <span class="jazyk" id="jazyk"></span>
       <a class="fb" href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener" title="Facebook" aria-label="ReCaption na Facebooku"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
       <a class="kafe" href="podporit.html">☕<span class="kt" data-t="nav_kafe"> Podpořit</span></a>
       <a class="tl" href="https://recaption.pages.dev/#stahnout" data-t="nav_stahnout">Stáhnout</a>
@@ -164,33 +165,28 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
 </div>
 <div class="pata" data-t="pata">Aplikace není produktem společnosti Sony Interactive Entertainment ani Microsoftu.</div>
 
+<script src="jazyk.js"></script>
 <script src="pruvodce-data.js"></script>
 <script>
 // Vykreslovač průvodce: kroky, podkroky, texty, klipy a podmínky jsou v datech window.PRUVODCE (pruvodce-data.js), která
 // se generují ze šablony app/src/main/java/cz/recaption/core/Pruvodce.kt. Tady žádné texty kroků nepiš – patří do šablony.
 (function () {
   var D = window.PRUVODCE;
-  // ---- jazyk: ?lang=cs|en > uložená volba > jazyk prohlížeče (cs, sk → čeština) ----
-  var KLIC = 'recaption_lang';
-  function zjisti() {
-    var m = /[?&]lang=(cs|en)(&|$)/.exec(location.search);
-    if (m) { try { localStorage.setItem(KLIC, m[1]); } catch (e) {} return m[1]; }
-    try { var s = localStorage.getItem(KLIC); if (s === 'cs' || s === 'en') return s; } catch (e) {}
-    var n = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    return /^(cs|sk)/i.test(n) ? 'cs' : 'en';
-  }
-  var J = zjisti();
-  function L(cs, en) { return J === 'en' ? en : cs; }
-  function U(k) { var x = D.ui[k]; return L(x.cs, x.en); }
+  // ---- jazyk (jazyk.js): ?lang=xx > uložená volba > jazyk prohlížeče ----
+  var RJ = window.RecaptionJazyk;
+  var J = RJ.zjisti();
+  // text {cs, en, sk, …}: chybí-li jazyk, slovenština česky, ostatní anglicky (jako Pruvodce.T.get v aplikaci)
+  function L(x) { return x[J] != null ? x[J] : (J === 'sk' ? x.cs : x.en); }
+  function U(k) { return L(D.ui[k]); }
 
-  // návody v Markdownu mají anglickou dvojici v en/ (stejný název souboru)
-  var NAVODY = /^(android-tv|deepl|lg|mac|pc|podporit|ps5|samsung|telefon|xbox|zacit|zkratka)\.html/;
+  // návody v Markdownu: česky v kořeni, přeložené ve složce jazyka (sk/, pl/, de/), jinak en/ (stejný název souboru)
+  var NAVODY = /^(android-tv|deepl|lg|licence|mac|novinky|pc|podporit|ps5|samsung|soukromi|telefon|xbox|zacit|zkratka)\.html/;
   function odkazy(koren) {
     var a = koren.querySelectorAll('a[href]');
     for (var i = 0; i < a.length; i++) {
       var h0 = a[i].getAttribute('data-h0');
       if (h0 === null) { h0 = a[i].getAttribute('href'); a[i].setAttribute('data-h0', h0); }
-      if (NAVODY.test(h0)) a[i].setAttribute('href', (J === 'en' ? 'en/' : '') + h0);
+      if (NAVODY.test(h0)) a[i].setAttribute('href', RJ.slozka(J) + h0);
     }
   }
   function jazykStranky() {
@@ -199,9 +195,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     var md = document.querySelector('meta[name=description]');
     if (md) md.setAttribute('content', U('desc'));
     var t = document.querySelectorAll('[data-t]');
-    for (var i = 0; i < t.length; i++) { var x = D.ui[t[i].getAttribute('data-t')]; if (x) t[i].textContent = L(x.cs, x.en); }
-    var j = document.querySelectorAll('.jazyk a');
-    for (var k = 0; k < j.length; k++) j[k].className = j[k].getAttribute('data-lang') === J ? 'on' : '';
+    for (var i = 0; i < t.length; i++) { var x = D.ui[t[i].getAttribute('data-t')]; if (x) t[i].textContent = L(x); }
     odkazy(document.querySelector('.lista'));
   }
 
@@ -236,7 +230,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function dosad(t) { return t.replace(/\{tv\}/g, tvJmeno()).replace(/\{znacka\}/g, znacka()); }
   // text = varianty [{kdy, cs, en}] – první platná
   function tx(v, maKlip) {
-    for (var i = 0; i < v.length; i++) if (plati(v[i].kdy, maKlip)) return dosad(L(v[i].cs, v[i].en));
+    for (var i = 0; i < v.length; i++) if (plati(v[i].kdy, maKlip)) return dosad(L(v[i]));
     return '';
   }
 
@@ -257,14 +251,14 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   }
   function video(id, popis) {
     if (!id || !DELKY[id]) return '';
-    var j = J === 'en' && JENCS.indexOf(id) < 0 ? 'en' : 'cs';
+    var j = J !== 'cs' && J !== 'sk' && JENCS.indexOf(id) < 0 ? 'en' : 'cs';   // videa jsou česky a anglicky
     return '<div class="video"><video controls playsinline preload="none" poster="videa/' + id + '-' + j + '.jpg" src="videa/' + id + '-' + j + '.mp4"></video>' +
       '<div class="pod-video"><span>▶ ' + popis + '</span><span>' + (DELKY[id] || '') + '</span></div></div>';
   }
   function kde(t) { return t ? '<span class="kde">' + t + '</span>' : ''; }
   function seznam(znacka, polozky) {
     var x = [];
-    for (var i = 0; i < polozky.length; i++) if (plati(polozky[i].kdy)) x.push(dosad(L(polozky[i].cs, polozky[i].en)));
+    for (var i = 0; i < polozky.length; i++) if (plati(polozky[i].kdy)) x.push(dosad(L(polozky[i])));
     return '<' + znacka + '><li>' + x.join('</li><li>') + '</li></' + znacka + '>';
   }
   // QR kód odkazu pro telefon (obrázky z ReCaption-data/ci/qr-web.py); v telefonu skrytý
@@ -311,18 +305,18 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function kresliPrehled() {
     var P = D.prehled;
     var h = '<div class="prehled"><div class="ph-roh"></div>';
-    for (var c = 0; c < P.sloupce.length; c++) h += '<div class="ph-sl">' + L(P.sloupce[c].cs, P.sloupce[c].en) + '</div>';
+    for (var c = 0; c < P.sloupce.length; c++) h += '<div class="ph-sl">' + L(P.sloupce[c]) + '</div>';
     for (var r = 0; r < P.radky.length; r++) {
       var rd = P.radky[r];
-      h += '<div class="ph-zar">' + (IKONY[rd.ikona] || '') + '<span>' + L(rd.n.cs, rd.n.en) + '</span></div>';
+      h += '<div class="ph-zar">' + (IKONY[rd.ikona] || '') + '<span>' + L(rd.n) + '</span></div>';
       // stejné ve všech sloupcích → jedna buňka přes celou šířku (na telefonu se neopakuje)
       var stejne = true;
       for (var x = 1; x < rd.bunky.length; x++) if (JSON.stringify(rd.bunky[x]) !== JSON.stringify(rd.bunky[0])) stejne = false;
       for (var b = 0; b < (stejne ? 1 : rd.bunky.length); b++) {
         var pol = rd.bunky[b], li = '';
-        for (var i = 0; i < pol.length; i++) li += '<li' + (pol[i].nep ? ' class="nep"' : '') + '>' + L(pol[i].cs, pol[i].en) +
+        for (var i = 0; i < pol.length; i++) li += '<li' + (pol[i].nep ? ' class="nep"' : '') + '>' + L(pol[i]) +
           (pol[i].nep && i === 0 ? '<span class="np">' + U('nepovinne') + '</span>' : '') + '</li>';
-        h += (stejne ? '<div class="ph-b ph-vse">' : '<div class="ph-b" data-s="' + L(P.sloupce[b].cs, P.sloupce[b].en) + '">') + (li ? '<ul>' + li + '</ul>' : '<span class="ph-nic">—</span>') + '</div>';
+        h += (stejne ? '<div class="ph-b ph-vse">' : '<div class="ph-b" data-s="' + L(P.sloupce[b]) + '">') + (li ? '<ul>' + li + '</ul>' : '<span class="ph-nic">—</span>') + '</div>';
       }
     }
     return h + '</div>';
@@ -383,7 +377,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     CELKEM = VID.length;
   }
   function poradi(k) { var i = VID.indexOf(k); return i < 0 ? 0 : i + 1; } // pozice skupiny mezi viditelnými (1-based)
-  function nazevKroku(k) { return L(KROKY[k].n.cs, KROKY[k].n.en); }
+  function nazevKroku(k) { return L(KROKY[k].n); }
   function kresli() {
     sestav();
     if (st.k < 0) { kresliUvod(); return; }
@@ -455,7 +449,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     }
   }
   function nahoru() { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }
-  function uloz() { try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lang=(cs|en)(?=&|$)/, '').replace(/^&/, '?') + '#tv=' + st.tv + '&na=' + st.na + '&ko=' + st.ko + '&dl=' + st.dl + '&in=' + st.in + '&k=' + st.k + '&p=' + st.p); } catch (e) {} }
+  function uloz() { try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lang=[a-z]{2}(?=&|$)/, '').replace(/^&/, '?') + '#tv=' + st.tv + '&na=' + st.na + '&ko=' + st.ko + '&dl=' + st.dl + '&in=' + st.in + '&k=' + st.k + '&p=' + st.p); } catch (e) {} }
   function nacti() {
     var h = (location.hash || '').slice(1).split('&'), maIn = false, maNa = false;
     for (var i = 0; i < h.length; i++) {
@@ -500,12 +494,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     }
     uloz(); kresli(); nahoru();
   };
-  var jl = document.querySelectorAll('.jazyk a');
-  for (var z = 0; z < jl.length; z++) jl[z].onclick = function () {
-    J = this.getAttribute('data-lang');
-    try { localStorage.setItem(KLIC, J); } catch (e) {}
-    jazykStranky(); kresli(); uloz();
-  };
+  RJ.prepinac(document.getElementById('jazyk'), J, function (l) { J = l; jazykStranky(); kresli(); uloz(); });
   nacti(); jazykStranky(); kresli();
   window.addEventListener('hashchange', function () { nacti(); kresli(); nahoru(); });
   try {

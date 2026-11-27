@@ -1,0 +1,86 @@
+---
+lang: pl
+---
+# Telewizor Samsung
+
+Telewizor Samsung sam nie odczyta obrazu gry: czyta i tłumaczy **ReCaption w telefonie z Androidem** (albo przystawka z Androidem,
+testowo komputer – [Windows](pc.md) / [Mac](mac.md)) i wysyła do TV gotowe zdania. Na TV wgrywa się tylko mała aplikacja ReCaption.
+
+Samsung wpuszcza na telewizor własną aplikację tylko w trybie deweloperskim i tylko podpisaną dla danego
+telewizora. Jedno i drugie załatwia za darmo aplikacja **Apps2Samsung** w telefonie z Androidem – bez komputera,
+w około 10 minut. W ReCaption w telefonie: kreator, krok **Telewizor** (wybrany Samsung) → przycisk
+**Zainstalować ReCaption na telewizorze Samsung** (później także Start albo Instalacja → rozdział 3). Strona przeprowadzi przez wszystko
+i sama rozpozna, kiedy ReCaption odezwie się z telewizora.
+
+<a id="vyvojarsky"></a>
+## 1. Tryb deweloperski w telewizorze
+
+Na pilocie **Home** → kafelek **Apps** → w nim wpisać na pilocie **1 2 3 4 5** (pilot bez cyfr:
+przycisk **123** i cyfry na ekranie) → okno Developer mode: **On** → w **Host PC IP** wpisać adres **telefonu**,
+w którym będzie Apps2Samsung (nie komputera). Adres pokaże strona ReCaption w telefonie (wiersz **Host PC IP · …**),
+w przeciwnym razie jest w telefonie: Ustawienia → Wi‑Fi → połączona sieć → szczegóły (Adres IP). **OK** i ponownie uruchomić telewizor:
+przytrzymać przycisk zasilania na pilocie, aż TV zgaśnie i znowu się włączy. Po ponownym uruchomieniu w Apps u góry jest napis
+**Developer mode**.
+
+<a id="apps2samsung"></a>
+## 2. Apps2Samsung w telefonie (Android)
+
+👉 [Pobrać Apps2Samsung (strona wydań, plik `…-android.apk`)](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
+
+Drogi zapasowe:
+- [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Apps2Samsung/Apps2Samsung) – sam pilnuje aktualizacji,
+- F-Droid / Droid-ify / Neo Store: dodać repozytorium `https://apps2samsung.com/fdroid/repo`,
+- strona domowa: [apps2samsung.com](https://apps2samsung.com) · źródło: [github.com/Apps2Samsung/Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung).
+
+Potrzebna jest wersja **3.3.1 lub nowsza** (obsługuje link do dodania ReCaption). Na iPhonie Apps2Samsung działa
+tylko przez SideStore (raz z komputerem i kablem) – instrukcja jest na stronie Apps2Samsung.
+
+<a id="zdroj"></a>
+## 3. ReCaption w Apps2Samsung
+
+W kreatorze ReCaption nacisnąć **Dodać ReCaption do Apps2Samsung** (na telewizorze zeskanować kod QR
+telefonem) i w Apps2Samsung potwierdzić dodanie. Albo ten link:
+
+👉 [Dodać ReCaption do Apps2Samsung](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption%2Freleases%2Ftag%2Flatest)
+
+Ręcznie: w Apps2Samsung **⋯ → Add a source** i wkleić adres
+`https://github.com/ReCaptionAS/ReCaption`
+
+<a id="instalace"></a>
+## 4. Zainstalować
+
+W Apps2Samsung wybrać telewizor i przy ReCaption wybrać **Install**. Za pierwszym razem potrzebne jest logowanie kontem
+Samsung (za darmo) – Apps2Samsung wytworzy nim podpis dla tego telewizora i następnym razem użyje go ponownie.
+Potem na telewizorze uruchomić ReCaption; kreator w ReCaption pokaże „gotowe”.
+
+**Aktualizacja:** gdy ReCaption zgłasza starszą aplikację na telewizorze, wystarczy w Apps2Samsung przy ReCaption wybrać
+**Update** (to samo konto Samsung co ostatnio).
+
+Gdy coś nie działa, Apps2Samsung sam napisze, czego w telewizorze brakuje (tryb deweloperski, Host PC IP…).
+
+<a id="dal"></a>
+## 5. Co dalej
+
+1. W kreatorze ReCaption w telefonie **Dalej**: Tłumaczenie offline, Lepsze tłumaczenie (DeepL, opcjonalnie) i w kroku
+   **Podłączenie PlayStation** sparowanie PS5 🔵 kontem dla ReCaption ([poradnik do PS5](ps5.md#ucet)).
+2. Podczas gry: na TV uruchomić **ReCaption** (Home → Apps) i wybrać w nim HDMI z PS5; w telefonie na ekranie Start
+   **Uruchomić tłumaczenie**. Telefon sam znajdzie TV, wystarczy ta sama sieć Wi‑Fi.
+3. **Ekran telefonu nie może zgasnąć.** Przy wygaszonym ekranie telefon (zwłaszcza Samsung) czyta napisy nawet 10× wolniej, a tłumaczenie
+   prawie stoi. W ReCaption **⚙ Ustawienia → Ogólne → Nie wygaszać ekranu telefonu** (ekran pozostaje przyciemniony; aplikacja zapyta o to
+   przy pierwszym uruchomieniu). Najlepiej trzymać telefon na ładowarce.
+
+<a id="pocitac"></a>
+## Bez telefonu z Androidem: komputer (Tizen Studio)
+
+Czytnikiem jest wtedy ReCaption na komputerze ([Windows](pc.md) / [Mac](mac.md), testowo) albo przystawka z Androidem.
+
+1. Tryb deweloperski jak w punkcie 1, ale w **Host PC IP** adres **komputera** (Windows: Ustawienia → Sieć i Internet →
+   Wi‑Fi lub Ethernet → Właściwości → Adres IPv4; Mac: Ustawienia systemowe → Wi‑Fi → Szczegóły → TCP/IP → Adres IP).
+2. Najprościej: [Apps2Samsung na komputer](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
+   (Windows, macOS, Linux) – źródło ReCaption dodać jak w punkcie 3 (**⋯ → Add a source** i adres
+   `https://github.com/ReCaptionAS/ReCaption`) i dalej jak w punkcie 4.
+3. Inaczej Tizen Studio: pobrać [ReCaption-Samsung.wgt](https://recaption.pages.dev/d/latest/ReCaption-Samsung.wgt)
+   (w ReCaption na Androida także kreator Samsung → **Bez telefonu z Androidem: komputer** → Zapisać plik) i
+   👉 [zainstalować Tizen Studio (Samsung)](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html)
+   – jeśli link nie działa, wyszukać **„Tizen Studio install TV SDK”**. W Tizen Studio podpisać plik
+   certyfikatem Samsung i wgrać na telewizor (za pierwszym razem zajmuje to 30–60 minut).

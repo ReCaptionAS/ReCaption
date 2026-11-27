@@ -1,0 +1,97 @@
+---
+lang: sk
+---
+# ReCaption pre počítač s Windows (skúšobne)
+
+Počítač môže robiť čítačku pre **TV LG alebo Samsung** namiesto telefónu s Androidom – hodí sa hlavne
+s iPhonom. Hra ide z PS5 káblom do TV a hrá sa 🟢 herným účtom ako vždy. Počítač sa k PS5 pripojí
+cez Remote Play 🔵 účtom pre ReCaption, číta obraz, prekladá a hotové vety posiela do ReCaptionu v TV.
+
+Potrebné: **Windows 10 alebo 11 (64 bit)** v rovnakej domácej sieti ako PS5 a TV, asi 1,5 GB miesta.
+Mac: verzia pre Mac sa pripravuje, zatiaľ na stiahnutie nie je ([čo bude potrebné](mac.md)).
+
+<a id="stazeni"></a>
+## 1. Stiahnuť a spustiť
+
+1. **[Stiahnuť ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
+   (asi 250 MB).
+2. ZIP rozbaliť (pravé tlačidlo → **Extrahovať všetko**) napríklad do Dokumentov a v priečinku spustiť **ReCaption.exe**.
+   Nič sa neinštaluje; zmazaním priečinka ReCaption zmizne. Nová verzia = stiahnuť a rozbaliť znova, nastavenie zostáva.
+3. Aplikácia nie je podpísaná, Windows preto môže ukázať „Systém Windows ochránil váš počítač“ –
+   **Ďalšie informácie → Spustiť aj tak**.
+
+<a id="povoleni"></a>
+## 2. Povolenia (len prvýkrát)
+
+- **Brána firewall** – na otázku Windows **Povoliť prístup** (PS5 a TV sa hľadajú v domácej sieti, TV a telefón
+  sa k počítaču pripájajú).
+- Obraz okna hry Windows vydá bez ďalšieho povolenia.
+
+<a id="priprava"></a>
+## 3. Príprava (len prvýkrát)
+
+Na stránke **Domov**:
+
+- **Preklad · chýba → Pripraviť** – stiahne prekladový model pre zvolený jazyk (asi minúta).
+- **chiaki-ng · chýba → Stiahnuť** – program pre Remote Play, cez ktorý sa počítač k PS5 pripojí (asi 120 MB).
+
+<a id="ctecka"></a>
+## 4. Čítačka pre TV
+
+1. **⚙ Nastavenia → Použitie → Čítačka pre TV** (vo Windows je predvolené Hrám na PC).
+2. **PS5 · nespárované → Spárovať** – 🔵 účet pre ReCaption (druhý používateľ na PS5, pozri [návod k PS5](ps5.md#ucet)):
+   prihlásiť sa telefónom (aj iPhonom) cez štvorček, potom na PS5 pod 🔵 používateľom **Settings → System →
+   Remote Play → Pair Device** (v staršom systéme Link Device) a osemmiestne číslo odpísať do ReCaptionu.
+   Potom na PS5 späť na 🟢 herný účet.
+3. ReCaption do TV: s telefónom s Androidom podľa [LG](lg.md) / [Samsung](samsung.md); len z počítača
+   [LG cez webOS Dev Manager](lg.md#pocitac) / [Samsung cez Apps2Samsung pre počítač](samsung.md#pocitac).
+4. V TV spustiť **ReCaption** a vybrať HDMI s PS5 – TV nájde počítač v sieti sama.
+5. **Spustiť.** Potom PS5 zapnúť ovládačom – počítač sa pripojí sám, PS5 sám nebudí. Okno chiaki-ng môže zostať
+   za inými oknami, len ho **neminimalizovať** (minimalizované okno ReCaption na Domov ohlási s tlačidlom Obnoviť okno).
+   Zvuk z počítača je vypnutý.
+6. Počítač nesmie zaspať: na napájaní a v ReCaptione **⚙ → Použitie → Nezhasínať PC pri preklade · Áno** (kým beží preklad,
+   PC nezaspí a displej nezhasne; po Zastaviť platí zase nastavenie Windows).
+
+<a id="hrani"></a>
+## 5. Hranie priamo na počítači
+
+**⚙ → Použitie → Hrám na PC** a tlačidlo **Hrať**: hra beží v okne chiaki-ng na počítači 🟢 herným účtom
+a preklad sa ukáže v pruhu cez okno hry (⚙ → Výstup: pruh na PC, TV, alebo oboje).
+
+---
+
+## Spoločné pre Windows aj Mac
+
+<a id="ucet"></a>
+### Ktorý účet PlayStation (podľa použitia)
+
+Obe použitia majú vlastné spárovanie a vlastný účet – prepnutie v ⚙ → Použitie nič nezmaže.
+
+| ⚙ → Použitie | Kde sa hrá | Účet pri spárovaní | Na PS5 pri spárovaní |
+|---|---|---|---|
+| **Čítačka pre TV** | na PS5, obraz káblom do TV | 🔵 **účet pre ReCaption** (druhý používateľ na PS5, [návod](ps5.md#ucet)) | prepnúť na 🔵, Remote Play → Pair Device; potom späť na 🟢 |
+| **Hrám na PC / na Macu** | v okne chiaki-ng na počítači | 🟢 **herný účet** – druhý účet tu nie je potrebný | pod 🟢 herným používateľom povoliť Remote Play (Enable Remote Play) a Pair Device |
+
+- E-mail a heslo sa píšu len na stránke Sony – v telefóne cez štvorček z okna ReCaptionu, alebo tlačidlom
+  **Prihlásiť v prehliadači** na tomto počítači. Do ReCaptionu ani do chiaki-ng sa heslo nepíše.
+- **Pozor pri Čítačke pre TV:** prehliadač v počítači býva prihlásený 🟢 herným účtom (z hrania alebo z PlayStation Store)
+  a Sony sa potom na heslo neopýta a vezme ten. Preto sa prihlásiť v anonymnom okne alebo telefónom. (Herný účet, ktorým
+  už bolo spárované Hrám na PC / na Macu, ReCaption spozná sám: „Účet · herný účet“.)
+- V hre na PS5 (Čítačka pre TV) sa hrá ďalej 🟢 herným účtom. Spárovaný 🔵 účet sa k PS5 pripája sám po Spustiť.
+
+<a id="rozdily"></a>
+### Windows a Mac
+
+Okno aplikácie, stránky Domov / Titulky / ⚙ Nastavenia, čítanie, preklad, DeepL, profily hier aj posielanie do TV sú rovnaké.
+Líši sa len to, čo dovolí systém:
+
+| | Windows | Mac |
+|---|---|---|
+| Počítač | Windows 10 / 11, 64 bit | Apple Silicon (M1 a novší), macOS 12+ |
+| Balík | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → priečinok Aplikácie |
+| Predvolené použitie | Hrám na PC | Čítačka pre TV |
+| Povolenia | brána firewall | Nahrávanie obrazovky, Lokálna sieť |
+| Minimalizované okno chiaki-ng | ReCaption spozná, tlačidlo Obnoviť okno | nespozná – okno nechať otvorené |
+| Kľúč DeepL | zašifrovaný cez Windows | Kľúčenka |
+| Nezhasínať pri preklade | ⚙ → Nezhasínať PC (PC nezaspí, displej nezhasne) | ⚙ → Nezhasínať Mac (navyše veko nechať otvorené) |
+| Záznam hry do priečinka | `zaznamy` vedľa priečinka ReCaption | `~/Library/Application Support/ReCaptionTools/zaznamy` |

@@ -9,7 +9,7 @@
 #            obou variant pro Android; potřebuje Android SDK (ANDROID_HOME nebo %LOCALAPPDATA%\Android\Sdk)
 # hry      = testy s daty her ze soukromého repa (jen při změně čtení/překladu: core, TranslatorService)
 # pc       = ReCaption pro PC (core se překládá i pro něj)
-# web      = <ReCaption-data>/testy/web/pruvodce-web.test.js (všechny stránky průvodce)
+# web      = <ReCaption-data>/testy/web: pruvodce-web.test.js (všechny stránky průvodce) a web-jazyky.test.js (úplnost překladů webu)
 # tv       = <ReCaption-data>/testy/tv/prijimac.test.js (aplikace v TV; časově citlivý – při selhání se jednou zopakuje)
 # Výstupy do ci/build-zkousky/<název>.log; na konci souhrn a kód 1, když něco neprošlo.
 set -uo pipefail
@@ -42,7 +42,7 @@ for c in "${CO[@]}"; do
       spust android "$GW" -q testTelefonDebugUnitTest testBoxDebugUnitTest "-PnativniZ=$NZ" -Pabis=arm64-v8a ;;
     hry) spust hry "$GW" -q -p "$DATA/hry" test -Pverejne="$KOREN" ;;
     pc) spust pc "$GW" -q -p pc installDist -Dorg.gradle.jvmargs=-Xmx3g ;;
-    web) spust web node "$DATA/testy/web/pruvodce-web.test.js" ;;
+    web) spust web bash -c 'node "$1/pruvodce-web.test.js" && node "$1/web-jazyky.test.js"' _ "$DATA/testy/web" ;;
     tv) spust tv bash -c 'node "$1" || node "$1"' _ "$DATA/testy/tv/prijimac.test.js" ;;
     *) echo "neznámá zkouška: $c"; CHYBA=1 ;;
   esac

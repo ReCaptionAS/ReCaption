@@ -4,7 +4,7 @@ package cz.recaption.core
  * Šablona průvodce nastavením – JEDNO místo pravdy pro webového průvodce (`pomoc/pruvodce.html`) i průvodce v aplikaci
  * (přání majitele 24. 11. 2026: web a aplikace se rozjížděly). Celý průvodce je tu jako data:
  *  - hlavní kroky ([KROKY]) a jejich podkroky v pevném pořadí,
- *  - texty (zatím čeština + angličtina – web jiné jazyky nemá; ostatní jazyky aplikace padají na angličtinu, viz [T]),
+ *  - texty (čeština + angličtina přímo, ostatní jazyky aplikace v [PruvodcePreklady] – appka i web ve všech 11 jazycích, viz [T]),
  *  - kde se co dělá ([Podkrok.kde]: 📱 telefon / 📺 TV / 🎮 konzole / 🌐 web),
  *  - klipy ([Klip] → id `krok-<krok>[-<podkrok>][-<tv>][-<konzole>]`, výběr jako [VideoSteps]),
  *  - podmínky ([Kdy]): pro jakou TV (atv / lg / samsung), konzoli (ps5 / xbox), čím se nastavuje (na: telefon / ovladac / jine / iphone),
@@ -839,25 +839,38 @@ object Pruvodce {
     /** Název volby bez ikony na začátku („📱 Pomocník…“ → „Pomocník…“) – dlaždice na webu mají ikonu zvlášť. */
     private fun bezIkony(s: String) = s.replace(Regex("""^\S+\s+"""), "")
 
-    private fun pocet(n: Int, lang: String) = if (lang == "cs") "$n " + (if (n in 2..4) "kroky" else "kroků") else "$n steps"
+    private fun pocet(n: Int, lang: String): String = "$n " + when (lang) {
+        "cs" -> if (n in 2..4) "kroky" else "kroků"
+        "sk" -> if (n in 2..4) "kroky" else "krokov"
+        "pl" -> if (n in 2..4) "kroki" else "kroków"
+        "de" -> "Schritte"; "hu" -> "lépés"; "uk" -> if (n in 2..4) "кроки" else "кроків"; "es" -> "pasos"
+        "fr" -> "étapes"; "it" -> "passaggi"; "hi" -> "चरण"
+        else -> "steps"
+    }
+
+    /** Uvozovky kolem názvu z aplikace podle jazyka. */
+    private fun uvoz(lang: String, t: String) = when (lang) { "cs", "sk", "de" -> "„$t“"; "pl" -> "„$t”"; else -> "\"$t\"" }
+
+    /** Jazyky aplikace kromě češtiny a angličtiny (web má od 27. 11. 2026 průvodce a úvodní stránku ve všech). */
+    private val JINE: List<String> get() = Lang.uiLangs.map { it.code }.filter { it != "cs" && it != "en" }
 
     /**
-     * Fakta, která návody na webu přebírají ze šablony (jen cs + en – web jiné jazyky nemá). V návodu je fakt mezi značkami
-     * `<!--f:klíč-->…<!--/f-->` (jazyk podle souboru: `pomoc/en/…` anglicky, jinak česky; `<!--f:klíč@en-->` výslovně) a obsah
+     * Fakta, která návody na webu přebírají ze šablony (všechny jazyky aplikace). V návodu je fakt mezi značkami
+     * `<!--f:klíč-->…<!--/f-->` (jazyk podle složky: `pomoc/en/…` anglicky, `pomoc/sk/…` slovensky…, jinak česky; `<!--f:klíč@en-->` výslovně) a obsah
      * mezi nimi vkládá [vlozFakta] – ručně se nepíše. Texty bez HTML a apostrofů (jdou i do řetězců ve skriptech stránek).
      */
     fun fakta(): Map<String, T> {
         val atv = appStav("atv", "ovladac", "ps5", false, "tv")
         val cte = appStav("lg", "telefon", "ps5", false, "telefon")
-        fun f(fn: (String) -> String) = T(fn("cs"), fn("en"))
+        fun f(fn: (String) -> String) = T(fn("cs"), fn("en"), JINE.associateWith { l -> fn(l).replace("'", "’") })   // apostrof by rozbil řetězce ve skriptech stránek
         fun na(v: String) = f { l -> volba("na", v, atv, l)!!.first }
         val n = PAROVANI.size
         return linkedMapOf(
             "na_telefon" to na("telefon"), "na_jine" to na("jine"), "na_ovladac" to na("ovladac"),
             "na_iphone" to f { l -> volba("na", "iphone", cte.copy(na = "iphone"), l)!!.first },
             "tv_atv_display" to f { l -> volba("tv", "atv_display", atv, l)!!.first },
-        ).let { m -> m + m.mapKeys { it.key + "_t" }.mapValues { (_, t) -> T(bezIkony(t.cs), bezIkony(t.en)) } } + linkedMapOf(   // _t = bez ikony
-            "parovani" to f { l -> pocet(n, l) + " (" + (if (l == "cs") "„" else "\"") + app(l, "pg_sub").replace("%1", "1").replace("%2", "$n") + (if (l == "cs") "“" else "\"") + ")" },
+        ).let { m -> m + m.mapKeys { it.key + "_t" }.mapValues { (_, t) -> T(bezIkony(t.cs), bezIkony(t.en), t.jine.mapValues { bezIkony(it.value) }) } } + linkedMapOf(   // _t = bez ikony
+            "parovani" to f { l -> pocet(n, l) + " (" + uvoz(l, app(l, "pg_sub").replace("%1", "1").replace("%2", "$n")) + ")" },
             "parovani_n" to f { "$n" },
             "kroky_atv" to f { l -> pocet(pocetKroku(atv), l) }, "kroky_atv_n" to f { "${pocetKroku(atv)}" },
             "kroky_ctecka" to f { l -> pocet(pocetKroku(cte), l) },
@@ -866,7 +879,7 @@ object Pruvodce {
     }
 
     /** Značka faktu v návodu: `<!--f:klíč[@jazyk]-->obsah<!--/f-->`. */
-    val ZNACKA_FAKTU = Regex("""<!--f:([a-z_]+)(?:@(cs|en))?-->(.*?)<!--/f-->""")
+    val ZNACKA_FAKTU = Regex("""<!--f:([a-z_]+)(?:@([a-z]{2}))?-->(.*?)<!--/f-->""")
 
     /** Návod [obsah] s fakty ze šablony mezi značkami ([lang] = jazyk souboru). Neznámý klíč = chyba. */
     fun vlozFakta(obsah: String, lang: String): String {
@@ -956,7 +969,10 @@ object Pruvodce {
 
     // ---------------- web: pomoc/pruvodce-data.js ----------------
 
-    /** Obsah `pomoc/pruvodce-data.js`: `window.PRUVODCE = {…};` (JSON, jen cs + en – web jiné jazyky nemá). */
+    /**
+     * Obsah `pomoc/pruvodce-data.js`: `window.PRUVODCE = {…};` (JSON). Texty cs + en vždy, ostatní jazyky aplikace jen tam, kde
+     * šablona překlad má (jinak web vezme totéž co [T.get]: slovenština češtinu, ostatní angličtinu).
+     */
     fun webJs(): String {
         val b = StringBuilder()
         b.append("// VYGENEROVÁNO z app/src/main/java/cz/recaption/core/Pruvodce.kt – needitovat ručně (test PruvodceTest hlídá soulad).\n")
@@ -969,7 +985,7 @@ object Pruvodce {
         PREHLED.forEachIndexed { n, r ->
             if (n > 0) b.append(',')
             b.append("\n {\"ikona\": ").append(q(r.ikona)).append(", \"n\": ").append(jt(r.nazev)).append(", \"bunky\": [")
-            b.append(r.bunky.joinToString(", ") { c -> "[" + c.joinToString(", ") { "{\"cs\": ${q(it.t.cs)}, \"en\": ${q(it.t.en)}" + (if (it.nepovinne) ", \"nep\": true" else "") + "}" } + "]" }).append("]}")
+            b.append(r.bunky.joinToString(", ") { c -> "[" + c.joinToString(", ") { "{" + jl(it.t) + (if (it.nepovinne) ", \"nep\": true" else "") + "}" } + "]" }).append("]}")
         }
         b.append("]},\n\"kroky\": [")
         KROKY.forEachIndexed { n, kr ->
@@ -1007,8 +1023,10 @@ object Pruvodce {
         return s.append('}').toString()
     }
 
-    private fun jt(t: T) = "{\"cs\": ${q(t.cs)}, \"en\": ${q(t.en)}}"
-    private fun jv(v: V) = "{" + (v.kdy?.let { "\"kdy\": ${jk(it)}, " } ?: "") + "\"cs\": ${q(v.t.cs)}, \"en\": ${q(v.t.en)}}"
+    private fun jl(t: T): String = "\"cs\": ${q(t.cs)}, \"en\": ${q(t.en)}" +
+        JINE.joinToString("") { l -> (t.jine[l] ?: PruvodcePreklady.get(l, t.en))?.let { ", ${q(l)}: ${q(it)}" } ?: "" }
+    private fun jt(t: T) = "{" + jl(t) + "}"
+    private fun jv(v: V) = "{" + (v.kdy?.let { "\"kdy\": ${jk(it)}, " } ?: "") + jl(v.t) + "}"
     private fun jtext(t: Text) = "[" + t.varianty.joinToString(", ") { jv(it) } + "]"
     private fun jk(k: Kdy): String {
         val p = mutableListOf<String>()
