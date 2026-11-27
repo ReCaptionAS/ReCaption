@@ -79,21 +79,22 @@ final class PomocnikPrihlaseni: ObservableObject {
         guard let p = NWEndpoint.Port(rawValue: port) else { Task { @MainActor in hotovo(.nedostupna) }; return }
         let spojeni = NWConnection(host: NWEndpoint.Host(host), port: p, using: .tcp)
         let fronta = DispatchQueue(label: "pomocnik-prihlaseni")
-        var skonceno = false
+        // stav v objektu, ne v zachycených proměnných – zpětná volání Network jsou @Sendable (vše běží na [fronta])
+        let pozadavek = PomocnikPozadavek()
         func konec(_ v: Vysledek) {
-            guard !skonceno else { return }
-            skonceno = true
+            guard !pozadavek.skonceno else { return }
+            pozadavek.skonceno = true
             spojeni.cancel()
             Task { @MainActor in hotovo(v) }
         }
         let data = Data(telo.utf8)
         let hlava = "POST \(cesta) HTTP/1.1\r\nHost: \(host):\(port)\r\n" +
             "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: \(data.count)\r\nConnection: close\r\n\r\n"
-        var prijato = Data()
         func cti() {
             spojeni.receive(minimumIncompleteLength: 1, maximumLength: 65536) { kus, _, jeKonec, chyba in
-                if let kus { prijato.append(kus) }
+                if let kus { pozadavek.prijato.append(kus) }
                 if jeKonec || chyba != nil {
+                    let prijato = pozadavek.prijato
                     let text = String(decoding: prijato, as: UTF8.self)
                     let stavKod = text.components(separatedBy: "\r\n").first?.split(separator: " ").dropFirst().first
                     let odpoved = text.components(separatedBy: "\r\n\r\n").dropFirst().joined(separator: "\r\n\r\n")
@@ -115,6 +116,12 @@ final class PomocnikPrihlaseni: ObservableObject {
         spojeni.start(queue: fronta)
         fronta.asyncAfter(deadline: .now() + 8) { konec(.nedostupna) }
     }
+}
+
+/// Stav jednoho požadavku PomocnikPrihlaseni.post (čte a píše jen fronta toho požadavku).
+private final class PomocnikPozadavek: @unchecked Sendable {
+    var skonceno = false
+    var prijato = Data()
 }
 
 /// Obrazovka pomocníka (sheet nad Domů): účet uložený v iPhonu, nebo přihlášení Sony; výsledek nahoře.
