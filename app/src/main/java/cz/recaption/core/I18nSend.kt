@@ -61,7 +61,7 @@ internal val SEND_S: Map<String, Pair<String, String>> = mapOf(
     "snap_saved_gal" to ("Uloženo · Galerie, album ReCaption" to "Uložené · Galéria, album ReCaption"),
     "snap_fail" to ("Uložení se nepovedlo." to "Uloženie sa nepodarilo."),
     "lic_row" to ("Licence a zdrojový kód" to "Licencia a zdrojový kód"),
-    "lic_text" to ("ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nSpojení s PlayStationem obstarává knihovna chiaki-ng (AGPL-3.0). Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům. Další použité projekty a jejich licence: recaption.pages.dev/licence.html" to "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nSpojenie s PlayStationom zabezpečuje knižnica chiaki-ng (AGPL-3.0). Niektoré časti vychádzajú z nápadov a postupov iných open-source projektov, okrem iného PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Ďakujeme ich autorom. Ďalšie použité projekty a ich licencie: recaption.pages.dev/licence.html"),
+    "lic_text" to ("ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nSpojení s PlayStationem obstarává knihovna chiaki-ng (AGPL-3.0). Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům. Další použité projekty a jejich licence: recaption.pages.dev/licence.html" to "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nSpojenie s PlayStationom zabezpečuje knižnica chiaki-ng (AGPL-3.0). Niektoré časti vychádzajú z nápadov a postupov iných open-source projektov, okrem iného Overlingo, GlossaSub, GamesSub Caption, Translumo. Ďakujeme ich autorom. Ďalšie použité projekty a ich licencie: recaption.pages.dev/licence.html"),
 )
 
 internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
@@ -121,7 +121,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Saved · Gallery, album ReCaption",
         "snap_fail" to "Saving failed.",
         "lic_row" to "Licence and source code",
-        "lic_text" to "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nThe PlayStation connection is provided by the chiaki-ng library (AGPL-3.0). Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors. Other projects used and their licences: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nThe PlayStation connection is provided by the chiaki-ng library (AGPL-3.0). Some parts are based on ideas and approaches from other open-source projects, among them Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors. Other projects used and their licences: recaption.pages.dev/licence.html",
     ),
     Lang.PL to mapOf(
         "asend_row" to "Automatyczne zgłaszanie wybranych błędów",
@@ -179,7 +179,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Zapisano · Galeria, album ReCaption",
         "snap_fail" to "Nie udało się zapisać.",
         "lic_row" to "Licencja i kod źródłowy",
-        "lic_text" to "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nPołączenie z PlayStation zapewnia biblioteka chiaki-ng (AGPL-3.0). Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom. Inne użyte projekty i ich licencje: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nPołączenie z PlayStation zapewnia biblioteka chiaki-ng (AGPL-3.0). Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom. Inne użyte projekty i ich licencje: recaption.pages.dev/licence.html",
     ),
     Lang.DE to mapOf(
         "asend_row" to "Ausgewählte Fehler automatisch melden",
@@ -237,7 +237,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Gespeichert · Galerie, Album ReCaption",
         "snap_fail" to "Speichern fehlgeschlagen.",
         "lic_row" to "Lizenz und Quellcode",
-        "lic_text" to "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nDie Verbindung zur PlayStation stellt die Bibliothek chiaki-ng (AGPL-3.0) her. Einige Teile beruhen auf Ideen und Vorgehensweisen anderer Open-Source-Projekte, unter anderem PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Danke an ihre Autoren. Weitere verwendete Projekte und ihre Lizenzen: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nDie Verbindung zur PlayStation stellt die Bibliothek chiaki-ng (AGPL-3.0) her. Einige Teile beruhen auf Ideen und Vorgehensweisen anderer Open-Source-Projekte, unter anderem Overlingo, GlossaSub, GamesSub Caption, Translumo. Danke an ihre Autoren. Weitere verwendete Projekte und ihre Lizenzen: recaption.pages.dev/licence.html",
     ),
     Lang.HU to mapOf(
         "asend_row" to "Kiválasztott hibák automatikus jelentése",
@@ -295,7 +295,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Mentve · Galéria, ReCaption album",
         "snap_fail" to "A mentés nem sikerült.",
         "lic_row" to "Licenc és forráskód",
-        "lic_text" to "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nA PlayStation-kapcsolatot a chiaki-ng könyvtár (AGPL-3.0) biztosítja. Egyes részek más nyílt forráskódú projektek ötletein és megoldásain alapulnak, többek között: PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Köszönjük a szerzőiknek. További felhasznált projektek és licenceik: recaption.pages.dev/licence.html",
+        "lic_text" to "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nA PlayStation-kapcsolatot a chiaki-ng könyvtár (AGPL-3.0) biztosítja. Egyes részek más nyílt forráskódú projektek ötletein és megoldásain alapulnak, többek között: Overlingo, GlossaSub, GamesSub Caption, Translumo. Köszönjük a szerzőiknek. További felhasznált projektek és licenceik: recaption.pages.dev/licence.html",
     ),
     Lang.UK to mapOf(
         "asend_row" to "Автоматично повідомляти про вибрані помилки",
@@ -353,7 +353,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Збережено · Галерея, альбом ReCaption",
         "snap_fail" to "Не вдалося зберегти.",
         "lic_row" to "Ліцензія та вихідний код",
-        "lic_text" to "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nЗ'єднання з PlayStation забезпечує бібліотека chiaki-ng (AGPL-3.0). Деякі частини ґрунтуються на ідеях і підходах інших проєктів з відкритим кодом, зокрема PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Дякуємо їхнім авторам. Інші використані проєкти та їхні ліцензії: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nЗ'єднання з PlayStation забезпечує бібліотека chiaki-ng (AGPL-3.0). Деякі частини ґрунтуються на ідеях і підходах інших проєктів з відкритим кодом, зокрема Overlingo, GlossaSub, GamesSub Caption, Translumo. Дякуємо їхнім авторам. Інші використані проєкти та їхні ліцензії: recaption.pages.dev/licence.html",
     ),
     Lang.ES to mapOf(
         "asend_row" to "Informar automáticamente de errores seleccionados",
@@ -411,7 +411,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Guardado · Galería, álbum ReCaption",
         "snap_fail" to "No se pudo guardar.",
         "lic_row" to "Licencia y código fuente",
-        "lic_text" to "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nLa conexión con PlayStation la proporciona la biblioteca chiaki-ng (AGPL-3.0). Algunas partes se basan en ideas y métodos de otros proyectos de código abierto, entre ellos PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Gracias a sus autores. Otros proyectos usados y sus licencias: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nLa conexión con PlayStation la proporciona la biblioteca chiaki-ng (AGPL-3.0). Algunas partes se basan en ideas y métodos de otros proyectos de código abierto, entre ellos Overlingo, GlossaSub, GamesSub Caption, Translumo. Gracias a sus autores. Otros proyectos usados y sus licencias: recaption.pages.dev/licence.html",
     ),
     Lang.FR to mapOf(
         "asend_row" to "Signaler automatiquement certaines erreurs",
@@ -469,7 +469,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Enregistré · Galerie, album ReCaption",
         "snap_fail" to "Échec de l’enregistrement.",
         "lic_row" to "Licence et code source",
-        "lic_text" to "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nLa connexion à la PlayStation est assurée par la bibliothèque chiaki-ng (AGPL-3.0). Certaines parties s'appuient sur des idées et des méthodes d'autres projets open source, notamment PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Merci à leurs auteurs. Autres projets utilisés et leurs licences : recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nLa connexion à la PlayStation est assurée par la bibliothèque chiaki-ng (AGPL-3.0). Certaines parties s'appuient sur des idées et des méthodes d'autres projets open source, notamment Overlingo, GlossaSub, GamesSub Caption, Translumo. Merci à leurs auteurs. Autres projets utilisés et leurs licences : recaption.pages.dev/licence.html",
     ),
     Lang.IT to mapOf(
         "asend_row" to "Segnalare automaticamente gli errori selezionati",
@@ -527,6 +527,6 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
         "snap_saved_gal" to "Salvato · Galleria, album ReCaption",
         "snap_fail" to "Salvataggio non riuscito.",
         "lic_row" to "Licenza e codice sorgente",
-        "lic_text" to "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nLa connessione con PlayStation è fornita dalla libreria chiaki-ng (AGPL-3.0). Alcune parti si basano su idee e metodi di altri progetti open source, tra cui PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Grazie ai loro autori. Altri progetti usati e le loro licenze: recaption.pages.dev/licence.html",
+        "lic_text" to "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nLa connessione con PlayStation è fornita dalla libreria chiaki-ng (AGPL-3.0). Alcune parti si basano su idee e metodi di altri progetti open source, tra cui Overlingo, GlossaSub, GamesSub Caption, Translumo. Grazie ai loro autori. Altri progetti usati e le loro licenze: recaption.pages.dev/licence.html",
     ),
 )

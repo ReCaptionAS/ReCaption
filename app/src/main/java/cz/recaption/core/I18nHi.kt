@@ -970,5 +970,5 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "sp_video_1" to "स्थिर",
     "sp_video_2" to "बदलता पिक्सेल",
     "lic_row" to "लाइसेंस और सोर्स कोड",
-    "lic_text" to "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nPlayStation से कनेक्शन chiaki-ng लाइब्रेरी (AGPL-3.0) से होता है। कुछ हिस्से अन्य ओपन-सोर्स प्रोजेक्ट के विचारों और तरीकों पर आधारित हैं, जैसे PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo। उनके लेखकों का धन्यवाद। उपयोग किए गए अन्य प्रोजेक्ट और उनके लाइसेंस: recaption.pages.dev/licence.html",
+    "lic_text" to "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nPlayStation से कनेक्शन chiaki-ng लाइब्रेरी (AGPL-3.0) से होता है। कुछ हिस्से अन्य ओपन-सोर्स प्रोजेक्ट के विचारों और तरीकों पर आधारित हैं, जैसे Overlingo, GlossaSub, GamesSub Caption, Translumo। उनके लेखकों का धन्यवाद। उपयोग किए गए अन्य प्रोजेक्ट और उनके लाइसेंस: recaption.pages.dev/licence.html",
 )

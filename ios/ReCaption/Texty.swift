@@ -8,7 +8,7 @@ import Jadro
 enum Texty {
     private static let cs: [String: String] = [
         "lic_row": "Licence a zdrojový kód",
-        "lic_text": "ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nSpojení s PlayStationem obstarává knihovna chiaki-ng (AGPL-3.0). Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům. Další použité projekty a jejich licence: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nSpojení s PlayStationem obstarává knihovna chiaki-ng (AGPL-3.0). Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům. Další použité projekty a jejich licence: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nepřipojeno",
         "port": "Spojení s TV · nejde otevřít",
@@ -157,7 +157,7 @@ enum Texty {
     ]
     private static let sk: [String: String] = [
         "lic_row": "Licencia a zdrojový kód",
-        "lic_text": "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nSpojenie s PlayStationom zabezpečuje knižnica chiaki-ng (AGPL-3.0). Niektoré časti vychádzajú z nápadov a postupov iných open-source projektov, okrem iného PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Ďakujeme ich autorom. Ďalšie použité projekty a ich licencie: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nSpojenie s PlayStationom zabezpečuje knižnica chiaki-ng (AGPL-3.0). Niektoré časti vychádzajú z nápadov a postupov iných open-source projektov, okrem iného Overlingo, GlossaSub, GamesSub Caption, Translumo. Ďakujeme ich autorom. Ďalšie použité projekty a ich licencie: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nepripojené",
         "port": "Spojenie s TV · nedá sa otvoriť",
@@ -306,7 +306,7 @@ enum Texty {
     ]
     private static let en: [String: String] = [
         "lic_row": "Licence and source code",
-        "lic_text": "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nThe PlayStation connection is provided by the chiaki-ng library (AGPL-3.0). Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors. Other projects used and their licences: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nThe PlayStation connection is provided by the chiaki-ng library (AGPL-3.0). Some parts are based on ideas and approaches from other open-source projects, among them Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors. Other projects used and their licences: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · not connected",
         "port": "TV connection · cannot open",
@@ -455,7 +455,7 @@ enum Texty {
     ]
     private static let pl: [String: String] = [
         "lic_row": "Licencja i kod źródłowy",
-        "lic_text": "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nPołączenie z PlayStation zapewnia biblioteka chiaki-ng (AGPL-3.0). Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom. Inne użyte projekty i ich licencje: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nPołączenie z PlayStation zapewnia biblioteka chiaki-ng (AGPL-3.0). Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom. Inne użyte projekty i ich licencje: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · niepołączone",
         "port": "Połączenie z TV · nie można otworzyć",
@@ -604,7 +604,7 @@ enum Texty {
     ]
     private static let de: [String: String] = [
         "lic_row": "Lizenz und Quellcode",
-        "lic_text": "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nDie Verbindung zur PlayStation stellt die Bibliothek chiaki-ng (AGPL-3.0) her. Einige Teile beruhen auf Ideen und Vorgehensweisen anderer Open-Source-Projekte, unter anderem PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Danke an ihre Autoren. Weitere verwendete Projekte und ihre Lizenzen: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nDie Verbindung zur PlayStation stellt die Bibliothek chiaki-ng (AGPL-3.0) her. Einige Teile beruhen auf Ideen und Vorgehensweisen anderer Open-Source-Projekte, unter anderem Overlingo, GlossaSub, GamesSub Caption, Translumo. Danke an ihre Autoren. Weitere verwendete Projekte und ihre Lizenzen: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "WLAN · nicht verbunden",
         "port": "Verbindung zum TV · lässt sich nicht öffnen",
@@ -753,7 +753,7 @@ enum Texty {
     ]
     private static let hu: [String: String] = [
         "lic_row": "Licenc és forráskód",
-        "lic_text": "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nA PlayStation-kapcsolatot a chiaki-ng könyvtár (AGPL-3.0) biztosítja. Egyes részek más nyílt forráskódú projektek ötletein és megoldásain alapulnak, többek között: PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Köszönjük a szerzőiknek. További felhasznált projektek és licenceik: recaption.pages.dev/licence.html",
+        "lic_text": "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nA PlayStation-kapcsolatot a chiaki-ng könyvtár (AGPL-3.0) biztosítja. Egyes részek más nyílt forráskódú projektek ötletein és megoldásain alapulnak, többek között: Overlingo, GlossaSub, GamesSub Caption, Translumo. Köszönjük a szerzőiknek. További felhasznált projektek és licenceik: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nincs csatlakozva",
         "port": "Kapcsolat a TV-vel · nem nyitható meg",
@@ -902,7 +902,7 @@ enum Texty {
     ]
     private static let uk: [String: String] = [
         "lic_row": "Ліцензія та вихідний код",
-        "lic_text": "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nЗ'єднання з PlayStation забезпечує бібліотека chiaki-ng (AGPL-3.0). Деякі частини ґрунтуються на ідеях і підходах інших проєктів з відкритим кодом, зокрема PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Дякуємо їхнім авторам. Інші використані проєкти та їхні ліцензії: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nЗ'єднання з PlayStation забезпечує бібліотека chiaki-ng (AGPL-3.0). Деякі частини ґрунтуються на ідеях і підходах інших проєктів з відкритим кодом, зокрема Overlingo, GlossaSub, GamesSub Caption, Translumo. Дякуємо їхнім авторам. Інші використані проєкти та їхні ліцензії: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · не підключено",
         "port": "З’єднання з TV · не вдається відкрити",
@@ -1051,7 +1051,7 @@ enum Texty {
     ]
     private static let es: [String: String] = [
         "lic_row": "Licencia y código fuente",
-        "lic_text": "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nLa conexión con PlayStation la proporciona la biblioteca chiaki-ng (AGPL-3.0). Algunas partes se basan en ideas y métodos de otros proyectos de código abierto, entre ellos PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Gracias a sus autores. Otros proyectos usados y sus licencias: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nLa conexión con PlayStation la proporciona la biblioteca chiaki-ng (AGPL-3.0). Algunas partes se basan en ideas y métodos de otros proyectos de código abierto, entre ellos Overlingo, GlossaSub, GamesSub Caption, Translumo. Gracias a sus autores. Otros proyectos usados y sus licencias: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · sin conexión",
         "port": "Conexión con la TV · no se puede abrir",
@@ -1200,7 +1200,7 @@ enum Texty {
     ]
     private static let fr: [String: String] = [
         "lic_row": "Licence et code source",
-        "lic_text": "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nLa connexion à la PlayStation est assurée par la bibliothèque chiaki-ng (AGPL-3.0). Certaines parties s'appuient sur des idées et des méthodes d'autres projets open source, notamment PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Merci à leurs auteurs. Autres projets utilisés et leurs licences : recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nLa connexion à la PlayStation est assurée par la bibliothèque chiaki-ng (AGPL-3.0). Certaines parties s'appuient sur des idées et des méthodes d'autres projets open source, notamment Overlingo, GlossaSub, GamesSub Caption, Translumo. Merci à leurs auteurs. Autres projets utilisés et leurs licences : recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · non connecté",
         "port": "Connexion à la TV · impossible à ouvrir",
@@ -1349,7 +1349,7 @@ enum Texty {
     ]
     private static let it: [String: String] = [
         "lic_row": "Licenza e codice sorgente",
-        "lic_text": "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nLa connessione con PlayStation è fornita dalla libreria chiaki-ng (AGPL-3.0). Alcune parti si basano su idee e metodi di altri progetti open source, tra cui PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Grazie ai loro autori. Altri progetti usati e le loro licenze: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nLa connessione con PlayStation è fornita dalla libreria chiaki-ng (AGPL-3.0). Alcune parti si basano su idee e metodi di altri progetti open source, tra cui Overlingo, GlossaSub, GamesSub Caption, Translumo. Grazie ai loro autori. Altri progetti usati e le loro licenze: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · non connesso",
         "port": "Connessione alla TV · impossibile aprire",
@@ -1498,7 +1498,7 @@ enum Texty {
     ]
     private static let hi: [String: String] = [
         "lic_row": "लाइसेंस और सोर्स कोड",
-        "lic_text": "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nPlayStation से कनेक्शन chiaki-ng लाइब्रेरी (AGPL-3.0) से होता है। कुछ हिस्से अन्य ओपन-सोर्स प्रोजेक्ट के विचारों और तरीकों पर आधारित हैं, जैसे PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo। उनके लेखकों का धन्यवाद। उपयोग किए गए अन्य प्रोजेक्ट और उनके लाइसेंस: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nPlayStation से कनेक्शन chiaki-ng लाइब्रेरी (AGPL-3.0) से होता है। कुछ हिस्से अन्य ओपन-सोर्स प्रोजेक्ट के विचारों और तरीकों पर आधारित हैं, जैसे Overlingo, GlossaSub, GamesSub Caption, Translumo। उनके लेखकों का धन्यवाद। उपयोग किए गए अन्य प्रोजेक्ट और उनके लाइसेंस: recaption.pages.dev/licence.html",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · कनेक्ट नहीं",
         "port": "TV से कनेक्शन · खुल नहीं सका",

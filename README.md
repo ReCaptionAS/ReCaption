@@ -32,10 +32,10 @@ Návod pro hráče: https://recaption.pages.dev
 
 - Aplikace je pod AGPL-3.0 (kvůli knihovně chiaki-ng), zdrojový kód zůstává veřejný. Přehled použitých projektů
   a jejich licencí je v souboru `NOTICE` a na stránce https://recaption.pages.dev/licence.html.
-- Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+- Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
 - Spojení SSH/SFTP s televizí: knihovna JSch (https://github.com/mwiede/jsch, licence BSD).
-- Xbox – přihlášení účtem Microsoft a spojení přes vzdálené hraní podle postupu projektů **xbox-xcloud-player** (https://github.com/unknownskl/xbox-xcloud-player,
-  unknownskl, MIT) a **XStreaming** (https://github.com/Geocld/XStreaming, Geocld, AGPL-3.0).
+- Xbox – přihlášení účtem Microsoft a spojení přes vzdálené hraní: postup protokolu odpovídá projektům **xbox-xcloud-player** (https://github.com/unknownskl/xbox-xcloud-player,
+  unknownskl, MIT) a **XStreaming** (https://github.com/Geocld/XStreaming, Geocld, AGPL-3.0); kód je vlastní.
 - Přenos obrazu z Xboxu: **WebRTC** (https://webrtc.org/), Android sestavení stream-webrtc-android
   (https://github.com/GetStream/webrtc-android, BSD/Apache 2.0).
 
