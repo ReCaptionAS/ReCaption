@@ -28,7 +28,8 @@ object AutoReportSender {
     /** [reportText] = už hotové hlášení (po pádu appka posílá to z minulého běhu), null = sestaví se aktuální. */
     fun maybeSend(c: Context, reason: String, reportText: String? = null) {
         val ctx = c.applicationContext
-        if (!Prefs.autoReport(ctx)) return
+        // emulátor zkoušky na GitHubu (pád uvnitř ML Kit při stahování balíčku) by zaplnil seznam hlášení od testerů
+        if (NetInfo.isEmulator || !Prefs.autoReport(ctx)) return
         val now = System.currentTimeMillis()
         if (!AutoReport.allowed(now, Prefs.autoReportLastAny(ctx), Prefs.autoReportLastReason(ctx, reason))) return
         // odstup se počítá od pokusu, ne od úspěchu – ať appka při výpadku sítě nezkouší pořád znovu

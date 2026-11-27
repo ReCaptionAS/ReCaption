@@ -60,10 +60,7 @@ object UsagePing {
     }
 
     /** Emulátor (zkouška na GitHubu otevírá aplikaci mnohokrát) – otevření se nepočítá. */
-    private val emulator: Boolean by lazy {
-        val f = android.os.Build.FINGERPRINT ?: ""; val h = android.os.Build.HARDWARE ?: ""
-        f.startsWith("generic") || f.contains("emulator") || h == "goldfish" || h == "ranchu"
-    }
+    private val emulator: Boolean get() = NetInfo.isEmulator
 
     /** Názvy voleb, které hráč někdy změnil (uložené klíče nastavení; jen názvy, žádné hodnoty). */
     private fun settings(c: Context): List<String> = try {
