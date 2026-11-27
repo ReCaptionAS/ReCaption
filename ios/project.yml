@@ -7,7 +7,7 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
-# Nahrání do TV LG (LgNahrani.swift): SSH a SFTP knihovnou Citadel – umí klíč RSA s podpisem ssh-rsa (SHA-1), který TV LG
+# Nahrání do TV LG (LgTvPrenos.swift): SSH a SFTP knihovnou Citadel – umí klíč RSA s podpisem ssh-rsa (SHA-1), který TV LG
 # ve vývojářském režimu chce. 0.11.1 je poslední verze pro iOS 14+ (od 0.12 iOS 17). NIOCore a NIOSSH jsou její závislosti
 # (stejné adresy a rozsahy jako v jejím Package.swift), aplikace z nich přímo používá ByteBuffer, EventLoopPromise a NIOSSHPublicKey.
 packages:

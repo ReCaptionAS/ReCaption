@@ -4,13 +4,9 @@
 // adresa s ním se nikam nezapisuje. Navíc řádek na Domů „ReCaption v TV LG X · nová Y – Aktualizovat v TV“.
 
 import SwiftUI
-import Citadel
-import NIOCore
 import Jadro
 
 private func tj(_ klic: String) -> String { ReCaptionJadro.shared.text(lang: Texty.jazyk, key: klic) }
-/// Keychain: stejná služba jako klíč SSH v LgUlozeni, účet „relace_<adresa>“.
-private let lgSluzba = "cz.recaption.lg"
 
 @MainActor
 final class LgRezim: ObservableObject {
@@ -40,7 +36,7 @@ final class LgRezim: ObservableObject {
     private var ip: String { LgUlozeni.posledniIp }
 
     /// Má poslední TV uložený klíč relace (jinak se nic zjistit nedá)?
-    var maRelaci: Bool { !ip.isEmpty && Self.relace(ip) != nil }
+    var maRelaci: Bool { !ip.isEmpty && LgUlozeni.relace(ip) != nil }
 
     func nacti() {
         let ted = Self.ms()
@@ -52,13 +48,13 @@ final class LgRezim: ObservableObject {
     func zjistit(rucne: Bool = false) {
         nacti()
         let ip = self.ip
-        guard !ip.isEmpty, !zjistuje, let token = Self.relace(ip) else { return }
+        guard !ip.isEmpty, !zjistuje, let token = LgUlozeni.relace(ip) else { return }
         let ted = Self.ms()
         guard LgPomoc.shared.zjistit(posledniPokus: Int64(d.integer(forKey: "lg_rezim_pokus_" + ip)), ted: ted, rucne: rucne) else { return }
         d.set(Int(ted), forKey: "lg_rezim_pokus_" + ip)
         zjistuje = true
         Task {
-            let odpoved = await Self.zeptat(LgPomoc.shared.adresaKontroly, token)
+            let odpoved = await LgSluzba.zeptat(LgPomoc.shared.adresaKontroly, token)
             let sek = odpoved.map { LgPomoc.shared.zbyva(odpoved: $0, ted: Self.ms()) } ?? -1
             if sek >= 0 {
                 d.set(Int(sek), forKey: "lg_rezim_sek_" + ip)
@@ -78,14 +74,14 @@ final class LgRezim: ObservableObject {
         let sek = Int64(d.object(forKey: "lg_rezim_sek_" + ip) as? Int ?? -1)
         let kdy = Int64(d.object(forKey: "lg_rezim_kdy_" + ip) as? Int ?? 0)
         guard LgPomoc.shared.prodlouzit(posledniPokus: Int64(d.integer(forKey: "lg_prodl_pokus_" + ip)), ted: ted, sekund: sek, zjisteno: kdy) else { return }
-        guard let token = Self.relace(ip) else {
+        guard let token = LgUlozeni.relace(ip) else {
             d.set(Int(LgPomoc.shared.neuspesnyPokus(ted: ted)), forKey: "lg_prodl_pokus_" + ip)
             return
         }
         d.set(Int(ted), forKey: "lg_prodl_pokus_" + ip)
         prodluzuje = true
         Task {
-            let odpoved = await Self.zeptat(LgPomoc.shared.adresaProdlouzeni, token)
+            let odpoved = await LgSluzba.zeptat(LgPomoc.shared.adresaProdlouzeni, token)
             let ok = odpoved.map { LgPomoc.shared.prodlouzeno(odpoved: $0) } ?? false
             prodlouzeniSelhalo = !ok
             Zaznam.pis("LGDEV|renew|" + (ok ? "ok" : "chyba"))
@@ -105,58 +101,7 @@ final class LgRezim: ObservableObject {
 
     var brzy: Bool { LgPomoc.shared.brzyVyprsi(zbyva: zbyva) }
 
-    // MARK: klíč relace (Keychain) a dotaz na službu LG
-
     private static func ms() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
-
-    nonisolated static func relace(_ ip: String) -> String? {
-        let dotaz: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                     kSecAttrService as String: lgSluzba, kSecAttrAccount as String: "relace_" + ip,
-                                     kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-        var vysledek: AnyObject?
-        guard SecItemCopyMatching(dotaz as CFDictionary, &vysledek) == errSecSuccess, let d = vysledek as? Data else { return nil }
-        return String(data: d, encoding: .utf8)
-    }
-
-    nonisolated static func ulozRelaci(_ ip: String, _ token: String) {
-        let dotaz: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                     kSecAttrService as String: lgSluzba, kSecAttrAccount as String: "relace_" + ip]
-        SecItemDelete(dotaz as CFDictionary)
-        var pridat = dotaz
-        pridat[kSecValueData as String] = Data(token.utf8)
-        pridat[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(pridat as CFDictionary, nil)
-    }
-
-    /// Přečte klíč relace z TV po spojení (jako LgInstaller na Androidu); nepovede se = nevadí, jen se dny neukážou.
-    nonisolated static func prectiRelaci(_ ssh: SSHClient, ip: String) async {
-        do {
-            let sftp = try await ssh.openSFTP()
-            defer { Task { try? await sftp.close() } }
-            let obsah = try await sftp.withFile(filePath: LgPomoc.shared.cestaRelace, flags: .read) { try await $0.readAll() }
-            guard obsah.readableBytes <= 4096 else { return }
-            let text = String(decoding: obsah.getBytes(at: obsah.readerIndex, length: obsah.readableBytes) ?? [], as: UTF8.self)
-            let token = LgPomoc.shared.klicRelace(text: text)
-            if !token.isEmpty { ulozRelaci(ip, token) }
-        } catch {
-            Zaznam.pis("LGDEV|klíč relace nejde přečíst")
-        }
-    }
-
-    /// GET na službu LG; tělo odpovědi (nejvýš 16 kB), jinak nil. Bez přesměrování, adresa se nezapisuje.
-    private static func zeptat(_ zaklad: String, _ token: String) async -> String? {
-        guard let url = URL(string: zaklad + token) else { return nil }
-        var poz = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
-        poz.httpMethod = "GET"
-        guard let r = try? await URLSession.shared.data(for: poz, delegate: LgBezPresmerovani()),
-              (r.1 as? HTTPURLResponse)?.statusCode == 200, r.0.count <= 16_384 else { return nil }
-        return String(decoding: r.0, as: UTF8.self)
-    }
-}
-
-private final class LgBezPresmerovani: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }
 
 /// Nejnovější verze aplikace pro TV LG (tv-verze.txt z vydání latest), nejvýš jednou za 6 h (jako TvPackages na Androidu).
