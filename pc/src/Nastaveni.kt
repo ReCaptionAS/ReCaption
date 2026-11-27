@@ -178,6 +178,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Čtečka probouzí PS5 z klidového režimu (jako `Prefs.ps5Wake` na Androidu – výchozí vypnuto, zapne ji na účtu pro ReCaption). */
     var probouzet: Boolean get() = text("probouzet", "false") == "true"; set(v) = nastav("probouzet", v)
 
+    /** Rychlejší čtení – jen pás s textem (jako na Androidu od 1.00 výchozí zapnuto). */
+    var rychle: Boolean get() = text("rychle", "true") == "true"; set(v) = nastav("rychle", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

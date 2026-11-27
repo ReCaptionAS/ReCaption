@@ -1199,6 +1199,7 @@ private class Aplikace {
             roh = nast.roh,
             vlastniSlovnik = nast.slovnik(nast.jazyk),
             predmety = nast.predmety,
+            rychle = nast.rychle,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1519,6 +1520,13 @@ private class Aplikace {
                     nast.vystup = Nastaveni.VYSTUPY[it].first; r.obnov(); obnovDomu(); restart()
                 }
             }.also { radky += it })
+            add(volba("Rychlejší čtení", listOf("Ano", "Ne"), { if (nast.rychle) 0 else 1 }) {
+                nast.rychle = it == 0
+                if (nast.rychle) javax.swing.JOptionPane.showMessageDialog(okno, "<html><b>Rychlejší čtení</b><br><br>" +
+                    "Čte se jen pás s textem místo celé spodní třetiny obrazu – čtení je rychlejší,<br>" +
+                    "ale může být chybovější a u delších řádků občas vynechá překlad.</html>", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                restart()
+            })
             add(Radek("Vlastní slovník", { Glossary.parseUser(nast.slovnik(nast.jazyk)).size.let { if (it == 0) "prázdný" else "$it" } }) { r ->
                 vlastniSlovnikDialog(); r.obnov()
             }.also { radky += it })

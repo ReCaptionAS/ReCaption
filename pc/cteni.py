@@ -538,6 +538,35 @@ def vzorky(sedy, l, t, r, b):
     return [int(v) for v in sedy[y0:y1:sy, x0:x1:sx].ravel()]
 
 
+def textovy_pas(sedy):
+    """Pás s textem jako TextBand.find v core: řádky se světlými body (> 150) s ostrou hranou (o 45 světlejší než soused
+    o 2 sloupce vedle), okraj 12 bodů / 60 % výšky textu; větší než 80 % výřezu nebo nic = None (čte se celý výřez)."""
+    h, w = sedy.shape
+    if w < 8 or h < 4:
+        return None
+    stred = sedy[:, 2:w - 2:2]
+    vlevo = sedy[:, 0:w - 4:2]
+    vpravo = sedy[:, 4:w:2]
+    n = min(stred.shape[1], vlevo.shape[1], vpravo.shape[1])
+    stred, vlevo, vpravo = stred[:, :n], vlevo[:, :n], vpravo[:, :n]
+    ostre = (stred > 150) & (((stred - vlevo) >= 45) | ((stred - vpravo) >= 45))
+    potreba = max(3, w // 400)
+    radky = np.where(ostre.sum(axis=1) >= potreba)[0]
+    if radky.size == 0:
+        return None
+    sloupce = np.where(ostre[radky].any(axis=0))[0]
+    if sloupce.size == 0:
+        return None
+    prvni, posledni = int(radky[0]), int(radky[-1])
+    minx, maxx = 2 + int(sloupce[0]) * 2, 2 + int(sloupce[-1]) * 2
+    okraj = max(12, (posledni - prvni + 1) * 3 // 5)
+    l, t = max(0, minx - okraj), max(0, prvni - okraj)
+    r, b = min(w, maxx + okraj + 1), min(h, posledni + okraj + 1)
+    if (r - l) * (b - t) > w * h * 0.8:
+        return None
+    return l, t, r, b
+
+
 def velka(text):
     """Řádek psaný velkými písmeny čtečka občas vrátí s pár malými („We HAVe TO GET Out“).
     Když velká písmena jasně převažují, bere se celý jako velký; o zbytek se postará čtečka."""
@@ -637,6 +666,7 @@ def main():
     p.add_argument("--okno", default="", help="část titulku okna s obrazem hry; bez toho běží ukázka")
     p.add_argument("--zaznam", default="", help="složka pro snímky hry (ladění); bez toho se nic neukládá")
     p.add_argument("--zaznam-s", type=float, default=2.0, help="nejkratší odstup snímků záznamu v sekundách")
+    p.add_argument("--rychle", action="store_true", help="Rychlejší čtení: číst jen pás s textem (TextBand v core)")
     a = p.parse_args()
     if a.okna:
         import Quartz
@@ -829,6 +859,14 @@ def main():
                     ven("STEJNE")
                     continue
                 t0 = time.time()
+                # Rychlejší čtení (jako na Androidu, core/TextBand): jen pás se světlým ostrým písmem; nenalezeno = celý výřez
+                bx = 0
+                if a.rychle:
+                    pas = textovy_pas(jas(vyrez))
+                    if pas:
+                        bl, bt, br, bb = pas
+                        vyrez = vyrez[bt:bb, bl:br]
+                        bx, y0 = bl, y0 + bt
                 vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
                 ms = int((time.time() - t0) * 1000)
                 radky = []
@@ -838,7 +876,7 @@ def main():
                     xs = [b[0] for b in ctyruhelnik]
                     ys = [b[1] for b in ctyruhelnik]
                     radky.append((int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)), velka(text.replace("\t", " ").replace("\n", " "))))
-                ven("OK", len(radky), w, h, 0, y0, ms)
+                ven("OK", len(radky), w, h, bx, y0, ms)
                 for r in radky:
                     ven(*r)
             else:
