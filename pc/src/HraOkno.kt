@@ -124,6 +124,7 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
 
     private fun prepniCelou() {
         celaObrazovka = !celaObrazovka
+        MacCelaObrazovka.prepni(celaObrazovka)   // Mac: schovat / vrátit horní lištu a Dock (Windows nic)
         val zarizeni = okno.graphicsConfiguration.device
         okno.dispose()
         okno.isUndecorated = celaObrazovka
@@ -169,6 +170,7 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
     }
 
     fun zastav() {
+        if (celaObrazovka) MacCelaObrazovka.prepni(false)
         SwingUtilities.invokeLater { ulozit() }
         bezi = false
         obnova.stop()
