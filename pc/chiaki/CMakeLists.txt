@@ -10,6 +10,11 @@ project(recaption_rp C CXX)
 # vše statické a přemístitelné → do jedné sdílené knihovny bez dalších DLL vedle
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+# libevent 2.1 si jinak v některých souborech nastaví Windows XP (_WIN32_WINNT 0x0501) a novější hlavičky MinGW
+# (iphlpapi.h: TCP_ESTATS_TYPE, PMIB_TCP6ROW) pak nejdou přeložit – Windows 7 a novější
+if(WIN32)
+	add_compile_definitions(_WIN32_WINNT=0x0601 WINVER=0x0601)
+endif()
 
 set(CHIAKI_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
 set(CHIAKI_ENABLE_CLI OFF CACHE BOOL "" FORCE)

@@ -63,6 +63,8 @@ object HlaseniPc {
         appendLine(zaznam.takeLast(60_000))
         konec(Nastroje.chyby, "chyby čtení", 80)
         konec(File(Nastroje.slozka, "chiaki-vystup.txt"), "chiaki-ng", 80)
+        konec(pady, "pády", 120)
+        konec(File(Nastroje.slozka, "rp-spojeni.txt"), "vestavěné spojení s PS5", 80)
     }
 
     private fun StringBuilder.konec(f: File, nadpis: String, radku: Int) {
@@ -91,7 +93,7 @@ object HlaseniPc {
         s?.replace(Regex("[\\r\\n\\t]"), " ")?.trim()?.take(ReportUpload.HEADER_MAX)?.takeIf { it.isNotEmpty() }
 
     /** Sbalí a pošle hlášení; [postup] dostává 0..1 během odesílání. Vrací kód, nebo klíč chyby `snd_e_…` / `snd_off`. */
-    fun posli(o: Obsah, popis: String?, kategorie: Set<ReportUpload.Category>, postup: (Float) -> Unit): ReportUpload.Answer {
+    fun posli(o: Obsah, popis: String?, kategorie: Set<ReportUpload.Category>, postup: (Float) -> Unit, duvod: String? = null): ReportUpload.Answer {
         val cfg = ReportUpload.config(get(ReportUpload.CONFIG_URL)) ?: return ReportUpload.error(ReportUpload.E_OFF)
         val popisCisty = popis?.trim()?.take(1000)?.takeIf { it.isNotEmpty() }?.let { Redact.clean(it, o.tajne) }
         val text = Redact.clean((popisCisty?.let { "Popis od testera: $it\n\n" } ?: "") + o.text, o.tajne)
@@ -109,6 +111,8 @@ object HlaseniPc {
             "tvPlatforma" to o.tv,
             "kategorie" to ReportUpload.Category.serialize(kategorie),
             "popis" to popisCisty,
+            "auto" to (duvod != null),
+            "duvod" to duvod,
         ))
         val zip = ByteArrayOutputStream()
         try {
@@ -132,6 +136,7 @@ object HlaseniPc {
             hlavicka(o.tv)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
             hlavicka(o.hra)?.let { h.setRequestProperty(ReportUpload.HEADER_GAME, it) }
             hlavicka(ReportUpload.Category.serialize(kategorie))?.let { h.setRequestProperty(ReportUpload.HEADER_CATEGORY, it) }
+            if (duvod != null) { h.setRequestProperty(ReportUpload.HEADER_AUTO, "1"); h.setRequestProperty(ReportUpload.HEADER_REASON, duvod) }
             h.outputStream.use { out ->
                 var i = 0
                 while (i < data.size) {
@@ -146,6 +151,34 @@ object HlaseniPc {
         } catch (_: Throwable) {
             ReportUpload.error(ReportUpload.E_NET)
         } finally { h.disconnect() }
+    }
+
+    /**
+     * Automatické hlášení vybrané chyby bez stisknutí tlačítka (jako `AutoReportSender` na Androidu od 1.3.5): jen s volbou
+     * (výchozí zapnuto), nejvýš 1× za den a se stejným důvodem 1× za týden (`AutoReport.allowed`, počítá se od pokusu).
+     * Co se nepovede, tiše zahodí. Volat mimo okno.
+     */
+    fun automaticky(nast: Nastaveni, duvod: String, obsah: () -> Obsah, log: (String) -> Unit) {
+        if (!nast.autoHlaseni) return
+        val ted = System.currentTimeMillis()
+        if (!cz.recaption.core.AutoReport.allowed(ted, nast.autoPosledni, nast.autoPosledniDuvod(duvod))) return
+        nast.autoPosledni = ted
+        nast.autoPosledniDuvod(duvod, ted)
+        val a = runCatching { posli(obsah(), null, emptySet(), {}, duvod) }.getOrNull()
+        log(if (a?.code != null) "Automatické hlášení ($duvod) odesláno · ${ReportUpload.display(a.code!!)}" else "Automatické hlášení ($duvod) se nepodařilo poslat.")
+    }
+
+    /** Pád aplikace (nezachycená chyba) – zapíše se do `pady.txt`; po dalším spuštění se pošle automatické hlášení. */
+    val pady = File(Nastroje.slozka, "pady.txt")
+
+    fun zapisPad(t: Throwable, vlakno: String) {
+        runCatching {
+            pady.parentFile?.mkdirs()
+            val text = "=== ${java.time.LocalDateTime.now().withNano(0)} · vlákno $vlakno · ${Os.POCITAC} ${VerzePc.NAZEV} ===\n" + t.stackTraceToString().take(8000) + "\n"
+            // jen posledních pár pádů
+            val staré = if (pady.isFile) pady.readText(Charsets.UTF_8).takeLast(30_000) else ""
+            pady.writeText(staré + text, Charsets.UTF_8)
+        }
     }
 
     /** „ReCaption PC · Windows 11“ – do sloupce Zařízení na stránce hlášení. */
@@ -260,12 +293,12 @@ object HlaseniPc {
         stranka(arrayOf(radek, Box.createVerticalStrut(12), pruh), listOf(Tlacitko("Zavřít") { d.dispose() }))
         val o = obsah()
         thread(isDaemon = true, name = "pc-hlaseni") {
-            val a = posli(o, popis, kategorie) { f ->
+            val a = posli(o, popis, kategorie, postup = { f ->
                 SwingUtilities.invokeLater {
                     pruh.value = (f * 100).toInt()
                     radek.text = t("snd_sending").replace("%p", (f * 100).toInt().toString())
                 }
-            }
+            })
             SwingUtilities.invokeLater {
                 if (!d.isVisible) return@invokeLater
                 val kod = a.code

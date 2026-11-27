@@ -121,6 +121,14 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** „Nechat déle“ v ms (jako `Prefs.holdMs`, výchozí +1 s). */
     var nechatDele: Int get() = cislo("nechatDele", 1000).let { v -> NECHAT_DELE.minByOrNull { Math.abs(it - v) } ?: 1000 }; set(v) = nastav("nechatDele", v)
 
+    /** Automatické hlášení vybraných chyb (jako `Prefs.autoReport` na Androidu – výchozí zapnuto). */
+    var autoHlaseni: Boolean get() = text("autoHlaseni", "true") == "true"; set(v) = nastav("autoHlaseni", v)
+    var autoPosledni: Long get() = text("autoPosledni", "0").toLongOrNull() ?: 0L; set(v) = nastav("autoPosledni", v)
+    fun autoPosledniDuvod(duvod: String): Long = text("autoPosledni.$duvod", "0").toLongOrNull() ?: 0L
+    fun autoPosledniDuvod(duvod: String, cas: Long) = nastav("autoPosledni.$duvod", cas)
+    /** Velikost `pady.txt`, která už byla nahlášena (nový pád = soubor narostl). */
+    var padyNahlaseno: Long get() = text("padyNahlaseno", "0").toLongOrNull() ?: 0L; set(v) = nastav("padyNahlaseno", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

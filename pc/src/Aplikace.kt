@@ -408,6 +408,13 @@ private class Aplikace {
             zjistit()
             Timer(6 * 3600_000) { zjistit() }.start()
         }
+        // pád při minulém běhu → automatické hlášení (jako REASON_CRASH na Androidu)
+        HlaseniPc.pady.length().let { velikost ->
+            if (velikost > nast.padyNahlaseno) {
+                nast.padyNahlaseno = velikost
+                thread(isDaemon = true) { HlaseniPc.automaticky(nast, cz.recaption.core.AutoReport.REASON_CRASH, ::obsahHlaseni, ::zapis) }
+            } else if (velikost < nast.padyNahlaseno) nast.padyNahlaseno = velikost
+        }
         // ověřit uložený klíč DeepL (zbytek znaků do Nastavení), bez čekání
         if (DeeplPc.ma()) thread(isDaemon = true) { DeeplPc.over(); SwingUtilities.invokeLater { radky.forEach { it.obnov() } } }
         // jen pro snímky při ladění: -Drecaption.stranka=Titulky, -Drecaption.autostart=1 (jako Spustit)
@@ -995,6 +1002,10 @@ private class Aplikace {
             SwingUtilities.invokeLater {
                 obnovDomu()
                 val bezi = cteckaTv?.faze == CteckaTv.Faze.BEZI
+                // opakované krátké výpadky spojení s PS5 → pokusy zastaveny → automatické hlášení (REASON_FLAPPING)
+                if (cteckaTv?.faze == CteckaTv.Faze.CHYBA) thread(isDaemon = true) {
+                    HlaseniPc.automaticky(nast, cz.recaption.core.AutoReport.REASON_FLAPPING, ::obsahHlaseni, ::zapis)
+                }
                 if (bezi && !bylBezi) Timer(12_000) { if (cteckaTv?.faze == CteckaTv.Faze.BEZI) okno.toFront() }.apply { isRepeats = false; start() }
                 bylBezi = bezi
             }
@@ -1339,6 +1350,7 @@ private class Aplikace {
             add(Radek("Průvodce nastavením", { "" }) { otevriPruvodce() }.also { radky += it })
             add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
+            add(volba(I18n.t(Lang.CS, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
             add(Radek(I18n.t(Lang.CS, "lic_row"), { "" }) { licence() }.also { radky += it })
         }
         return stranka(
@@ -1357,15 +1369,19 @@ private class Aplikace {
     }
 
     /** Poslat vývojáři: hlášení se stavem Domů, nastavením a záznamem (`HlaseniPc`, stejná schránka jako Android). */
-    private fun poslatVyvojari() {
-        HlaseniPc.otevri(okno, nast) {
+    private fun poslatVyvojari() { HlaseniPc.otevri(okno, nast, ::obsahHlaseni) }
+
+    /** Obsah hlášení (ruční i automatické): stav Domů, nastavení, záznam. Volat z vlákna okna nebo jen číst texty. */
+    private fun obsahHlaseni(): HlaseniPc.Obsah {
+        run {
             val domuRadky = listOf(rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek)
                 .filter { it.isVisible }.map { "· " + it.obsah }
             val text = HlaseniPc.text(listOf("stav: " + velkyStav.text) + domuRadky, nast.vypis(), zaznam.text)
             val tajne = listOfNotNull(nast.ucetId, nast.ucetCteckaId, DeeplPc.klic()).filter { it.isNotBlank() }
             val doTv = nast.ctecka || nast.vystup != "pc"
-            HlaseniPc.Obsah(text, tajne, nast.hra.takeIf { it != "all" },
+            val obsah = HlaseniPc.Obsah(text, tajne, nast.hra.takeIf { it != "all" },
                 if (doTv) "tv" else null, nast.tvNazev.takeIf { doTv && it.isNotBlank() })
+            return obsah
         }
     }
 
@@ -1479,6 +1495,7 @@ private class Aplikace {
 }
 
 fun main() {
+    Thread.setDefaultUncaughtExceptionHandler { t, e -> HlaseniPc.zapisPad(e, t.name) }
     // příkazy z příkazové řádky i z hotové aplikace (ReCaption.app nemá vlastní java):
     // JAVA_TOOL_OPTIONS=-Drecaption.prikaz=--zkouska-mac,--nechat (slova dělí čárka nebo mezera) … viz Main.kt
     System.getProperty("recaption.prikaz")?.let { main(it.split(' ', ',').filter { c -> c.isNotEmpty() }.toTypedArray()); return }
