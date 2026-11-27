@@ -17,6 +17,11 @@ object TextPolarity {
         val s = gray.sortedArray()
         val med = s[s.size / 2]
         val p90 = s[(s.size * 9) / 10]
-        return med >= 100 && p90 < 220 && p90 - med <= 40
+        if (med >= 100 && p90 < 220 && p90 - med <= 40) return true
+        // bílá bublina / karta za denního světla (hlášení PDDJ-V277: 10/50/90 % = 131/245/252, spodní řádky bublin
+        // se ukazovaly jako titulky): pozadí skoro bílé a nejjasnější, písmo výrazně tmavší. Bílé písmo na světlé
+        // scéně má 90. percentil zřetelně nad pozadím, titulky s tmavým podkladem mají medián nízko.
+        val p10 = s[s.size / 10]
+        return med >= 180 && p90 - med <= 15 && med - p10 >= 60
     }
 }

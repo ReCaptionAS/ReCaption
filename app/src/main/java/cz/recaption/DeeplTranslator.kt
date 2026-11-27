@@ -16,6 +16,7 @@ import cz.recaption.core.SourceLang
 import cz.recaption.core.TextLogic
 import cz.recaption.core.TranslationCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.URL
 import java.security.KeyStore
@@ -192,6 +193,21 @@ object DeeplTranslator {
         if (!backoff.allowed(now)) return false
         if (running.incrementAndGet() > 3) { running.decrementAndGet(); return false }
         return true
+    }
+
+    /**
+     * Počká na volné místo pro dotaz nejvýš [waitMs] (telefon ve hře posílá víc odstavců najednou, než je [tryStart]
+     * pustí – hlášení PDDJ-V277: zbylé odstavce dostaly jen offline překlad). false = přestávka po chybě nebo čas vypršel.
+     */
+    suspend fun awaitStart(waitMs: Long): Boolean {
+        val end = SystemClock.uptimeMillis() + waitMs
+        while (true) {
+            val now = SystemClock.uptimeMillis()
+            if (!backoff.allowed(now)) return false
+            if (tryStart(now)) return true
+            if (now >= end) return false
+            delay(50)
+        }
     }
 
     /** Dotaz na DeepL (volat jen po úspěšném [tryStart]). */

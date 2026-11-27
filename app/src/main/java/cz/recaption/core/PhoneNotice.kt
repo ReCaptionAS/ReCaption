@@ -72,11 +72,20 @@ private fun smsName(t: String): String? {
     return n
 }
 
+/** Zpráva přes víc řádků bez řádku příjemce: věty malými písmeny (ne verzálky ovládání), aspoň 5 slov, první řádek aspoň 2 slova. */
+private fun longMessage(first: String, all: String): Boolean {
+    val letters = all.count { it.isLetter() }
+    val upper = all.count { it.isUpperCase() }
+    return first.trim().split(Regex("\\s+")).size >= 2 && all.trim().split(Regex("\\s+")).size >= 5 &&
+        letters >= 15 && all.any { it.isLowerCase() } && upper * 2 < letters
+}
+
 /**
  * Upozornění na SMS vpravo dole bez telefonu v ruce (dávka N6CU-NTGR #0003, majitel chce překládat i náhledy SMS):
  * šedá bublina – nahoře ikona a jméno odesílatele (vpravo ✓✓), pod tím text zprávy (1–3 řádky), pod bublinou řádek
  * „→ příjemce“ s ikonou. Pozná se podle jména a hned pod ním zprávy, s řádkem příjemce pod nimi (šipku čtečka čte
- * různě, proto stačí krátké jméno pod zprávou). Odesílatel ani příjemce se nepřekládají; poloha = text zprávy.
+ * různě, proto stačí krátké jméno pod zprávou). Zpráva přes víc řádků se bere i bez příjemce (ve skupinové konverzaci
+ * pod bublinou není). Odesílatel ani příjemce se nepřekládají; poloha = text zprávy.
  */
 fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int): Notice? {
     val sorted = lines.filter { it.left >= fullW * 0.74f && it.top >= fullH * 0.70f && !CornerPrompts.looksLikePrompt(it, fullW, fullH) }.sortedBy { it.top }
@@ -95,9 +104,13 @@ fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int): Notice? {
         }
         if (body.isEmpty() || body.none { l -> l.text.count { it.isLetter() } >= 2 }) continue
         // příjemce pod bublinou: krátké jméno, zarovnané vpravo (končí u pravého okraje bubliny)
-        val to = sorted.getOrNull(j) ?: continue
-        if (smsName(to.text) == null || to.top - body.last().bottom > lh * 2.5f || to.right < body.maxOf { it.right } - lh * 3) continue
+        val to = sorted.getOrNull(j)
+        val hasTo = to != null && smsName(to.text) != null && to.top - body.last().bottom <= lh * 2.5f &&
+            to.right >= body.maxOf { it.right } - lh * 3
         val text = body.joinToString(" ") { it.text.trim() }
+        // bez řádku příjemce jen delší zpráva přes víc řádků (hlášení 6H4J-W9BD: bublina ve skupinové konverzaci má jen
+        // jméno a pět řádků zprávy, příjemce pod ní není – nepřeložila se); jméno a jedna věta nad sebou můžou být cokoli
+        if (!hasTo && !(body.size >= 2 && longMessage(body.first().text, text))) continue
         return Notice(sender, text, body.minOf { it.left }.toFloat() / fullW, body.first().top.toFloat() / fullH,
             body.maxOf { it.right }.toFloat() / fullW, body.last().bottom.toFloat() / fullH, sms = true, lineH = lh.toFloat() / fullH)
     }

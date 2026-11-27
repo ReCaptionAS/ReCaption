@@ -1656,7 +1656,12 @@ class TranslatorService : Service() {
         // od 1.00-rc21 i jestli se četl jen výřez kolem telefonu a jestli byl telefon natočený
         val diag = "PHONEP|read|lines=${lines.size}|paras=${read0?.paragraphs?.size ?: 0}|" +
             (if (read0 == null) "none" else if (changed) "new" else if (tracker.waiting) "wait" else "same") +
-            (if (zone !== cz.recaption.core.PhoneZone.WIDE) "|vyrez" else "") + (if (read0 != null && read0.tilt != 0f) "|naklon" else "")
+            (if (zone !== cz.recaption.core.PhoneZone.WIDE) "|vyrez" else "") + (if (read0 != null && read0.tilt != 0f) "|naklon" else "") +
+            // jak se obsah pochopil (hlášení PDDJ-V277: seznam SMS se dlouho ukazoval jako konverzace s bublinami – ze záznamu to nešlo poznat)
+            (read0?.let { r -> "|" + when {
+                r.card -> "karta"; r.feed -> "prispevek"
+                r.names.count { it != null } >= cz.recaption.core.PhoneScreen.LIST_MIN -> "seznam"
+                r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "")
         if (diag != phoneDiag) { phoneDiag = diag; tp(diag) }
         // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
         if (!changed) {
@@ -2139,16 +2144,22 @@ class TranslatorService : Service() {
         val offline = try { translateSegments(text, speaker = speaker) } catch (_: Exception) { null }
         // DeepL i pro menu, telefon a pokyny hry, když ho hráč má (od 0.97.112, majitel: „v překladu menu dost často nesmysly“) –
         // paměť DeepL i [menuWords], takže každý text jen jednou; nepřijde-li do 2,5 s, zůstane offline
+        // odstavce telefonu jdou souběžně: na volné místo pro dotaz se počká (dřív dostaly všechny kromě prvních tří jen
+        // offline překlad, hlášení PDDJ-V277) a offline náhrada se nepamatuje, ať příští čtení zkusí DeepL znovu
+        var missed = false
         val viaDeepl = offline?.takeIf { deepl }?.let { off ->
             deeplKey?.let { DeeplTranslator.plan(it, lang, text, glossary, source) }?.let { job ->
-                val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.tryStart())
-                    withTimeoutOrNull(cz.recaption.core.Deepl.WAIT_MS) { DeeplTranslator.fetch(job) }?.texts else null
+                val t0 = SystemClock.uptimeMillis()
+                val wait = cz.recaption.core.Deepl.WAIT_MS
+                val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.awaitStart(wait))
+                    withTimeoutOrNull((wait - (SystemClock.uptimeMillis() - t0)).coerceAtLeast(800L)) { DeeplTranslator.fetch(job) }?.texts else null
+                if (texts == null) missed = true
                 texts?.let { DeeplTranslator.merge(off, job, it, speaker) }
             }
         }
         val out = (viaDeepl ?: offline)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: text
         if (menuWords.size > 300) menuWords.clear()
-        menuWords[key] = out
+        if (!missed) menuWords[key] = out
         return out
     }
 
