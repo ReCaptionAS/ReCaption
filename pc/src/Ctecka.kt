@@ -269,6 +269,8 @@ data class Stav(
     val deeplMs: Long = 0,
     /** Proč DeepL naposledy nepomohl (null = v pořádku). */
     val deeplChyba: Deepl.Problem? = null,
+    /** Kolik snímků smyčka čtení zpracovala (pro upozornění na zpomalené čtení, `ReadSlowdown`). */
+    val snimky: Long = 0,
 ) {
     enum class Faze { STOJI, NACITANI, BEZI, BEZ_OKNA, CHYBA }
 }
@@ -811,7 +813,7 @@ class Ctecka(
                 }
                 is Helper.Read.Frame -> {
                     if (lastError.isNotEmpty()) { lastError = ""; hlas("obraz je zpět (${r.w}×${r.h})") }
-                    stav = stav.copy(faze = Stav.Faze.BEZI, chyba = "", ms = r.ms)
+                    stav = stav.copy(faze = Stav.Faze.BEZI, chyba = "", ms = r.ms, snimky = stav.snimky + 1)
                     // Stejné hranice jako v aplikaci pro Android TV (TranslatorService.process).
                     // roh vpravo dole je u her s ovládáním v rohu vyhrazený jemu (Android `withoutCorner`: CornerPrompts.reserved)
                     // a peníze vpravo nahoře se nepřekládají (MoneyHud) – titulek ani úkol tam nejsou

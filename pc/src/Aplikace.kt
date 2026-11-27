@@ -308,6 +308,8 @@ private class Aplikace {
     private var ctecka: Ctecka? = null
     private var vlakno: Thread? = null
     @Volatile private var stav = Stav(Stav.Faze.STOJI)
+    /** Zpomalené čtení (PC uspané, přetížené) → oranžový řádek v TV, jako u telefonu (`ReadSlowdown`, `tvs_slow`). */
+    private val zpomaleni = cz.recaption.core.ReadSlowdown()
     @Volatile private var priprava: Process? = null
     private var pripravaChyba = false
     private var oknoNalezeno = false
@@ -1402,6 +1404,9 @@ private class Aplikace {
         // první řádek jako telefon (tvs_dev_phone · tvs_run / tvs_off): běží překlad na PC?
         val prekladBezi = vlakno?.isAlive == true
         out += (if (prekladBezi) "ok" else "pozor") to Os.text("PC · ") + I18n.t(TextyPc.lang, if (prekladBezi) "tvs_run" else "tvs_off")
+        val st = stav
+        if (zpomaleni.sample(System.currentTimeMillis(), st.snimky, prekladBezi && st.faze == Stav.Faze.BEZI && ctecka?.pauza != true, okno.isActive))
+            out += "pozor" to Os.text("PC · ") + I18n.t(TextyPc.lang, "tvs_slow")
         if (nast.ctecka) vybranaKonzole()?.let { k ->
             val t = cteckaTv
             out += when (t?.faze) {
