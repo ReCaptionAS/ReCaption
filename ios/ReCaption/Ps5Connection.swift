@@ -168,7 +168,18 @@ final class Ps5Connection {
         }
         session = s
         kontext.session = s
-        _ = pl_session_start(s)
+        // Spuštění se nepovedlo (vlákno knihovny nevzniklo): na Androidu konec spojení s chybou (Ps5Link.connect → failed),
+        // tady dřív nic – aplikace by pak „připojovala“ navždy a žádný další pokus by nepřišel.
+        let start = pl_session_start(s)
+        if start != 0 {
+            Zaznam.pis("PS5|knihovna nespustila spojení: " + Ps5Knihovna.popisChyby(start))
+            session = nil
+            kontext.session = nil
+            self.kontext = nil
+            pl_session_free(s)
+            ukazatel.release()
+            onZmena(.konec(duvod: Ps5Knihovna.popisChyby(start)))
+        }
     }
 
     /// Čtyřmístný kód účtu, když si ho konzole vyžádala ([Ps5SpojeniStav.zadostOKod]).

@@ -22,11 +22,26 @@ final class H264Decoder {
         /// Chyby dekódování po sobě a zneplatněná relace (kVTInvalidSessionErr) – podle nich se dekodér vymění.
         var chybPoSobe = 0
         var neplatna = false
+        /// Pro hlášení, proč obraz nevyšel: první chyba (poslední může být jen následek), výsledek vytvoření relace VT,
+        /// profil a úroveň H.264 ze SPS, rozměr z popisu formátu a formát obrazu, který VT vydal (bez obsahu obrazu).
+        var prvniChyba: OSStatus = 0
+        var vytvoreni: OSStatus = 0
+        var profil = ""
+        var rozmer = ""
+        var formatObrazu = ""
         var popis: String {
             "snímků \(snimku) · SPS \(sps) · PPS \(pps) · IDR \(idr) · P \(p) · jiné \(jine) · relací VT \(relaci)" +
             " · obrazů \(vystupu) · výměn dekodéru \(obnov) · klíčový snímek vyžádán \(klicu)×" +
             " · chyb relace \(chybRelace), dekódování \(chybDekodovani), výstupu \(chybVystupu)" +
-            (posledniChyba != 0 ? " (poslední \(posledniChyba))" : "")
+            (posledniChyba != 0 ? " (poslední \(posledniChyba))" : "") +
+            (prvniChyba != 0 && prvniChyba != posledniChyba ? " (první \(prvniChyba))" : "") +
+            (vytvoreni != 0 ? " · vytvoření VT \(vytvoreni)" : "") +
+            (profil.isEmpty ? "" : " · H.264 \(profil)") + (rozmer.isEmpty ? "" : " · \(rozmer)") +
+            (formatObrazu.isEmpty ? "" : " · formát \(formatObrazu)")
+        }
+        mutating func chyba(_ s: OSStatus) {
+            posledniChyba = s
+            if prvniChyba == 0 { prvniChyba = s }
         }
     }
     private let zamek = NSLock()
@@ -139,19 +154,24 @@ final class H264Decoder {
             }
         }
         guard vysledek == noErr, let popis else {
-            zapocti { $0.chybRelace += 1; $0.posledniChyba = vysledek }
+            zapocti { $0.chybRelace += 1; $0.chyba(vysledek) }
             return
         }
+        // profil (66 Baseline, 77 Main, 100 High) a úroveň z hlavičky SPS, rozměr z popisu formátu – jen čísla
+        let rozmery = CMVideoFormatDescriptionGetDimensions(popis)
+        let profilSps = sps.count >= 4 ? "profil \(sps[1]) úroveň \(sps[3])" : ""
+        zapocti { $0.profil = profilSps; $0.rozmer = "\(rozmery.width)×\(rozmery.height)" }
         self.popis = popis
         if let session { VTDecompressionSessionInvalidate(session) }
         // outputCallback: nil – každé dekódování si výsledek převezme rovnou přes outputHandler (níž).
         var novaSession: VTDecompressionSession?
-        VTDecompressionSessionCreate(allocator: kCFAllocatorDefault, formatDescription: popis,
+        let vytvoreno = VTDecompressionSessionCreate(allocator: kCFAllocatorDefault, formatDescription: popis,
                                       decoderSpecification: nil, imageBufferAttributes: nil,
                                       outputCallback: nil, decompressionSessionOut: &novaSession)
         session = novaSession
         zapocti { p in
-            if novaSession != nil { p.relaci += 1 } else { p.chybRelace += 1 }
+            p.vytvoreni = vytvoreno
+            if novaSession != nil { p.relaci += 1 } else { p.chybRelace += 1; if vytvoreno != noErr { p.chyba(vytvoreno) } }
         }
     }
 
@@ -194,23 +214,32 @@ final class H264Decoder {
                 self?.zapocti { p in
                     p.chybVystupu += 1
                     p.chybPoSobe += 1
-                    if status != noErr { p.posledniChyba = status }
+                    if status != noErr { p.chyba(status) }
                     if status == kVTInvalidSessionErr { p.neplatna = true }
                 }
                 return
             }
-            self?.zapocti { p in p.vystupu += 1; p.chybPoSobe = 0 }
+            self?.zapocti { p in
+                p.vystupu += 1; p.chybPoSobe = 0
+                if p.formatObrazu.isEmpty { p.formatObrazu = H264Decoder.fourCC(CVPixelBufferGetPixelFormatType(imageBuffer)) }
+            }
             self?.onSnimek(imageBuffer)
         }
         if stav != noErr {
             zapocti { p in
                 p.chybDekodovani += 1
                 p.chybPoSobe += 1
-                p.posledniChyba = stav
+                p.chyba(stav)
                 if stav == kVTInvalidSessionErr { p.neplatna = true }
             }
         }
         return stav == noErr
+    }
+
+    /// Formát obrazu jako čtyři znaky („420v“, „BGRA“) – do hlášení.
+    private static func fourCC(_ t: OSType) -> String {
+        let b = [UInt8((t >> 24) & 0xFF), UInt8((t >> 16) & 0xFF), UInt8((t >> 8) & 0xFF), UInt8(t & 0xFF)]
+        return b.allSatisfy({ $0 >= 32 && $0 < 127 }) ? String(decoding: b, as: UTF8.self) : "\(t)"
     }
 
     deinit { if let session { VTDecompressionSessionInvalidate(session) } }

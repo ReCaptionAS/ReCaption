@@ -11,6 +11,7 @@
 #include <chiaki/session.h>
 
 #include <errno.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,7 +66,14 @@ static void log_free(ChiakiLog *log)
 
 // ---- knihovna ----
 
-int pl_lib_init(void) { return (int)chiaki_lib_init(); }
+int pl_lib_init(void)
+{
+	// Android (ART) má SIGPIPE od startu procesu vypnutý, iOS ne: když PS5 zavře spojení (TCP 9295, konec relace,
+	// „already in use“) a knihovna do něj ještě něco pošle, iOS by aplikaci bez varování ukončil. Knihovna to sama
+	// neřeší (chiaki-ng nikde SO_NOSIGPIPE / MSG_NOSIGNAL) – s vypnutým signálem send() jen vrátí chybu EPIPE jako na Androidu.
+	signal(SIGPIPE, SIG_IGN);
+	return (int)chiaki_lib_init();
+}
 const char *pl_error_string(int err) { return chiaki_error_string((ChiakiErrorCode)err); }
 const char *pl_quit_reason_string(int reason) { return chiaki_quit_reason_string((ChiakiQuitReason)reason); }
 bool pl_quit_reason_is_error(int reason) { return chiaki_quit_reason_is_error((ChiakiQuitReason)reason); }
