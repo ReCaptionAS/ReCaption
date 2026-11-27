@@ -209,7 +209,12 @@ int rp_ovladac(PLSession *s, uint32_t tlacitka, uint8_t l2, uint8_t r2, int16_t 
 	return (int)chiaki_session_set_controller_state(relace(s), &st);
 }
 
-/** Zvuk z PS5: Opus → PCM 16 bitů → výstup systému (Windows waveOut; Mac zatím bez zvuku). */
+#ifdef __APPLE__
+#include <AudioToolbox/AudioToolbox.h>
+#define RP_MAC_BUF 12
+#endif
+
+/** Zvuk z PS5: Opus → PCM 16 bitů → výstup systému (Windows waveOut, Mac AudioQueue). */
 typedef struct
 {
 	OpusDecoder *opus;
@@ -223,8 +228,26 @@ typedef struct
 	size_t velikost;
 	int dalsi;
 #endif
+#ifdef __APPLE__
+	AudioQueueRef fronta;
+	AudioQueueBufferRef buf[RP_MAC_BUF];
+	volatile int volny[RP_MAC_BUF];
+	int bezi;
+#endif
 	volatile int hlasitost;   // 0–100
 } RpZvuk;
+
+#ifdef __APPLE__
+/** AudioQueue vrátila přehranou vyrovnávací paměť – je zase volná. */
+static void mac_vraceno(void *user, AudioQueueRef q, AudioQueueBufferRef b)
+{
+	(void)q;
+	RpZvuk *z = user;
+	for(int i = 0; i < RP_MAC_BUF; i++)
+		if(z->buf[i] == b)
+			z->volny[i] = 1;
+}
+#endif
 
 static void zvuk_hlavicka(ChiakiAudioHeader *h, void *user)
 {
@@ -257,6 +280,22 @@ static void zvuk_hlavicka(ChiakiAudioHeader *h, void *user)
 		memset(&z->hlavicky[i], 0, sizeof(WAVEHDR));
 		z->hlavicky[i].dwFlags = WHDR_DONE;
 	}
+#endif
+#ifdef __APPLE__
+	AudioStreamBasicDescription f;
+	memset(&f, 0, sizeof(f));
+	f.mSampleRate = h->rate ? h->rate : 48000;
+	f.mFormatID = kAudioFormatLinearPCM;
+	f.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
+	f.mChannelsPerFrame = (UInt32)z->kanaly;
+	f.mBitsPerChannel = 16;
+	f.mBytesPerFrame = f.mBytesPerPacket = (UInt32)(z->kanaly * 2);
+	f.mFramesPerPacket = 1;
+	if(AudioQueueNewOutput(&f, mac_vraceno, z, NULL, NULL, 0, &z->fronta) != noErr)
+		z->fronta = NULL;
+	for(int i = 0; z->fronta && i < RP_MAC_BUF; i++)
+		if(AudioQueueAllocateBuffer(z->fronta, sizeof(z->pcm), &z->buf[i]) == noErr)
+			z->volny[i] = 1;
 #endif
 }
 
@@ -295,6 +334,24 @@ static void zvuk_snimek(uint8_t *buf, size_t len, void *user)
 		return;
 	}
 #endif
+#ifdef __APPLE__
+	if(!z->fronta)
+		return;
+	for(int i = 0; i < RP_MAC_BUF; i++)
+	{
+		if(!z->volny[i] || !z->buf[i])
+			continue;
+		z->volny[i] = 0;
+		UInt32 bajtu = (UInt32)((size_t)n * z->kanaly * 2);
+		memcpy(z->buf[i]->mAudioData, z->pcm, bajtu);
+		z->buf[i]->mAudioDataByteSize = bajtu;
+		AudioQueueEnqueueBuffer(z->fronta, z->buf[i], 0, NULL);
+		if(!z->bezi && AudioQueueStart(z->fronta, NULL) == noErr)
+			z->bezi = 1;
+		return;
+	}
+	// všechny vyrovnávací paměti ve hře – snímek se zahodí (radši výpadek než zpoždění)
+#endif
 }
 
 /** Zvuk ke spojení – volat po pl_session_create a před pl_session_start. NULL = bez zvuku. */
@@ -331,6 +388,13 @@ void rp_zvuk_free(RpZvuk *z)
 	}
 	for(int i = 0; i < 12; i++)
 		free(z->data[i]);
+#endif
+#ifdef __APPLE__
+	if(z->fronta)
+	{
+		AudioQueueStop(z->fronta, true);
+		AudioQueueDispose(z->fronta, true);
+	}
 #endif
 	if(z->opus)
 		opus_decoder_destroy(z->opus);
