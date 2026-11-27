@@ -192,13 +192,20 @@ final class Ps5Model: ObservableObject {
         Ps5Ulozeni.zapomenout()
     }
 
-    /// Připojit (tlačítko): od teď se spojení drží a po pádu obnovuje samo.
-    func pripojit() {
+    /// Připojit (tlačítko): od teď se spojení drží a po pádu obnovuje samo. [odklad] s = první pokus až za chvíli
+    /// (návrat do aplikace krátce po odpojení – PS5 starou relaci ještě drží).
+    func pripojit(odklad: Double = 0) {
         guard konzolePripravena else { return }
         chceSpojeni = true
         bylPripojen = false
         opakovani.reset()
-        spustit()
+        if odklad > 0 {
+            if spojeniStav == nil { spojeniStav = .pripojovani }
+            Zaznam.pis("PS5|po návratu do aplikace · pokus za \(Int(odklad * 1000)) ms")
+            naplanovat(za: odklad)
+        } else {
+            spustit()
+        }
     }
 
     /// Další pokus: napřed zjistit, jestli PS5 nespí – spící se nebudí (Android Ps5Link.connectWhenAwake).
@@ -615,19 +622,25 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení přerušené odchodem z aplikace – po návratu se obnoví samo.
     private var obnovitPoNavratu = false
+    /// Kdy se při odchodu z aplikace ukončilo běžící spojení s PS5 (ms, nil = nebylo) – další pokus až po 15 s.
+    private var odpojenoOdchodem: Int64?
 
     /// Aplikace jde na pozadí: iOS ji brzy zastaví, spojení se proto ukončí čistě (PS5 jinak čeká na mrtvé spojení).
     func doPozadi() {
         guard chceSpojeni else { return }
+        odpojenoOdchodem = spojeni is Ps5Connection && pripojenoOd != nil ? Self.ms() : nil
         odpojit()
         obnovitPoNavratu = true
     }
 
-    /// Zpět v aplikaci: spojit znovu, bylo-li spojeno před odchodem (napřed dotaz, jestli PS5 nespí).
+    /// Zpět v aplikaci: spojit znovu, bylo-li spojeno před odchodem (napřed dotaz, jestli PS5 nespí). Po spojení,
+    /// které odchod ukončil, aspoň 15 s od odpojení (Ps5.AFTER_DROP_MS jako po pádu na Androidu).
     func zPozadi() {
         guard obnovitPoNavratu else { return }
         obnovitPoNavratu = false
-        pripojit()
+        let odklad = odpojenoOdchodem.map { opakovani.odkladPoOdpojeni(odpojeno: $0, nyni: Self.ms()) } ?? 0
+        odpojenoOdchodem = nil
+        pripojit(odklad: Double(odklad) / 1000)
     }
 }
 

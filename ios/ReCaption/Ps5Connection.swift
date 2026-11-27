@@ -73,6 +73,10 @@ final class Ps5Connection {
         /// Spojení ukončil ReCaption (odpojit): konec od knihovny, který pak přijde, se už nehlásí – jinak by se
         /// spojení „ukončilo“ podruhé a přepsalo naplánovaný další pokus kratším (PS5 pak hlásí „already in use“).
         var zastaveno = false
+        /// Relace knihovny (nastaví se před pl_session_start) – pro žádost o klíčový snímek z vlákna videa.
+        var session: OpaquePointer?
+        /// Kdy se naposledy žádal klíčový snímek (s od startu systému) – nejvýš 1× za 1 s (Ps5Link.requestKey).
+        var posledniKlic: TimeInterval = 0
         let onZmena: (Ps5SpojeniStav) -> Void
         init(onZmena: @escaping (Ps5SpojeniStav) -> Void) { self.onZmena = onZmena }
     }
@@ -98,6 +102,7 @@ final class Ps5Connection {
 
     func pripojit(host: Ps5Host, resolution: Int32 = 3, fps: Int32 = 30) {
         _ = Ps5Knihovna.pripravena
+        _ = decoder   // dekodér vytvořit tady, ne poprvé z vlákna knihovny
         // knihovna soubor záznamu při každém pokusu přepíše – minulý se schová vedle (do hlášení)
         let fm = FileManager.default
         if fm.fileExists(atPath: Self.zaznamKnihovny.path) {
@@ -136,6 +141,16 @@ final class Ps5Connection {
                             guard let ctxPtr, let buf else { return true }
                             let kontext = Unmanaged<Kontext>.fromOpaque(ctxPtr).takeUnretainedValue()
                             let dekodovano = kontext.vlastnik?.decoder.zpracuj(buf, len) ?? true
+                            // dekodér se vyměnil a čeká na klíčový snímek: vyžádat ho od PS5 (jako Ps5Link.requestKey na Androidu)
+                            if let dekoder = kontext.vlastnik?.decoder, dekoder.potrebujeKlic, !kontext.zastaveno,
+                               let relace = kontext.session {
+                                let ted = ProcessInfo.processInfo.systemUptime
+                                if ted - kontext.posledniKlic >= 1 {
+                                    kontext.posledniKlic = ted
+                                    _ = pl_session_request_idr(relace)
+                                    dekoder.klicVyzadan()
+                                }
+                            }
                             DispatchQueue.main.async {
                                 kontext.vlastnik?.snimku += 1
                                 kontext.vlastnik?.poslednichBajtu = len
@@ -152,6 +167,7 @@ final class Ps5Connection {
             return
         }
         session = s
+        kontext.session = s
         _ = pl_session_start(s)
     }
 

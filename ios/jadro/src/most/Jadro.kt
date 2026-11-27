@@ -292,9 +292,15 @@ class Ps5Opakovani {
     private var neuspechy = 0
     private var kratkaSpojeni = 0
     private var pripojenoOd = -1L
+    /**
+     * Navázané spojení spadlo a ještě se znovu nespojilo (Ps5Link.recoveringFromDrop): dokud to trvá, platí aspoň
+     * [Ps5.AFTER_DROP_MS] na KAŽDÝ další pokus, i na ty, které PS5 hned odmítne – PS5 po pádu chvíli odmítá i nové
+     * žádosti („Remote is already in use“) a pokus po 3–12 s by odmítnutí jen prodlužoval (hlášení iPhonu 26. 11. 2026).
+     */
+    private var zotaveni = false
 
     /** Spojení se navázalo (událost „připojeno“). */
-    fun pripojeno(nyni: Long) { pripojenoOd = nyni }
+    fun pripojeno(nyni: Long) { pripojenoOd = nyni; zotaveni = false }
 
     /** Spojení skončilo (nebo se nenavázalo): za kolik ms zkusit znovu; -1 = přestat (spojení pořád hned padá). */
     fun konec(nyni: Long): Long {
@@ -303,13 +309,20 @@ class Ps5Opakovani {
         val rozpadle = od >= 0
         if (rozpadle) {
             if (nyni - od >= Ps5.STABLE_SESSION_MS) { neuspechy = 0; kratkaSpojeni = 0 } else kratkaSpojeni++
+            zotaveni = true
         }
         if (Ps5.afterShortSessions(kratkaSpojeni, false) == Ps5.Unstable.GIVE_UP) return -1L
         neuspechy++
-        return maxOf(Ps5.retryDelayMs(neuspechy), if (rozpadle) Ps5.AFTER_DROP_MS else 0L)
+        return maxOf(Ps5.retryDelayMs(neuspechy), if (rozpadle || zotaveni) Ps5.AFTER_DROP_MS else 0L)
     }
 
-    fun reset() { neuspechy = 0; kratkaSpojeni = 0; pripojenoOd = -1L }
+    fun reset() { neuspechy = 0; kratkaSpojeni = 0; pripojenoOd = -1L; zotaveni = false }
+
+    /**
+     * Spojení se ukončilo odchodem z aplikace ([odpojeno], ms): za kolik ms se smí spojit znovu – aspoň [Ps5.AFTER_DROP_MS]
+     * od odpojení (jako po pádu na Androidu), jinak PS5 starou relaci ještě drží a nový pokus odmítne jako obsazený.
+     */
+    fun odkladPoOdpojeni(odpojeno: Long, nyni: Long): Long = (Ps5.AFTER_DROP_MS - (nyni - odpojeno)).coerceIn(0L, Ps5.AFTER_DROP_MS)
 }
 
 /**

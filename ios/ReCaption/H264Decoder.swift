@@ -17,8 +17,14 @@ final class H264Decoder {
         var snimku = 0, sps = 0, pps = 0, idr = 0, p = 0, jine = 0
         var relaci = 0, chybRelace = 0, chybDekodovani = 0, chybVystupu = 0
         var posledniChyba: OSStatus = 0
+        /// Obraz z VideoToolboxu skutečně vyšel / dekodér se po chybách vyměnil / klíčový snímek se vyžádal od PS5.
+        var vystupu = 0, obnov = 0, klicu = 0
+        /// Chyby dekódování po sobě a zneplatněná relace (kVTInvalidSessionErr) – podle nich se dekodér vymění.
+        var chybPoSobe = 0
+        var neplatna = false
         var popis: String {
             "snímků \(snimku) · SPS \(sps) · PPS \(pps) · IDR \(idr) · P \(p) · jiné \(jine) · relací VT \(relaci)" +
+            " · obrazů \(vystupu) · výměn dekodéru \(obnov) · klíčový snímek vyžádán \(klicu)×" +
             " · chyb relace \(chybRelace), dekódování \(chybDekodovani), výstupu \(chybVystupu)" +
             (posledniChyba != 0 ? " (poslední \(posledniChyba))" : "")
         }
@@ -28,12 +34,24 @@ final class H264Decoder {
     var pocty: Pocty { zamek.lock(); defer { zamek.unlock() }; return _pocty }
     private func zapocti(_ zmena: (inout Pocty) -> Void) { zamek.lock(); zmena(&_pocty); zamek.unlock() }
 
+    /// Po výměně dekodéru se nedekóduje, dokud nepřijde klíčový snímek (nejvýš 5 s) – jako StreamReader.needKey na Androidu:
+    /// nový dekodér by jinak dostával jen změny proti snímku, který nikdy neviděl, a obraz by nevyšel nikdy.
+    /// Jen vlákno knihovny (zpracuj a žádost o klíčový snímek v Ps5Connection).
+    private var cekaNaKlicOd: Date?
+    private var posledniObnova = Date.distantPast
+    /// Čeká se na klíčový snímek – Ps5Connection ho od PS5 vyžádá (nejvýš 1× za 1 s, jako Ps5Link.requestKey).
+    var potrebujeKlic: Bool { cekaNaKlicOd != nil }
+    func klicVyzadan() { zapocti { $0.klicu += 1 } }
+    /// Po tolika chybách dekódování po sobě (asi 1 s obrazu při 30 snímcích/s) se dekodér vymění.
+    private static let chybNaVymenu = 30
+
     init(onSnimek: @escaping (CVPixelBuffer) -> Void) { self.onSnimek = onSnimek }
 
     /// Jeden snímek z knihovny (Annex B, může obsahovat víc NALU – SPS/PPS/slice za sebou). Vrací false, když
     /// snímek nejde dekódovat a má se vyžádat klíčový (stejně jako READ/DEC na Androidu).
+    /// Všechny části obrazu (slice) jednoho snímku jdou do dekodéru najednou jako jeden vzorek – stejně jako na Androidu,
+    /// kde MediaCodec dostane celý snímek. Po jednotlivých částech by VideoToolbox snímek s víc částmi nesložil.
     func zpracuj(_ buf: UnsafePointer<UInt8>, _ delka: Int) -> Bool {
-        var povedloSeNeco = false
         // PS5 posílá SPS/PPS s každým klíčovým snímkem – relace se přestaví jen při skutečné změně, jinak by
         // se zahazovala (a dekódování na chvíli stálo) při každém klíčovém snímku.
         var zmenaParametru = false
@@ -50,6 +68,8 @@ final class H264Decoder {
                 }
             }
         }
+        var casti: [Range<Int>] = []
+        var klicovy = false
         for (typ, rozsah) in nalu {
             switch typ {
             case 7, 8:
@@ -57,13 +77,29 @@ final class H264Decoder {
                 if typ == 7, obsah != sps { sps = obsah; zmenaParametru = true }
                 if typ == 8, obsah != pps { pps = obsah; zmenaParametru = true }
             case 5, 1:
-                if zmenaParametru { pripravSession(); zmenaParametru = false }
-                if dekodujSnimek(buf, rozsah) { povedloSeNeco = true }
+                casti.append(rozsah)
+                if typ == 5 { klicovy = true }
             default: break
             }
         }
-        if zmenaParametru { pripravSession() }
-        return povedloSeNeco || session != nil
+        if zmenaParametru {
+            pripravSession()
+        } else if sps != nil, pps != nil, Date().timeIntervalSince(posledniObnova) >= 1 {
+            // dekodér nejde (iOS relaci zneplatnil, chyby po sobě, relace nevznikla): vyměnit a počkat na klíčový snímek
+            let p = pocty
+            if session == nil || p.neplatna || p.chybPoSobe >= Self.chybNaVymenu {
+                posledniObnova = Date()
+                pripravSession()
+                cekaNaKlicOd = Date()
+                zapocti { $0.obnov += 1; $0.neplatna = false; $0.chybPoSobe = 0 }
+            }
+        }
+        guard !casti.isEmpty else { return session != nil }
+        if let od = cekaNaKlicOd {
+            if klicovy || Date().timeIntervalSince(od) > 5 { cekaNaKlicOd = nil } else { return true }
+        }
+        let poslano = dekodujSnimek(buf, casti)
+        return poslano || session != nil
     }
 
     /// Rozdělí Annex B podle start kódů (3 nebo 4 bajty) na (typ NALU, rozsah obsahu bez start kódu).
@@ -81,7 +117,9 @@ final class H264Decoder {
         for (idx, s) in starty.enumerated() {
             let zacatekObsahu = s.pozice + s.delkaKodu
             guard zacatekObsahu < delka else { continue }
-            let konecObsahu = idx + 1 < starty.count ? starty[idx + 1].pozice : delka
+            var konecObsahu = idx + 1 < starty.count ? starty[idx + 1].pozice : delka
+            // nuly na konci (trailing_zero_8bits, výplň) k části nepatří – v AVCC by byly součástí délky části
+            while konecObsahu > zacatekObsahu + 1, buf[konecObsahu - 1] == 0 { konecObsahu -= 1 }
             guard konecObsahu > zacatekObsahu else { continue }
             vysledek.append((Int(buf[zacatekObsahu] & 0x1F), zacatekObsahu..<konecObsahu))
         }
@@ -117,24 +155,30 @@ final class H264Decoder {
         }
     }
 
-    /// [rozsah] ukazuje na jeden slice NALU (typ 1 nebo 5) v [buf]; vrací, jestli se dekódování vůbec zkusilo poslat.
-    /// Bajty se do CMBlockBufferu kopírují hned (CMBlockBufferReplaceDataBytes), ať [buf] nemusí přežít déle
-    /// než tohle volání – dekódování pak doběhne asynchronně na vlastní frontě VideoToolboxu.
-    private func dekodujSnimek(_ buf: UnsafePointer<UInt8>, _ rozsah: Range<Int>) -> Bool {
+    /// [casti] ukazují na části obrazu (slice NALU typ 1 nebo 5) jednoho snímku v [buf]; vrací, jestli se dekódování
+    /// vůbec zkusilo poslat. Bajty se do CMBlockBufferu kopírují hned (CMBlockBufferReplaceDataBytes), ať [buf] nemusí
+    /// přežít déle než tohle volání – dekódování pak doběhne asynchronně na vlastní frontě VideoToolboxu.
+    private func dekodujSnimek(_ buf: UnsafePointer<UInt8>, _ casti: [Range<Int>]) -> Bool {
         guard let session, let popis else { return false }
-        let delka = rozsah.count
+        let celkem = casti.reduce(0) { $0 + $1.count + 4 }
         var blok: CMBlockBuffer?
         let ok = CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil,
-                                                     blockLength: delka + 4, blockAllocator: kCFAllocatorDefault,
-                                                     customBlockSource: nil, offsetToData: 0, dataLength: delka + 4,
+                                                     blockLength: celkem, blockAllocator: kCFAllocatorDefault,
+                                                     customBlockSource: nil, offsetToData: 0, dataLength: celkem,
                                                      flags: 0, blockBufferOut: &blok)
         guard ok == noErr, let blok else { return false }
-        let hlavickaOk = withUnsafeBytes(of: UInt32(delka).bigEndian) { hlavicka in
-            CMBlockBufferReplaceDataBytes(with: hlavicka.baseAddress!, blockBuffer: blok, offsetIntoDestination: 0, dataLength: 4)
+        // AVCC: před každou částí její délka (4 bajty) místo start kódu
+        var pozice = 0
+        for rozsah in casti {
+            let delka = rozsah.count
+            let hlavickaOk = withUnsafeBytes(of: UInt32(delka).bigEndian) { hlavicka in
+                CMBlockBufferReplaceDataBytes(with: hlavicka.baseAddress!, blockBuffer: blok, offsetIntoDestination: pozice, dataLength: 4)
+            }
+            let teloOk = CMBlockBufferReplaceDataBytes(with: buf + rozsah.lowerBound, blockBuffer: blok,
+                                                        offsetIntoDestination: pozice + 4, dataLength: delka)
+            guard hlavickaOk == noErr, teloOk == noErr else { return false }
+            pozice += delka + 4
         }
-        let teloOk = CMBlockBufferReplaceDataBytes(with: buf + rozsah.lowerBound, blockBuffer: blok,
-                                                    offsetIntoDestination: 4, dataLength: delka)
-        guard hlavickaOk == noErr, teloOk == noErr else { return false }
         var vzorek: CMSampleBuffer?
         let ok2 = CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: blok,
                                              formatDescription: popis, sampleCount: 1, sampleTimingEntryCount: 0,
@@ -147,12 +191,25 @@ final class H264Decoder {
             session, sampleBuffer: vzorek, flags: [], infoFlagsOut: &vlajky
         ) { [weak self] status, _, imageBuffer, _, _ in
             guard status == noErr, let imageBuffer else {
-                self?.zapocti { $0.chybVystupu += 1; if status != noErr { $0.posledniChyba = status } }
+                self?.zapocti { p in
+                    p.chybVystupu += 1
+                    p.chybPoSobe += 1
+                    if status != noErr { p.posledniChyba = status }
+                    if status == kVTInvalidSessionErr { p.neplatna = true }
+                }
                 return
             }
+            self?.zapocti { p in p.vystupu += 1; p.chybPoSobe = 0 }
             self?.onSnimek(imageBuffer)
         }
-        if stav != noErr { zapocti { $0.chybDekodovani += 1; $0.posledniChyba = stav } }
+        if stav != noErr {
+            zapocti { p in
+                p.chybDekodovani += 1
+                p.chybPoSobe += 1
+                p.posledniChyba = stav
+                if stav == kVTInvalidSessionErr { p.neplatna = true }
+            }
+        }
         return stav == noErr
     }
 

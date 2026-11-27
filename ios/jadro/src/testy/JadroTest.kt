@@ -451,6 +451,16 @@ class JadroTest {
         o.pripojeno(60_000); assertEquals(-1L, o.konec(70_000))
         // dlouhé spojení vše vynuluje
         o.reset(); o.pripojeno(0); assertEquals(15_000L, o.konec(120_000))
+        // po pádu i pokusy, které PS5 hned odmítne, aspoň 15 s – dokud se znovu nespojí (Ps5Link.recoveringFromDrop)
+        o.reset(); o.pripojeno(0); assertEquals(15_000L, o.konec(120_000))
+        assertEquals(15_000L, o.konec(140_000))
+        assertEquals(15_000L, o.konec(160_000))
+        o.pripojeno(170_000); assertEquals(15_000L, o.konec(300_000))
+        // nové Připojit: zotavení se ruší
+        o.reset(); assertEquals(3000L, o.konec(0))
+        // návrat do aplikace: aspoň 15 s od odpojení
+        assertEquals(11_000L, o.odkladPoOdpojeni(1_000, 5_000))
+        assertEquals(0L, o.odkladPoOdpojeni(1_000, 60_000))
     }
 
     @Test fun barvyJmen() {
