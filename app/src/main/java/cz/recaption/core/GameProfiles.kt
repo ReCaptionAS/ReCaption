@@ -44,6 +44,11 @@ data class GameProfile(
      */
     val phoneOwn: Int = 0,
     val phoneIn: Int = 0,
+    /**
+     * Značky aplikací v telefonu ve hře (od 1.4) – nepřekládají se a zůstávají jako ve hře ([PhoneScreen.junk],
+     * [PhoneCard]); do 1.4-rc26 byly v kódu. Pole `telefon.aplikace`.
+     */
+    val phoneApps: List<String> = emptyList(),
 ) {
     /** Barvy pro [SpeakerColors]: zjednodušené jméno i všechny přezdívky postavy → barva. */
     val colorsByKey: Map<String, Int> by lazy {
@@ -147,6 +152,8 @@ class GameCatalog(
         hud = games.flatMap { it.hud }.distinct(), menu = games.flatMap { it.menu }.distinct())
 
     val all: List<GameProfile> = listOf(universal) + games
+    /** Značky aplikací v telefonu ze všech her (malými písmeny, bez mezer) – [PhoneScreen.apps]. */
+    val phoneApps: Set<String> = games.flatMap { it.phoneApps }.map { it.lowercase().replace(" ", "") }.filter { it.isNotEmpty() }.toSet()
     private val byId = all.associateBy { it.id }
 
     fun of(id: String?): GameProfile = byId[id] ?: universal

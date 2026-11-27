@@ -81,11 +81,17 @@ object PhoneScreen {
 
     private val TIME = Regex("^\\d{1,2}[:.]\\d{2}\\s*([ap]\\.?m\\.?)?$", RegexOption.IGNORE_CASE)
     private val NUMBERISH = Regex("^[^A-Za-z]*$")
-    /** Názvy aplikací a stavový řádek – nepřekládají se (jména zůstávají anglicky jako ve hře). */
-    private val SKIP = setOf("back", "whatup", "buckme", "waink", "rydeme", "ifruit", "fitness", "contacts", "news", "weather",
+    /**
+     * Obecné názvy aplikací a stavový řádek – nepřekládají se. Značky aplikací konkrétní hry jsou data her
+     * ([GameProfile.phoneApps], seznam her ke stažení) – [apps].
+     */
+    private val SKIP = setOf("back", "fitness", "contacts", "news", "weather",
         "settings", "gallery", "camera", "reminders", "notifications", "typing", "new message")
 
     private val SKIP_TIGHT = SKIP.map { it.replace(" ", "") }.toSet()
+
+    /** Značky aplikací v telefonu ve hře ze seznamu her (malými písmeny, bez mezer) – zůstávají jako ve hře. */
+    val apps: Set<String> get() = GameProfiles.catalog.phoneApps
 
     /** Řádek, který do překladu nepatří: čas, čísla a symboly, název aplikace, kousek (méně než 3 písmena). */
     fun junk(text: String): Boolean {
@@ -94,7 +100,7 @@ object PhoneScreen {
         if (TIME.matches(t) || NUMBERISH.matches(t) || likes(t)) return true
         // i s tečkami a ikonou kolem („••• Typing...“ pod konverzací – slévalo se s poslední zprávou, dávka NDNS-VQZ7)
         // čtečka občas vynechá mezeru („Newmessage“)
-        return t.lowercase().trim { !it.isLetter() }.let { it in SKIP || it.replace(" ", "") in SKIP_TIGHT }
+        return t.lowercase().trim { !it.isLetter() }.let { it in SKIP || it.replace(" ", "").let { k -> k in SKIP_TIGHT || k in apps } }
     }
 
     private val MARKS = Regex("^[?!.…¿¡ ]{1,8}$")

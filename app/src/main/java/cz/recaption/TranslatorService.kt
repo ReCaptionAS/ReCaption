@@ -617,6 +617,8 @@ class TranslatorService : Service() {
         val sig = Prefs.glossarySignature(this)
         if (sig != Prefs.savedGlossarySignature(this)) {
             cache.clear(); try { cacheFile().delete() } catch (_: Exception) {}
+            // i zapamatované překlady úkolů z DeepL (jména z vlastního slovníku a ze seznamu her se v nich mohla změnit)
+            objMemory.clear(); try { File(filesDir, OBJ_MEMORY_FILE).delete() } catch (_: Exception) {}
             Prefs.setSavedGlossarySignature(this, sig)
         }
         deeplKey = DeeplTranslator.activeKey(this)

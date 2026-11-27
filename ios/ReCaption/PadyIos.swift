@@ -31,8 +31,15 @@ final class PadyIos: NSObject, MXMetricManagerSubscriber, @unchecked Sendable {
     private static let minZamrznutiS = 2.0
 
     private func zpracuj(_ payloads: [MXDiagnosticPayload]) {
+        // systém vrací při každém spuštění i dřívější hlášení (pastDiagnosticPayloads) – zpracovat jen novější než minule,
+        // jinak by se stejný starý pád posílal znovu každý den
+        let d = UserDefaults.standard
+        let minule = d.double(forKey: "pady_zpracovano")
+        let nove = payloads.filter { $0.timeStampEnd.timeIntervalSince1970 > minule }
+        guard !nove.isEmpty else { return }
+        d.set(nove.map { $0.timeStampEnd.timeIntervalSince1970 }.max() ?? minule, forKey: "pady_zpracovano")
         var hlaseni: [(String, String)] = []
-        for p in payloads {
+        for p in nove {
             for c in p.crashDiagnostics ?? [] {
                 var r = "pád aplikace"
                 if let s = c.signal { r += " · signál \(s)" }
