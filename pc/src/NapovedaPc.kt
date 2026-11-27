@@ -97,7 +97,7 @@ internal object NapovedaPc {
     fun stranka(): List<Component> {
         val karta = Karta()
         for (k in (if (TextyPc.jazyk == "cs" || TextyPc.jazyk == "sk") kapitoly() else kapitolyEn())) {
-            val text = JEditorPane("text/html", "<html><body style='font-family:${Os.PISMO};font-size:13pt;color:#C8D0D8'>${k.text}</body></html>").apply {
+            val text = JEditorPane("text/html", "<html><body style='font-family:${Os.PISMO};font-size:13pt;color:#C8D0D8'>${MacTexty.napoveda(k.text)}</body></html>").apply {
                 isEditable = false; isOpaque = false; border = EmptyBorder(0, 14, 10, 14)
                 alignmentX = Component.LEFT_ALIGNMENT; isVisible = false
                 maximumSize = Dimension(Int.MAX_VALUE, Int.MAX_VALUE)
@@ -106,7 +106,7 @@ internal object NapovedaPc {
                 Radek("Návod na webu", { "" }) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) } }.apply { isVisible = false }
             }
             var otevreno = false
-            karta.add(Radek(k.nazev, { if (otevreno) "▲" else "▼" }) { r ->
+            karta.add(Radek(MacTexty.napoveda(k.nazev), { if (otevreno) "▲" else "▼" }) { r ->
                 otevreno = !otevreno; text.isVisible = otevreno; odkaz?.isVisible = otevreno; r.obnov(); karta.revalidate()
             })
             karta.add(text)

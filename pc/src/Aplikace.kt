@@ -742,7 +742,8 @@ private class Aplikace {
 
     /** Mac: řádek jen když povolení chybí; po povolení v Nastavení systému se ReCaption otevírá znovu. */
     private fun obnovPovoleni() {
-        if (!Os.mac || nast.ukazka && !nast.ctecka || MacOkna.povoleno()) rPovoleni.nastav(B.MUTED, "")
+        // s vestavěným spojením se obraz čte ze sdílené paměti – Nahrávání obrazovky není potřeba (Mac)
+        if (!Os.mac || nast.ukazka && !nast.ctecka || vestaveneSpojeni() || vestaveneHra() || MacOkna.povoleno()) rPovoleni.nastav(B.MUTED, "")
         else rPovoleni.nastav(B.WARN, "Nahrávání obrazovky · chybí povolení", "Povolit") { MacOkna.pozadej() }
     }
 
@@ -1485,7 +1486,7 @@ private class Aplikace {
                     "<html><b>Built-in PS5 connection</b> (experimental)<br><br>ReCaption connects to the PS5 by itself, without chiaki-ng. " +
                         "Pairing stays the same.<br><br>TV reader: like a phone – the picture is not shown on the PC, subtitles are only read from it.<br>" +
                         "Playing on PC: the game in a ReCaption window with sound; Xbox controller, DualSense or DualShock 4.<br>" +
-                        "F11 or double-click = full screen · Back = touchpad (map) · Back + Start = PS button.</html>")) }, "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                        "F11 or double-click = full screen · Back = touchpad (map) · Back + Start = PS button.</html>")) }.let { MacTexty.vestavene(it) }, "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 obnovDomu()
             })
             // hlasitost zvuku z PS5 – jen hraní na PC s vestavěným spojením (čtečka zvuk nepouští)

@@ -73,6 +73,8 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
         })
         val klavesy = object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
+                // Mac: celá obrazovka ⌃⌘F (jako v ostatních aplikacích)
+                if (Os.mac && e.keyCode == KeyEvent.VK_F && e.isMetaDown && e.isControlDown) { prepniCelou(); return }
                 when (e.keyCode) {
                     KeyEvent.VK_F11 -> prepniCelou()
                     KeyEvent.VK_ESCAPE -> if (celaObrazovka) prepniCelou()
