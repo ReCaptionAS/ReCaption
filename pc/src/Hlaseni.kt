@@ -1,0 +1,280 @@
+package cz.recaption.pc
+
+import cz.recaption.core.I18n
+import cz.recaption.core.Lang
+import cz.recaption.core.Redact
+import cz.recaption.core.ReportThrottle
+import cz.recaption.core.ReportUpload
+import java.awt.BorderLayout
+import java.awt.Component
+import java.awt.Dimension
+import java.awt.FlowLayout
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import javax.swing.BorderFactory
+import javax.swing.Box
+import javax.swing.BoxLayout
+import javax.swing.JDialog
+import javax.swing.JFrame
+import javax.swing.JPanel
+import javax.swing.JProgressBar
+import javax.swing.JScrollPane
+import javax.swing.JTextArea
+import javax.swing.SwingUtilities
+import javax.swing.border.EmptyBorder
+import kotlin.concurrent.thread
+
+/**
+ * Poslat vývojáři z počítače – stejná schránka a tvar balíku jako `ReportSender` v aplikaci pro Android:
+ * ZIP s `hlaseni.txt` a `info.json`, adresa serveru z `pomoc/hlaseni.json`, výsledek kód „K7M2-QX9P“.
+ * Jen hlášení (snímky PC posílat neumí). Všechno jde přes [Redact] s uloženými účty a klíčem DeepL.
+ */
+object HlaseniPc {
+    /** Co se ví o počítači a čtení – skládá okno aplikace. */
+    class Obsah(val text: String, val tajne: List<String>, val hra: String?, val typTv: String?, val tv: String?)
+
+    private fun t(k: String) = I18n.t(Lang.CS, k)
+
+    /** Text hlášení: aplikace a počítač, stav Domů, nastavení, záznam, chyby čtení a konec výpisu chiaki-ng. */
+    fun text(stavDomu: List<String>, nastaveni: String, zaznam: String): String = buildString {
+        appendLine("=== ReCaption pro ${Os.POCITAC} ===")
+        appendLine("verze: ${VerzePc.NAZEV} (${VerzePc.KOD})")
+        appendLine("systém: ${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${System.getProperty("os.arch")}")
+        appendLine("Java: ${System.getProperty("java.version")}")
+        appendLine("přibalený Python: ${if (Nastroje.pribaleny.exists()) "ano" else "ne"} · chiaki-ng: ${Chiaki.exe()?.path ?: "chybí"}")
+        val r = Runtime.getRuntime()
+        appendLine("paměť: ${(r.totalMemory() - r.freeMemory()) / 1_048_576} / ${r.maxMemory() / 1_048_576} MB")
+        appendLine("čas: ${java.time.LocalDateTime.now().withNano(0)}")
+        appendLine()
+        appendLine("=== Domů ===")
+        stavDomu.forEach { appendLine(it) }
+        appendLine()
+        appendLine("=== nastavení ===")
+        appendLine(nastaveni)
+        appendLine()
+        appendLine("=== záznam ===")
+        appendLine(zaznam.takeLast(60_000))
+        konec(Nastroje.chyby, "chyby čtení", 80)
+        konec(File(Nastroje.slozka, "chiaki-vystup.txt"), "chiaki-ng", 80)
+    }
+
+    private fun StringBuilder.konec(f: File, nadpis: String, radku: Int) {
+        if (!f.isFile) return
+        appendLine()
+        appendLine("=== $nadpis (konec ${f.name}) ===")
+        runCatching { f.readLines(Charsets.UTF_8).takeLast(radku).forEach { appendLine(it.take(500)) } }
+    }
+
+    private fun get(url: String): String? = runCatching {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 10000; c.readTimeout = 10000
+            if (c.responseCode != 200) null else precti(c.inputStream)
+        } finally { c.disconnect() }
+    }.getOrNull()
+
+    private fun precti(s: java.io.InputStream?): String? = s?.use { inp ->
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(1024)
+        while (out.size() <= ReportUpload.MAX_ANSWER) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+        out.toString("UTF-8")
+    }
+
+    private fun hlavicka(s: String?): String? =
+        s?.replace(Regex("[\\r\\n\\t]"), " ")?.trim()?.take(ReportUpload.HEADER_MAX)?.takeIf { it.isNotEmpty() }
+
+    /** Sbalí a pošle hlášení; [postup] dostává 0..1 během odesílání. Vrací kód, nebo klíč chyby `snd_e_…` / `snd_off`. */
+    fun posli(o: Obsah, popis: String?, kategorie: Set<ReportUpload.Category>, postup: (Float) -> Unit): ReportUpload.Answer {
+        val cfg = ReportUpload.config(get(ReportUpload.CONFIG_URL)) ?: return ReportUpload.error(ReportUpload.E_OFF)
+        val popisCisty = popis?.trim()?.take(1000)?.takeIf { it.isNotEmpty() }?.let { Redact.clean(it, o.tajne) }
+        val text = Redact.clean((popisCisty?.let { "Popis od testera: $it\n\n" } ?: "") + o.text, o.tajne)
+        val info = ReportUpload.infoJson(listOf(
+            "format" to ReportUpload.FORMAT,
+            "druh" to ReportUpload.KIND_REPORT,
+            "verze" to "${Os.POCITAC} ${VerzePc.NAZEV}",
+            "verzeKod" to VerzePc.KOD,
+            "cas" to java.time.OffsetDateTime.now().withNano(0).toString(),
+            "zarizeni" to zarizeni(),
+            "platforma" to (if (Os.mac) "mac" else "windows"),
+            "jazykAplikace" to "cs",
+            "hra" to o.hra,
+            "typTv" to o.typTv,
+            "tvPlatforma" to o.tv,
+            "kategorie" to ReportUpload.Category.serialize(kategorie),
+            "popis" to popisCisty,
+        ))
+        val zip = ByteArrayOutputStream()
+        try {
+            ZipOutputStream(zip).use { z ->
+                z.putNextEntry(ZipEntry(ReportUpload.ZIP_REPORT)); z.write(text.toByteArray(Charsets.UTF_8)); z.closeEntry()
+                z.putNextEntry(ZipEntry(ReportUpload.ZIP_INFO)); z.write(info.toByteArray(Charsets.UTF_8)); z.closeEntry()
+            }
+        } catch (_: Throwable) { return ReportUpload.error(ReportUpload.E_PACK) }
+        val data = zip.toByteArray()
+        if (data.size > cfg.maxBytes) return ReportUpload.error(ReportUpload.E_BIG)
+        val h = try { URL(cfg.uploadUrl).openConnection() as HttpURLConnection } catch (_: Throwable) { return ReportUpload.error(ReportUpload.E_NET) }
+        return try {
+            h.requestMethod = "POST"; h.doOutput = true; h.useCaches = false; h.instanceFollowRedirects = false
+            h.connectTimeout = 15000; h.readTimeout = 90000
+            h.setFixedLengthStreamingMode(data.size)
+            h.setRequestProperty("Content-Type", "application/zip")
+            h.setRequestProperty(ReportUpload.HEADER_VERSION, VerzePc.KOD.toString())
+            h.setRequestProperty(ReportUpload.HEADER_KIND, ReportUpload.KIND_REPORT)
+            hlavicka(zarizeni())?.let { h.setRequestProperty(ReportUpload.HEADER_DEVICE, it) }
+            hlavicka(o.typTv)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_TYPE, it) }
+            hlavicka(o.tv)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
+            hlavicka(o.hra)?.let { h.setRequestProperty(ReportUpload.HEADER_GAME, it) }
+            hlavicka(ReportUpload.Category.serialize(kategorie))?.let { h.setRequestProperty(ReportUpload.HEADER_CATEGORY, it) }
+            h.outputStream.use { out ->
+                var i = 0
+                while (i < data.size) {
+                    val n = minOf(64 * 1024, data.size - i)
+                    out.write(data, i, n); i += n
+                    postup(i.toFloat() / data.size)
+                }
+            }
+            val status = h.responseCode
+            val body = try { precti(if (status < 400) h.inputStream else h.errorStream) } catch (_: IOException) { null }
+            ReportUpload.answer(status, body)
+        } catch (_: Throwable) {
+            ReportUpload.error(ReportUpload.E_NET)
+        } finally { h.disconnect() }
+    }
+
+    /** „ReCaption PC · Windows 11“ – do sloupce Zařízení na stránce hlášení. */
+    private fun zarizeni() = "ReCaption ${Os.POCITAC} · ${System.getProperty("os.name")}"
+
+    // ---------------- okno ----------------
+
+    /**
+     * Okno „Poslat vývojáři“: popis (nepovinný), Týká se (výchozí nic, nahoře Vše), Poslat → průběh → kód s Kopírovat.
+     * Opakované odesílání brzdí [ReportThrottle] jako na Androidu (nad limit se ukáže kód naposledy odeslaného).
+     */
+    fun otevri(okno: JFrame, nast: Nastaveni, obsah: () -> Obsah) {
+        val d = JDialog(okno, t("snd_btn"), true)
+        val telo = JPanel(BorderLayout()).apply { background = B.BG; border = EmptyBorder(22, 26, 20, 26) }
+        d.contentPane = telo
+        val vybrane = LinkedHashSet<ReportUpload.Category>()
+
+        fun stranka(vararg deti: Component, tlacitka: List<Tlacitko>) {
+            telo.removeAll()
+            telo.add(sloupec(*deti), BorderLayout.CENTER)
+            telo.add(JPanel(FlowLayout(FlowLayout.RIGHT, 10, 0)).apply {
+                isOpaque = false; border = EmptyBorder(16, 0, 0, 0); tlacitka.forEach { add(it) }
+            }, BorderLayout.SOUTH)
+            telo.revalidate(); telo.repaint()
+            d.pack()
+            d.setLocationRelativeTo(okno)
+            tlacitka.firstOrNull()?.requestFocusInWindow()
+        }
+
+        fun hotovo(kod: String, dni: Int) {
+            val k = ReportUpload.display(kod)
+            stranka(
+                popisek(t("snd_done"), 16, B.MUTED).vlevo(), Box.createVerticalStrut(8),
+                popisek(k, 40, B.OK, true).vlevo(), Box.createVerticalStrut(6),
+                popisek(t("snd_valid").replace("%d", dni.toString()), 14, B.MUTED).vlevo(),
+                tlacitka = listOf(
+                    Tlacitko("Kopírovat", hlavni = true) {
+                        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(k), null); d.dispose()
+                    },
+                    Tlacitko("Zavřít") { d.dispose() },
+                ),
+            )
+        }
+
+        lateinit var formular: () -> Unit
+        fun chyba(klic: String) = stranka(
+            popisek(t(klic), 17, B.WARN).vlevo(),
+            tlacitka = listOf(Tlacitko(t("snd_retry"), hlavni = true) { formular() }, Tlacitko("Zavřít") { d.dispose() }),
+        )
+
+        val popisPole = JTextArea(4, 40).apply {
+            font = pismo(15); background = B.CARD2; foreground = B.TEXT; caretColor = B.TEXT
+            lineWrap = true; wrapStyleWord = true; border = EmptyBorder(8, 10, 8, 10)
+        }
+        formular = {
+            val znacky = ArrayList<Radek>()
+            fun radekKategorie(nazev: String, je: () -> Boolean, prepni: () -> Unit) =
+                Radek(nazev, { if (je()) "✔" else "○" }) { prepni(); znacky.forEach { it.obnov() } }.also { znacky += it }
+            val vse = ReportUpload.Category.ALL
+            val kategorie = Karta().apply {
+                add(radekKategorie(t("snd_cat_all"), { vybrane.containsAll(vse) }) {
+                    if (vybrane.containsAll(vse)) vybrane.clear() else vybrane.addAll(vse)
+                })
+                ReportUpload.Category.values().forEach { c ->
+                    add(radekKategorie(t("snd_cat_" + c.key), { c in vybrane }) { if (!vybrane.remove(c)) vybrane += c })
+                }
+            }
+            stranka(
+                popisek(t("snd_confirm"), 16).vlevo(), Box.createVerticalStrut(12),
+                JScrollPane(popisPole).apply {
+                    border = BorderFactory.createLineBorder(B.CARD2); alignmentX = Component.LEFT_ALIGNMENT
+                    maximumSize = Dimension(Int.MAX_VALUE, 110)
+                },
+                popisek(t("snd_desc_hint"), 13, B.MUTED).vlevo().apply { border = EmptyBorder(4, 2, 12, 0) },
+                popisek(t("snd_cat_h"), 14, B.MUTED, true).vlevo(), Box.createVerticalStrut(6), kategorie,
+                Box.createVerticalStrut(10),
+                popisek(t("snd_private"), 13, B.MUTED).vlevo(),
+                tlacitka = listOf(
+                    Tlacitko(t("snd_send"), hlavni = true) { odeslat(d, nast, obsah, popisPole.text, vybrane.toSet(), ::stranka, ::hotovo, ::chyba) },
+                    Tlacitko("Zrušit") { d.dispose() },
+                ),
+            )
+        }
+        formular()
+        // jen pro snímky při ladění: -Drecaption.hlaseni=1 -Drecaption.snimek=<složka> → hlaseni.png a zavřít
+        System.getProperty("recaption.snimek")?.takeIf { System.getProperty("recaption.hlaseni") == "1" }?.let { slozka ->
+            javax.swing.Timer(1500) {
+                val c = d.contentPane
+                val img = java.awt.image.BufferedImage(c.width, c.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                c.paint(img.graphics)
+                File(slozka).mkdirs()
+                javax.imageio.ImageIO.write(img, "png", File(slozka, "hlaseni.png"))
+                d.dispose()
+            }.apply { isRepeats = false; start() }
+        }
+        d.isVisible = true
+    }
+
+    private fun odeslat(
+        d: JDialog, nast: Nastaveni, obsah: () -> Obsah, popis: String, kategorie: Set<ReportUpload.Category>,
+        stranka: (Array<out Component>, List<Tlacitko>) -> Unit, hotovo: (String, Int) -> Unit, chyba: (String) -> Unit,
+    ) {
+        val ted = System.currentTimeMillis()
+        if (!ReportThrottle.allowed(nast.hlaseniOdeslano, ted) && nast.hlaseniKod.isNotEmpty()) {
+            hotovo(nast.hlaseniKod, ReportUpload.DEFAULT_DAYS); return
+        }
+        val pruh = JProgressBar(0, 100).apply {
+            foreground = B.ACCENT; background = B.CARD2; border = null
+            alignmentX = Component.LEFT_ALIGNMENT; maximumSize = Dimension(Int.MAX_VALUE, 8); preferredSize = Dimension(380, 8)
+        }
+        val radek = popisek(t("snd_packing"), 16).apply { alignmentX = Component.LEFT_ALIGNMENT }
+        stranka(arrayOf(radek, Box.createVerticalStrut(12), pruh), listOf(Tlacitko("Zavřít") { d.dispose() }))
+        val o = obsah()
+        thread(isDaemon = true, name = "pc-hlaseni") {
+            val a = posli(o, popis, kategorie) { f ->
+                SwingUtilities.invokeLater {
+                    pruh.value = (f * 100).toInt()
+                    radek.text = t("snd_sending").replace("%p", (f * 100).toInt().toString())
+                }
+            }
+            SwingUtilities.invokeLater {
+                if (!d.isVisible) return@invokeLater
+                val kod = a.code
+                if (kod != null) {
+                    nast.hlaseniOdeslano = ReportThrottle.record(nast.hlaseniOdeslano, ted)
+                    nast.hlaseniKod = kod
+                    hotovo(kod, a.days)
+                } else chyba(a.error ?: ReportUpload.E_FAIL)
+            }
+        }
+    }
+}

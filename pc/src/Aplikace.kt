@@ -184,7 +184,7 @@ internal class Radek(nazev: String, private val hodnota: () -> String, private v
         })
     }
 
-    fun obnov() { vpravo.text = hodnota().let { if (it == "▼" || it == "▲") it else "$it  ›" } }
+    fun obnov() { vpravo.text = hodnota().let { if (it == "▼" || it == "▲" || it == "✔" || it == "○") it else "$it  ›" } }
 
     override fun paintComponent(g: Graphics) {
         if (!nad && !isFocusOwner) return
@@ -232,6 +232,9 @@ internal class StavRadek : JPanel() {
     }
 
     /** [tlacitko] = popisek tlačítka pod řádkem (jen u oranžových, kde je potřeba zásah). */
+    /** Text řádku (do hlášení pro vývojáře). */
+    val obsah: String get() = text.text
+
     fun nastav(barva: Color, obsah: String, tlacitko: String? = null, akce: (() -> Unit)? = null) {
         tecka.barva = barva; tecka.repaint()
         text.text = obsah
@@ -369,6 +372,8 @@ private class Aplikace {
         hlavniTlacitko.requestFocusInWindow()
         // jen pro snímky při ladění: -Drecaption.parovani=1 otevře průvodce spárováním
         if (System.getProperty("recaption.parovani") == "1") sparovat()
+        // -Drecaption.hlaseni=1 otevře okno Poslat vývojáři (s recaption.snimek uloží hlaseni.png)
+        else if (System.getProperty("recaption.hlaseni") == "1") { poslatVyvojari(); konec() }
         // jinak -Drecaption.snimek=<složka> uloží po 3 s stránky okna (Domů, Titulky, Nastavení) a zavře ho
         else System.getProperty("recaption.snimek")?.let { slozka ->
             Timer(3000) {
@@ -1199,6 +1204,8 @@ private class Aplikace {
         }.also { radky += it })
         // AGPL-3.0 §5d (od 1.4): licence, bez záruky, kde je zdrojový kód – stejný text jako v aplikaci pro Android
         val oAplikaci = Karta().apply {
+            add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
+            add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "lic_row"), { "" }) { licence() }.also { radky += it })
         }
         return stranka(
@@ -1214,6 +1221,19 @@ private class Aplikace {
             Box.createVerticalStrut(20),
             popisek("O aplikaci", 15, B.MUTED, true).vlevo(), Box.createVerticalStrut(8), oAplikaci,
         )
+    }
+
+    /** Poslat vývojáři: hlášení se stavem Domů, nastavením a záznamem (`HlaseniPc`, stejná schránka jako Android). */
+    private fun poslatVyvojari() {
+        HlaseniPc.otevri(okno, nast) {
+            val domuRadky = listOf(rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek)
+                .filter { it.isVisible }.map { "· " + it.obsah }
+            val text = HlaseniPc.text(listOf("stav: " + velkyStav.text) + domuRadky, nast.vypis(), zaznam.text)
+            val tajne = listOfNotNull(nast.ucetId, nast.ucetCteckaId, DeeplPc.klic()).filter { it.isNotBlank() }
+            val doTv = nast.ctecka || nast.vystup != "pc"
+            HlaseniPc.Obsah(text, tajne, nast.hra.takeIf { it != "all" },
+                if (doTv) "tv" else null, nast.tvNazev.takeIf { doTv && it.isNotBlank() })
+        }
     }
 
     /** Licence a zdrojový kód (AGPL-3.0): text jako na Androidu (`lic_text`), tlačítka otevřou zdrojový kód a stránku licencí. */

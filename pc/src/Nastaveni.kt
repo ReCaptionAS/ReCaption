@@ -22,6 +22,16 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     private fun cislo(k: String, d: Int) = p.getProperty(k)?.toIntOrNull() ?: d
     private fun nastav(k: String, v: Any) { p.setProperty(k, v.toString()); uloz() }
 
+    /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
+    fun vypis(): String = p.stringPropertyNames().sorted()
+        .filterNot { it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" }
+        .joinToString("\n") { "$it = ${p.getProperty(it)}" }
+
+    /** Časy ručně odeslaných hlášení za poslední den (`ReportThrottle`). */
+    var hlaseniOdeslano: String get() = text("hlaseniOdeslano", ""); set(v) = nastav("hlaseniOdeslano", v)
+    /** Kód naposledy odeslaného hlášení (nad limit se ukáže znovu, jako na Androidu). */
+    var hlaseniKod: String get() = text("hlaseniKod", ""); set(v) = nastav("hlaseniKod", v)
+
     /** Část titulku okna s hrou. */
     var okno: String get() = text("okno", "chiaki"); set(v) = nastav("okno", v)
     /**
