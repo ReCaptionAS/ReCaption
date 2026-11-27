@@ -138,6 +138,67 @@ object MacZkouska {
         SwingUtilities.invokeAndWait { okno?.dispose() }
     }
 
+    /**
+     * Vestavěné spojení s PS5 (`librecaption_rp.dylib`): knihovna se načte, ovladače (SDL2) se spustí, dekodér obrazu
+     * H.264 / H.265 jde vytvořit nad sdílenou pamětí a okno hry ukáže snímek z ní (bez PS5 – jen části na Macu).
+     */
+    private fun knihovna() {
+        val k = RemotePlay.knihovna()
+        over("spojení s PS5: knihovna", k != null, "${RemotePlay.soubor() ?: "chybí"}${RemotePlay.chyba?.let { " · $it" } ?: ""}")
+        k ?: return
+        zkus("spojení s PS5: vrstva PC") { (k.rp_pc_version() >= 5) to "verze ${k.rp_pc_version()} · „${k.pl_error_string(0)}“" }
+        zkus("spojení s PS5: dekodér H.264 a H.265") {
+            val cil = RemotePlay.Obraz.ukazatel() ?: return@zkus false to "sdílená paměť nejde"
+            val h264 = k.rp_dekoder_novy(0, cil, RemotePlay.Obraz.VELIKOST, 80)
+            val h265 = k.rp_dekoder_novy(1, cil, RemotePlay.Obraz.VELIKOST, 80)
+            h264?.let { k.rp_dekoder_free(it) }; h265?.let { k.rp_dekoder_free(it) }
+            (h264 != null && h265 != null) to RemotePlay.Obraz.soubor.path
+        }
+        // na Macu SDL čte ovladače z vlákna, které ho spustilo (jako vlákno ovladače v okně hry)
+        zkus("ovladače: SDL2") {
+            var start = -9; var cteni = -9; var jmeno = ""
+            val t = Thread {
+                start = k.rp_pad_start()
+                if (start == 0) {
+                    cteni = k.rp_pad_cti(com.sun.jna.ptr.IntByReference(), com.sun.jna.ptr.ByteByReference(), com.sun.jna.ptr.ByteByReference(),
+                        com.sun.jna.ptr.ShortByReference(), com.sun.jna.ptr.ShortByReference(), com.sun.jna.ptr.ShortByReference(), com.sun.jna.ptr.ShortByReference())
+                    jmeno = k.rp_pad_jmeno()
+                }
+            }
+            t.start(); t.join(10_000)
+            (start == 0 && cteni >= 0) to "start $start · ovladač ${if (cteni == 1) jmeno else "žádný"}"
+        }
+        zkus("okno hry: snímek ze sdílené paměti") {
+            // zkušební snímek 1280×720 (modrá, dole bílý pás) jako od dekodéru: hlavička RCP1, seq sudé = hotovo
+            val m = RemotePlay.Obraz.mapa() ?: return@zkus false to "sdílená paměť chybí"
+            val b = m.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val w = 1280; val h = 720
+            b.put(0, 'R'.code.toByte()); b.put(1, 'C'.code.toByte()); b.put(2, 'P'.code.toByte()); b.put(3, '1'.code.toByte())
+            b.putInt(4, w); b.putInt(8, h); b.putLong(16, 1)
+            val radek = ByteArray(w * 3)
+            for (y in 0 until h) {
+                val bily = y in 600..640
+                for (x in 0 until w) { radek[x * 3] = if (bily) -1 else -96; radek[x * 3 + 1] = if (bily) -1 else 60; radek[x * 3 + 2] = if (bily) -1 else 20 }
+                b.position(32 + y * w * 3); b.put(radek)
+            }
+            b.putLong(16, 2)
+            var okno: HraOkno? = null
+            SwingUtilities.invokeAndWait { okno = HraOkno({ }, { }) }
+            Thread.sleep(2500)
+            val o = okno?.obraz()
+            snimekObrazovky("okno-hry")
+            okno?.zastav()
+            Thread.sleep(500)
+            (o != null && o.w >= 320 && o.h >= 180) to "obraz hry na obrazovce $o"
+        }
+    }
+
+    /** Snímek celé obrazovky do složky ze `-Drecaption.snimek` (artefakt běhu), když je zadaná. */
+    private fun snimekObrazovky(jmeno: String) {
+        val slozka = System.getProperty("recaption.snimek") ?: return
+        runCatching { java.io.File(slozka).mkdirs(); prikaz("/usr/sbin/screencapture", "-x", java.io.File(slozka, "$jmeno.png").path) }
+    }
+
     /** Okno s anglickým „titulkem“ dole – stojí místo okna hry při zkoušce snímku (`--zkouska-okno`). */
     fun zkusebniOkno(): JFrame = JFrame("ReCaption zkouska").apply {
         contentPane = object : JComponent() {
@@ -165,6 +226,7 @@ object MacZkouska {
         chiaki()
         klicenka()
         okna()
+        knihovna()
         if (!nechat) prikaz("/usr/bin/defaults", "delete", MacPredvolby.domena(PROFIL))
         println(if (chyb == 0) "VŠE V POŘÁDKU" else "CHYB: $chyb")
         return if (chyb == 0) 0 else 1

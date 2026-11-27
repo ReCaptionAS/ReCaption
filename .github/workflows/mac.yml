@@ -1,12 +1,14 @@
 # ReCaption pro Mac jako aplikace ke stažení (ReCaption-Mac.dmg): otevřít, přetáhnout ReCaption do Aplikací a spustit.
-# Nic dalšího se neinstaluje – Java i Python s knihovnami pro čtení a překlad jsou uvnitř ReCaption.app; po prvním
-# spuštění se jen stáhne překladový model (Domů → Připravit) a program Remote Play chiaki-ng (Domů → Stáhnout).
+# Nic dalšího se neinstaluje – Java, Python s knihovnami pro čtení a překlad i vestavěné spojení s PS5 (librecaption_rp.dylib:
+# chiaki-ng, FFmpeg, Opus, SDL2 – obraz, zvuk, ovladač) jsou uvnitř ReCaption.app; po prvním spuštění se jen stáhne překladový
+# model (Domů → Připravit). Program chiaki-ng (Domů → Stáhnout) je potřeba jen bez vestavěného spojení.
 # Balíček je pro Macy s Apple Silicon (M1 a novější), sestavuje se na Macu s Apple Silicon (macos-26).
 # Na čem se sestavuje, nemění, pro které Macy balíček je (dál macOS 12 a novější). 23. 11. 2026 úlohy na macos-15
 # (i macos-latest) 15 min čekaly ve frontě a GitHub je zrušil, macos-14 už nepodporuje – proto macos-26 jako ios.yml.
 #
 # Každý push, který mění pc/ nebo core (pc se z core překládá), složí aplikaci a vyzkouší ji na skutečném Macu:
 #   - části pro Mac (`--zkouska-mac`): okna od systému, nastavení chiaki-ng v předvolbách macOS, Klíčenka, okno pruhu,
+#     vestavěné spojení (knihovna se načte, dekodér H.264/H.265, ovladače SDL2, okno hry se snímkem ze sdílené paměti),
 #   - přibalený Python přečte a přeloží ukázkový titulek (pc/zkouska_balicku.py) a přečte ho i ze snímku okna,
 #   - chiaki-ng se stáhne stejně jako tlačítkem Stáhnout a vypíše konzoli, kterou ReCaption „spárovalo“,
 #   - okno aplikace se otevře a uloží snímky stránek (artefakt „snimky-mac“).
@@ -120,6 +122,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERZE" "$PLIST"
           # dotaz macOS na přístup do domácí sítě (PS5 a TV) dostane srozumitelný důvod
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'ReCaption hledá v domácí síti PlayStation a televizi, které posílá překlad titulků.'" "$PLIST"
+          # ovladač DualSense / Xbox přes Bluetooth při hraní na Macu (SDL2 ve vestavěném spojení)
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'ReCaption čte ovladač (DualSense, Xbox) při hraní na Macu.'" "$PLIST"
           # místní podpis celé aplikace po doplnění souborů (bez něj by ji Mac s Apple Silicon nespustil)
           codesign --force --deep --sign - out/ReCaption.app
           codesign --verify --verbose=2 out/ReCaption.app
@@ -128,7 +132,7 @@ jobs:
       - name: Zkouška – části pro Mac (okna, nastavení chiaki-ng, Klíčenka, pruh)
         run: |
           # --nechat: zkušební profil chiaki-ng zůstane pro další krok (víc slov příkazu dělí čárka)
-          JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac,--nechat" out/ReCaption.app/Contents/MacOS/ReCaption
+          JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac,--nechat -Drecaption.snimek=$PWD/snimky" out/ReCaption.app/Contents/MacOS/ReCaption
 
       - name: Zkouška – chiaki-ng se stáhne a vidí konzoli spárovanou ReCaptionem
         continue-on-error: true
@@ -227,7 +231,7 @@ jobs:
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
           gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "$NAZEV" \
-            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři."
+            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program chiaki-ng, který si ReCaption stáhne samo. Obojí vychází z chiaki-ng (AGPL-3.0); zdrojový kód je v tomto repozitáři."
 
   # Hotový balíček na novějších verzích macOS: otevře se, části pro Mac fungují, okno jde vyfotit a přečíst.
   zkouska:
@@ -255,7 +259,7 @@ jobs:
 
       - name: Části pro Mac
         run: |
-          JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac" out/ReCaption.app/Contents/MacOS/ReCaption
+          JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac -Drecaption.snimek=$PWD/snimky" out/ReCaption.app/Contents/MacOS/ReCaption
 
       - name: Čtení, překlad a snímek okna
         run: |
