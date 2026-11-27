@@ -11,6 +11,9 @@ internal object TextyPc {
     /** Kód jazyka okna (cs, sk, en, …) – nastavuje se při spuštění z [Nastaveni.jazykAplikace]. */
     @Volatile var jazyk: String = "cs"
 
+    /** Jazyk okna jako [cz.recaption.core.Lang] – pro texty ze společného jádra (`I18n.t`), které mají všech 11 jazyků. */
+    val lang: cz.recaption.core.Lang get() = cz.recaption.core.Lang.values().firstOrNull { it.code == jazyk } ?: cz.recaption.core.Lang.EN
+
     /** „Krok 3 z 6“ v jazyce okna (záhlaví průvodce). */
     fun krok(i: Int, n: Int): String = when (jazyk) {
         "cs", "sk" -> "Krok $i z $n"; "de" -> "Schritt $i von $n"; "pl" -> "Krok $i z $n"; "hu" -> "$i. lépés / $n"

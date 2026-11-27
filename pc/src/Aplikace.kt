@@ -711,7 +711,7 @@ private class Aplikace {
         // hra (univerzální profil = řádek není, jako na Androidu); odhad z jmen v titulcích s nabídkou přepnout
         val g = odhadHry
         if (nast.hra != "all") rHra.nastav(B.OK, "Hra · " + nazevHry(nast.hra))
-        else if (g != null) rHra.nastav(B.MUTED, g.title + "?", I18n.t(Lang.CS, "gp_switch")) { nabidniOdhad(g) }
+        else if (g != null) rHra.nastav(B.MUTED, g.title + "?", I18n.t(TextyPc.lang, "gp_switch")) { nabidniOdhad(g) }
         else rHra.nastav(B.MUTED, "")
     }
 
@@ -1294,16 +1294,16 @@ private class Aplikace {
         val rRoh = volba("Menu vpravo dole", listOf("Vypnuto", "Nad seznamem", "Přes text"), { nast.roh }) { nast.roh = it; restart() }
         val rTelefon = volba("Překlad telefonu ve hře", anoNe, { if (nast.telefon) 0 else 1 }) { nast.telefon = it == 0; restart() }
         // rada, jak hru nastavit, aby se titulky četly: pozadí titulků) – texty z aplikace pro Android
-        val rRada = Radek("", { GameProfiles.of(nast.hra).hint?.let { I18n.t(Lang.CS, it + "_val") } ?: "" }) { _ ->
+        val rRada = Radek("", { GameProfiles.of(nast.hra).hint?.let { I18n.t(TextyPc.lang, it + "_val") } ?: "" }) { _ ->
             GameProfiles.of(nast.hra).hint?.let { h ->
-                javax.swing.JOptionPane.showMessageDialog(okno, I18n.t(Lang.CS, h + "_desc"), I18n.t(Lang.CS, h),
+                javax.swing.JOptionPane.showMessageDialog(okno, I18n.t(TextyPc.lang, h + "_desc"), I18n.t(TextyPc.lang, h),
                     javax.swing.JOptionPane.PLAIN_MESSAGE)
             }
         }
         fun podleHry() {
             val g = GameProfiles.of(nast.hra)
             rRada.isVisible = g.hint != null
-            g.hint?.let { h -> rRada.nazev = I18n.t(Lang.CS, h); rRada.obnov() }
+            g.hint?.let { h -> rRada.nazev = I18n.t(TextyPc.lang, h); rRada.obnov() }
             rPokyny.isVisible = g.prompts
             rUkol.isVisible = g.prompts
             rMenu.isVisible = g.menuSpec != null
@@ -1379,7 +1379,7 @@ private class Aplikace {
         val out = ArrayList<Pair<String, String>>()
         // první řádek jako telefon (tvs_dev_phone · tvs_run / tvs_off): běží překlad na PC?
         val prekladBezi = vlakno?.isAlive == true
-        out += (if (prekladBezi) "ok" else "pozor") to Os.text("PC · ") + I18n.t(Lang.CS, if (prekladBezi) "tvs_run" else "tvs_off")
+        out += (if (prekladBezi) "ok" else "pozor") to Os.text("PC · ") + I18n.t(TextyPc.lang, if (prekladBezi) "tvs_run" else "tvs_off")
         if (nast.ctecka) vybranaKonzole()?.let { k ->
             val t = cteckaTv
             out += when (t?.faze) {
@@ -1574,10 +1574,10 @@ private class Aplikace {
                         "Prejaví sa po novom spustení ReCaptionu." else "Takes effect after restarting ReCaption.", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 }
             })
-            add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
-            add(Radek(I18n.t(Lang.CS, "ln_row"), { if (nast.sber) "zapnuto" else "vypnuto" }) { r -> sberDialog(r) }.also { radky += it })
-            add(volba(I18n.t(Lang.CS, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
-            add(Radek(I18n.t(Lang.CS, "lic_row"), { "" }) { licence() }.also { radky += it })
+            add(Radek(I18n.t(TextyPc.lang, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
+            add(Radek(I18n.t(TextyPc.lang, "ln_row"), { if (nast.sber) "zapnuto" else "vypnuto" }) { r -> sberDialog(r) }.also { radky += it })
+            add(volba(I18n.t(TextyPc.lang, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
+            add(Radek(I18n.t(TextyPc.lang, "lic_row"), { "" }) { licence() }.also { radky += it })
         }
         return stranka(
             popisek("Použití", 15, B.MUTED, true).vlevo(), Box.createVerticalStrut(8), pouziti,
@@ -1627,9 +1627,9 @@ private class Aplikace {
     }
 
     private fun nabidniOdhad(g: cz.recaption.core.GameProfile) {
-        val volby = arrayOf(I18n.t(Lang.CS, "gp_switch"), I18n.t(Lang.CS, "gp_keep"))
+        val volby = arrayOf(I18n.t(TextyPc.lang, "gp_switch"), I18n.t(TextyPc.lang, "gp_keep"))
         val i = javax.swing.JOptionPane.showOptionDialog(okno, "<html><body style='width:380px'>" +
-            I18n.t(Lang.CS, "gp_guess_desc").replace("%s", g.title) + "</body></html>", g.title + "?",
+            I18n.t(TextyPc.lang, "gp_guess_desc").replace("%s", g.title) + "</body></html>", g.title + "?",
             javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.PLAIN_MESSAGE, null, volby, volby[0])
         if (i == 0) { nast.hra = g.id; restart() } else if (i == 1) nast.odhadNe = g.id
         odhadHry = null
@@ -1669,14 +1669,14 @@ private class Aplikace {
     /** Sbírání textů ze hry: popis (`ln_help`), stav, Odeslat teď / Vypnout a smazat, nebo Zapnout. */
     private fun sberDialog(r: Radek) {
         val (n, p) = SberPc.souhrn()
-        val text = "<html><body style='width:440px'>" + I18n.t(Lang.CS, "ln_help") + (if (nast.sber) "<br><br>" +
-            I18n.t(Lang.CS, "ln_status").replace("%n", "$n").replace("%p", "$p") else "") + "</body></html>"
-        val volby = if (nast.sber) arrayOf(I18n.t(Lang.CS, "ln_send"), I18n.t(Lang.CS, "ln_off"), "Zavřít") else arrayOf("Zapnout", "Zavřít")
-        val i = javax.swing.JOptionPane.showOptionDialog(okno, text, I18n.t(Lang.CS, "ln_row"), javax.swing.JOptionPane.DEFAULT_OPTION,
+        val text = "<html><body style='width:440px'>" + I18n.t(TextyPc.lang, "ln_help") + (if (nast.sber) "<br><br>" +
+            I18n.t(TextyPc.lang, "ln_status").replace("%n", "$n").replace("%p", "$p") else "") + "</body></html>"
+        val volby = if (nast.sber) arrayOf(I18n.t(TextyPc.lang, "ln_send"), I18n.t(TextyPc.lang, "ln_off"), "Zavřít") else arrayOf("Zapnout", "Zavřít")
+        val i = javax.swing.JOptionPane.showOptionDialog(okno, text, I18n.t(TextyPc.lang, "ln_row"), javax.swing.JOptionPane.DEFAULT_OPTION,
             javax.swing.JOptionPane.PLAIN_MESSAGE, null, volby, volby.last())
         when {
             !nast.sber && i == 0 -> nast.sber = true
-            nast.sber && i == 0 -> SberPc.odesliTed(nast) { e -> zapis(if (e == null) I18n.t(Lang.CS, "ln_sent") else "Texty ze hry: " + I18n.t(Lang.CS, e)) }
+            nast.sber && i == 0 -> SberPc.odesliTed(nast) { e -> zapis(if (e == null) I18n.t(TextyPc.lang, "ln_sent") else "Texty ze hry: " + I18n.t(TextyPc.lang, e)) }
             nast.sber && i == 1 -> SberPc.vypni(nast)
         }
         r.obnov()
@@ -1684,10 +1684,10 @@ private class Aplikace {
 
     /** Licence a zdrojový kód (AGPL-3.0): text jako na Androidu (`lic_text`), tlačítka otevřou zdrojový kód a stránku licencí. */
     private fun licence() {
-        val text = I18n.t(Lang.CS, "lic_text").replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
+        val text = I18n.t(TextyPc.lang, "lic_text").replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
         val volby = arrayOf("Zdrojový kód", "Licence na webu", "Zavřít")
         val i = javax.swing.JOptionPane.showOptionDialog(okno,
-            "<html><body style='width:460px'><b>" + I18n.t(Lang.CS, "lic_row") + "</b><br><br>" + text + "</body></html>",
+            "<html><body style='width:460px'><b>" + I18n.t(TextyPc.lang, "lic_row") + "</b><br><br>" + text + "</body></html>",
             "ReCaption", javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.PLAIN_MESSAGE, null, volby, volby[2])
         val adresa = when (i) { 0 -> "https://github.com/ReCaptionAS/ReCaption"; 1 -> HelpLinks.LICENCE; else -> return }
         runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(adresa)) }

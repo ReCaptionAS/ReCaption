@@ -40,7 +40,7 @@ object HlaseniPc {
     /** Co se ví o počítači a čtení – skládá okno aplikace. */
     class Obsah(val text: String, val tajne: List<String>, val hra: String?, val typTv: String?, val tv: String?)
 
-    private fun t(k: String) = I18n.t(Lang.CS, k)
+    private fun t(k: String) = I18n.t(TextyPc.lang, k)
 
     /** Text hlášení: aplikace a počítač, stav Domů, nastavení, záznam, chyby čtení a konec výpisu chiaki-ng. */
     fun text(stavDomu: List<String>, nastaveni: String, zaznam: String): String = buildString {
