@@ -557,7 +557,11 @@ private class Aplikace {
             Box.createVerticalStrut(18),
             object : JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)) {
                 override fun getMaximumSize() = Dimension(Int.MAX_VALUE, preferredSize.height)
-            }.apply { isOpaque = false; add(hlavniTlacitko) }.vlevo(),
+            }.apply {
+                isOpaque = false; add(hlavniTlacitko); add(Box.createHorizontalStrut(14))
+                // titulky ke čtení (jako ≡ na Domů v telefonu) – i bez běžícího překladu, ať jde dočíst
+                add(Tlacitko("≡ Titulky ke čtení") { titulkyKeCteni() })
+            }.vlevo(),
             Box.createVerticalStrut(26),
             karta,
         )
@@ -1567,6 +1571,14 @@ private class Aplikace {
         obnovDomu()
     }
 
+    private var cteniOkno: CteniOkno? = null
+
+    /** Okno Titulky ke čtení (jedno; podruhé jen do popředí). */
+    private fun titulkyKeCteni() {
+        cteniOkno?.takeIf { it.otevrene }?.let { it.doPopredi(); return }
+        cteniOkno = CteniOkno { nast.original }
+    }
+
     /** Sbírání textů ze hry: popis (`ln_help`), stav, Odeslat teď / Vypnout a smazat, nebo Zapnout. */
     private fun sberDialog(r: Radek) {
         val (n, p) = SberPc.souhrn()
@@ -1697,6 +1709,9 @@ private class Aplikace {
 
 fun main() {
     Thread.setDefaultUncaughtExceptionHandler { t, e -> e.printStackTrace(); HlaseniPc.zapisPad(e, t.name) }
+    // titulky ke čtení: soubor ve složce nástrojů (posledních 3000 replik), načte se na pozadí
+    cz.recaption.core.ReadFeed.file = java.io.File(Nastroje.slozka, cz.recaption.core.ReadFeed.FILE)
+    cz.recaption.core.ReadFeed.load()
     // příkazy z příkazové řádky i z hotové aplikace (ReCaption.app nemá vlastní java):
     // JAVA_TOOL_OPTIONS=-Drecaption.prikaz=--zkouska-mac,--nechat (slova dělí čárka nebo mezera) … viz Main.kt
     System.getProperty("recaption.prikaz")?.let { main(it.split(' ', ',').filter { c -> c.isNotEmpty() }.toTypedArray()); return }

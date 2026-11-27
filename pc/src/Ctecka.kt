@@ -538,6 +538,7 @@ class Ctecka(
             lastSegs = u.segs
             sender?.show(u.text, TvSender.partsJson(u.segs, u.colors), u.look)
             pruh?.ukaz(u.segs, u.colors, u.spot, u.orig)
+            cz.recaption.core.ReadFeed.add(u.orig, u.segs, u.colors)
             naTitulek(u.en)
             TextLogic.segments(u.en).let { if (profil.prompts) TextLogic.markPrompt(it) else it }.forEach { s ->
                 sber(if (s.prompt) cz.recaption.core.LineBank.POKYN else cz.recaption.core.LineBank.REPLIKA, s.speaker, s.body)
