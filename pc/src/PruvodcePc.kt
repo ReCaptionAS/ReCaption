@@ -88,7 +88,7 @@ internal class PruvodcePc(private val nast: Nastaveni, private val a: Akce) : JP
         val k = kroky()
         val i = k.indexOf(krok)
         val hlava = sloupec(
-            popisek(if (krok == Krok.HOTOVO) "Hotovo" else "Krok ${i + 1} z ${k.size - 1} · ${krok.nazev}", 15, B.MUTED, true).vlevo(),
+            popisek(if (krok == Krok.HOTOVO) TextyPc.t("Hotovo") else TextyPc.krok(i + 1, k.size - 1) + " · " + TextyPc.t(krok.nazev), 15, B.MUTED, true).vlevo(),
             Box.createVerticalStrut(8),
             JProgressBar(0, k.size - 1).apply {
                 value = i; foreground = B.ACCENT; background = B.CARD2; border = null

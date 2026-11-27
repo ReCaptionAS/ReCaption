@@ -11,6 +11,13 @@ internal object TextyPc {
     /** Kód jazyka okna (cs, sk, en, …) – nastavuje se při spuštění z [Nastaveni.jazykAplikace]. */
     @Volatile var jazyk: String = "cs"
 
+    /** „Krok 3 z 6“ v jazyce okna (záhlaví průvodce). */
+    fun krok(i: Int, n: Int): String = when (jazyk) {
+        "cs", "sk" -> "Krok $i z $n"; "de" -> "Schritt $i von $n"; "pl" -> "Krok $i z $n"; "hu" -> "$i. lépés / $n"
+        "uk" -> "Крок $i з $n"; "es" -> "Paso $i de $n"; "fr" -> "Étape $i sur $n"; "it" -> "Passo $i di $n"; "hi" -> "चरण $i / $n"
+        else -> "Step $i of $n"
+    }
+
     fun t(text: String): String {
         if (jazyk == "cs" || text.isEmpty()) return text
         val tab = if (jazyk == "sk") SK else EN
@@ -64,6 +71,31 @@ internal object TextyPc {
         "Menu vpravo dole" to "Bottom-right menu", "Nad seznamem" to "Above the list", "Přes text" to "Over the text",
         "Pokyny u předmětů" to "Item prompts",
         "Vlastní slovník" to "Own dictionary", "prázdný" to "empty",
+        "<html><u>Přeskočit průvodce</u></html>" to "<html><u>Skip the guide</u></html>",
+        "<html>Hrát: PC najde PS5 a spustí hru v okně chiaki-ng.</html>" to "<html>Play: the PC finds the PS5 and starts the game in a chiaki-ng window.</html>",
+        "<html>Jednou stáhnout překladový model (bez internetu pak překládá PC samo)<br>a chiaki-ng – program, přes který se PC připojí k PS5 (asi 120 MB).</html>" to "<html>Download the translation model once (then the PC translates without internet)<br>and chiaki-ng – the program the PC uses to connect to the PS5 (about 120 MB).</html>",
+        "<html>Nepovinné. DeepL online překládá přirozeněji; zdarma 1 000 000 znaků.<br>Bez klíče zůstává offline překlad.</html>" to "<html>Optional. DeepL online translates more naturally; 1,000,000 characters free.<br>Without a key the offline translation stays.</html>",
+        "<html>Spustit a pak PS5 zapnout ovladačem – PC se připojí samo.<br>Okno chiaki-ng nechat otevřené, ne minimalizované.</html>" to "<html>Start, then turn the PS5 on with the controller – the PC connects by itself.<br>Keep the chiaki-ng window open, not minimised.</html>",
+        "<html>V TV musí být aplikace ReCaption – nahraje se jednou, nejsnáz telefonem s Androidem.<br>Pak v TV spustit ReCaption a vybrat HDMI s PS5 – TV najde PC v síti sama.</html>" to "<html>The ReCaption app must be on the TV – it is installed once, most easily with an Android phone.<br>Then start ReCaption on the TV and choose the HDMI with the PS5 – the TV finds the PC on the network by itself.</html>",
+        "Bez telefonu s Androidem: z PC" to "Without an Android phone: from the PC",
+        "Co chybí, jde dokončit na Domů." to "Anything missing can be finished on Home.",
+        "DeepL tento jazyk neumí – zůstane offline překlad." to "DeepL does not support this language – offline translation stays.",
+        "bez klíče" to "no key",
+        "Do aplikace ReCaption v TV LG / Samsung" to "To the ReCaption app on an LG / Samsung TV",
+        "Do čeho se titulky ze hry překládají. Titulky ve hře mají být anglicky." to "What the game subtitles are translated into. Subtitles in the game should be in English.",
+        "Hotovo" to "Done",
+        "Jak na PS5 založit účet pro ReCaption" to "How to create the account for ReCaption on the PS5",
+        "Lepší překlad (DeepL)" to "Better translation (DeepL)",
+        "PlayStation" to "PlayStation",
+        "Pruh na PC a zároveň do TV" to "Bar on the PC and to the TV at once",
+        "Pruh přes okno hry na PC" to "Bar over the game window on the PC",
+        "nepovedlo se" to "failed",
+        "stahování… (asi minuta)" to "downloading… (about a minute)",
+        "Přeskočit – zůstat u offline překladu" to "Skip – stay with offline translation",
+        "ReCaption do TV LG" to "ReCaption on an LG TV",
+        "ReCaption do TV Samsung" to "ReCaption on a Samsung TV",
+        "ReCaption do TV" to "ReCaption on the TV",
+        "Krok 1 z 6 · Jazyk překladu" to "Step 1 of 6 · Translation language",
         "❚❚ Pozastavit" to "❚❚ Pause", "▶ Pokračovat" to "▶ Resume", "Návod na webu" to "Guide on the web",
         "≡ Titulky ke čtení" to "≡ Subtitles to read", "▲ Starší titulky" to "▲ Older subtitles", "Návod na webu" to "Guide on the web",
         "chybí" to "missing", "připraveno" to "ready", "připravený" to "ready", "stahování" to "downloading", "nespárováno" to "not paired",
