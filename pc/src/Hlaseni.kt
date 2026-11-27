@@ -203,7 +203,7 @@ object HlaseniPc {
         formular = {
             val znacky = ArrayList<Radek>()
             fun radekKategorie(nazev: String, je: () -> Boolean, prepni: () -> Unit) =
-                Radek(nazev, { if (je()) "✔" else "○" }) { prepni(); znacky.forEach { it.obnov() } }.also { znacky += it }
+                Radek(nazev, { if (je()) "●" else "○" }) { prepni(); znacky.forEach { it.obnov() } }.also { znacky += it }
             val vse = ReportUpload.Category.ALL
             val kategorie = Karta().apply {
                 add(radekKategorie(t("snd_cat_all"), { vybrane.containsAll(vse) }) {

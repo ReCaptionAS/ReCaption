@@ -184,7 +184,7 @@ internal class Radek(nazev: String, private val hodnota: () -> String, private v
         })
     }
 
-    fun obnov() { vpravo.text = hodnota().let { if (it == "▼" || it == "▲" || it == "✔" || it == "○") it else "$it  ›" } }
+    fun obnov() { vpravo.text = hodnota().let { if (it == "▼" || it == "▲" || it == "●" || it == "○") it else "$it  ›" } }
 
     override fun paintComponent(g: Graphics) {
         if (!nad && !isFocusOwner) return
@@ -347,6 +347,41 @@ private class Aplikace {
     private val rVerze = StavRadek()
     @Volatile private var novaVerze: Pair<Int, String>? = null
     private val radky = ArrayList<Radek>()
+    private val levyPanel by lazy { menu() }
+
+    /** Průvodce prvním spuštěním (`PruvodcePc`): stávající funkce okna, průvodce je jen spouští a ukazuje stav. */
+    private val pruvodce by lazy {
+        PruvodcePc(nast, PruvodcePc.Akce(
+            zmenJazyk = { nast.jazyk = it; pripravaChyba = false; restart(); obnovDomu(); radky.forEach { r -> r.obnov() } },
+            zmenPouziti = { id -> Nastaveni.POUZITI.indexOfFirst { it.first == id }.takeIf { it >= 0 }?.let { zmenPouziti(it, dialog = false) } },
+            zmenVystup = { nast.vystup = it; restart(); obnovDomu(); radky.forEach { r -> r.obnov() } },
+            pripraveno = { Nastroje.pripraveno(nast.jazyk) },
+            pripravuje = { priprava?.isAlive == true },
+            pripravaChyba = { pripravaChyba },
+            pripravit = { pripravit() },
+            chiaki = { Chiaki.exe() != null },
+            stahovani = { stahovani },
+            stahnoutChiaki = { stahnoutChiaki() },
+            konzole = { vybranaKonzole()?.jmeno },
+            sparovat = { sparovat() },
+            zadatKlic = { zadatKlic() },
+            hotovo = { spustit -> zavriPruvodce(); if (spustit) spustitNeboZastavit() },
+        ))
+    }
+
+    private fun otevriPruvodce(odKroku: Int = 0) {
+        levyPanel.isVisible = false
+        prepni("Průvodce")
+        pruvodce.zacni(odKroku)
+    }
+
+    private fun zavriPruvodce() {
+        nast.pruvodceHotovo = true
+        levyPanel.isVisible = true
+        prepni("Domů")
+        obnovDomu()
+        hlavniTlacitko.requestFocusInWindow()
+    }
 
     init {
         novyVzhled()
@@ -359,7 +394,8 @@ private class Aplikace {
         obsah.add(svislePosuvne(domu()), "Domů")
         obsah.add(svislePosuvne(titulky()), "Titulky")
         obsah.add(svislePosuvne(nastaveni()), "Nastavení")
-        okno.add(menu(), BorderLayout.WEST)
+        obsah.add(pruvodce, "Průvodce")
+        okno.add(levyPanel, BorderLayout.WEST)
         okno.add(obsah, BorderLayout.CENTER)
         okno.size = Dimension(1000, 680)
         okno.minimumSize = Dimension(760, 520)
@@ -379,11 +415,29 @@ private class Aplikace {
         if (System.getProperty("recaption.autostart") == "1" && Nastroje.pripraveno(nast.jazyk)) spustit()
         okno.isVisible = true
         hlavniTlacitko.requestFocusInWindow()
+        // jen pro snímky při ladění: -Drecaption.pruvodce=1 s recaption.snimek uloží všechny kroky průvodce (pruvodce-1….png)
+        if (System.getProperty("recaption.pruvodce") == "1") System.getProperty("recaption.snimek")?.let { slozka ->
+            otevriPruvodce()
+            Timer(2500) {
+                java.io.File(slozka).mkdirs()
+                for (i in 0 until pruvodce.pocet) {
+                    pruvodce.zacni(i)
+                    okno.contentPane.validate()
+                    val c = okno.contentPane
+                    val img = java.awt.image.BufferedImage(c.width, c.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                    c.paint(img.graphics)
+                    javax.imageio.ImageIO.write(img, "png", java.io.File(slozka, "pruvodce-${i + 1}.png"))
+                }
+                konec()
+            }.apply { isRepeats = false; start() }
+        }
         // jen pro snímky při ladění: -Drecaption.parovani=1 otevře průvodce spárováním
-        if (System.getProperty("recaption.parovani") == "1") sparovat()
+        else if (System.getProperty("recaption.parovani") == "1") sparovat()
         // -Drecaption.hlaseni=1 otevře okno Poslat vývojáři (s recaption.snimek uloží hlaseni.png)
         else if (System.getProperty("recaption.hlaseni") == "1") { poslatVyvojari(); konec() }
         // jinak -Drecaption.snimek=<složka> uloží po 3 s stránky okna (Domů, Titulky, Nastavení) a zavře ho
+        else if (System.getProperty("recaption.snimek") == null && System.getProperty("recaption.stranka") == null &&
+            !nast.pruvodceHotovo) otevriPruvodce()
         else System.getProperty("recaption.snimek")?.let { slozka ->
             Timer(3000) {
                 java.io.File(slozka).mkdirs()
@@ -1276,6 +1330,7 @@ private class Aplikace {
         }.also { radky += it })
         // AGPL-3.0 §5d (od 1.4): licence, bez záruky, kde je zdrojový kód – stejný text jako v aplikaci pro Android
         val oAplikaci = Karta().apply {
+            add(Radek("Průvodce nastavením", { "" }) { otevriPruvodce() }.also { radky += it })
             add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "lic_row"), { "" }) { licence() }.also { radky += it })
@@ -1325,7 +1380,7 @@ private class Aplikace {
      * Použití: hraní na PC / čtečka pro TV. Spárování je pro každé zvlášť (čtečka má vlastní profil
      * chiaki-ng s účtem pro ReCaption), takže přepnutí nic nemaže; popis čtečky v dialogu při zapnutí.
      */
-    private fun zmenPouziti(i: Int) {
+    private fun zmenPouziti(i: Int, dialog: Boolean = true) {
         val nove = Nastaveni.POUZITI[i].first
         if (nove == nast.pouziti) return
         if (vlakno?.isAlive == true || chiaki?.isAlive == true || krok != null || cteckaBezi()) zastavit()
@@ -1339,7 +1394,7 @@ private class Aplikace {
         radky.forEach { it.obnov() }
         obnovDomu()
         okno.contentPane.revalidate()
-        if (nast.ctecka) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(
+        if (nast.ctecka && dialog) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(
             "<html><b>Čtečka pro TV LG / Samsung</b><br><br>" +
                 "Hra jde z PS5 do TV a hraje se dál ${Parovani.ZELENA} herním účtem.<br>" +
                 "PC se připojí přes Remote Play ${Parovani.MODRA} účtem pro ReCaption (druhý uživatel na PS5)<br>" +
