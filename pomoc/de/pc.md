@@ -79,6 +79,13 @@ Beide Verwendungen haben eine eigene Kopplung und ein eigenes Konto – ein Wech
   bereits Spielen am PC / am Mac gekoppelt wurde, erkennt ReCaption selbst: „Konto · Spielkonto“.)
 - Im Spiel auf der PS5 (Lesegerät für den TV) wird weiter mit dem 🟢 Spielkonto gespielt. Das gekoppelte 🔵 Konto verbindet sich nach Starten selbst mit der PS5.
 
+<a id="hlaseni"></a>
+### Wenn etwas nicht klappt
+
+**⚙ → Über die App → An Entwickler senden** (die PC-App ist vorerst auf Tschechisch: *O aplikaci → Poslat vývojáři*): kurz
+beschreiben, was passiert ist, und senden. ReCaption schickt einen Statusbericht (ohne Passwörter, Schlüssel und Kontonummern)
+und zeigt einen Code wie `K7M2-QX9P` – diesen Code an den Entwickler schicken.
+
 <a id="rozdily"></a>
 ### Windows und Mac
 
