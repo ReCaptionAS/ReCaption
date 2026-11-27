@@ -212,7 +212,10 @@ object DiagReport {
         val parts = mutableListOf(
             "aplikace a zařízení" to app,
             "spojení" to conn.toString(),
-            "pády" to (CrashLog.all(c) ?: "žádné"),
+            // nejnovější nahoře, pády z dřívější verze označené (dřív vypadaly jako nové – 3 staré pády u hlášení DR5P-8666)
+            "pády" to (cz.recaption.core.CrashReport.entries(CrashLog.all(c)).reversed().joinToString("\n=== pád ===\n") { e ->
+                if ("(${BuildInfo.VERSION_CODE})" in e.lineSequence().firstOrNull().orEmpty()) e else "(starší verze aplikace)\n$e"
+            }.ifBlank { "žádné" }),
             // od 1.4-rc12 600 řádků (soubor je větší a časté řádky jsou v něm řidší, viz EventFile.MAX)
             "záznam (i z minulých spuštění)" to EventFile.tail(600),
             // čas v DiagLog je „sekundy mod 100000“ – převod na hodiny, ať jde porovnat se záznamem výš a se záznamem z TV

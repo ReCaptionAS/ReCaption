@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import Network
 import Jadro
 
 /// Záznam událostí pro hlášení (posledních 300 řádků, jen v paměti) – jako udalosti.txt / DiagLog na Androidu.
@@ -58,12 +59,26 @@ enum Zaznam {
         try? vse.write(to: f, atomically: true, encoding: .utf8)
     }
 
+    /// Změny sítě (Wi-Fi / mobilní / žádná) do záznamu – jako NET| na Androidu. Fronta monitoru je sériová.
+    private static let sit = NWPathMonitor()
+    private static var posledniSit = ""
+    private static func hlidatSit() {
+        sit.pathUpdateHandler = { path in
+            let druh = path.status != .satisfied ? "bez sítě"
+                : path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.cellular) ? "mobilní data" : "jiná"
+            let text = druh + (path.isConstrained ? " (úsporný režim dat)" : "")
+            if text != Zaznam.posledniSit { Zaznam.posledniSit = text; Zaznam.pis("NET|\(text)") }
+        }
+        sit.start(queue: DispatchQueue(label: "recaption.zaznam.sit"))
+    }
+
     private static var pametHlidana = false
     /// Varování systému o nedostatku paměti do záznamu (jako MEM| na Androidu); stačí zavolat jednou (hlavní vlákno).
     static func hlidatPamet() {
         if pametHlidana { return }
         pametHlidana = true
         _ = minuleSpusteni
+        hlidatSit()
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
             Zaznam.pis("MEM|iOS hlásí nedostatek paměti")
             Zaznam.ulozit()
@@ -154,6 +169,15 @@ final class HlaseniModel: ObservableObject {
         r.append("iOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(model)")
         r.append("Jazyk aplikace: \(Texty.jazyk) · překladu: \(d.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad) · hra: \(d.string(forKey: "hra_id") ?? "")")
         r.append("DeepL: " + ((DeeplUlozeni.nactiKlic() ?? "").isEmpty ? "ne" : "ano"))
+        // volby hráče: jen přepínače a čísla (názvy klíčů a hodnoty, žádné texty – ty můžou být účty nebo adresy)
+        let volby = d.dictionaryRepresentation().compactMap { k, v -> String? in
+            guard !k.hasPrefix("Apple"), !k.hasPrefix("NS"), !k.hasPrefix("com.apple"), !k.hasPrefix("AK"), !k.hasPrefix("PK") else { return nil }
+            // NSNumber jde převést na Bool vždy – přepínač se pozná podle typu CFBoolean
+            guard let n = v as? NSNumber else { return nil }
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return "\(k)=\(n.boolValue ? "ano" : "ne")" }
+            return "\(k)=\(n)"
+        }.sorted()
+        if !volby.isEmpty { r.append("Volby: " + volby.joined(separator: ", ")) }
         r.append("TV: připojeno \(m.tv.pripojeno) · " + m.tv.televize.map { "\($0.nazev) \($0.platforma ?? "") \($0.verze ?? "")" }.joined(separator: ", "))
         if let h = ps5.host { r.append("PS5: \(h.nazev) \(h.ip)") } else { r.append("PS5: nespárováno") }
         r.append("Spojení: \(ps5.spojeniStav.map { "\($0)" } ?? "neběží") · snímků \(ps5.snimku) · dekódováno \(ps5.dekodovanychSnimku)")

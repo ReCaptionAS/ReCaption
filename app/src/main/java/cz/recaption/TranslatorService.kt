@@ -208,7 +208,7 @@ class TranslatorService : Service() {
 
         /** Události, které se ukládají i do souboru (viz [EventFile]). */
         private val KEEP = listOf("START|", "LINK|", "VIDEO|", "PERF|", "VEDLE|", "SLOW|", "SOURCE|", "STOP|", "SCALE|", "WARM|", "IMAGE|",
-            "NET|", "SCREEN|", "MEM|", "TVSET|", "OCRHANG|")
+            "NET|", "SCREEN|", "MEM|", "TVSET|", "OCRHANG|", "KONTEXT|")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -313,6 +313,10 @@ class TranslatorService : Service() {
     private var lastVideoFile = 0L
     private var lastVideoDecoded = -1L
     private var videoStalled = false
+    /** Nejdelší fronta titulků od minulého řádku PERF (ať je v hlášení vidět, jestli se repliky hromadí). */
+    @Volatile private var queueMax = 0
+    private var lastMemLevel = -1
+    private var lastMemFile = 0L
     private var lastVideoErr: String? = null
     private var lastSideFile = 0L
     private var lastPerfLog = 0L
@@ -346,7 +350,8 @@ class TranslatorService : Service() {
     /** Záznam pro automatickou zkoušku i pro hlášení chyby. */
     private fun tp(msg: String, file: Boolean = true) {
         Log.i("TP_TEST", msg); DiagLog.add(msg)
-        if (file && KEEP.any { msg.startsWith(it) }) EventFile.add(msg)
+        // DeepL do souboru jen chyby a nestihnuté odpovědi (běžné řádky DEEPL| jsou u každého titulku)
+        if (file && (KEEP.any { msg.startsWith(it) } || (msg.startsWith("DEEPL|") && ("error" in msg || "timeout" in msg)))) EventFile.add(msg)
     }
 
     private val menuBoxDiag = HashMap<String, String>()
@@ -906,8 +911,9 @@ class TranslatorService : Service() {
             // fed/decoded a stav menu u každého řádku (ne jen ve VIDEO|, to se u dlouhého běhu vytlačí z bufferu) –
             // ať jde z hlášení poznat, jestli dál přichází obraz, i když čtení titulků dlouho nepokročilo
             // (tester 5HZ4-XSEF, 24. 11. 2026: čtení 14 min neběželo, bez jediné chyby v záznamu).
-            tp("PERF|čtení=${ocrRuns}|průměr=${ocrMsSum / ocrRuns}ms|poslední=${lastOcrMs}ms|titulků=${shows}|fed=${r.fed}|decoded=${r.decoded}|menu=$menuShown|video=${r.frameWidth}x${r.frameHeight}|oblast=${(layout.read.height * 100).toInt()}%|paměť=${heapMb}+${nativeMb}MB" + (wifiNow()?.let { (f, rssi) -> "|wifi=${f}MHz/${rssi}dBm" } ?: ""))
+            tp("PERF|čtení=${ocrRuns}|průměr=${ocrMsSum / ocrRuns}ms|poslední=${lastOcrMs}ms|titulků=${shows}|fed=${r.fed}|decoded=${r.decoded}|menu=$menuShown|video=${r.frameWidth}x${r.frameHeight}|oblast=${(layout.read.height * 100).toInt()}%|paměť=${heapMb}+${nativeMb}MB|fronta=$queueMax" + (wifiNow()?.let { (f, rssi) -> "|wifi=${f}MHz/${rssi}dBm" } ?: ""))
             // vedlejší čtení (ovládání, telefon, tipy, menu…): jak dlouho čekala za titulky – sleduje se, jestli čekání neškodí
+            queueMax = 0
             sideReads.summary()?.let {
                 val sideFile = now - lastSideFile >= 300_000
                 if (sideFile) lastSideFile = now
@@ -917,6 +923,8 @@ class TranslatorService : Service() {
         if (demo) return
         val st = linkState
         if (st != lastLinkLogged) {
+            // spojení právě skončilo: stav telefonu v tu chvíli (Wi-Fi, displej, paměť, aplikace vidět) – jen čtení, jednou za pád
+            if (lastLinkLogged == Ps5.Link.CONNECTED) linkContext()
             lastLinkLogged = st
             tp("LINK|$st|" + (linkReason ?: "") + "|dec=${r.decoderName}|${r.frameWidth}x${r.frameHeight}|fed=${r.fed}|decoded=${r.decoded}")
             // spojení spadlo → starý překlad nenechávej viset na obrazovce
@@ -963,6 +971,16 @@ class TranslatorService : Service() {
     private var lastBand: String? = null
 
     /** Frekvence (MHz) a síla signálu (dBm) Wi-Fi tohoto zařízení; null = není na Wi-Fi. */
+    /** Jeden řádek o stavu telefonu při konci spojení s konzolí (hlášení: dřív se muselo hádat, co odpojení předcházelo). */
+    private fun linkContext() {
+        val rt = Runtime.getRuntime()
+        val heapMb = (rt.totalMemory() - rt.freeMemory()) / 1_048_576
+        val screenOn = try { getSystemService(android.os.PowerManager::class.java).isInteractive } catch (_: Throwable) { null }
+        tp("KONTEXT|konec spojení|síť=${NetInfo.kind(this)}" + (wifiNow()?.let { (f, rssi) -> "|wifi=${f}MHz/${rssi}dBm" } ?: "") +
+            "|displej=" + (when (screenOn) { true -> "svítí"; false -> "zhasnutý"; null -> "?" }) + (if (Prefs.screenDim(this)) " (nezhasínat)" else "") +
+            "|aplikace vidět=${UiState.visible}|paměť=${heapMb}MB|čtení=${lastOcrMs}ms|pomalé=$readSlow")
+    }
+
     private fun wifiNow(): Pair<Int, Int>? = try {
         @Suppress("DEPRECATION")
         val i = (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).connectionInfo
@@ -2720,7 +2738,7 @@ class TranslatorService : Service() {
         presentedSeq = seq
         when (val a = showQueue.submit(s, SystemClock.uptimeMillis())) {
             is cz.recaption.core.ShowQueue.Action.Show -> display(a.value)
-            else -> tp("QUEUE|wait ${showQueue.waitingCount}")
+            else -> { queueMax = maxOf(queueMax, showQueue.waitingCount); tp("QUEUE|wait ${showQueue.waitingCount}") }
         }
         hideAt = 0
         scheduleQueue()
@@ -2891,7 +2909,13 @@ class TranslatorService : Service() {
         super.onTrimMemory(level)
         // jen opravdový nedostatek paměti (ne odchod z aplikace – úrovně 20 a 40), ať záznam nemate
         if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE) tp("MEM|systému dochází paměť (úroveň $level)")
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+            // systém hlásí totéž i desetkrát za minutu – do souboru stejná úroveň nejvýš jednou za minutu
+            val now = android.os.SystemClock.elapsedRealtime()
+            val file = level != lastMemLevel || now - lastMemFile >= 60_000
+            if (file) { lastMemLevel = level; lastMemFile = now }
+            tp("MEM|systému dochází paměť (úroveň $level)", file = file)
+        }
     }
 
     override fun onLowMemory() {
