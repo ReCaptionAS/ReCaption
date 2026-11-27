@@ -147,7 +147,7 @@ class Parovani(
             else -> "Hotovo" to stranka4()
         }
         val hlava = sloupec(
-            popisek(if (k <= 3) "Krok $k z 3" else "Spárováno", 14, B.MUTED).vlevo(),
+            popisek(if (k <= 3) TextyPc.krok(k, 3) else "Spárováno", 14, B.MUTED).vlevo(),
             Box.createVerticalStrut(4),
             popisek(nadpis, 28, B.TEXT, true).vlevo(),
             Box.createVerticalStrut(18),
