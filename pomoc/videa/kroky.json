@@ -3,7 +3,7 @@
  "klipy": {
   "krok-hotovo-hrat": "0:26",
   "krok-hotovo-hrat-xbox": "0:19",
-  "krok-instalace-downloader": "0:33",
+  "krok-instalace-downloader": "0:32",
   "krok-instalace-mobil": "0:39",
   "krok-instalace-povolit": "0:20",
   "krok-instalace-spustit": "0:25",
@@ -42,9 +42,7 @@
  "jen_cs": [
   "krok-hotovo-hrat",
   "krok-hotovo-hrat-xbox",
-  "krok-instalace-downloader",
   "krok-instalace-mobil",
-  "krok-instalace-povolit",
   "krok-instalace-spustit",
   "krok-instalace-telefon",
   "krok-instalace-usb",
