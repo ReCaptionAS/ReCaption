@@ -1210,7 +1210,7 @@ private class Aplikace {
             // čtečka pro TV bez čtení nemá smysl (např. port pro TV obsazený) – nepřipojovat se k PS5
             if (stav.faze == Stav.Faze.CHYBA) cteckaTv?.zastav()
             // čtení skončilo chybou (spadlý pomocník cteni.py, chybějící model…) → automatické hlášení (důvod „cteni“, 1× týdně)
-            if (stav.faze == Stav.Faze.CHYBA && !nast.ukazka) HlaseniPc.automaticky(nast, "cteni", ::obsahHlaseni, ::zapis)
+            if (stav.faze == Stav.Faze.CHYBA && !nast.ukazka && Nastroje.pripraveno(nast.jazyk)) HlaseniPc.automaticky(nast, "cteni", ::obsahHlaseni, ::zapis)
             SwingUtilities.invokeLater { obnovDomu() }
         }
         obnovDomu()
