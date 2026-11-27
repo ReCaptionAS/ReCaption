@@ -47,6 +47,8 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
     @Volatile private var bezi = true
     private var celaObrazovka = false
     private var predtim: java.awt.Rectangle? = null
+    /** Stisknuté klávesy v okně hry (ovládání bez ovladače) – před init, čte je vlákno ovladače spuštěné v init. */
+    private val stisknute: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     init {
         okno.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
@@ -62,10 +64,16 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
                 when (e.keyCode) {
                     KeyEvent.VK_F11 -> prepniCelou()
                     KeyEvent.VK_ESCAPE -> if (celaObrazovka) prepniCelou()
+                    else -> stisknute += e.keyCode
                 }
             }
+            override fun keyReleased(e: KeyEvent) { stisknute -= e.keyCode }
         }
+        okno.addWindowFocusListener(object : java.awt.event.WindowAdapter() {
+            override fun windowLostFocus(e: WindowEvent) { stisknute.clear() }
+        })
         okno.addKeyListener(klavesy)
+        okno.focusTraversalKeysEnabled = false   // Tab = touchpad, ne přechod mezi prvky
         platno.addMouseListener(object : java.awt.event.MouseAdapter() {
             override fun mouseClicked(e: java.awt.event.MouseEvent) { if (e.clickCount == 2) prepniCelou() }
         })
@@ -75,11 +83,28 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
         thread(isDaemon = true, name = "pc-ovladac") {
             var minule: Ovladac.Stav? = null
             while (bezi) {
-                val s = Ovladac.cti()
+                val s = Ovladac.slouc(Ovladac.cti(), klavesnice())
                 if (s != null && s != minule) { minule = s; ovladac(s) }
                 Thread.sleep(4)
             }
         }
+    }
+
+    /**
+     * Klávesnice místo ovladače: WASD levá páčka, šipky = směrový kříž, IJKL pravá páčka, Enter / mezerník = ×, Backspace = ○,
+     * Q = □, E = △, 1 / 3 = L1 / R1, Z / C = L2 / R2, Tab = touchpad, O = Options, P = PS. null = nic nestisknuto.
+     */
+    private fun klavesnice(): Ovladac.Stav? {
+        if (stisknute.isEmpty()) return null
+        fun k(vararg c: Int) = c.any { it in stisknute }
+        fun osa(minus: Int, plus: Int): Short = when { k(minus) && !k(plus) -> -32767; k(plus) && !k(minus) -> 32767; else -> 0 }.toShort()
+        var t = 0
+        fun b(stisk: Boolean, bit: Int) { if (stisk) t = t or (1 shl bit) }
+        b(k(KeyEvent.VK_ENTER, KeyEvent.VK_SPACE), 0); b(k(KeyEvent.VK_BACK_SPACE), 1); b(k(KeyEvent.VK_Q), 2); b(k(KeyEvent.VK_E), 3)
+        b(k(KeyEvent.VK_LEFT), 4); b(k(KeyEvent.VK_RIGHT), 5); b(k(KeyEvent.VK_UP), 6); b(k(KeyEvent.VK_DOWN), 7)
+        b(k(KeyEvent.VK_1), 8); b(k(KeyEvent.VK_3), 9); b(k(KeyEvent.VK_O), 12); b(k(KeyEvent.VK_TAB), 14); b(k(KeyEvent.VK_P), 15)
+        return Ovladac.Stav(t, if (k(KeyEvent.VK_Z)) 255 else 0, if (k(KeyEvent.VK_C)) 255 else 0,
+            osa(KeyEvent.VK_A, KeyEvent.VK_D), osa(KeyEvent.VK_W, KeyEvent.VK_S), osa(KeyEvent.VK_J, KeyEvent.VK_L), osa(KeyEvent.VK_I, KeyEvent.VK_K))
     }
 
     private fun prepniCelou() {
@@ -122,6 +147,14 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
  */
 internal object Ovladac {
     data class Stav(val tlacitka: Int, val l2: Int, val r2: Int, val lx: Short, val ly: Short, val rx: Short, val ry: Short)
+
+    /** Ovladač a klávesnice dohromady (tlačítka sečtená, páčka podle toho, co je vychýlené víc). */
+    fun slouc(a: Stav?, b: Stav?): Stav? {
+        if (a == null) return b
+        if (b == null) return a
+        fun v(x: Short, y: Short): Short = if (kotlin.math.abs(x.toInt()) >= kotlin.math.abs(y.toInt())) x else y
+        return Stav(a.tlacitka or b.tlacitka, maxOf(a.l2, b.l2), maxOf(a.r2, b.r2), v(a.lx, b.lx), v(a.ly, b.ly), v(a.rx, b.rx), v(a.ry, b.ry))
+    }
 
     @Suppress("PropertyName", "unused")
     @Structure.FieldOrder("dwPacketNumber", "wButtons", "bLeftTrigger", "bRightTrigger", "sThumbLX", "sThumbLY", "sThumbRX", "sThumbRY")
