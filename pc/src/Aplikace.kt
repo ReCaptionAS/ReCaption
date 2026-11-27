@@ -343,6 +343,9 @@ private class Aplikace {
     private val rVystup = StavRadek()
     private val rCteni = StavRadek()
     private val rTitulek = StavRadek()
+    /** Novější vydaná verze ReCaptionu pro PC / Mac (jen když je; tlačítko Stáhnout otevře prohlížeč). */
+    private val rVerze = StavRadek()
+    @Volatile private var novaVerze: Pair<Int, String>? = null
     private val radky = ArrayList<Radek>()
 
     init {
@@ -363,6 +366,12 @@ private class Aplikace {
         okno.setLocationRelativeTo(null)
         obnovDomu()
         Timer(1000) { hlidejOkno() }.start()
+        // nová verze: hned po spuštění a pak každých 6 h (jeden malý soubor pc-verze.txt), ne při snímcích pro ladění
+        if (System.getProperty("recaption.snimek") == null) {
+            val zjistit = { thread(isDaemon = true) { VerzePc.novejsi()?.let { n -> novaVerze = n; SwingUtilities.invokeLater { obnovDomu() } } } }
+            zjistit()
+            Timer(6 * 3600_000) { zjistit() }.start()
+        }
         // ověřit uložený klíč DeepL (zbytek znaků do Nastavení), bez čekání
         if (DeeplPc.ma()) thread(isDaemon = true) { DeeplPc.over(); SwingUtilities.invokeLater { radky.forEach { it.obnov() } } }
         // jen pro snímky při ladění: -Drecaption.stranka=Titulky, -Drecaption.autostart=1 (jako Spustit)
@@ -476,7 +485,7 @@ private class Aplikace {
     // ---- Domů ----
 
     private fun domu(): JComponent {
-        val karta = Karta().apply { listOf(rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek).forEach { add(it) } }
+        val karta = Karta().apply { listOf(rVerze, rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek).forEach { add(it) } }
         return stranka(
             velkyStav.vlevo(),
             Box.createVerticalStrut(10),
@@ -493,6 +502,11 @@ private class Aplikace {
     private fun jazyk() = Lang.of(nast.jazyk)
 
     private fun obnovDomu() {
+        val nova = novaVerze
+        if (nova == null) rVerze.nastav(B.MUTED, "")
+        else rVerze.nastav(B.WARN, "ReCaption ${VerzePc.NAZEV} · nová ${nova.second}", "Stáhnout") {
+            runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(VerzePc.STAHNOUT)) }
+        }
         if (nast.ctecka) { obnovDomuCtecka(); return }
         val s = stav
         val bezi = vlakno?.isAlive == true

@@ -13,7 +13,7 @@ Mac: verze pro Mac se připravuje, zatím ke stažení není ([co bude potřeba]
 1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
    (asi 250 MB).
 2. ZIP rozbalit (pravé tlačítko → **Extrahovat vše**) třeba do Dokumentů a ve složce spustit **ReCaption.exe**.
-   Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze = stáhnout a rozbalit znovu, nastavení zůstává.
+   Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze: Domů ukáže „ReCaption · nová …“ s tlačítkem **Stáhnout** – rozbalit znovu, nastavení zůstává.
 3. Aplikace není podepsaná, Windows proto může ukázat „Systém Windows ochránil váš počítač“ –
    **Další informace → Přesto spustit**.
 
@@ -75,6 +75,12 @@ Obě použití mají vlastní spárování a vlastní účet – přepnutí v �
   a Sony se pak na heslo nezeptá a vezme ten. Proto se přihlásit v anonymním okně nebo telefonem. (Herní účet, kterým
   už bylo spárováno Hraji na PC / na Macu, ReCaption pozná sám: „Účet · herní účet“.)
 - Ve hře na PS5 (Čtečka pro TV) se hraje dál 🟢 herním účtem. Spárovaný 🔵 účet se k PS5 připojuje sám po Spustit.
+
+<a id="hlaseni"></a>
+### Když něco nejde
+
+**⚙ → O aplikaci → Poslat vývojáři**: krátce napsat, co se stalo, a Poslat. ReCaption pošle hlášení o stavu
+(bez hesel, klíčů a čísel účtu) a ukáže kód, třeba `K7M2-QX9P` – ten poslat vývojáři.
 
 <a id="rozdily"></a>
 ### Windows a Mac
