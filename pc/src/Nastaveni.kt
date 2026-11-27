@@ -166,6 +166,11 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Hlasitost zvuku z PS5 při hraní na PC s vestavěným spojením (0–100 %). */
     var hlasitost: Int get() = cislo("hlasitost", 100).coerceIn(0, 100); set(v) = nastav("hlasitost", v)
 
+    /** Jazyk okna ([TextyPc]): výchozí podle systému – čeština, slovenština, jinak angličtina. */
+    var jazykAplikace: String
+        get() = text("jazykAplikace", java.util.Locale.getDefault().language.let { if (it == "cs" || it == "sk") it else "en" })
+        set(v) = nastav("jazykAplikace", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
@@ -182,6 +187,8 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         val VYCHOZI_POUZITI = if (Os.mac) "ctecka" else "pc"
         /** Stejné hodnoty jako na Androidu a v TV (`TvSettings.TEXT_SIZES`, `TvSettings.OPACITIES`). */
         val PISMA = cz.recaption.core.TvSettings.TEXT_SIZES
+        /** Jazyky okna, které mají texty ([TextyPc]). */
+        val JAZYKY_OKNA = listOf("cs" to "Čeština", "sk" to "Slovenčina", "en" to "English")
         /** Stejné hodnoty jako `Prefs.MIN_SHOW_TIMES` / `Prefs.HOLD_TIMES` na Androidu. */
         val MIN_DOBY = listOf(0, 500, 1000, 1500, 2000, 3000)
         val NECHAT_DELE = listOf(0, 1000, 2000)

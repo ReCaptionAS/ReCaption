@@ -1,0 +1,125 @@
+package cz.recaption.pc
+
+/**
+ * Jazyk okna ReCaptionu pro PC (zkušební): texty okna se píšou česky přímo v kódu a tady se překládají podle zvoleného
+ * jazyka aplikace (⚙ → O aplikaci → Jazyk aplikace; výchozí podle systému: čeština / slovenština, jinak angličtina).
+ * Překládá se celý text, a když není v tabulce, po částech oddělených „ · “ (stavové řádky „Překlad · Čeština · chybí“).
+ * Co v tabulce není, zůstane česky. Zatím angličtina a slovenština; ostatní jazyky aplikace mají angličtinu (jako
+ * `I18n` v core u jazyků bez vlastních textů). Delší popisy v dialozích a Nápovědě zatím jen česky.
+ */
+internal object TextyPc {
+    /** Kód jazyka okna (cs, sk, en, …) – nastavuje se při spuštění z [Nastaveni.jazykAplikace]. */
+    @Volatile var jazyk: String = "cs"
+
+    fun t(text: String): String {
+        if (jazyk == "cs" || text.isEmpty()) return text
+        val tab = if (jazyk == "sk") SK else EN
+        tab[text]?.let { return it }
+        if (" · " in text) return text.split(" · ").joinToString(" · ") { tab[it] ?: it }
+        return text
+    }
+
+    private val EN = mapOf(
+        "Domů" to "Home", "Titulky" to "Subtitles", "Nápověda" to "Help", "⚙  Nastavení" to "⚙  Settings", "Nastavení" to "Settings",
+        "Ano" to "Yes", "Ne" to "No", "Zapnuto" to "On", "Vypnuto" to "Off", "Automaticky" to "Automatic",
+        "Spustit" to "Start", "Zastavit" to "Stop", "Hrát" to "Play", "Stáhnout" to "Download", "Připravit" to "Prepare",
+        "Spárovat" to "Pair", "Spárovat znovu" to "Pair again", "Zkusit znovu" to "Try again", "Vybrat" to "Choose",
+        "Vybrat okno" to "Choose window", "Obnovit okno" to "Restore window", "Povolit" to "Allow", "Pokračovat" to "Continue",
+        "Zpět" to "Back", "Zrušit" to "Cancel", "Zavřít" to "Close", "Kopírovat" to "Copy", "Přepnout" to "Switch",
+        "Připraveno" to "Ready", "Běží" to "Running", "Chyba" to "Error", "Chybí příprava" to "Setup missing",
+        "Příprava…" to "Preparing…", "Načítání…" to "Loading…", "Hledání PS5…" to "Looking for PS5…",
+        "Připojování k PS5…" to "Connecting to PS5…", "Probouzení PS5…" to "Waking PS5…", "Spouštění hry…" to "Starting the game…",
+        "Stahování chiaki-ng…" to "Downloading chiaki-ng…", "Čeká na PS5" to "Waiting for PS5", "Čeká na zapnutí PS5" to "Waiting for PS5 to turn on",
+        "Čeká na okno hry" to "Waiting for the game window",
+        "Použití" to "Use", "Hraji na PC" to "Playing on PC", "Hraji na Macu" to "Playing on Mac",
+        "Čtečka pro TV" to "TV reader", "Čtečka pro TV (hra na PS5 v TV)" to "TV reader (game on PS5 on the TV)",
+        "Čtečka pro TV LG / Samsung" to "TV reader for LG / Samsung",
+        "Hra" to "Game", "Hra běží v" to "Game runs in", "Okno hry" to "Game window", "Konzole" to "Console", "Spárovat PS5" to "Pair PS5",
+        "Spojení s PS5" to "PS5 connection", "Vestavěné (pokus)" to "Built-in (experimental)", "Vestavěné spojení s PS5" to "Built-in PS5 connection",
+        "Nezhasínat PC při překladu" to "Keep PC awake while translating", "Nezhasínat Mac při překladu" to "Keep Mac awake while translating",
+        "Hlasitost hry" to "Game volume", "Ztlumeno" to "Muted",
+        "Překlad" to "Translation", "Jazyk překladu" to "Translation language", "Výstup" to "Output", "Příprava" to "Setup",
+        "Pruh na PC" to "Bar on PC", "Pruh na Macu" to "Bar on Mac", "PC i TV" to "PC and TV", "Mac i TV" to "Mac and TV",
+        "TV LG / Samsung" to "LG / Samsung TV", "Jiný program" to "Other program", "Ukázková hra" to "Demo game",
+        "chiaki-ng v ReCaptionu" to "chiaki-ng in ReCaption",
+        "DeepL online" to "DeepL online", "Klíč DeepL" to "DeepL key", "Klíč na webu DeepL" to "DeepL key on the web",
+        "Ladění" to "Debugging", "Záznam" to "Log", "Záznam hry do složky" to "Record game to folder", "Složka záznamů" to "Records folder",
+        "O aplikaci" to "About", "Verze" to "Version", "Průvodce nastavením" to "Setup guide", "Poslat vývojáři" to "Send to developer",
+        "Jazyk aplikace" to "App language",
+        "Pruh s překladem" to "Translation bar", "Velikost písma" to "Font size", "Podle titulků" to "Match subtitles",
+        "Barva textu" to "Text colour", "Velikost originálu" to "Original size", "Barevná jména" to "Coloured names",
+        "Tučné písmo" to "Bold", "Neprůhlednost pozadí" to "Background opacity", "Okraj pruhu" to "Bar padding", "Poloha" to "Position",
+        "Originál pod překladem" to "Original below translation", "Nejkratší doba titulku" to "Minimum subtitle time",
+        "Nechat déle" to "Keep longer", "Zkušební pruh" to "Test bar", "Obnovit výchozí vzhled" to "Reset look",
+        "Přes titulky" to "Over subtitles", "Těsně nad titulkem" to "Just above the subtitle", "Nahoře" to "Top", "Dole" to "Bottom",
+        "Bílá" to "White", "Žlutá" to "Yellow", "Zelená" to "Green", "Modrá" to "Blue",
+        "Univerzální" to "Universal", "Pokyny pod titulky" to "Prompts below subtitles", "Úkol pod titulky" to "Objective below subtitles",
+        "Překlad menu hry" to "Game menu translation", "Tipy hry" to "Game tips", "Překlad telefonu ve hře" to "In-game phone translation",
+        "Menu vpravo dole" to "Bottom-right menu", "Nad seznamem" to "Above the list", "Přes text" to "Over the text",
+        "Pokyny u předmětů" to "Item prompts",
+        "≡ Titulky ke čtení" to "≡ Subtitles to read", "▲ Starší titulky" to "▲ Older subtitles", "Návod na webu" to "Guide on the web",
+        "chybí" to "missing", "připraveno" to "ready", "připravený" to "ready", "stahování" to "downloading", "nespárováno" to "not paired",
+        "spárováno" to "paired", "zapnutá" to "on", "v klidovém režimu" to "in rest mode", "nenalezena" to "not found",
+        "nenalezeno" to "not found", "nalezeno" to "found", "připojeno" to "connected", "nepřipojeno" to "not connected",
+        "připojování" to "connecting", "hledání" to "searching", "hraje se" to "playing", "minimalizované" to "minimised",
+        "bez zvuku" to "no sound", "bez chiaki-ng" to "without chiaki-ng", "chyba přípravy" to "setup error", "offline" to "offline",
+        "Překlad" to "Translation", "Čeština" to "Czech", "spárováno herním účtem" to "paired with the game account",
+        "Obraz z PS5" to "PS5 picture", "nechodí" to "not coming", "snímků/s" to "fps", "nová" to "new",
+        "Hra na PC" to "Game on PC", "vestavěné spojení" to "built-in connection", "ovladač" to "controller", "připojen" to "connected",
+        "Zdroj" to "Source", "ukázková hra" to "demo game", "Nahrávání obrazovky" to "Screen recording", "chybí povolení" to "permission missing",
+        "Rychlost čtení" to "Reading speed", "Poslední titulek" to "Last subtitle",
+        "Krok" to "Step", "Pokračovat bez stažení" to "Continue without downloading", "Spárovat později" to "Pair later",
+        "Na Domů" to "To Home", "Kde se hraje?" to "Where do you play?", "Kam s překladem?" to "Where should the translation go?",
+        "Vložit klíč" to "Enter key", "Změnit klíč" to "Change key", "Klíč zdarma na webu DeepL" to "Free key on the DeepL website",
+        "Kde je klíč v účtu DeepL" to "Where the key is in the DeepL account",
+        "Spojení s PS5 · vestavěné" to "PS5 connection · built-in", "Překlad · připravený" to "Translation · ready",
+        "chiaki-ng · připravený" to "chiaki-ng · ready", "PS5 · nespárováno" to "PS5 · not paired",
+    )
+
+    private val SK = mapOf(
+        "Domů" to "Domov", "Titulky" to "Titulky", "Nápověda" to "Pomocník", "⚙  Nastavení" to "⚙  Nastavenia", "Nastavení" to "Nastavenia",
+        "Ano" to "Áno", "Ne" to "Nie", "Zapnuto" to "Zapnuté", "Vypnuto" to "Vypnuté", "Automaticky" to "Automaticky",
+        "Spustit" to "Spustiť", "Zastavit" to "Zastaviť", "Hrát" to "Hrať", "Stáhnout" to "Stiahnuť", "Připravit" to "Pripraviť",
+        "Spárovat" to "Spárovať", "Spárovat znovu" to "Spárovať znova", "Zkusit znovu" to "Skúsiť znova", "Vybrat" to "Vybrať",
+        "Vybrat okno" to "Vybrať okno", "Obnovit okno" to "Obnoviť okno", "Povolit" to "Povoliť", "Pokračovat" to "Pokračovať",
+        "Zpět" to "Späť", "Zrušit" to "Zrušiť", "Zavřít" to "Zavrieť", "Kopírovat" to "Kopírovať", "Přepnout" to "Prepnúť",
+        "Připraveno" to "Pripravené", "Běží" to "Beží", "Chyba" to "Chyba", "Chybí příprava" to "Chýba príprava",
+        "Příprava…" to "Príprava…", "Načítání…" to "Načítava sa…", "Hledání PS5…" to "Hľadanie PS5…",
+        "Připojování k PS5…" to "Pripájanie k PS5…", "Probouzení PS5…" to "Prebúdzanie PS5…", "Spouštění hry…" to "Spúšťanie hry…",
+        "Stahování chiaki-ng…" to "Sťahovanie chiaki-ng…", "Čeká na PS5" to "Čaká na PS5", "Čeká na zapnutí PS5" to "Čaká na zapnutie PS5",
+        "Čeká na okno hry" to "Čaká na okno hry",
+        "Použití" to "Použitie", "Hraji na PC" to "Hrám na PC", "Hraji na Macu" to "Hrám na Macu",
+        "Čtečka pro TV" to "Čítačka pre TV", "Čtečka pro TV (hra na PS5 v TV)" to "Čítačka pre TV (hra na PS5 v TV)",
+        "Čtečka pro TV LG / Samsung" to "Čítačka pre TV LG / Samsung",
+        "Hra" to "Hra", "Hra běží v" to "Hra beží v", "Okno hry" to "Okno hry", "Konzole" to "Konzola", "Spárovat PS5" to "Spárovať PS5",
+        "Spojení s PS5" to "Spojenie s PS5", "Vestavěné (pokus)" to "Vstavané (pokus)", "Vestavěné spojení s PS5" to "Vstavané spojenie s PS5",
+        "Nezhasínat PC při překladu" to "Nevypínať PC pri preklade", "Nezhasínat Mac při překladu" to "Nevypínať Mac pri preklade",
+        "Hlasitost hry" to "Hlasitosť hry", "Ztlumeno" to "Stlmené",
+        "Překlad" to "Preklad", "Jazyk překladu" to "Jazyk prekladu", "Výstup" to "Výstup", "Příprava" to "Príprava",
+        "Pruh na PC" to "Pruh na PC", "PC i TV" to "PC aj TV", "TV LG / Samsung" to "TV LG / Samsung", "Jiný program" to "Iný program",
+        "Ukázková hra" to "Ukážková hra", "Klíč DeepL" to "Kľúč DeepL", "Klíč na webu DeepL" to "Kľúč na webe DeepL",
+        "Ladění" to "Ladenie", "Záznam" to "Záznam", "Záznam hry do složky" to "Záznam hry do priečinka", "Složka záznamů" to "Priečinok záznamov",
+        "O aplikaci" to "O aplikácii", "Verze" to "Verzia", "Průvodce nastavením" to "Sprievodca nastavením", "Poslat vývojáři" to "Poslať vývojárovi",
+        "Jazyk aplikace" to "Jazyk aplikácie",
+        "Pruh s překladem" to "Pruh s prekladom", "Velikost písma" to "Veľkosť písma", "Podle titulků" to "Podľa titulkov",
+        "Barva textu" to "Farba textu", "Velikost originálu" to "Veľkosť originálu", "Barevná jména" to "Farebné mená",
+        "Tučné písmo" to "Tučné písmo", "Neprůhlednost pozadí" to "Nepriehľadnosť pozadia", "Okraj pruhu" to "Okraj pruhu", "Poloha" to "Poloha",
+        "Originál pod překladem" to "Originál pod prekladom", "Nejkratší doba titulku" to "Najkratší čas titulku",
+        "Nechat déle" to "Nechať dlhšie", "Zkušební pruh" to "Skúšobný pruh", "Obnovit výchozí vzhled" to "Obnoviť predvolený vzhľad",
+        "Přes titulky" to "Cez titulky", "Těsně nad titulkem" to "Tesne nad titulkom", "Nahoře" to "Hore", "Dole" to "Dole",
+        "Bílá" to "Biela", "Žlutá" to "Žltá", "Zelená" to "Zelená", "Modrá" to "Modrá",
+        "Univerzální" to "Univerzálny", "Pokyny pod titulky" to "Pokyny pod titulkami", "Úkol pod titulky" to "Úloha pod titulkami",
+        "Překlad menu hry" to "Preklad menu hry", "Tipy hry" to "Tipy hry", "Překlad telefonu ve hře" to "Preklad telefónu v hre",
+        "Menu vpravo dole" to "Menu vpravo dole", "Nad seznamem" to "Nad zoznamom", "Přes text" to "Cez text", "Pokyny u předmětů" to "Pokyny pri predmetoch",
+        "≡ Titulky ke čtení" to "≡ Titulky na čítanie", "▲ Starší titulky" to "▲ Staršie titulky", "Návod na webu" to "Návod na webe",
+        "chybí" to "chýba", "připraveno" to "pripravené", "připravený" to "pripravený", "stahování" to "sťahovanie", "nespárováno" to "nespárované",
+        "spárováno" to "spárované", "zapnutá" to "zapnutá", "v klidovém režimu" to "v režime pokoja", "nenalezena" to "nenájdená",
+        "nenalezeno" to "nenájdené", "nalezeno" to "nájdené", "připojeno" to "pripojené", "nepřipojeno" to "nepripojené",
+        "připojování" to "pripájanie", "hledání" to "hľadanie", "hraje se" to "hrá sa", "minimalizované" to "minimalizované",
+        "bez zvuku" to "bez zvuku", "chyba přípravy" to "chyba prípravy", "Čeština" to "Čeština", "spárováno herním účtem" to "spárované herným účtom",
+        "Obraz z PS5" to "Obraz z PS5", "nechodí" to "nechodí", "snímků/s" to "snímok/s", "nová" to "nová",
+        "Hra na PC" to "Hra na PC", "vestavěné spojení" to "vstavané spojenie", "ovladač" to "ovládač", "připojen" to "pripojený",
+        "Kde se hraje?" to "Kde sa hrá?", "Kam s překladem?" to "Kam s prekladom?", "Pokračovat bez stažení" to "Pokračovať bez stiahnutia",
+        "Spárovat později" to "Spárovať neskôr", "Na Domů" to "Na Domov",
+    )
+}

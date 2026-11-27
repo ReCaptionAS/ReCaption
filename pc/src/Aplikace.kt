@@ -84,8 +84,13 @@ internal fun Graphics.hladce(): Graphics2D = (this as Graphics2D).apply {
     setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
 }
 
-internal fun popisek(text: String, size: Int = 16, barva: Color = B.TEXT, tucne: Boolean = false) =
-    JLabel(text).apply { font = pismo(size, tucne); foreground = barva }
+internal fun popisek(text: String, size: Int = 16, barva: Color = B.TEXT, tucne: Boolean = false): JLabel =
+    PopisekPc(text).apply { font = pismo(size, tucne); foreground = barva }
+
+/** Popisek, který každý text přeloží do jazyka okna ([TextyPc]) – i texty měněné za běhu (stav na Domů). */
+internal class PopisekPc(text: String) : JLabel(TextyPc.t(text)) {
+    override fun setText(text: String?) { super.setText(text?.let { TextyPc.t(it) }) }
+}
 
 /** Svislý sloupec bez pozadí. */
 internal fun sloupec(vararg deti: Component) = JPanel().apply {
@@ -115,7 +120,8 @@ internal class Karta : JPanel() {
 }
 
 /** Tlačítko – hlavní (žluté) nebo obyčejné; vybrané ovladačem/klávesnicí má zlatý rámeček. */
-internal class Tlacitko(text: String, private val hlavni: Boolean = false, akce: () -> Unit) : JButton(text) {
+internal class Tlacitko(text: String, private val hlavni: Boolean = false, akce: () -> Unit) : JButton(TextyPc.t(text)) {
+    override fun setText(text: String?) { super.setText(text?.let { TextyPc.t(it) }) }
     init {
         isContentAreaFilled = false
         isFocusPainted = false
@@ -184,7 +190,7 @@ internal class Radek(nazev: String, private val hodnota: () -> String, private v
         })
     }
 
-    fun obnov() { vpravo.text = hodnota().let { if (it == "▼" || it == "▲" || it == "●" || it == "○") it else "$it  ›" } }
+    fun obnov() { vpravo.text = TextyPc.t(hodnota()).let { if (it == "▼" || it == "▲" || it == "●" || it == "○") it else "$it  ›" } }
 
     override fun paintComponent(g: Graphics) {
         if (!nad && !isFocusOwner) return
@@ -239,7 +245,7 @@ internal class StavRadek : JPanel() {
         tecka.barva = barva; tecka.repaint()
         text.text = obsah
         isVisible = obsah.isNotEmpty()
-        if (tlacitko != (tlacitka.components.firstOrNull() as? JButton)?.text) {
+        if (tlacitko?.let { TextyPc.t(it) } != (tlacitka.components.firstOrNull() as? JButton)?.text) {
             tlacitka.removeAll()
             if (tlacitko != null) tlacitka.add(Tlacitko(tlacitko) { this.akce?.invoke() })
             tlacitka.isVisible = tlacitko != null
@@ -258,7 +264,7 @@ internal fun vyber(kde: Component, moznosti: List<String>, aktualni: Int, vybran
         border = BorderFactory.createLineBorder(B.ACCENT, 2)
     }
     moznosti.forEachIndexed { i, m ->
-        menu.add(JMenuItem((if (i == aktualni) "✔  " else "     ") + m).apply {
+        menu.add(JMenuItem((if (i == aktualni) "✔  " else "     ") + TextyPc.t(m)).apply {
             font = Font(Os.PISMO_ZNAKY, if (i == aktualni) Font.BOLD else Font.PLAIN, 16)
             background = B.CARD2
             foreground = if (i == aktualni) B.ACCENT else B.TEXT
@@ -1519,6 +1525,15 @@ private class Aplikace {
         val oAplikaci = Karta().apply {
             add(Radek("Průvodce nastavením", { "" }) { otevriPruvodce() }.also { radky += it })
             add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
+            // jazyk okna (zatím čeština, slovenština, angličtina – ostatní jazyky aplikace mají angličtinu); po novém spuštění
+            add(volba("Jazyk aplikace", Nastaveni.JAZYKY_OKNA.map { it.second }, { Nastaveni.JAZYKY_OKNA.indexOfFirst { j -> j.first == nast.jazykAplikace }.coerceAtLeast(0) }) {
+                val novy = Nastaveni.JAZYKY_OKNA[it].first
+                if (novy != nast.jazykAplikace) {
+                    nast.jazykAplikace = novy
+                    javax.swing.JOptionPane.showMessageDialog(okno, if (novy == "cs") "Projeví se po novém spuštění ReCaptionu." else if (novy == "sk")
+                        "Prejaví sa po novom spustení ReCaptionu." else "Takes effect after restarting ReCaption.", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                }
+            })
             add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "ln_row"), { if (nast.sber) "zapnuto" else "vypnuto" }) { r -> sberDialog(r) }.also { radky += it })
             add(volba(I18n.t(Lang.CS, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
@@ -1721,6 +1736,8 @@ private class Aplikace {
 
 fun main() {
     Thread.setDefaultUncaughtExceptionHandler { t, e -> e.printStackTrace(); HlaseniPc.zapisPad(e, t.name) }
+    // jazyk okna ještě před stavbou okna
+    TextyPc.jazyk = Nastaveni().jazykAplikace
     // titulky ke čtení: soubor ve složce nástrojů (posledních 3000 replik), načte se na pozadí
     cz.recaption.core.ReadFeed.file = java.io.File(Nastroje.slozka, cz.recaption.core.ReadFeed.FILE)
     cz.recaption.core.ReadFeed.load()
