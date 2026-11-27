@@ -3148,32 +3148,34 @@ class MainActivity : Activity() {
         val deepl = DeeplTranslator.active(this)
         // jazyk, který DeepL neumí (Deepl.target == null), je prostě offline – ne „zapnuto bez klíče“
         val idle = !deepl && DeeplKey.enabled(this) && cz.recaption.core.Deepl.target(lang) != null
-        add(tagged(ui.settingRow(t("t_mode"), t(if (deepl) "dl_mode_on" else if (idle) "dl_mode_idle" else "h_offline"),
-            if (idle) Theme.WARN else Theme.ACCENT) {
-            openQuality()
-        }, "tmode"), 8)
         // jazykový balíček pro offline překlad: chybí → OK ho stáhne (v režimu „Nastavuji TV“ ho řeší TV)
         // stažený = jen stav (nejde kliknout), chybí = řádek s akcí Stáhnout
         if (!remote) add(tagged(if (ready) ui.infoRow(t("chk_model") + " · " + lang.label, t("ok"), Theme.OK)
             else ui.settingRow(t("chk_model") + " · " + lang.label, t("download"), Theme.WARN) { downloadModel() }, "dl"), 8)
+        // režim překladu jen odkazuje do Titulků → Kvalita překladu, proto až pod volbami (uspořádání 27. 11. 2026)
+        add(tagged(ui.settingRow(t("t_mode"), t(if (deepl) "dl_mode_on" else if (idle) "dl_mode_idle" else "h_offline"),
+            if (idle) Theme.WARN else Theme.ACCENT) {
+            openQuality()
+        }, "tmode"), 8)
 
         // sbírání replik ze hry patří k překladu (přání majitele 23. 11. 2026: výchozí zapnuto, dřív v Experimentální)
         linesRow()
 
-        // statistika a historie – bez rozbalovacích skupin (přání majitele 23. 11. 2026), jen malý nadpis
-        add(ui.section(t("t_stats")), 0)
-        val s = TranslatorService.statsFor(this)
-        add(ui.infoRow(t("t_lines"), s.lines.toString()), 0)
-        add(ui.infoRow(t("t_hits"), s.cacheHits.toString()), 8)
-        add(tagged(ui.settingRow(t("m_history"), "›") { section = Section.HISTORY; render() }, "hist"), 8)
-        add(tagged(ui.settingRow(t("t_reset_stats"), "↺", Theme.MUTED) {
-            s.reset(); Prefs.setStats(this, s); toast(t("t_cleared")); render(true)
-        }, "rstats"), 8)
-        add(tagged(ui.settingRow(t("t_clear_memory"), "↺", Theme.MUTED) { clearMemory() }, "clrmem"), 8)
+        // statistika a historie – rozbalovací skupina jako ostatní (uspořádání 27. 11. 2026), mazání naposled
+        if (group("stats", t("t_stats"))) {
+            val s = TranslatorService.statsFor(this)
+            add(ui.infoRow(t("t_lines"), s.lines.toString()), 0)
+            add(ui.infoRow(t("t_hits"), s.cacheHits.toString()), 8)
+            add(tagged(ui.settingRow(t("m_history"), "›") { section = Section.HISTORY; render() }, "hist"), 8)
+            add(tagged(ui.settingRow(t("t_reset_stats"), "↺", Theme.MUTED) {
+                s.reset(); Prefs.setStats(this, s); toast(t("t_cleared")); render(true)
+            }, "rstats"), 8)
+            add(tagged(ui.settingRow(t("t_clear_memory"), "↺", Theme.MUTED) { clearMemory() }, "clrmem"), 8)
+        }
 
-        // vlastní slovník – málo používaný, proto úplně dole
+        // vlastní slovník – málo používaný, proto úplně dole a sbalený
         val dict = Prefs.userDict(this, lang)
-        add(ui.section(t("t_dict") + if (dict.isNotEmpty()) " · ${dict.size}" else ""), 0)
+        if (!group("dict", t("t_dict") + if (dict.isNotEmpty()) " · ${dict.size}" else "")) { closeNests(); return }
         fun field(hintKey: String, value: String, tagName: String) = EditText(this).apply {
             setText(value)
             hint = t(hintKey)
@@ -3203,6 +3205,7 @@ class MainActivity : Activity() {
                 dict.remove(e.key); Prefs.setUserDict(this, lang, dict); applyToService(); render(true)
             }, "dict$i"), 8)
         }
+        closeNests()
     }
 
     // ======================= NASTAVENÍ =======================
@@ -3257,7 +3260,10 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Obecné v pořadí průvodce: jazyk aplikace, zařízení, konzole, TV (+ povolení u Android TV), telefon (baterie, displej), nastavení z telefonu. */
+    /**
+     * Obecné v pořadí průvodce: jazyk aplikace, zařízení, TV, konzole; skupiny Zobrazení na Android TV / Telefon jako
+     * čtečka / TV LG; odkazy (nastavení z telefonu, průvodce, pomocník); dole verze, hlášení, licence, ukončit.
+     */
     private fun settingsGeneral() {
         // jazyk aplikace je nezávislý na jazyku překladu (ten je na stránce Titulky)
         val uiLang = Prefs.uiLang(this)
@@ -3286,6 +3292,13 @@ class MainActivity : Activity() {
         } else if (!remote) add(tagged(ui.settingRow(t("wz_dev"), t(if (reader) "dev_phone" else "dev_tv")) {
             choose(t("wz_dev_q"), listOf(t("dev_tv"), t("dev_phone")), if (reader) 1 else 0) { i -> setReader(i == 1); render(true) }
         }, "device"), 8)
+        // Typ televize (Android TV / LG / Samsung) hned za zařízením, jako v průvodci (Zařízení a TV) – stejná nabídka
+        // jako ze souhrnného řádku na Domů. V režimu „Nastavuji TV“ je to vždy Android TV; zařízení, baterie
+        // a povolení pruhu patří TV (schované).
+        val type = Prefs.tvType(this)
+        if (!remote) add(tagged(ui.settingRow(t("tv_type"), TvChoice.label(this, type)) {
+            TvChoice.show(this) { render(true) }
+        }, "tvtype"), 8)
         consoleRow("sconsole", 8)
         // probouzení PlayStationu: zapne ho na spárovaném (druhém) účtu, proto výchozí vypnuto
         if (Prefs.console(this) == Console.PLAYSTATION) {
@@ -3294,30 +3307,21 @@ class MainActivity : Activity() {
                 else confirmOn(t("ps_wake_row"), t("ps_wake_desc")) { Prefs.setPs5Wake(this, true); render(true) }
             }, "ps5wake"), 8)
         }
-        // Typ televize (Android TV / LG / Samsung) – stejná nabídka jako ze souhrnného řádku na Domů.
-        // V režimu „Nastavuji TV“ je to vždy Android TV; zařízení, baterie a povolení pruhu patří TV (schované).
-        val type = Prefs.tvType(this)
-        if (!remote) add(tagged(ui.settingRow(t("tv_type"), TvChoice.label(this, type)) {
-            TvChoice.show(this) { render(true) }
-        }, "tvtype"), 8)
-        // TV LG: prodlužovat vývojářský režim u služby LG (výchozí vypnuto, popis v dialogu a v Nápovědě)
-        if (type == TvType.LG && !remote) add(tagged(ui.settingRow(t("lg_renew"), onOff(Prefs.lgDevRenew(this))) {
-            if (Prefs.lgDevRenew(this)) { Prefs.setLgDevRenew(this, false); render(true) }
-            else confirmOn(t("lg_renew"), t("lg_renew_desc")) {
-                Prefs.setLgDevRenew(this, true); render(true)
-                LgDevMode.renew(this) { runOnUiThread { if (!isFinishing) render(true) } }
-            }
-        }, "lgrenew"), 8)
-        // povolení pruhu potřebuje jen Android TV (u LG/Samsungu ukazuje titulky televize) – rozbalovací skupina
-        // (přání majitele 25. 11. 2026, po vzoru ostatních skupin)
-        if (type == TvType.ANDROID) androidTvGroup(remote)
+        // Uspořádání 27. 11. 2026 (majitel: „v nastavení pořád ty položky tak rozházené“): nahoře výběry zařízení,
+        // TV a konzole, pak rozbalovací skupiny podle zařízení, pak odkazy jinam, dole verze, hlášení, licence.
+        // Povolení pruhu potřebuje jen Android TV (u LG/Samsungu ukazuje titulky televize) a jen varianta „box“ –
+        // telefonní varianta Usnadnění nemá (v režimu „Nastavuji TV“ se z telefonu nastavuje stav přes hru v TV)
+        if (type == TvType.ANDROID && (remote || NetInfo.isBoxFlavor())) androidTvGroup(remote)
         // telefon jako čtečka: běh na pozadí, displej a (Samsung) uspávání aplikací – jedna rozbalovací skupina
         phoneGroup()
+        // TV LG: prodlužování vývojářského režimu a pokusy proti spořiči u sebe (spořič dřív v Experimentální)
+        if (type == TvType.LG && !remote) lgGroup()
+        // odkazy jinam až pod volbami
         // nastavení z telefonu: čtvereček na stránku z TV (ReCaption v telefonu pak nastaví celou aplikaci)
         if (RemoteHost.eligible(this)) remotePhoneRow("remote")
-        // telefon, na kterém běží celá aplikace: cesta zpět k pomocníkovi pro přihlášení
         // průvodce nastavením znovu i z Nastavení (přání majitele 26. 11. 2026 – na Android TV ho v Instalaci nenašel)
         if (!remote) add(tagged(ui.settingRow(t("wz_again"), "›") { wizard = 0; render() }, "swagain"), 8)
+        // telefon, na kterém běží celá aplikace: cesta zpět k pomocníkovi pro přihlášení
         if (NetInfo.isHandheld(this)) add(tagged(ui.settingRow(t("hp_back"), "›") { backToPhoneHelper() }, "tophone"), 8)
         // dole u sebe: nová verze a hlášení (přání majitele 23. 11. 2026); „Poslat vývojáři“ je od 25. 11. 2026
         // zpět v Experimentální → Ladění a hlášení, u sebe se záznamem snímků (přání majitele - nevadí, že se
@@ -3538,8 +3542,9 @@ class MainActivity : Activity() {
 
     /**
      * Experimentální (přání majitele 25. 11. 2026 – „dávat zapínací víc k sobě, ne mít mezi tím odkazující jinam“):
-     * samostatný pokus Jen nové repliky, pak skupiny Vypnutí spořiče ([sporicGroup]) a Ladění a hlášení ([debugGroup]
-     * – diagnostika, automatické hlášení, záznam v síti, snímky ze hry), tester navíc zkušební verze ([testerRow]).
+     * samostatný pokus Jen nové repliky, pak skupina Ladění a hlášení ([debugGroup] – diagnostika, automatické
+     * hlášení, záznam v síti, snímky ze hry), tester navíc zkušební verze ([testerRow]). Vypnutí spořiče je od
+     * 27. 11. 2026 v Obecné ve skupině TV LG ([lgGroup]).
      * Nová verze a ruční hlášení jsou v Obecné (přání majitele 23. 11. 2026), seznam her se stahuje vždy sám.
      */
     private fun experimentalSection() {
@@ -3548,7 +3553,6 @@ class MainActivity : Activity() {
             if (Prefs.onlyNewLines(this)) { Prefs.setOnlyNewLines(this, false); applyToService(); render(true) }
             else confirmOn(t("nr_row"), t("nr_desc")) { Prefs.setOnlyNewLines(this, true); applyToService(); render(true) }
         }, "onlynew"), 8)
-        sporicGroup()
         debugGroup()
         testerRow()
     }
@@ -3571,15 +3575,15 @@ class MainActivity : Activity() {
         }, "autosend"), 8)
         // záznam pro vývojáře v domácí síti (samo se vypne po 2 h)
         logShareRow()
-        // hlášení vývojáři přes internet, výsledkem je kód (ReportSender; tester může přidat dávku snímků) –
-        // od 25. 11. 2026 tady, u sebe se záznamem snímků (přání majitele)
-        add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }, "rsend"), 8)
-        snapRow()
         // zkratka na Domů: Start/Stop snímků a Odeslat poslední dávku rovnou s kódem (přání majitele 22. 11. 2026)
         add(tagged(ui.settingRow(t("snd_home_opt"), onOff(Prefs.snapHome(this))) {
             if (Prefs.snapHome(this)) { Prefs.setSnapHome(this, false); render(true) }
             else confirmOn(t("snd_home_opt"), t("snd_home_desc")) { Prefs.setSnapHome(this, true); render(true) }
         }, "snaphome"), 8)
+        // pořadí od 27. 11. 2026: přepínače nahoře, pak lišta snímků, pak odkazy, mazání naposled
+        snapRow()
+        // hlášení vývojáři přes internet, výsledkem je kód (ReportSender; tester může přidat dávku snímků)
+        add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }, "rsend"), 12)
         add(tagged(ui.settingRow(t("snap_row"), "›") { SnapSaver.open(this) }, "snapsave"), 8)
         // destruktivní akce úplně naposled v celé skupině (přání majitele 25. 11. 2026)
         snapDeleteRow()
@@ -3596,11 +3600,18 @@ class MainActivity : Activity() {
      * video trik je schválně mířený jen na LG (`tizen/app/app.js`: `P.platforma !== 'webos'` → nic) - proto se celá
      * skupina na Samsungu zatím neukazuje (25. 11. 2026, majitel: „u vypnutí spořiče bych lg uvedl, u jiných TV
      * nevím, jestli je to třeba“), dokud nevznikne funkční cesta i pro Samsung.
+     * Od 27. 11. 2026 skupina „TV LG“ v ⚙ → Obecné spolu s prodlužováním vývojářského režimu (dřív Obecné a Experimentální zvlášť).
      */
-    private fun sporicGroup() {
-        val type = Prefs.tvType(this)
-        if (type != TvType.LG) return
-        if (!group("sporic", t("sp_group"))) return
+    private fun lgGroup() {
+        if (!group("lg", t("g_lg"))) return
+        // prodlužovat vývojářský režim u služby LG (výchozí vypnuto, popis v dialogu a v Nápovědě)
+        add(tagged(ui.settingRow(t("lg_renew"), onOff(Prefs.lgDevRenew(this))) {
+            if (Prefs.lgDevRenew(this)) { Prefs.setLgDevRenew(this, false); render(true) }
+            else confirmOn(t("lg_renew"), t("lg_renew_desc")) {
+                Prefs.setLgDevRenew(this, true); render(true)
+                LgDevMode.renew(this) { runOnUiThread { if (!isFinishing) render(true) } }
+            }
+        }, "lgrenew"), 8)
         add(tagged(ui.settingRow(t("sp_luna"), onOff(Prefs.sporicLuna(this))) {
             Prefs.setSporicLuna(this, !Prefs.sporicLuna(this)); applyToService(); render(true)
         }, "sporicluna"), 8)

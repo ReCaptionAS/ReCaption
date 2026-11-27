@@ -960,7 +960,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "zz_toggle" to "लॉग को घरेलू नेटवर्क में साझा करें",
     "zz_tv" to "TV",
     "zz_url" to "डेवलपर के लिए पता: %s",
-    "sp_group" to "स्क्रीनसेवर बंद करना (LG)",
+    "g_lg" to "LG TV",
     "g_atv" to "Android TV पर दिखाना",
     "g_phone" to "फ़ोन रीडर के रूप में",
     "dbg_group" to "डीबगिंग और रिपोर्ट",
