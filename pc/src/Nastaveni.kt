@@ -153,6 +153,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Čtyřmístný kód účtu pro ReCaption na PS5 (jen když ho PS5 chce – vestavěné spojení; jako `Prefs.ps5LoginPin`). */
     var kodUctu: String get() = text("kodUctu", ""); set(v) = nastav("kodUctu", v)
 
+    /** Menu vpravo dole: 0 vypnuto (výchozí jako na Androidu), 1 nad seznamem, 2 přes text. */
+    var roh: Int get() = cislo("roh", 0).coerceIn(0, 2); set(v) = nastav("roh", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

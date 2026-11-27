@@ -284,6 +284,8 @@ class Ctecka(
     private val naTitulek: (String) -> Unit = {},
     /** Překlad telefonu ve hře (jen u profilu s rohem ovládání a polohami telefonu, jako `Prefs.phonePanel`). */
     private val telefon: Boolean = false,
+    /** Menu vpravo dole: 0 = vypnuto, 1 = nad seznamem, 2 = přes text (jako `Prefs.cornerMenu`, jen u her s rohem ovládání). */
+    private val roh: Int = 0,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -600,6 +602,35 @@ class Ctecka(
 
         // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
         val tipyZapnute = tipy && profil.cornerSpec != null
+        // menu vpravo dole (Android od 0.97.88, `startCorner` / `checkCorner`): jen do TV, nejvýš 1× za 1 s (s ukázaným 0,5 s)
+        val rohSpec = if (roh > 0 && sender != null) profil.cornerSpec else null
+        val rohTracker = cz.recaption.core.CornerTracker()
+        val rohSlova = HashMap<String, String>()
+        var rohAt = 0L
+        fun roh(now: Long) {
+            val spec = rohSpec ?: return
+            val videt = rohTracker.view != null
+            if (menuShown || now - rohAt < (if (videt) 500 else 1000)) return
+            rohAt = now
+            val C = cz.recaption.core.CornerPrompts
+            val m = helper.oblast(C.ZONE_LEFT, C.ZONE_TOP, 1f, 1f) ?: return
+            val (view, zmena) = rohTracker.update(C.read(m.lines, m.w, m.h, spec), spec.layout)
+            if (!zmena) return
+            if (view == null) { sender?.sendCorner(TvSender.cornerMessage()); zapis("CORNER|off"); return }
+            val texty = view.items.map { item ->
+                val tr = spec.word(lang, item.text) ?: rohSlova.getOrPut(item.text) {
+                    translateSegments(C.titleCase(item.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: item.text
+                }
+                C.line(tr.uppercase(java.util.Locale.forLanguageTag(lang.code)), item) to item.dim
+            }
+            val boxes = C.boxes(view, roh, spec)
+            if (boxes.size != texty.size) return
+            val v = vzhled()
+            sender?.sendCorner(TvSender.cornerMessage(roh, texty, boxes, Math.round(C.textHeight(view) * TvLook.SCREEN_H),
+                maxOf(v.pozadi, if (roh == 1) 60 else 85), GameMenu.TINT_HEX, C.icons(view, roh)))
+            view.items.forEach { sber(cz.recaption.core.LineBank.ROH, null, it.text) }
+            zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
+        }
         // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
         val tel = if (telefon && profil.cornerSpec != null && sender != null) TelefonPc(profil, lang, helper::mrizka, helper::telefon,
             { t, mluvci -> translateSegments(t)?.let { segs ->
@@ -670,9 +701,15 @@ class Ctecka(
                     if (lastError.isNotEmpty()) { lastError = ""; hlas("obraz je zpět (${r.w}×${r.h})") }
                     stav = stav.copy(faze = Stav.Faze.BEZI, chyba = "", ms = r.ms)
                     // Stejné hranice jako v aplikaci pro Android TV (TranslatorService.process).
-                    val foreign = TextLogic.looksForeign(r.lines.joinToString("\n") { it.text })
+                    // roh vpravo dole je u her s ovládáním v rohu vyhrazený jemu (Android `withoutCorner`: CornerPrompts.reserved)
+                    // a peníze vpravo nahoře se nepřekládají (MoneyHud) – titulek ani úkol tam nejsou
+                    val radky = if (profil.cornerSpec == null) r.lines else r.lines.filterNot { l ->
+                        val lf = (r.x0 + l.left).toFloat() / r.w; val tf = (r.y0 + l.top).toFloat() / r.h
+                        cz.recaption.core.CornerPrompts.reserved(lf, tf) || cz.recaption.core.MoneyHud.reserved(lf, tf)
+                    }
+                    val foreign = TextLogic.looksForeign(radky.joinToString("\n") { it.text })
                     val picked = if (foreign) Picked("", 0) else TextLogic.assemble(
-                        toBlocks(r.lines),
+                        toBlocks(radky),
                         minLineHeight = (r.h * 0.013f).toInt(),
                         subtitlesOnly = true,
                         screenCenterX = r.w / 2 - r.x0,
@@ -748,6 +785,7 @@ class Ctecka(
             // tip až po titulcích kola a jen když se titulek neustaluje (jako vedlejší čtení na Androidu, `SideReads`)
             if (r is Helper.Read.Frame || r == Helper.Read.Same) {
                 if (tracker.isSettled) tip(System.currentTimeMillis())
+                if (tracker.isSettled) roh(System.currentTimeMillis())
                 if (tracker.isSettled && !menuShown) tel?.tik(System.currentTimeMillis())
             } else tel?.schovej()
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
