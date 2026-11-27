@@ -200,6 +200,15 @@ private class Helper(python: String, script: File, model: String, lang: String, 
     var predmetyIkony: Map<MenuLine, Boolean> = emptyMap()
         private set
 
+    /** Jasový profil výřezu posledního snímku (PhoneMotion.profile) – sledování telefonu mezi čteními. */
+    fun profil(box: FloatArray): cz.recaption.core.PhoneMotion.Profile? {
+        val p = ask("PROFIL", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (p[0] != "OK" || p.size < 3) return null
+        val c = p[1].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        val r = p[2].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        return if (c.isEmpty() || r.isEmpty()) null else cz.recaption.core.PhoneMotion.Profile(box, c, r)
+    }
+
     fun menu(): Menu? {
         val head = ask("MENU").split('\t')
         if (head[0] != "OK") return null
@@ -686,7 +695,7 @@ class Ctecka(
             zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
         }
         // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
-        val tel = if (telefon && profil.cornerSpec != null && sender != null) TelefonPc(profil, lang, helper::mrizka, helper::telefon,
+        val tel = if (telefon && profil.cornerSpec != null && sender != null) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
             { t, mluvci -> translateSegments(t)?.let { segs ->
                 // rod 1. osoby podle kontaktu (příchozí zpráva) – jako menuTranslate(…, speaker) na Androidu
                 val text = TextLogic.joinSegments(segs).replace('\n', ' ')
@@ -842,6 +851,7 @@ class Ctecka(
                 if (tracker.isSettled) roh(System.currentTimeMillis())
                 if (tracker.isSettled) predmety(System.currentTimeMillis())
                 if (tracker.isSettled && !menuShown) tel?.tik(System.currentTimeMillis())
+                if (!menuShown) tel?.sleduj(System.currentTimeMillis())
             } else tel?.schovej()
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
                 is ShowQueue.Action.Show -> { zobraz(a.value); zapis("QUEUE|next ${fronta.waitingCount}") }

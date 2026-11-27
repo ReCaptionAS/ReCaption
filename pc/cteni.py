@@ -29,6 +29,9 @@ Pouští ho čtečka (pc/src/Main.kt) a mluví s ním po řádcích přes standa
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> výřez vlevo od textu „x0,y0,š,v,jasy…“ <tab> text
          (výřez = kde WorldPrompts.iconLeft hledá ikonu tlačítka: 3,8 výšky řádku doleva, 0,6 nad a pod)
+  PROFIL <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole
+      -> OK <tab> sloupce (jasy čárkou) <tab> řádky (jasy čárkou)   jasový profil jako PhoneMotion.profile v core
+         (nejvýš 160 × 120 vzorků) – sledování telefonu ve hře mezi čteními
   MENU
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text
@@ -758,6 +761,20 @@ def main():
                 ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
                 for rr_ in radky:
                     ven(*rr_)
+            elif cast[0] == "PROFIL":
+                if posledni is None:
+                    ven("CHYBA", "žádný snímek")
+                    continue
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0 = min(max(int(l * w), 0), w - 1); x1 = min(max(int(r * w), x0 + 1), w)
+                y0 = min(max(int(t * h), 0), h - 1); y1 = min(max(int(b * h), y0 + 1), h)
+                bw, bh = x1 - x0, y1 - y0
+                nc, nr = min(160, bw), min(120, bh)
+                xs = x0 + (np.arange(nc) * bw) // nc
+                ys = y0 + (np.arange(nr) * bh) // nr
+                vz = jas(posledni[np.ix_(ys, xs)])
+                ven("OK", ",".join(str(int(v)) for v in vz.mean(axis=0)), ",".join(str(int(v)) for v in vz.mean(axis=1)))
             elif cast[0] == "OBLAST":
                 # výřez obrazu (tipy hry vlevo nahoře, telefon ve hře…) – řádky v souřadnicích celého snímku
                 if posledni is None:

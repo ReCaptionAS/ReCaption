@@ -24,26 +24,61 @@ import cz.recaption.core.TvSender
  * Volá se z vlákna čtení ([Ctecka]) – pomocník `cteni.py` je jen jeden, takže vše po sobě.
  */
 internal class TelefonPc(
-    private val profil: GameProfile,
+    private val hra: GameProfile,
     private val lang: Lang,
     /** Mřížka jasu posledního snímku (zlomky obrazu, sloupců, řádků) → (šířka, výška, jasy). */
     private val mrizka: (FloatArray, Int, Int) -> Triple<Int, Int, IntArray>?,
     /** Řádky výřezu posledního snímku s natočením a vzorky jasu. */
     private val cti: (FloatArray) -> Pair<List<Pair<MenuLine, IntArray>>, IntArray>?,
+    /** Jasový profil výřezu (sledování pohybu telefonu mezi čteními, jako `StreamReader.grayProfile`). */
+    private val profil: (FloatArray) -> cz.recaption.core.PhoneMotion.Profile?,
     /** Překlad textu (rod 1. osoby podle mluvčího, když je známý). */
     private val preloz: (String, String?) -> String,
     private val poslat: (String) -> Unit,
     private val log: (String) -> Unit,
 ) {
     private val open = PhoneOpen()
-    private val zona = PhoneZone(profil.phoneSpots)
-    private val polohy = profil.phoneSpots.map { it.box }
+    private val zona = PhoneZone(hra.phoneSpots)
+    private val polohy = hra.phoneSpots.map { it.box }
     private val tracker = PhoneTracker()
     private var kontrola = 0L
     private var cteno = 0L
     private var otisk: IntArray? = null
     private var videt = false
     private var stav = ""
+
+    // sledování telefonu mezi čteními (Android od 1.00-rc21, `startPhoneFollow`): ~10× za s jasový profil kolem telefonu
+    // proti profilu z posledního čtení → posun → [cz.recaption.core.PhoneFollow] (plynule, pohupování panel nehýbe)
+    private val follow = cz.recaption.core.PhoneFollow(cz.recaption.core.PhoneFollow.PANEL)
+    private var ref: cz.recaption.core.PhoneMotion.Profile? = null
+    private var refX = 0f
+    private var refY = 0f
+    private var zaklad: PhoneRead? = null
+    private var posledniZprava: ((Float, Float) -> String)? = null
+    private var sledovanoAt = 0L
+    private var tvAt = 0L
+    private var tvX = 0f
+    private var tvY = 0f
+
+    /** Volat často z vlákna čtení: s ukázaným překladem nejvýš 10× za s posune panel za telefonem (do TV nejvýš ~3× za s). */
+    fun sleduj(now: Long) {
+        if (!videt || now - sledovanoAt < 100) return
+        sledovanoAt = now
+        val r = ref ?: return
+        val cur = profil(r.box) ?: return
+        val sh = cz.recaption.core.PhoneMotion.shift(r, cur)
+        // velký skok profilu = jiný obsah (rolování), ne pohyb – počká na čtení
+        if (sh != null && kotlin.math.abs(sh.first) < 0.08f && kotlin.math.abs(sh.second) < 0.08f) follow.target(refX + sh.first, refY + sh.second)
+        if (!follow.step()) return
+        val far = maxOf(kotlin.math.abs(follow.x - tvX), kotlin.math.abs(follow.y - tvY))
+        if ((far >= 0.004f || (far >= 0.001f && now - tvAt >= 1000)) && now - tvAt >= 300) {
+            tvAt = now; tvX = follow.x; tvY = follow.y
+            posledniZprava?.let { poslat(it(follow.x, follow.y)) }
+        }
+    }
+
+    private fun profilKolem(read: PhoneRead) =
+        if (read.card) null else profil(cz.recaption.core.PhoneMotion.area(floatArrayOf(read.left, read.top, read.right, read.bottom)))
 
     private fun stav(s: String) { if (s != stav) { stav = s; log(s) } }
 
@@ -52,6 +87,7 @@ internal class TelefonPc(
         if (videt) { videt = false; poslat(TvSender.PHONE_HIDE) }
         tracker.update(emptyList())
         otisk = null
+        ref = null; zaklad = null; posledniZprava = null; follow.reset()
     }
 
     fun tik(now: Long) {
@@ -92,7 +128,16 @@ internal class TelefonPc(
             ?: PhoneCard.read(vlastni, fw, fh) { l -> PhoneCard.light(vzorky[l] ?: IntArray(0)) }
         zona.found(read0?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, System.currentTimeMillis())
         val (odstavce, zmena) = tracker.update(read0?.paragraphs ?: emptyList())
-        if (!zmena) return
+        if (!zmena) {
+            // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
+            val z = zaklad
+            if (read0 != null && z != null && videt && !read0.card && !z.card) {
+                val (dx, dy) = cz.recaption.core.PhoneMotion.delta(z, read0)
+                profilKolem(read0)?.let { p -> ref = p; refX = dx; refY = dy }
+                follow.target(dx, dy)
+            }
+            return
+        }
         val read = read0
         if (odstavce.isEmpty() || read == null) {
             if (videt) { videt = false; poslat(TvSender.PHONE_HIDE); stav("PHONEP|off") }
@@ -110,16 +155,22 @@ internal class TelefonPc(
         val jmena = nechat.map { i -> if (seznam) read.names.getOrNull(i) else null }
         if (zpravy.isEmpty()) { if (videt) { videt = false; poslat(TvSender.PHONE_HIDE) }; return }
         videt = true
-        poslat(TvSender.phoneMessage(nadpis, zpravy, panel, Math.round(0.021f * TvLook.SCREEN_H), GameMenu.SETTINGS_BG,
-            emptyList(), false, intArrayOf(
-                if (profil.phoneOwn != 0) profil.phoneOwn else PhoneScreen.OWN_COLOR,
-                if (profil.phoneIn != 0) profil.phoneIn else PhoneScreen.IN_COLOR), true, ys, jmena))
+        val barvy = intArrayOf(if (hra.phoneOwn != 0) hra.phoneOwn else PhoneScreen.OWN_COLOR, if (hra.phoneIn != 0) hra.phoneIn else PhoneScreen.IN_COLOR)
+        val zprava = { dx: Float, dy: Float ->
+            TvSender.phoneMessage(nadpis, zpravy, floatArrayOf(panel[0] + dx, panel[1] + dy, panel[2] + dx, panel[3] + dy),
+                Math.round(0.021f * TvLook.SCREEN_H), GameMenu.SETTINGS_BG, emptyList(), false, barvy, true, ys, jmena)
+        }
+        // nový obsah na novém místě: posun od začátku (překlad se položí přesně na telefon)
+        follow.reset(); tvX = 0f; tvY = 0f
+        zaklad = read; ref = profilKolem(read); refX = 0f; refY = 0f
+        posledniZprava = zprava
+        poslat(zprava(0f, 0f))
         stav("PHONEP|show|odstavcu=${odstavce.size}")
         log("PHONEP|tr|" + read.paragraphs.indices.joinToString(" ¦ ") { i -> read.paragraphs[i].take(90) + " → " + texty.getOrElse(i) { "" }.take(90) }.take(900))
     }
 
     private fun karta(t: String): String = t.split(PhoneCard.SEP).joinToString(PhoneCard.SEP) { part ->
-        PhoneCard.fixed(part, lang, profil.cornerSpec) ?: preloz(part, null)
+        PhoneCard.fixed(part, lang, hra.cornerSpec) ?: preloz(part, null)
     }
 
     /** Odstavec podle druhu – jako `phoneParagraph` na Androidu. */
