@@ -777,10 +777,11 @@ class MainActivity : Activity() {
      * které do něj patří. Hotovo (poslední krok) do počtu nepatří. Kroky samotné a jejich pořadí se nemění (zkouška
      * průvodcem prochází naslepo), mění se jen záhlaví („Krok 2 z 6 · Zařízení a TV · 2/2“) a levý seznam.
      */
-    private val wizardGroups: List<Pair<String, List<Int>>> by lazy { listOf(
-        "wz_langs" to listOf(W_LANGS), "wz_g_dev" to listOf(W_DEVICE, W_TV), "c_console" to listOf(W_CONSOLE),
-        "wz_g_tr" to listOf(W_LANG, W_TRANSLATE), "wz_s1" to listOf(W_PERM), "wz_g_conn" to listOf(W_PAIR),
-    ) }
+    private val wizardGroups: List<Pair<String, List<Int>>> by lazy {
+        // ze šablony (core/Pruvodce.APP_OBRAZOVKY: obrazovka → hlavní krok, index = W_…); první = id kroku šablony
+        val o = cz.recaption.core.Pruvodce.APP_OBRAZOVKY
+        o.map { it.second }.distinct().filter { it != "hotovo" }.map { k -> k to o.indices.filter { o[it].second == k } }
+    }
 
     /** Kroky hlavního kroku [g], které se tu ukážou: bez přeskočených ([skipStep]), aktuální vždy. */
     private fun groupSteps(g: Int): List<Int> = wizardGroups[g].second.filter { it == wizard || it == W_LANGS || !skipStep(it) }
@@ -822,10 +823,13 @@ class MainActivity : Activity() {
     private fun videoSubstep(): String? = when (wizard) {
         W_TRANSLATE -> "klic"
         W_PAIR -> if (Prefs.console(this) == Console.XBOX || Prefs.consoleReady(this) && !pairAnother) null
-            else when (pairStep.coerceIn(0, 5)) { 0 -> "ucet"; 1, 2, 3 -> "prihlaseni"; 4 -> "rp"; else -> "cislo" }
+            else pairSubstep(pairStep)
         in 0 until wizardSteps.size - 1 -> null
         else -> "hrat"
     }
+
+    /** Podkrok šablony (krok Připojení) na obrazovce spárování PS5 s indexem [step] 0–5 (indexy drží zkouška). */
+    private fun pairSubstep(step: Int): String = when (step.coerceIn(0, 5)) { 0 -> "ucet"; 1, 2, 3 -> "prihlaseni"; 4 -> "rp"; else -> "cislo" }
 
     private fun renderWizard(focusedTag: Any?) {
         if (wizard > Prefs.wizardMaxStep(this)) Prefs.setWizardMaxStep(this, wizard)
@@ -1128,14 +1132,11 @@ class MainActivity : Activity() {
     private fun tvKlic(t: TvType) = when (t) { TvType.LG -> "lg"; TvType.SAMSUNG -> "samsung"; TvType.ANDROID -> "atv"; TvType.ANDROID_DISPLAY -> "atv_display" }
 
     /** Obrazovka průvodce → obrazovka v šabloně ([cz.recaption.core.Pruvodce.Podkrok.app]). */
-    private fun wizardScreen(step: Int): String? = when (step) {
-        W_LANGS -> "langs"; W_DEVICE -> "device"; W_CONSOLE -> "console"; W_LANG -> "lang"; W_PERM -> "perm"
-        wizardSteps.size - 1 -> "done"; else -> null
-    }
+    private fun wizardScreen(step: Int): String? = cz.recaption.core.Pruvodce.APP_OBRAZOVKY.getOrNull(step)?.first
 
     /** Název hlavního kroku (0–5) a Hotovo (6) ze šablony – stejný jako na webu. */
     private fun groupName(g: Int): String =
-        cz.recaption.core.Pruvodce.krok(cz.recaption.core.VideoSteps.STEPS[g.coerceIn(0, cz.recaption.core.VideoSteps.STEPS.size - 1)]).nazev.get(uiCode())
+        cz.recaption.core.Pruvodce.krok(wizardGroups.getOrNull(g)?.first ?: "hotovo").nazev.get(uiCode())
 
     /**
      * Telefon v režimu „Nastavuji TV“ na kroku, který se dělá jen v TV (jazykový balíček, povolení titulků): hláška, pod ní co
@@ -2168,8 +2169,9 @@ class MainActivity : Activity() {
         val found = Ps5.validHost(draftIp)
         val name = accName()
         val key = when (step) { 0 -> "pg_prep"; 1 -> "pa_1"; 2 -> "pa_2"; 3 -> "pa_3"; 4 -> "pg_1"; else -> "pg_4" }
-        val pos = when (step) { 0 -> 1; 1, 2, 3 -> 2; 4 -> 3; else -> 4 }
-        val posTotal = 4
+        // kolikátá obrazovka spárování a kolik jich je – ze šablony (core/Pruvodce.PAROVANI), stejně jako web a návod ps5.md
+        val pos = cz.recaption.core.Pruvodce.parovaniPoradi(pairSubstep(step))
+        val posTotal = cz.recaption.core.Pruvodce.PAROVANI.size
         // kolikátý krok spárování: v průvodci jen malý podtitul (nahoře už je „Krok 8 z 9“), jinde pruh na dílky
         if (wizard == W_PAIR) add(tagged(ui.text(t("pg_sub").replace("%1", pos.toString()).replace("%2", posTotal.toString()), 14f, Theme.MUTED), "psub"), 10)
         else add(ui.steps(pos, posTotal, steps(pos, posTotal)), 16)
@@ -3832,7 +3834,7 @@ class MainActivity : Activity() {
         chapters += Triple("hc2", Prefs.consoleReady(this), {
             (if (ps) body("hc2_ps", "rp_hide", "ps5_rest") else body("hc2_xbox")).apply {
                 page(if (ps) cz.recaption.core.HelpLinks.PS5_PREP else cz.recaption.core.HelpLinks.XBOX, "hpage2")
-                video("c_console")
+                video("konzole")
             }
         })
         // 3. televize
@@ -3852,12 +3854,12 @@ class MainActivity : Activity() {
                 TvType.LG -> body("hc3_lg").apply {
                     button(t("lg_open"), "lghelp") { startActivity(Intent(this@MainActivity, LgInstallActivity::class.java)) }
                     page(cz.recaption.core.HelpLinks.LG_ACCOUNT, "hpage3")
-                    video("wz_g_dev")
+                    video("zarizeni")
                 }
                 TvType.SAMSUNG -> body("sa_help", "sa_tips").apply {   // sa_tips: rady k vývojářskému režimu, instalaci a Anynet+ (1.0.x)
                     button(t("ss_open"), "sshelp") { startActivity(Intent(this@MainActivity, SamsungInstallActivity::class.java)) }
                     page(cz.recaption.core.HelpLinks.SAMSUNG, "hpage3")
-                    video("wz_g_dev")
+                    video("zarizeni")
                 }
             }
         })
@@ -3865,13 +3867,13 @@ class MainActivity : Activity() {
         chapters += Triple("hc4", OfflineTranslator.isReady(Prefs.lang(this)), {
             body("hc4_text").apply {
                 button(t("m_look") + " → " + t("wz_tr"), "hdeepl") { openQuality() }
-                video("wz_g_tr")
+                video("preklad")
             }
         })
         // 5. spárování konzole
         chapters += Triple("hc5", Prefs.consoleReady(this), {
             // u Xboxu vlastní text (účet Microsoft, microsoft.com/link) – dřív se ukazoval postup pro PS5
-            body(if (ps) "hc5_text" else "hc5_xbox").apply { button(ct("m_ps5"), "hpair") { section = Section.PS5; render() }; video("wz_g_conn") }
+            body(if (ps) "hc5_text" else "hc5_xbox").apply { button(ct("m_ps5"), "hpair") { section = Section.PS5; render() }; video("pripojeni") }
         })
         // 6. hraní
         // + rady k nastavení her z profilů: pozadí titulků) – pro všechny hry, i když je vybraný univerzální profil

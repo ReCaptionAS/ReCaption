@@ -116,11 +116,11 @@ the TV and open the APK with a file manager (e.g. **File Commander** from Google
 <a id="prvni-spusteni"></a>
 ## First start – the guide on the TV
 
-The guide has 6 steps ("Step X of 6" at the top): **Languages** → Device and TV → Console → Translation (offline package, DeepL) →
+The guide has <!--f:kroky_atv-->6 steps<!--/f--> ("Step X of <!--f:kroky_atv_n-->6<!--/f-->" at the top): **Languages** → Device and TV → Console → Translation (offline package, DeepL) →
 Showing subtitles → Connection → Done.
 
-- In the **Languages** step, below the languages, you choose how to continue: **📱 Helper on an Android phone** (recommended) or
-  **🌐 Web in a browser** – sign-in, PS5 pairing and DeepL on a phone, iPhone or computer – or **📺 TV remote only**
+- In the **Languages** step, below the languages, you choose how to continue: **<!--f:na_telefon-->📱 Helper on an Android phone<!--/f-->** (recommended) or
+  **<!--f:na_jine-->🌐 Web in a browser<!--/f-->** – sign-in, PS5 pairing and DeepL on a phone, iPhone or computer – or **<!--f:na_ovladac-->📺 TV remote only<!--/f-->**
   (everything with the remote).
   Which way suits which device: [Getting started with ReCaption](zacit.md).
 - **Device:** **Full app on the TV** (recommended – the TV reads, translates and shows by itself). **Display only – the phone reads**

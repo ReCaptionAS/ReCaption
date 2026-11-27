@@ -86,7 +86,7 @@ A PS5 woken this way starts on the 🔵 user – then switch to the 🟢 gaming 
 <a id="parovani"></a>
 ## 5. Pairing (in this order)
 
-In ReCaption: the "Connecting the PlayStation" step (guide), or the **Console** page. Four steps ("Pairing · 1 of 4"), each showing where it's done:
+In ReCaption: the "Connecting the PlayStation" step (guide), or the **Console** page. <!--f:parovani-->4 steps ("Pairing · 1 of 4")<!--/f-->, each showing where it's done:
 
 | Step in ReCaption | Where | What to do |
 |---|---|---|

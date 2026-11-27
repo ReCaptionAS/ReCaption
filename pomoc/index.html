@@ -282,15 +282,15 @@ footer a{color:var(--slaby)}
       <button data-v="atv" class="on" data-i="tv_atv"><span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption běží přímo v TV</small></button>
       <button data-v="lg" data-i="tv_lg"><span class="ikona">🟥</span><b>LG (webOS)</b><small>čte telefon s Androidem, TV ukazuje pruh</small></button>
       <button data-v="samsung" data-i="tv_samsung"><span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>čte telefon s Androidem, TV ukazuje pruh</small></button>
-      <button data-v="atv_display" data-i="tv_disp"><span class="ikona">📺</span><b>Android TV (jen zobrazuje)</b><small>slabší TV – ReCaption TV jen ukazuje pruh, čte a překládá telefon</small></button>
+      <button data-v="atv_display" data-i="tv_disp"><span class="ikona">📺</span><b><!--f:tv_atv_display_t-->Android TV (jen zobrazuje)<!--/f--></b><small>slabší TV – ReCaption TV jen ukazuje pruh, čte a překládá telefon</small></button>
     </div>
     <h3 class="otazka" id="q-na" data-i="q_na">2. Čím nastavovat?</h3>
     <div class="volba-tv tri" id="v-na">
-      <button data-v="telefon" data-tv="atv" class="on" data-i="na_tel"><span class="ikona">📱</span><b>Pomocník v telefonu</b><small>doporučeno, nepovinné – aplikace v telefonu s Androidem provede vším, číslo z PS5 přečte kamerou</small></button>
-      <button data-v="ovladac" data-tv="atv" data-i="na_ovl"><span class="ikona">📺</span><b>Jen ovladač TV</b><small>bez aplikace – průvodce přímo v TV</small></button>
-      <button data-v="jine" data-tv="atv" data-i="na_web"><span class="ikona">🌐</span><b>Web v prohlížeči</b><small>telefon, iPhone nebo počítač – čtvereček z TV, nic se neinstaluje</small></button>
+      <button data-v="telefon" data-tv="atv" class="on" data-i="na_tel"><span class="ikona">📱</span><b><!--f:na_telefon_t-->Pomocník v telefonu s Androidem<!--/f--></b><small>doporučeno, nepovinné – aplikace v telefonu s Androidem provede vším, číslo z PS5 přečte kamerou</small></button>
+      <button data-v="ovladac" data-tv="atv" data-i="na_ovl"><span class="ikona">📺</span><b><!--f:na_ovladac_t-->Jen ovladač TV<!--/f--></b><small>bez aplikace – průvodce přímo v TV</small></button>
+      <button data-v="jine" data-tv="atv" data-i="na_web"><span class="ikona">🌐</span><b><!--f:na_jine_t-->Web v prohlížeči<!--/f--></b><small>telefon, iPhone nebo počítač – čtvereček z TV, nic se neinstaluje</small></button>
       <button data-v="telefon" data-tv="lgs" data-i="na_tel_lgs" hidden><span class="ikona">📱</span><b>Telefon s Androidem</b><small>doporučeno – telefon čte titulky pro TV a provede nastavením (stačí i starší, Android 8+)</small></button>
-      <button data-v="iphone" data-tv="lgs" data-i="na_iph" hidden><span class="ikona">📱</span><b>iPhone (zkušební)</b><small>iPhone čte titulky pro TV – nahrání z počítače programem Sideloadly, platí 7 dní</small></button>
+      <button data-v="iphone" data-tv="lgs" data-i="na_iph" hidden><span class="ikona">📱</span><b><!--f:na_iphone_t-->iPhone (zkušební)<!--/f--></b><small>iPhone čte titulky pro TV – nahrání z počítače programem Sideloadly, platí 7 dní</small></button>
     </div>
     <p class="pozn-tv" id="pozn-atv" data-i="pozn_atv">Android TV čte titulky sama, telefon nepotřebuje – pomocník v telefonu jen zjednoduší nastavení.</p>
     <p class="pozn-tv" id="pozn-disp" data-i="pozn_disp" hidden>Slabší Android TV jen ukazuje pruh – čte a překládá telefon s Androidem (zkušebně iPhone). ReCaption TV do TV nahraje telefon.</p>
@@ -322,8 +322,8 @@ footer a{color:var(--slaby)}
     <details data-i="faq_2"><summary>Zpomalí to hru nebo obraz?</summary><p>Ne. Hra jde do TV kabelem jako dřív, ReCaption si jen bere kopii obrazu po síti a přes ni kreslí pruh.</p></details>
     <details data-i="faq_3"><summary>Funguje to s každou hrou?</summary><p>S každou hrou, která má anglické titulky (nebo titulky v jiném jazyce latinkou). Některé hry ReCaption zná lépe – jména postav, úkoly, menu.</p></details>
     <details data-i="faq_4"><summary>Musím mít internet?</summary><p>Jen na stažení aplikace a jazyka. Překlad pak běží offline; DeepL (nepovinný) online.</p></details>
-    <details data-i="faq_5"><summary>Mám iPhone – můžu ho použít?</summary><p>K přihlášení a nastavení ano. U TV LG a Samsung zkušebně i jako čtečka titulků místo telefonu s Androidem – v průvodci zvolit <b>iPhone (zkušební)</b>; do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní.</p></details>
-    <details data-i="faq_6"><summary>Něco nefunguje</summary><p>Android: v aplikaci ⚙ Nastavení → Experimentální → Ladění a hlášení → Poslat vývojáři. iPhone: na Domů → Poslat vývojáři. Přijde kód, podle kterého se problém dohledá.</p></details>
+    <details data-i="faq_5"><summary>Mám iPhone – můžu ho použít?</summary><p>K přihlášení a nastavení ano. U TV LG a Samsung zkušebně i jako čtečka titulků místo telefonu s Androidem – v průvodci zvolit <b><!--f:na_iphone_t-->iPhone (zkušební)<!--/f--></b>; do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní.</p></details>
+    <details data-i="faq_6"><summary>Něco nefunguje</summary><p>Android: v aplikaci <!--f:poslat_android-->⚙ Nastavení → Experimentální → Ladění a hlášení → Poslat vývojáři<!--/f-->. iPhone: <!--f:poslat_iphone-->Domů → Poslat vývojáři<!--/f-->. Přijde kód, podle kterého se problém dohledá.</p></details>
   </div>
 </section>
 
@@ -386,14 +386,14 @@ footer a{color:var(--slaby)}
     tv_atv: '<span class="ikona">📺</span><b>Android TV / Google TV</b><small>Sony, Philips, TCL, Chromecast, Shield – ReCaption runs right on the TV</small>',
     tv_lg: '<span class="ikona">🟥</span><b>LG (webOS)</b><small>an Android phone reads, the TV shows the bar</small>',
     tv_samsung: '<span class="ikona">🟦</span><b>Samsung (Tizen)</b><small>an Android phone reads, the TV shows the bar</small>',
-    tv_disp: '<span class="ikona">📺</span><b>Android TV (display only)</b><small>weaker TVs – ReCaption TV only shows the bar, a phone reads and translates</small>',
+    tv_disp: '<span class="ikona">📺</span><b><!--f:tv_atv_display_t@en-->Android TV (display only)<!--/f--></b><small>weaker TVs – ReCaption TV only shows the bar, a phone reads and translates</small>',
     pozn_disp: 'A weaker Android TV only shows the bar – an Android phone (experimentally an iPhone) reads and translates. The phone installs ReCaption TV on the TV.',
-    na_tel: '<span class="ikona">📱</span><b>Phone helper</b><small>recommended, optional – the app on an Android phone leads you through everything, the camera reads the PS5 number</small>',
-    na_ovl: '<span class="ikona">📺</span><b>TV remote only</b><small>no app – the guide right on the TV</small>',
-    na_web: '<span class="ikona">🌐</span><b>Web in a browser</b><small>a phone, iPhone or computer – QR code from the TV, nothing to install</small>',
+    na_tel: '<span class="ikona">📱</span><b><!--f:na_telefon_t@en-->Helper on an Android phone<!--/f--></b><small>recommended, optional – the app on an Android phone leads you through everything, the camera reads the PS5 number</small>',
+    na_ovl: '<span class="ikona">📺</span><b><!--f:na_ovladac_t@en-->TV remote only<!--/f--></b><small>no app – the guide right on the TV</small>',
+    na_web: '<span class="ikona">🌐</span><b><!--f:na_jine_t@en-->Web in a browser<!--/f--></b><small>a phone, iPhone or computer – QR code from the TV, nothing to install</small>',
     pozn_atv: 'Android TV reads subtitles by itself and needs no phone – the phone helper only makes setup easier.',
     na_tel_lgs: '<span class="ikona">📱</span><b>Android phone</b><small>recommended – the phone reads the subtitles for the TV and guides the setup (an older one is fine, Android 8+)</small>',
-    na_iph: '<span class="ikona">📱</span><b>iPhone (experimental)</b><small>the iPhone reads the subtitles for the TV – installed from a computer with Sideloadly, valid for 7 days</small>',
+    na_iph: '<span class="ikona">📱</span><b><!--f:na_iphone_t@en-->iPhone (experimental)<!--/f--></b><small>the iPhone reads the subtitles for the TV – installed from a computer with Sideloadly, valid for 7 days</small>',
     pozn_tv: 'LG and Samsung TVs cannot read the game picture themselves – an Android phone reads and sets up, experimentally an iPhone too.',
     qr_tel: 'scan with the phone',
     zacit: 'Start the guide →',
@@ -409,8 +409,8 @@ footer a{color:var(--slaby)}
     faq_2: '<summary>Does it slow down the game or the picture?</summary><p>No. The game goes to the TV over the cable as before; ReCaption only takes a copy of the picture over the network and draws the bar over it.</p>',
     faq_3: '<summary>Does it work with every game?</summary><p>With every game that has English subtitles (or subtitles in another language in Latin script). ReCaption knows some games better – character names, objectives, menus.</p>',
     faq_4: '<summary>Do I need internet?</summary><p>Only to download the app and the language. Translation then runs offline; DeepL (optional) online.</p>',
-    faq_5: '<summary>I have an iPhone – can I use it?</summary><p>For signing in and setup, yes. With an LG or Samsung TV, experimentally also as the subtitle reader instead of an Android phone – choose <b>iPhone (experimental)</b> in the guide; it is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.</p>',
-    faq_6: '<summary>Something doesn\'t work</summary><p>Android: in the app ⚙ Settings → Experimental → Debugging and reports → Send to developer. iPhone: on Home → Send to developer. You get a code the problem can be looked up by.</p>',
+    faq_5: '<summary>I have an iPhone – can I use it?</summary><p>For signing in and setup, yes. With an LG or Samsung TV, experimentally also as the subtitle reader instead of an Android phone – choose <b><!--f:na_iphone_t@en-->iPhone (experimental)<!--/f--></b> in the guide; it is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.</p>',
+    faq_6: '<summary>Something doesn\'t work</summary><p>Android: in the app <!--f:poslat_android@en-->⚙ Settings → Experimental → Debugging and reports → Send to developer<!--/f-->. iPhone: <!--f:poslat_iphone@en-->Home → Send to developer<!--/f-->. You get a code the problem can be looked up by.</p>',
     vyzva_h: 'Try it tonight',
     vyzva_p: 'Download, go through the guide and play. Setup takes a few minutes.',
     vyzva_android: '⬇ ReCaption for phones', vyzva_tv: '⬇ ReCaption for Android TV',
@@ -482,7 +482,7 @@ footer a{color:var(--slaby)}
       tl[i].className = tl[i].getAttribute('data-v') === st[sk] ? 'on' : '';
     }
     var atv = st.tv === 'atv';
-    // Android TV: pomocník / ovladač / web; LG a Samsung: telefon s Androidem nebo iPhone (zkušební) – jako krok 0 průvodce
+    // Android TV: pomocník / ovladač / web; LG a Samsung: telefon s Androidem nebo iPhone – jako krok 0 průvodce
     if (atv && st.na === 'iphone') st.na = 'telefon';
     if (!atv && st.na !== 'iphone') st.na = 'telefon';
     var na = document.querySelectorAll('#v-na button');

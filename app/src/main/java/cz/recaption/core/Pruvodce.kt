@@ -673,6 +673,28 @@ object Pruvodce {
         ), kdy = PS, klip = Klip("cislo")),
     ), kdy = PS)
 
+    // ---------------- cesty v aplikaci (názvy z textů aplikace, ať návody a průvodce sedí s tím, co hráč vidí) ----------------
+
+    /** Text aplikace [key] v jazyce [lang] (kód [Lang.code]). */
+    private fun app(lang: String, key: String): String = I18n.t(Lang.ui(lang) ?: Lang.EN, key)
+
+    /** Kde je Poslat vývojáři v appce pro Android: ⚙ Nastavení → Experimentální → Ladění a hlášení → Poslat vývojáři (od 1.4-rc23). */
+    private fun poslatAndroid(lang: String) = "⚙ " + listOf("m_settings", "dl_section", "dbg_group", "snd_btn").joinToString(" → ") { app(lang, it) }
+
+    /** Kde je Poslat vývojáři na iPhonu: Domů → Poslat vývojáři. */
+    private fun poslatIphone(lang: String) = app(lang, "m_home") + " → " + app(lang, "snd_btn")
+
+    /** „Něco nejde?“ v jazycích aplikace (začátek poznámky v Hotovo). */
+    private val NEJDE = mapOf("cs" to "Něco nejde?", "sk" to "Niečo nejde?", "en" to "Something not working?", "pl" to "Coś nie działa?",
+        "de" to "Etwas geht nicht?", "hu" to "Valami nem működik?", "uk" to "Щось не працює?", "es" to "¿Algo no funciona?",
+        "fr" to "Un problème ?", "it" to "Qualcosa non funziona?", "hi" to "कुछ काम नहीं कर रहा?")
+
+    /** Poznámka v Hotovo pro Android: „Něco nejde? ⚙ Nastavení → … → <b>Poslat vývojáři</b>.“ ve všech jazycích (cesta z textů aplikace). */
+    private fun nejdeAndroid(): T {
+        fun x(l: String) = NEJDE.getValue(l) + " " + poslatAndroid(l).replace(Regex("""→ ([^→]+)$"""), "→ <b>$1</b>") + (if (l == "hi") "।" else ".")
+        return T(x("cs"), x("en"), NEJDE.keys.filter { it != "cs" && it != "en" }.associateWith { x(it) })
+    }
+
     // ---------------- Hotovo ----------------
     private val HOTOVO = Krok("hotovo", T("Hotovo", "Done"), listOf(
         Podkrok("hrat", tx("Hrát", "Play"), vs(v(IPH, "🎮 PS5 + 📱 iPhone + 📺 TV", "🎮 PS5 + 📱 iPhone + 📺 TV"), v(k(ko = "xbox", tv = "lg,samsung,atv_display"), "🎮 Xbox + 📱 telefon + 📺 TV", "🎮 Xbox + 📱 phone + 📺 TV"), v(XBOX, "🎮 Xbox + 📺 TV", "🎮 Xbox + 📺 TV"),
@@ -687,7 +709,7 @@ object Pruvodce {
             p(vs(v(LGS, "Vzhled titulků při hře: <b>OK</b> na ovladači TV.", "Subtitle look while playing: <b>OK</b> on the TV remote."),
                 v(null, "Vzhled titulků: stránka <b>Titulky</b> v ReCaptionu.", "Subtitle look: the <b>Subtitles</b> page in ReCaption."))),
             pozn(vs(v(IPH, "Něco nejde? V iPhonu na Domů → <b>Poslat vývojáři</b>.", "Something not working? On the iPhone, on Home → <b>Send to developer</b>."),
-                v(null, "Něco nejde? ⚙ Nastavení → Experimentální → Ladění a hlášení → <b>Poslat vývojáři</b>.", "Something not working? ⚙ Settings → Experimental → Debugging and reports → <b>Send to developer</b>."))),
+                V(null, nejdeAndroid()))),
             // 1.4: dvě appky – v TV omylem appka pro telefon (nebo naopak) → na Domů varování s tlačítkem Opravit (Updater.switchVariant)
             pozn("Domů hlásí <b>Tahle appka je pro jiný typ zařízení</b>? Zmáčknout <b>Opravit</b> – správná appka se stáhne a nainstaluje sama.",
                 "Home says <b>This app is for a different device type</b>? Press <b>Fix</b> – the right app downloads and installs by itself.", kdy = k(na = "telefon,ovladac,jine", beh = "web")),
@@ -761,6 +783,73 @@ object Pruvodce {
 
     /** Celý průvodce v pořadí: 0 Začínáme (jen web), 1–6 hlavní kroky jako v aplikaci, poslední Hotovo. */
     val KROKY: List<Krok> = listOf(ZACINAME, JAZYKY, ZARIZENI, KONZOLE, PREKLAD, ZOBRAZENI, PRIPOJENI, HOTOVO)
+
+    // ---------------- průvodce v aplikaci pro Android ----------------
+
+    /**
+     * Obrazovky průvodce v aplikaci pro Android v pořadí (index = `W_…` v MainActivity, zkouška v emulátoru jimi kliká naslepo)
+     * a hlavní krok šablony, do kterého patří. Pořadí hlavních kroků = [KROKY] bez Začínáme (hlídá PruvodceSouladTest).
+     */
+    val APP_OBRAZOVKY: List<Pair<String, String>> = listOf(
+        "langs" to "jazyky", "device" to "zarizeni", "tv" to "zarizeni", "console" to "konzole", "lang" to "preklad",
+        "translate" to "preklad", "perm" to "zobrazeni", "pair" to "pripojeni", "done" to "hotovo",
+    )
+
+    /**
+     * Obrazovky spárování PS5 (krok Připojení, „Spárování · 1 z 4“) a podkroky šablony, které na nich jsou – stejně v aplikaci
+     * pro Android, na iPhonu i v návodech (`pomoc/ps5.md`). Pořadí podkroků = podkroky Připojení pro PS5 (hlídá test).
+     */
+    val PAROVANI: List<List<String>> = listOf(listOf("najit", "ucet"), listOf("prihlaseni"), listOf("rp"), listOf("cislo"))
+
+    /** Pořadí obrazovky spárování (1..[PAROVANI].size) s podkrokem [podkrok]; 0 = podkrok na žádné není. */
+    fun parovaniPoradi(podkrok: String): Int = PAROVANI.indexOfFirst { podkrok in it } + 1
+
+    /** Kolik hlavních kroků ukáže průvodce v aplikaci pro [s] (bez Začínáme a Hotovo) – „Krok X z N“. */
+    fun pocetKroku(s: Stav): Int = kroky(s).count { it.id != "instalace" && it.id != "hotovo" }
+
+    // ---------------- fakta v ručně psaných návodech (pomoc/*.md, pomoc/en/*.md, pomoc/index.html) ----------------
+
+    /** Název volby bez ikony na začátku („📱 Pomocník…“ → „Pomocník…“) – dlaždice na webu mají ikonu zvlášť. */
+    private fun bezIkony(s: String) = s.replace(Regex("""^\S+\s+"""), "")
+
+    private fun pocet(n: Int, lang: String) = if (lang == "cs") "$n " + (if (n in 2..4) "kroky" else "kroků") else "$n steps"
+
+    /**
+     * Fakta, která návody na webu přebírají ze šablony (jen cs + en – web jiné jazyky nemá). V návodu je fakt mezi značkami
+     * `<!--f:klíč-->…<!--/f-->` (jazyk podle souboru: `pomoc/en/…` anglicky, jinak česky; `<!--f:klíč@en-->` výslovně) a obsah
+     * mezi nimi vkládá [vlozFakta] – ručně se nepíše. Texty bez HTML a apostrofů (jdou i do řetězců ve skriptech stránek).
+     */
+    fun fakta(): Map<String, T> {
+        val atv = appStav("atv", "ovladac", "ps5", false, "tv")
+        val cte = appStav("lg", "telefon", "ps5", false, "telefon")
+        fun f(fn: (String) -> String) = T(fn("cs"), fn("en"))
+        fun na(v: String) = f { l -> volba("na", v, atv, l)!!.first }
+        val n = PAROVANI.size
+        return linkedMapOf(
+            "na_telefon" to na("telefon"), "na_jine" to na("jine"), "na_ovladac" to na("ovladac"),
+            "na_iphone" to f { l -> volba("na", "iphone", cte.copy(na = "iphone"), l)!!.first },
+            "tv_atv_display" to f { l -> volba("tv", "atv_display", atv, l)!!.first },
+        ).let { m -> m + m.mapKeys { it.key + "_t" }.mapValues { (_, t) -> T(bezIkony(t.cs), bezIkony(t.en)) } } + linkedMapOf(   // _t = bez ikony
+            "parovani" to f { l -> pocet(n, l) + " (" + (if (l == "cs") "„" else "\"") + app(l, "pg_sub").replace("%1", "1").replace("%2", "$n") + (if (l == "cs") "“" else "\"") + ")" },
+            "parovani_n" to f { "$n" },
+            "kroky_atv" to f { l -> pocet(pocetKroku(atv), l) }, "kroky_atv_n" to f { "${pocetKroku(atv)}" },
+            "kroky_ctecka" to f { l -> pocet(pocetKroku(cte), l) },
+            "poslat_android" to f { l -> poslatAndroid(l) }, "poslat_iphone" to f { l -> poslatIphone(l) },
+        )
+    }
+
+    /** Značka faktu v návodu: `<!--f:klíč[@jazyk]-->obsah<!--/f-->`. */
+    val ZNACKA_FAKTU = Regex("""<!--f:([a-z_]+)(?:@(cs|en))?-->(.*?)<!--/f-->""")
+
+    /** Návod [obsah] s fakty ze šablony mezi značkami ([lang] = jazyk souboru). Neznámý klíč = chyba. */
+    fun vlozFakta(obsah: String, lang: String): String {
+        val fa = fakta()
+        return ZNACKA_FAKTU.replace(obsah) { m ->
+            val (klic, l) = m.destructured
+            val t = fa[klic] ?: error("neznámý fakt průvodce: $klic")
+            "<!--f:$klic" + (if (l.isEmpty()) "" else "@$l") + "-->" + t.get(l.ifEmpty { lang }) + "<!--/f-->"
+        }
+    }
 
     /** Možné hodnoty voleb (pořadí = výchozí první). */
     val VOLBY: Map<String, List<String>> = linkedMapOf(

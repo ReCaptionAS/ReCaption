@@ -114,11 +114,11 @@ Protect** – viz [Když instalace nejde](#play-protect).
 <a id="prvni-spusteni"></a>
 ## První spuštění – průvodce v TV
 
-Průvodce má 6 kroků (nahoře „Krok X z 6“): **Jazyky** → Zařízení a TV → Konzole → Překlad (offline balíček, DeepL) →
+Průvodce má <!--f:kroky_atv-->6 kroků<!--/f--> (nahoře „Krok X z <!--f:kroky_atv_n-->6<!--/f-->“): **Jazyky** → Zařízení a TV → Konzole → Překlad (offline balíček, DeepL) →
 Zobrazení titulků → Připojení → Hotovo.
 
-- V kroku **Jazyky** se pod jazyky volí, jak dál: **📱 Pomocník v telefonu s Androidem** (doporučeno) nebo
-  **🌐 Web v prohlížeči** – přihlášení, spárování PS5 a DeepL v telefonu, iPhonu nebo počítači – nebo **📺 Jen ovladač TV**
+- V kroku **Jazyky** se pod jazyky volí, jak dál: **<!--f:na_telefon-->📱 Pomocník v telefonu s Androidem<!--/f-->** (doporučeno) nebo
+  **<!--f:na_jine-->🌐 Web v prohlížeči<!--/f-->** – přihlášení, spárování PS5 a DeepL v telefonu, iPhonu nebo počítači – nebo **<!--f:na_ovladac-->📺 Jen ovladač TV<!--/f-->**
   (vše ovladačem).
   Která cesta pro které zařízení: [Začít s ReCaptionem](zacit.md).
 - **Zařízení:** **Celá appka v TV** (doporučeno – TV sama čte, překládá a ukazuje). **Jen zobrazovat – čte telefon**
