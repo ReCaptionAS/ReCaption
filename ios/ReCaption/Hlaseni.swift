@@ -97,7 +97,9 @@ final class HlaseniModel: ObservableObject {
     /// Kategorie situace (titulky, ovládání, menu…), výchozí žádná, „Vše“ nahoře (jako Android).
     @Published var kategorie: Set<String> = []   // výchozí nic (neoznačené = „-“), „Vše“ označí / odznačí všechny
 
-    func poslat(appModel: Model) {
+    /// Skrytá hvězdička (27. 11. 2026, přání majitele): podržení „Poslat“ 3 s pošle hlášení rovnou jako důležité.
+    /// Nikde se nenabízí; takové odeslání nebrzdí pojistka proti zahlcení.
+    func poslat(appModel: Model, dulezite: Bool = false) {
         guard !posila else { return }
         posila = true; kod = nil; chyba = nil
         // pojistka proti zahlcení (ReportThrottle, od 1.4-rc22): nad limit se jen tváří odeslaně – kód naposledy odeslaného
@@ -105,7 +107,7 @@ final class HlaseniModel: ObservableObject {
         let ted = Int64(Date().timeIntervalSince1970 * 1000)
         // dávka snímků bez limitu (přání majitele 27. 11. 2026) – brzdí se jen hlášení bez snímků
         let sDavkouTed = sDavkou && !ZaznamSnimku.shared.nahrava && ZaznamSnimku.shared.davky.first != nil
-        if !sDavkouTed, let posledni = ud.string(forKey: "hl_posledni_kod"),
+        if !sDavkouTed, !dulezite, let posledni = ud.string(forKey: "hl_posledni_kod"),
            !HlaseniIos.shared.smiRucne(historie: ud.string(forKey: "hl_historie") ?? "", nyni: ted) {
             Zaznam.pis("SEND|omezeno – nic se neposlalo")
             Task { @MainActor [weak self] in
@@ -134,7 +136,7 @@ final class HlaseniModel: ObservableObject {
             } else {
                 zip = Data(base64Encoded: HlaseniIos.shared.zip(hlaseni: text, info: info)) ?? Data()
             }
-            let vysledek = await Self.odeslat(zip, druh: davka != nil ? HlaseniIos.shared.druhSnimky : HlaseniIos.shared.druh, kategorie: kat)
+            let vysledek = await Self.odeslat(zip, druh: davka != nil ? HlaseniIos.shared.druhSnimky : HlaseniIos.shared.druh, kategorie: kat, dulezite: dulezite)
             guard let self else { return }
             self.posila = false
             if vysledek.hasPrefix("!") { self.chyba = Texty.t(String(vysledek.dropFirst())) } else {
@@ -269,7 +271,7 @@ final class HlaseniModel: ObservableObject {
 
     /// Adresa schránky z hlaseni.json → POST ZIPu → „KÓD“ nebo „!klíč chyby“.
 
-    private static func odeslat(_ zip: Data, druh: String, auto: String? = nil, kategorie: String = "") async -> String {
+    private static func odeslat(_ zip: Data, druh: String, auto: String? = nil, kategorie: String = "", dulezite: Bool = false) async -> String {
         let h = HlaseniIos.shared
         guard let url = URL(string: h.konfiguraceUrl()),
               let stazeno = try? await URLSession.shared.data(from: url),
@@ -283,6 +285,7 @@ final class HlaseniModel: ObservableObject {
         req.setValue(druh, forHTTPHeaderField: h.hlavickaDruh)
         if let auto { req.setValue("1", forHTTPHeaderField: h.hlavickaAuto); req.setValue(auto, forHTTPHeaderField: h.hlavickaDuvod) }
         if !kategorie.isEmpty { req.setValue(kategorie, forHTTPHeaderField: h.hlavickaKategorie) }
+        if dulezite { req.setValue("1", forHTTPHeaderField: "X-ReCaption-Dulezite") }
         guard let vysledek = try? await URLSession.shared.upload(for: req, from: zip),
               let http = vysledek.1 as? HTTPURLResponse else { return "!" + h.chybaSite }
         return h.odpoved(stav: Int32(http.statusCode), telo: String(data: vysledek.0, encoding: .utf8) ?? "")
@@ -316,6 +319,10 @@ struct HlaseniSekce: View {
                 HStack { ProgressView(); Text(Texty.t("hl_posila")) }
             } else {
                 Button(Texty.t("hl_poslat")) { model.poslat(appModel: appModel) }
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 3).onEnded { _ in
+                        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                        model.poslat(appModel: appModel, dulezite: true)
+                    })
             }
             if let kod = model.kod {
                 Text(Texty.t("hl_kod", kod)).foregroundColor(.green)

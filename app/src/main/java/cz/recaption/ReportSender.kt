@@ -62,6 +62,7 @@ class ReportSender private constructor(
         private const val STALL_MS = 45_000L
         /** Historie ručních odeslání a kód naposledy odeslaného ([cz.recaption.core.ReportThrottle]). */
         private const val THROTTLE_PREFS = "odesilani"
+        const val IMPORTANT_HOLD_MS = 3000L
 
         /** Právě otevřený dialog – druhý se neotevře (jeden soubor ZIP, jedno odesílání). */
         @Volatile private var open: ReportSender? = null
@@ -116,6 +117,9 @@ class ReportSender private constructor(
     @Volatile private var lastBar = -1
     /** Nepovinný popis od testera (⚙ → Poslat vývojáři), ať se nezapomene při Zkusit znovu. */
     private var descDraft = ""
+    /** Skrytá hvězdička (27. 11. 2026, přání majitele): podržení „Odeslat“ 3 s pošle hlášení rovnou jako důležité.
+     *  Nikde se nenabízí – ví o ní jen majitel. Takové odeslání nebrzdí ani pojistka proti zahlcení. */
+    private var important = false
     /** Kategorie situace (multi-select, výchozí všechny), ať se nezapomenou při Zkusit znovu. */
     // výchozí nic (přání majitele 27. 11. 2026) – neoznačené = „-“; „Vše“ označí / odznačí všechny najednou
     private var categories: MutableSet<ReportUpload.Category> = mutableSetOf()
@@ -263,7 +267,9 @@ class ReportSender private constructor(
         val marks = HashMap<ReportUpload.Category, TextView>()
         val catRows = ReportUpload.Category.values().map { categoryRow(it, marks) }
         val allRow = allCategoriesRow(marks)
-        val send = ui.button(t("snd_send"), primary = true) { descDraft = desc.text.toString(); send(b) }
+        important = false
+        val send = ui.button(t("snd_send"), primary = true) { if (!important) { descDraft = desc.text.toString(); send(b) } }
+        holdToStar(send) { descDraft = desc.text.toString(); send(b) }
         page(line(what), desc, line(t("snd_cat_h"), 14f, Theme.MUTED, top = 14),
             allRow, *catRows.toTypedArray(), line(t("snd_private"), 14f, Theme.MUTED, top = 8),
             buttons = listOf(send, cancelButton()), focus = desc)
@@ -337,7 +343,7 @@ class ReportSender private constructor(
         val sp = ctx.getSharedPreferences(THROTTLE_PREFS, Context.MODE_PRIVATE)
         val lastCode = sp.getString("posledni_kod", null)
         // dávka snímků bez limitu (přání majitele 27. 11. 2026) – brzdí se jen hlášení bez snímků
-        if (b == null && lastCode != null && !cz.recaption.core.ReportThrottle.allowed(sp.getString("historie", null), System.currentTimeMillis())) {
+        if (b == null && !important && lastCode != null && !cz.recaption.core.ReportThrottle.allowed(sp.getString("historie", null), System.currentTimeMillis())) {
             log("omezeno – nic se neposlalo")
             main.postDelayed({
                 if (alive && !cancel.get()) done(ReportUpload.Answer(lastCode, ReportUpload.DEFAULT_DAYS, null),
@@ -367,6 +373,24 @@ class ReportSender private constructor(
                 }
             }
         }, "tp-odeslani").apply { isDaemon = true; start() }
+    }
+
+    /** Podržení tlačítka [IMPORTANT_HOLD_MS] = odeslat s hvězdičkou (krátké zavibrování, pak rovnou odeslání; klik se pak už nepočítá). */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun holdToStar(v: View, go: () -> Unit) {
+        val hold = Runnable {
+            important = true
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            log("podrženo – s hvězdičkou")
+            go()
+        }
+        v.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> main.postDelayed(hold, IMPORTANT_HOLD_MS)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> main.removeCallbacks(hold)
+            }
+            false
+        }
     }
 
     /** Zkusit znovu: ze zkratky rovnou odeslat, jinak zpět na potvrzení. */
@@ -528,6 +552,7 @@ class ReportSender private constructor(
             headerSafe(listOfNotNull(tv?.platform, tv?.version).joinToString(" "))?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
             headerSafe(Prefs.gameId(ctx).takeIf { it != "all" })?.let { h.setRequestProperty(ReportUpload.HEADER_GAME, it) }
             headerSafe(ReportUpload.Category.serialize(categories))?.let { h.setRequestProperty(ReportUpload.HEADER_CATEGORY, it) }
+            if (important) h.setRequestProperty(ReportUpload.HEADER_IMPORTANT, "1")
             progressLater("snd_sending", 0f)
             // zápis do sítě nemá časový limit (readTimeout platí jen pro odpověď): když se odesílání zadrhne (Wi-Fi zároveň nese
             // obraz hry), stálo by na stejném procentu klidně čtvrt hodiny. Po STALL_MS bez pohybu se spojení zavře → chyba sítě

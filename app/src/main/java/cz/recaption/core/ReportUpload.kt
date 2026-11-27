@@ -36,6 +36,8 @@ object ReportUpload {
     const val HEADER_REASON = "X-ReCaption-Duvod"
     /** Kategorie situace, ke které se hlášení/snímky vztahují ([Category], multi-select, výchozí žádná – neoznačené = „-“). */
     const val HEADER_CATEGORY = "X-ReCaption-Kategorie"
+    /** Skrytá hvězdička – „1“ = hlášení odeslané podržením Odeslat (jen majitel), server ho rovnou označí jako důležité. */
+    const val HEADER_IMPORTANT = "X-ReCaption-Dulezite"
     /** Hlavička se ořízne na tuhle délku (ochrana serveru), delší údaj je prostě zkrácený. */
     const val HEADER_MAX = 80
     const val KIND_REPORT = "hlaseni"
