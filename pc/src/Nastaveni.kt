@@ -18,6 +18,12 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         }
     }
 
+    /** Nastavení ještě neexistovalo (první spuštění) – podle toho se ukáže průvodce. */
+    private val novy = p.isEmpty
+
+    /** Průvodce prvním spuštěním prošel nebo přeskočil; kdo měl nastavení už před průvodcem, ho nedostane. */
+    var pruvodceHotovo: Boolean get() = text("pruvodce", if (novy) "false" else "true") == "true"; set(v) = nastav("pruvodce", v)
+
     private fun text(k: String, d: String) = p.getProperty(k) ?: d
     private fun cislo(k: String, d: Int) = p.getProperty(k)?.toIntOrNull() ?: d
     private fun nastav(k: String, v: Any) { p.setProperty(k, v.toString()); uloz() }
