@@ -320,6 +320,8 @@ class Ctecka(
     private val telefon: Boolean = false,
     /** Menu vpravo dole: 0 = vypnuto, 1 = nad seznamem, 2 = přes text (jako `Prefs.cornerMenu`, jen u her s rohem ovládání). */
     private val roh: Int = 0,
+    /** Vlastní slovník hráče pro jazyk překladu (`Glossary.serializeUser`), null = žádný. */
+    private val vlastniSlovnik: String? = null,
     /** Pokyny u předmětů („OPEN DOOR“ – jako `Prefs.worldPrompts`, jen u her s rohem ovládání). */
     private val predmety: Boolean = false,
 ) {
@@ -399,14 +401,20 @@ class Ctecka(
 
     private val lang = Lang.of(jazyk)
     private val profil = GameProfiles.of(hra)
-    private val slovnik = Glossary(
-        profil.keepNames, profil.termsFor(lang), BuiltinPhrases.forLang(lang), profil.cast,
-    )
+    // vlastní slovník hráče (jako `Prefs.glossary` na Androidu): přepíše pojmy hry, věty jdou mezi hotové hlášky
+    private val slovnik = run {
+        val user = Glossary.parseUser(vlastniSlovnik)
+        val vety = LinkedHashMap(BuiltinPhrases.forLang(lang))
+        val pojmy = LinkedHashMap(profil.termsFor(lang))
+        for ((k, v) in user) if (Glossary.isSentence(k)) vety[k] = v else pojmy[k] = v
+        Glossary(profil.keepNames, pojmy, vety, profil.cast, user.keys.filterNot { Glossary.isSentence(it) })
+    }
     private val menuSpec = if (menu) profil.menuSpec else null
 
     /** Paměť offline překladů – stejná věta se nepřekládá znovu. Zvlášť pro jazyk a hru (jiná jména). */
     private val pamet = TranslationCache()
-    private val souborPameti = File(Nastroje.slozka, "pamet-$jazyk-${profil.id}.txt")
+    // paměť zvlášť i podle vlastního slovníku (změna slovníku = nové překlady, jako glossarySignature na Androidu)
+    private val souborPameti = File(Nastroje.slozka, "pamet-$jazyk-${profil.id}" + (if (vlastniSlovnik.isNullOrBlank()) "" else "-" + Integer.toHexString(vlastniSlovnik.hashCode())) + ".txt")
 
     private fun nactiPamet() {
         runCatching { if (souborPameti.exists()) pamet.load(souborPameti.readText(Charsets.UTF_8)) }

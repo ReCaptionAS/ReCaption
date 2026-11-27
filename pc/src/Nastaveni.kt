@@ -171,6 +171,10 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         get() = text("jazykAplikace", java.util.Locale.getDefault().language.let { if (it == "cs" || it == "sk") it else "en" })
         set(v) = nastav("jazykAplikace", v)
 
+    /** Vlastní slovník hráče pro jazyk [lang] (anglicky → překlad, `Glossary.serializeUser`, jako `Prefs.userDict`). */
+    fun slovnik(lang: String): String? = p.getProperty("slovnik.$lang")
+    fun slovnik(lang: String, v: String?) { if (v.isNullOrBlank()) p.remove("slovnik.$lang") else p.setProperty("slovnik.$lang", v); uloz() }
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

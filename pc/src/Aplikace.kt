@@ -2,6 +2,7 @@
 package cz.recaption.pc
 
 import cz.recaption.core.Deepl
+import cz.recaption.core.Glossary
 import cz.recaption.core.GameProfiles
 import cz.recaption.core.HelpLinks
 import cz.recaption.core.I18n
@@ -1176,6 +1177,7 @@ private class Aplikace {
             naTitulek = ::odhadZTitulku,
             telefon = nast.telefon,
             roh = nast.roh,
+            vlastniSlovnik = nast.slovnik(nast.jazyk),
             predmety = nast.predmety,
         )
         ctecka = c
@@ -1490,6 +1492,9 @@ private class Aplikace {
                     nast.vystup = Nastaveni.VYSTUPY[it].first; r.obnov(); obnovDomu(); restart()
                 }
             }.also { radky += it })
+            add(Radek("Vlastní slovník", { Glossary.parseUser(nast.slovnik(nast.jazyk)).size.let { if (it == 0) "prázdný" else "$it" } }) { r ->
+                vlastniSlovnikDialog(); r.obnov()
+            }.also { radky += it })
             add(Radek("Příprava", { if (Nastroje.pripraveno(nast.jazyk)) "hotová" else "chybí" }) { pripravit() }.also { radky += it })
         }
         val deeplKarta = Karta().apply {
@@ -1604,6 +1609,26 @@ private class Aplikace {
     private fun titulkyKeCteni() {
         cteniOkno?.takeIf { it.otevrene }?.let { it.doPopredi(); return }
         cteniOkno = CteniOkno { nast.original }
+    }
+
+    /**
+     * Vlastní slovník (jako na Androidu): jeden výraz na řádek „anglicky = překlad“ pro jazyk překladu. Má přednost i před
+     * jmény a pojmy z profilu hry; celá věta se nahradí celá.
+     */
+    private fun vlastniSlovnikDialog() {
+        val m = Glossary.parseUser(nast.slovnik(nast.jazyk))
+        val pole = javax.swing.JTextArea(m.entries.joinToString("\n") { "${it.key} = ${it.value}" }, 14, 44).apply { font = pismo(15) }
+        val r = javax.swing.JOptionPane.showConfirmDialog(okno, arrayOf<Any>(
+            "Vlastní slovník · ${jazyk().label} – jeden výraz na řádek: anglicky = překlad", javax.swing.JScrollPane(pole)),
+            "ReCaption", javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.PLAIN_MESSAGE)
+        if (r != javax.swing.JOptionPane.OK_OPTION) return
+        val novy = LinkedHashMap<String, String>()
+        pole.text.lines().forEach { l ->
+            val i = l.indexOf('=')
+            if (i > 0) { val k = l.substring(0, i).trim(); val v = l.substring(i + 1).trim(); if (k.isNotEmpty() && v.isNotEmpty()) novy[k] = v }
+        }
+        nast.slovnik(nast.jazyk, if (novy.isEmpty()) null else Glossary.serializeUser(novy))
+        restart()
     }
 
     /** Sbírání textů ze hry: popis (`ln_help`), stav, Odeslat teď / Vypnout a smazat, nebo Zapnout. */
