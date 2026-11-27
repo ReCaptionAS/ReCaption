@@ -28,7 +28,8 @@ object CrashLog {
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             try {
                 val time = SimpleDateFormat("d. M. yyyy HH:mm:ss", Locale.US).format(Date())
-                val entry = CrashReport.format(time, "${BuildInfo.VERSION} (${BuildInfo.VERSION_CODE})", thread.name, e)
+                val entry = CrashReport.format(time, "${BuildInfo.VERSION} (${BuildInfo.VERSION_CODE})", thread.name, e) +
+                    beforeCrash()
                 val f = File(app.filesDir, FILE)
                 val old = try { if (f.exists()) f.readText() else null } catch (_: Throwable) { null }
                 f.writeText(CrashReport.append(old, entry))
@@ -40,6 +41,19 @@ object CrashLog {
             previous?.uncaughtException(thread, e)
         }
     }
+
+    /**
+     * Co se dělo těsně před pádem: počet oken přes obraz (pád „window count is over max“) a posledních pár událostí
+     * z paměti (DiagLog se při pádu ztratí; časté řádky rychlosti a obrazu bez nich). Jen čtení z paměti, nic drahého.
+     */
+    private fun beforeCrash(): String = try {
+        val recent = cz.recaption.core.DiagLog.dump().lines()
+            .filterNot { it.contains(" PERF|") || it.contains(" VEDLE|") || it.contains(" VIDEO|") }.takeLast(25)
+        val nl = '\n'
+        cz.recaption.core.Redact.clean(
+            "${nl}Okna přes obraz: ${OverlayWindows.count()} (nepovedlo se ${OverlayWindows.failures}), překlad běží: ${TranslatorService.running}" +
+                "${nl}Před pádem:" + recent.joinToString("") { "$nl  $it" })
+    } catch (_: Throwable) { "" }
 
     /** Všechny uložené pády (od nejstaršího), nebo null. */
     fun all(ctx: Context): String? = try {

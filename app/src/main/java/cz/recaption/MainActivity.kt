@@ -2368,7 +2368,7 @@ class MainActivity : Activity() {
     private fun switchPs5(h: Ps5Host) {
         if (Prefs.ps5Host(this)?.let { cz.recaption.core.Ps5Hosts.same(it, h) } == true) return
         val running = TranslatorService.running && !TranslatorService.demo
-        if (running) stopService(Intent(this, TranslatorService::class.java))
+        if (running) { TranslatorService.stopReason = "jiná PS5"; stopService(Intent(this, TranslatorService::class.java)) }
         Prefs.setPs5Host(this, h); Prefs.setPs5Ip(this, h.ip)
         EventFile.add("PAIR|aktivní PS5 ${h.name} ${h.ip}")
         render(true)
@@ -3409,6 +3409,7 @@ class MainActivity : Activity() {
      */
     private fun quitApp() {
         // běžící překlad (a zobrazovač) zastavit – služby by jinak držely proces a notifikaci
+        TranslatorService.stopReason = "ukončení aplikace"
         try { stopService(Intent(this, TranslatorService::class.java)) } catch (_: Throwable) {}
         try { stopService(Intent(this, DisplayService::class.java)) } catch (_: Throwable) {}
         try { RemoteHost.stop() } catch (_: Throwable) {}
@@ -3980,7 +3981,7 @@ class MainActivity : Activity() {
     private fun setConsole(pick: Console) {
         if (pick == Prefs.console(this)) return
         Prefs.setConsole(this, pick)
-        if (TranslatorService.running && !TranslatorService.demo) stopService(Intent(this, TranslatorService::class.java))
+        if (TranslatorService.running && !TranslatorService.demo) { TranslatorService.stopReason = "změna konzole"; stopService(Intent(this, TranslatorService::class.java)) }
         if (wizard < 0 && !Prefs.consoleReady(this)) section = Section.PS5
     }
 
@@ -4164,6 +4165,7 @@ class MainActivity : Activity() {
     }
 
     private fun stopTranslation() {
+        TranslatorService.stopReason = "tlačítko Zastavit"
         stopService(Intent(this, TranslatorService::class.java))
         main.postDelayed({ render(true) }, 400)
     }

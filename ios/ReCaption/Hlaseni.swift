@@ -39,6 +39,36 @@ enum Zaznam {
         zamek.lock(); defer { zamek.unlock() }
         return radky.joined(separator: "\n")
     }
+
+    /// Soubor se záznamem z minulého spuštění (od 1.4-rc12: dřív se záznam po zavření aplikace ztratil celý –
+    /// na Androidu ho drží udalosti.txt). Ukládá se jen při přechodu do pozadí a při nedostatku paměti, ne za každý řádek.
+    private static var soubor: URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("udalosti.txt")
+    }
+
+    /// Záznam, jak byl uložený před tímto spuštěním (načte se jednou při startu, další uložení ho nepřepíše).
+    static let minuleSpusteni: String = {
+        guard let f = soubor else { return "" }
+        return (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+    }()
+
+    static func ulozit() {
+        guard let f = soubor else { return }
+        _ = minuleSpusteni
+        try? vse.write(to: f, atomically: true, encoding: .utf8)
+    }
+
+    private static var pametHlidana = false
+    /// Varování systému o nedostatku paměti do záznamu (jako MEM| na Androidu); stačí zavolat jednou (hlavní vlákno).
+    static func hlidatPamet() {
+        if pametHlidana { return }
+        pametHlidana = true
+        _ = minuleSpusteni
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            Zaznam.pis("MEM|iOS hlásí nedostatek paměti")
+            Zaznam.ulozit()
+        }
+    }
 }
 
 @MainActor
@@ -131,6 +161,11 @@ final class HlaseniModel: ObservableObject {
         r.append("")
         r.append("=== události ===")
         r.append(Zaznam.vse)
+        if !Zaznam.minuleSpusteni.isEmpty {
+            r.append("")
+            r.append("=== události z minulého spuštění (uložené při přechodu do pozadí) ===")
+            r.append(String(Zaznam.minuleSpusteni.suffix(30_000)))
+        }
         // konec záznamu knihovny chiaki-ng (spojení s PS5) – jako ps5-spojeni.txt v hlášení z Androidu
         let predchozi = Ps5Connection.konecZaznamu(radku: 120, predchozi: true)
         if !predchozi.isEmpty {

@@ -259,7 +259,7 @@ object Updater {
         // něco jiného než naše APK (třeba chybová stránka místo souboru)
         if (apk == null || apk.packageName != ctx.packageName) { log("apk invalid"); return "upd_net" }
         val code = versionCode(apk)
-        log("apk code=$code")
+        log("apk verze=$code")  // ne „code=“ – Redact by číslo verze skryl jako kód z přihlášení
         if (force) return null
         // stejná verze jen při výměně varianty (switchVariant), nižší nikdy
         if (code < BuildInfo.VERSION_CODE || (code == BuildInfo.VERSION_CODE.toLong() && !sameOk)) return "upd_fail"

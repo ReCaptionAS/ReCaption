@@ -27,6 +27,7 @@ struct ReCaptionApp: App {
             .onOpenURL { PomocnikPrihlaseni.shared.otevri($0) }
             .sheet(item: $pomocnik.cil) { _ in PomocnikPrihlaseniView() }
             .onAppear {
+                Zaznam.hlidatPamet()
                 let m = model
                 Ps5Model.shared.naTv = { [weak m] text, original in m?.posliTitulek(text, original: original) }
                 Ps5Model.shared.naTvUkol = { [weak m] zprava in m?.posliZpravu(zprava) }
@@ -35,6 +36,7 @@ struct ReCaptionApp: App {
         .onChange(of: faze) { f in
             switch f {
             case .active:
+                Zaznam.pis("APP|popředí")
                 // telefon leží u TV celou hru – displej nezhasínat, jinak iOS aplikaci zastaví
                 UIApplication.shared.isIdleTimerDisabled = true
                 model.start()
@@ -44,6 +46,8 @@ struct ReCaptionApp: App {
                 Pocitadlo.start()
                 ZaznamVSiti.shared.obnovit()
             case .background:
+                Zaznam.pis("APP|pozadí")
+                Zaznam.ulozit()
                 UIApplication.shared.isIdleTimerDisabled = false
                 Ps5Model.shared.doPozadi()
                 Repliky.ulozitTed()

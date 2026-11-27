@@ -86,6 +86,8 @@ class TranslatorService : Service() {
         @Volatile var startError: String? = null
             private set
 
+        /** Proč se překlad zastavuje (nastaví volající před stopService) – do řádku STOP| v záznamu; bez něj „systém / jiné“. */
+        @Volatile var stopReason: String? = null
         @Volatile var running = false
             private set
         /** Velikost obrazu, který právě přichází z konzole ("1920×1080"), a co aplikace naposledy přečetla. */
@@ -307,6 +309,12 @@ class TranslatorService : Service() {
     private var ticksLogged = 0
     private var lastLinkLogged: Ps5.Link? = null
     private var lastVideoLog = 0L
+    /** Řádky VIDEO / VEDLE do souboru událostí řidčeji (viz [EventFile.MAX]); do paměti a logu dál každý. */
+    private var lastVideoFile = 0L
+    private var lastVideoDecoded = -1L
+    private var videoStalled = false
+    private var lastVideoErr: String? = null
+    private var lastSideFile = 0L
     private var lastPerfLog = 0L
     private var ocrMsSum = 0L
     private var shows = 0
@@ -336,9 +344,9 @@ class TranslatorService : Service() {
     private var steadySince = 0L
 
     /** Záznam pro automatickou zkoušku i pro hlášení chyby. */
-    private fun tp(msg: String) {
+    private fun tp(msg: String, file: Boolean = true) {
         Log.i("TP_TEST", msg); DiagLog.add(msg)
-        if (KEEP.any { msg.startsWith(it) }) EventFile.add(msg)
+        if (file && KEEP.any { msg.startsWith(it) }) EventFile.add(msg)
     }
 
     private val menuBoxDiag = HashMap<String, String>()
@@ -369,7 +377,7 @@ class TranslatorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         EventFile.init(this)
         when (intent?.action) {
-            ACTION_STOP -> { tp("STOP|tlačítkem v notifikaci"); stopSelf(); return START_NOT_STICKY }
+            ACTION_STOP -> { tp("STOP|tlačítkem v notifikaci"); stopReason = "notifikace"; stopSelf(); return START_NOT_STICKY }
             ACTION_PAUSE -> {
                 if (running) {
                     paused = !paused
@@ -878,8 +886,15 @@ class TranslatorService : Service() {
         if (now - lastVideoLog > 5000) {
             lastVideoLog = now
             checkWifiBand()
+            // do souboru jen jednou za minutu, a hned, když se obraz zastaví nebo dekodér hlásí jinou chybu (to je to důležité);
+            // stojící obraz (PS5 spí) jen na začátku a pak zase jednou za minutu
+            val stalled = r.decoded == lastVideoDecoded
+            val videoFile = now - lastVideoFile >= 60_000 || (stalled && !videoStalled) || r.lastError != lastVideoErr
+            if (videoFile) lastVideoFile = now
+            videoStalled = stalled; lastVideoErr = r.lastError
+            lastVideoDecoded = r.decoded
             if (ticksLogged < 400) tp("VIDEO|fed=${r.fed}|decoded=${r.decoded}|${r.frameWidth}x${r.frameHeight}|dec=${r.decoderName}|err=${r.lastError}" +
-                (feeder?.let { "|demo sent=${it.sent} raw=${it.raw} err=${it.error}" } ?: ""))
+                (feeder?.let { "|demo sent=${it.sent} raw=${it.raw} err=${it.error}" } ?: ""), file = videoFile)
         }
         // jednou za půl minuty souhrn rychlosti (pro hlášení chyby)
         if (now - lastPerfLog > 30_000 && ocrRuns > 0) {
@@ -893,7 +908,11 @@ class TranslatorService : Service() {
             // (tester 5HZ4-XSEF, 24. 11. 2026: čtení 14 min neběželo, bez jediné chyby v záznamu).
             tp("PERF|čtení=${ocrRuns}|průměr=${ocrMsSum / ocrRuns}ms|poslední=${lastOcrMs}ms|titulků=${shows}|fed=${r.fed}|decoded=${r.decoded}|menu=$menuShown|video=${r.frameWidth}x${r.frameHeight}|oblast=${(layout.read.height * 100).toInt()}%|paměť=${heapMb}+${nativeMb}MB" + (wifiNow()?.let { (f, rssi) -> "|wifi=${f}MHz/${rssi}dBm" } ?: ""))
             // vedlejší čtení (ovládání, telefon, tipy, menu…): jak dlouho čekala za titulky – sleduje se, jestli čekání neškodí
-            sideReads.summary()?.let { tp("VEDLE|$it") }
+            sideReads.summary()?.let {
+                val sideFile = now - lastSideFile >= 300_000
+                if (sideFile) lastSideFile = now
+                tp("VEDLE|$it", file = sideFile)
+            }
         }
         if (demo) return
         val st = linkState
@@ -2893,7 +2912,8 @@ class TranslatorService : Service() {
         try { screenReceiver?.let { unregisterReceiver(it) } } catch (_: Throwable) {}
         screenReceiver = null
         SnapRecorder.stop("překlad zastaven")
-        if (running) tp("STOP|čtení=$ocrRuns|průměr=${if (ocrRuns > 0) ocrMsSum / ocrRuns else 0}ms|titulků=$shows")
+        if (running) tp("STOP|čtení=$ocrRuns|průměr=${if (ocrRuns > 0) ocrMsSum / ocrRuns else 0}ms|titulků=$shows|proč=${stopReason ?: "systém / jiné"}")
+        stopReason = null
         readSlow = false
         running = false
         paused = false

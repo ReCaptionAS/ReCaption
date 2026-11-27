@@ -132,7 +132,16 @@ object DiagReport {
         return "Volby: pokyny=" + yn(Prefs.gamePrompts(c)) + ", úkol=" + yn(Prefs.objectiveOn(c)) +
             ", menu hry=" + yn(Prefs.gameMenu(c)) + ", vpravo dole=" + corner + ", u předmětů=" + yn(Prefs.worldPrompts(c)) + ", tipy=" + yn(Prefs.gameTips(c)) +
             ", jen nové=" + yn(Prefs.onlyNewLines(c)) + ", rychlejší čtení=" + yn(Prefs.fastRead(c)) +
-            ", nezhasínat displej=" + yn(Prefs.screenDim(c)) + ", nejkratší doba=" + Prefs.minShowMs(c) + " ms"
+            ", nezhasínat displej=" + yn(Prefs.screenDim(c)) + ", nejkratší doba=" + Prefs.minShowMs(c) + " ms" +
+            // od 1.4-rc12: i vzhled a ostatní volby, které mění chování (dřív se musel tester ptát)
+            "\nVolby: písmo=" + Prefs.textSize(c) + (if (Prefs.matchSize(c)) " (podle hry)" else "") + ", neprůhlednost=" + Prefs.opacity(c) +
+            " %, okraj=" + Prefs.barPad(c) + ", originál=" + yn(Prefs.showOriginal(c)) + ", nechat déle=" + Prefs.holdMs(c) + " ms" +
+            ", krýt celou oblast=" + yn(Prefs.coverAll(c)) + ", barvy úkolu=" + yn(Prefs.objColors(c)) +
+            ", telefon ve hře=" + yn(Prefs.phonePanel(c)) + (if (Prefs.phoneOver(c)) " přes" else if (Prefs.phoneFree(c)) " volná strana" else "") +
+            ", z jazyka=" + Prefs.sourceLang(c).code + ", stav přes hru=" + Prefs.statusMode(c) + ", probouzet PS5=" + yn(Prefs.ps5Wake(c)) +
+            ", tlačítko vzhledu=" + Prefs.quickKey(c) + ", zobrazovač=" + yn(Prefs.displayOnly(c)) + ", čtečka=" + yn(Prefs.readerDevice(c)) +
+            ", tester=" + yn(Prefs.testChannel(c)) +
+            ", sbírání textů=" + yn(Prefs.collectLines(c)) + ", auto hlášení=" + yn(Prefs.autoReport(c))
     }
 
     fun build(c: Context): Report {
@@ -204,8 +213,11 @@ object DiagReport {
             "aplikace a zařízení" to app,
             "spojení" to conn.toString(),
             "pády" to (CrashLog.all(c) ?: "žádné"),
-            "záznam (i z minulých spuštění)" to EventFile.tail(200),
-            "poslední události" to DiagLog.dump(),
+            // od 1.4-rc12 600 řádků (soubor je větší a časté řádky jsou v něm řidší, viz EventFile.MAX)
+            "záznam (i z minulých spuštění)" to EventFile.tail(600),
+            // čas v DiagLog je „sekundy mod 100000“ – převod na hodiny, ať jde porovnat se záznamem výš a se záznamem z TV
+            "poslední události" to ("teď = " + (System.currentTimeMillis() / 1000 % 100000) + " = " +
+                SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()) + "\n" + DiagLog.dump()),
         )
         try {
             val f = Ps5Link.logFile(c)
@@ -215,7 +227,7 @@ object DiagReport {
                 .filterNot { "Heartbeat" in it || "CTRL RECEIVED" in it || it.startsWith("[I] offset") || Regex("^\\[[A-Z]]\\s+[0-9a-f]+ ( [0-9a-f]{2})+").containsMatchIn(it) }
                 .joinToString("\n").takeLast(6000)
         } catch (_: Exception) {}
-        parts += "televize (záznam z aplikace v televizi)" to TvLog.tail(tvLog, 400).ifBlank { "nic nepřišlo" }
+        parts += "televize (záznam z aplikace v televizi)" to tvSection(tvLog).ifBlank { "nic nepřišlo" }
         // ladění profilů her: titulky s překladem a co bylo v oblasti čtení (jen text ze hry, nic osobního)
         val hm = SimpleDateFormat("HH:mm:ss", Locale.US)
         parts += "titulky ze hry (hra: ${Prefs.gameId(c)}, odhad: ${Prefs.gameGuess(c) ?: "–"})" to
@@ -229,6 +241,18 @@ object DiagReport {
             }.ifBlank { "zatím nic" }
         val cleanParts = parts.map { (t, s) -> t to clean(s) }
         return Report(sections, LogShare.text(cleanParts, secrets), cleanParts)
+    }
+
+    /**
+     * Záznam z TV pro soubor: řádky o každém titulku („ukaž #…“, „skryj #…“, „úkol …“) zaplnily 400 řádků za ~10 min
+     * a spojení / start aplikace v TV z dřívějška vypadly (hlášení 26. 11. 2026). Teď všechny ostatní řádky z celého
+     * souboru a z častých jen posledních 60.
+     */
+    private fun tvSection(all: String): String {
+        val lines = all.lines().filter { it.isNotBlank() }
+        fun frequent(l: String) = l.substringAfter(' ').let { t -> t.startsWith("ukaž #") || t.startsWith("skryj #") || t.startsWith("úkol ") || t.startsWith("(předchozí řádky") }
+        val lastFrequent = lines.indices.filter { frequent(lines[it]) }.takeLast(60).toSet()
+        return lines.filterIndexed { i, l -> !frequent(l) || i in lastFrequent }.takeLast(500).joinToString("\n")
     }
 
     /** Uloží celé hlášení do souboru; vrací cestu (nebo „?“). */
