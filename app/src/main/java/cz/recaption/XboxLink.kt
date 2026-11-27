@@ -259,6 +259,18 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         private var keyframeAt = 0L
         private val loggedChannels = HashSet<String>()
 
+        /** Stopa obrazu se [sink] – při zavření se sink odebere dřív, než se spojení uvolní. */
+        @Volatile private var videoTrack: VideoTrack? = null
+        /** Vlastní vlákno čtečky: dekodér WebRTC snímek jen zkopíruje a hned se vrátí. */
+        private val frameWorker: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "tp-xbox-snimky").apply { isDaemon = true }
+        }
+        private val frameLock = Any()
+        /** Kopie snímku čekající na čtečku (nejvýš jedna, novější přepíše starší). */
+        private var pendingFrame: FrameCopy? = null
+        /** Volný buffer pro další kopii (ať se nealokuje přes 1 MB na každý snímek). */
+        private var spareFrame: FrameCopy? = null
+
         private fun alive() { if (closed.get()) throw Closed() }
 
         private fun pause(ms: Long) {
@@ -486,11 +498,18 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             }
         }
 
-        private val sink = VideoSink { frame -> onFrame(frame) }
+        /*
+         * Zpětná volání z nativních vláken WebRTC: výjimka ani Error z nich nesmí utéct do nativního
+         * kódu (ten na ni shodí celý proces – „pád v nativní části“), proto vše v [safe]. Zámek [res]
+         * se v nich nebere: zavření pod ním čeká na tatáž vlákna WebRTC (uváznutí).
+         */
+        private val sink = VideoSink { frame -> safe { onFrame(frame) } }
 
         private val observer = object : PeerConnection.Observer {
             override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
-            override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
+            override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) = safe { iceChange(s) }
+
+            private fun iceChange(s: PeerConnection.IceConnectionState?) {
                 log("ICE $s")
                 when (s) {
                     PeerConnection.IceConnectionState.CONNECTED -> if (iceConnectedAt == 0L) {
@@ -508,11 +527,11 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
                 }
             }
             override fun onIceConnectionReceivingChange(b: Boolean) {}
-            override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
+            override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) = safe {
                 if (s == PeerConnection.IceGatheringState.COMPLETE) gathered.countDown()
             }
-            override fun onIceCandidate(c: IceCandidate?) {
-                c ?: return
+            override fun onIceCandidate(c: IceCandidate?) = safe {
+                if (c == null) return@safe
                 synchronized(local) { local += XboxSession.Candidate(c.sdpMid ?: "0", c.sdpMLineIndex, c.sdp) }
             }
             override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
@@ -521,9 +540,10 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             override fun onDataChannel(d: DataChannel?) {}
             override fun onRenegotiationNeeded() {}
             override fun onAddTrack(r: RtpReceiver?, s: Array<out MediaStream>?) {}
-            override fun onTrack(t: RtpTransceiver?) {
+            override fun onTrack(t: RtpTransceiver?) = safe {
+                if (closed.get()) return@safe
                 when (val track = t?.receiver?.track()) {
-                    is VideoTrack -> track.addSink(sink)
+                    is VideoTrack -> if (videoTrack == null) { videoTrack = track; track.addSink(sink) }
                     null -> Unit
                     else -> if (track.kind() == MediaStreamTrack.AUDIO_TRACK_KIND) track.setEnabled(false)
                 }
@@ -534,14 +554,16 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
 
         private inner class ChannelWatch(private val name: String, private val ch: DataChannel) : DataChannel.Observer {
             override fun onBufferedAmountChange(previous: Long) {}
-            override fun onStateChange() {
-                if (name == "message" && ch.state() == DataChannel.State.OPEN) {
+            override fun onStateChange() = safe {
+                if (!closed.get() && name == "message" && ch.state() == DataChannel.State.OPEN) {
                     onTimer { sendText("message", XboxWire.handshake(UUID.randomUUID().toString())) }
                 }
             }
-            override fun onMessage(b: DataChannel.Buffer) {
-                val data = ByteArray(b.data.remaining())
-                b.data.get(data)
+            override fun onMessage(b: DataChannel.Buffer) = safe {
+                // buffer platí jen během volání – zkopírovat hned
+                val d = b.data.duplicate()
+                val data = ByteArray(d.remaining())
+                d.get(data)
                 onTimer { received(name, data) }
             }
         }
@@ -549,8 +571,10 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         private fun send(name: String, data: ByteArray): Unit = synchronized(res) {
             if (closed.get()) return@synchronized
             val ch = channels[name] ?: return@synchronized
-            if (ch.state() != DataChannel.State.OPEN) return@synchronized
-            ch.send(DataChannel.Buffer(ByteBuffer.wrap(data), true))
+            try {
+                if (ch.state() != DataChannel.State.OPEN) return@synchronized
+                ch.send(DataChannel.Buffer(ByteBuffer.wrap(data), true))
+            } catch (_: Exception) { }
         }
 
         private fun sendText(name: String, text: String) = send(name, text.toByteArray(Charsets.UTF_8))
@@ -616,13 +640,38 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
                 log("první snímek ${buffer.width}x${buffer.height} (${buffer.javaClass.simpleName}${if (gpu) "" else ", bez GPU"})")
                 firstFrame(this, now)
             }
-            if (!reader.wantsFrame()) { reader.frameSkipped(); return }
-            val i420 = try { buffer.toI420() } catch (_: Exception) { null } ?: return
-            try {
-                reader.feedI420(i420.dataY, i420.strideY, i420.dataU, i420.strideU, i420.dataV, i420.strideV,
-                    i420.width, i420.height)
+            // čtečka ještě nevzala předchozí kopii, nebo snímek nechce → nepřevádět
+            val busy = synchronized(frameLock) { pendingFrame != null }
+            if (busy || !reader.wantsFrame()) { reader.frameSkipped(); return }
+            // Snímek i I420 platí jen během tohoto volání: roviny zkopírovat do vlastní paměti,
+            // I420 hned uvolnit a čtečku (pomalá, kreslí i náhledy) pustit na vlastním vlákně.
+            val i420 = try { buffer.toI420() } catch (_: Throwable) { null } ?: return
+            val copy = try {
+                if (closed.get()) null
+                else FrameCopy.from(i420, synchronized(frameLock) { spareFrame.also { spareFrame = null } })
             } finally {
-                i420.release()
+                try { i420.release() } catch (_: Throwable) { }
+            }
+            if (copy == null) { if (!closed.get()) reader.frameSkipped(); return }
+            val first = synchronized(frameLock) {
+                val none = pendingFrame == null
+                pendingFrame?.let { spareFrame = it }
+                pendingFrame = copy
+                none
+            }
+            if (first && !closed.get()) {
+                try { frameWorker.execute { safe { feedPending() } } } catch (_: RejectedExecutionException) { }
+            }
+        }
+
+        /** Vlákno tp-xbox-snimky: čekající kopii předá čtečce a buffer vrátí k dalšímu použití. */
+        private fun feedPending() {
+            val c = synchronized(frameLock) { pendingFrame.also { pendingFrame = null } } ?: return
+            try {
+                if (!closed.get()) reader.feedI420(ByteBuffer.wrap(c.y), c.strideY, ByteBuffer.wrap(c.u), c.strideU,
+                    ByteBuffer.wrap(c.v), c.strideV, c.width, c.height)
+            } finally {
+                synchronized(frameLock) { if (spareFrame == null) spareFrame = c }
             }
         }
 
@@ -650,6 +699,9 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         fun close() {
             if (!closed.compareAndSet(false, true)) return
             gathered.countDown()
+            // časovače (zpětná vazba, klíčový snímek, keepalive) a čtečka snímků už nic nespustí
+            timer.shutdownNow()
+            frameWorker.shutdownNow()
             Thread({
                 val u = url
                 val s = stream
@@ -658,6 +710,9 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
                 }
                 // pořadí je důležité – jinak nativní knihovna padá
                 synchronized(res) {
+                    // nejdřív odpojit čtečku od stopy (počká na právě běžící snímek)
+                    try { videoTrack?.removeSink(sink) } catch (_: Throwable) { }
+                    videoTrack = null
                     try { pc?.close() } catch (_: Exception) { }
                     for (ch in channels.values) {
                         try { ch.unregisterObserver(); ch.dispose() } catch (_: Exception) { }
@@ -672,9 +727,48 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
                     try { egl?.release() } catch (_: Exception) { }
                     egl = null
                 }
-                timer.shutdownNow()
+                synchronized(frameLock) { pendingFrame = null; spareFrame = null }
                 log("relace ukončena (snímků ${frames.get()}, zpětná vazba $feedbackSent)")
             }, "tp-xbox-konec").apply { isDaemon = true }.start()
         }
+    }
+}
+
+/** Zkopírované roviny I420 jednoho snímku (vlastní paměť, nezávislá na WebRTC). */
+private class FrameCopy(var y: ByteArray, var u: ByteArray, var v: ByteArray) {
+    var strideY = 0; var strideU = 0; var strideV = 0
+    var width = 0; var height = 0
+
+    companion object {
+        /** Kopie z [i] (jen dokud platí); [reuse] = starý buffer, když se vejde. null = nesmyslné rozměry. */
+        fun from(i: VideoFrame.I420Buffer, reuse: FrameCopy?): FrameCopy? {
+            val w = i.width; val h = i.height
+            if (w <= 0 || h <= 0 || i.strideY < w) return null
+            val ch = (h + 1) / 2
+            val ny = i.strideY * h; val nu = i.strideU * ch; val nv = i.strideV * ch
+            if (nu <= 0 || nv <= 0) return null
+            val c = reuse ?: FrameCopy(ByteArray(0), ByteArray(0), ByteArray(0))
+            if (c.y.size < ny) c.y = ByteArray(ny)
+            if (c.u.size < nu) c.u = ByteArray(nu)
+            if (c.v.size < nv) c.v = ByteArray(nv)
+            copy(i.dataY, c.y, ny); copy(i.dataU, c.u, nu); copy(i.dataV, c.v, nv)
+            c.strideY = i.strideY; c.strideU = i.strideU; c.strideV = i.strideV
+            c.width = w; c.height = h
+            return c
+        }
+
+        private fun copy(src: ByteBuffer, dst: ByteArray, n: Int) {
+            val d = src.duplicate().apply { position(0) }
+            val k = minOf(n, d.remaining())
+            d.get(dst, 0, k)
+            if (k < n) java.util.Arrays.fill(dst, k, n, 0)
+        }
+    }
+}
+
+/** Tělo zpětného volání z nativního vlákna WebRTC: výjimka ani Error nesmí utéct ven, jen se zapíše. */
+private inline fun safe(block: () -> Unit) {
+    try { block() } catch (t: Throwable) {
+        try { XboxAccount.log("chyba ve zpětném volání WebRTC: ${t.javaClass.simpleName}: ${(t.message ?: "").take(80)}") } catch (_: Throwable) { }
     }
 }
