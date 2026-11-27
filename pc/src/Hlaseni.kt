@@ -93,13 +93,43 @@ object HlaseniPc {
         s?.replace(Regex("[\\r\\n\\t]"), " ")?.trim()?.take(ReportUpload.HEADER_MAX)?.takeIf { it.isNotEmpty() }
 
     /** Sbalí a pošle hlášení; [postup] dostává 0..1 během odesílání. Vrací kód, nebo klíč chyby `snd_e_…` / `snd_off`. */
-    fun posli(o: Obsah, popis: String?, kategorie: Set<ReportUpload.Category>, postup: (Float) -> Unit, duvod: String? = null): ReportUpload.Answer {
+    /** Poslední záznam hry se snímky (⚙ → Ladění → Záznam hry do složky): složka `pc-<čas>`, nebo null. */
+    fun posledniZaznam(): File? = Nastroje.zaznamy().listFiles()
+        ?.filter { it.isDirectory && it.name.startsWith("pc-") && snimky(it).isNotEmpty() }?.maxByOrNull { it.name }
+
+    private fun snimky(slozka: File): List<File> =
+        (slozka.listFiles() ?: emptyArray()).filter { it.isFile && it.name.startsWith("snimek-") && it.name.endsWith(".jpg") }.sortedBy { it.name }
+
+    /** Snímek zmenšený na šířku [ReportUpload.SHRINK_W] a JPEG [ReportUpload.SHRINK_QUALITY] (jako dávka z telefonu). */
+    private fun zmensi(f: File): ByteArray? = runCatching {
+        val img = javax.imageio.ImageIO.read(f) ?: return null
+        val w = minOf(ReportUpload.SHRINK_W, img.width)
+        val h = (img.height.toLong() * w / img.width).toInt().coerceAtLeast(1)
+        val maly = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        maly.createGraphics().apply {
+            setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            drawImage(img, 0, 0, w, h, null); dispose()
+        }
+        val out = ByteArrayOutputStream()
+        val wr = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next()
+        val p = wr.defaultWriteParam.apply {
+            compressionMode = javax.imageio.ImageWriteParam.MODE_EXPLICIT; compressionQuality = ReportUpload.SHRINK_QUALITY / 100f
+        }
+        wr.output = javax.imageio.ImageIO.createImageOutputStream(out)
+        wr.write(null, javax.imageio.IIOImage(maly, null, null), p)
+        wr.dispose()
+        out.toByteArray()
+    }.getOrNull()
+
+    fun posli(o: Obsah, popis: String?, kategorie: Set<ReportUpload.Category>, postup: (Float) -> Unit, duvod: String? = null,
+              davka: File? = null): ReportUpload.Answer {
         val cfg = ReportUpload.config(get(ReportUpload.CONFIG_URL)) ?: return ReportUpload.error(ReportUpload.E_OFF)
         val popisCisty = popis?.trim()?.take(1000)?.takeIf { it.isNotEmpty() }?.let { Redact.clean(it, o.tajne) }
         val text = Redact.clean((popisCisty?.let { "Popis od testera: $it\n\n" } ?: "") + o.text, o.tajne)
         val info = ReportUpload.infoJson(listOf(
             "format" to ReportUpload.FORMAT,
-            "druh" to ReportUpload.KIND_REPORT,
+            "druh" to (if (davka != null) ReportUpload.KIND_SNAPS else ReportUpload.KIND_REPORT),
+            "davka" to davka?.name,
             "verze" to "${Os.POCITAC} ${VerzePc.NAZEV}",
             "verzeKod" to VerzePc.KOD,
             "cas" to java.time.OffsetDateTime.now().withNano(0).toString(),
@@ -119,6 +149,25 @@ object HlaseniPc {
             ZipOutputStream(zip).use { z ->
                 z.putNextEntry(ZipEntry(ReportUpload.ZIP_REPORT)); z.write(text.toByteArray(Charsets.UTF_8)); z.closeEntry()
                 z.putNextEntry(ZipEntry(ReportUpload.ZIP_INFO)); z.write(info.toByteArray(Charsets.UTF_8)); z.closeEntry()
+                if (davka != null) {
+                    // záznam čtení jako index dávky (stejné místo jako index.txt dávky z telefonu)
+                    File(davka, "zaznam.txt").takeIf { it.isFile }?.let { zt ->
+                        z.putNextEntry(ZipEntry(ReportUpload.ZIP_SNAPS + "index.txt"))
+                        z.write(Redact.clean(zt.readText(Charsets.UTF_8).takeLast(2_000_000), o.tajne).toByteArray(Charsets.UTF_8)); z.closeEntry()
+                    }
+                    // každý n-tý snímek zmenšený, ať se vejde do limitu serveru (ReportUpload.plan)
+                    val vse = snimky(davka)
+                    val vzorek = vse.take(3).mapNotNull { f -> zmensi(f)?.let { f.length() to it.size.toLong() } }
+                    val pomer = ReportUpload.ratio(vzorek.map { it.first }, vzorek.map { it.second })
+                    val plan = ReportUpload.plan(vse.map { it.length() }, (text.length + info.length + 200_000).toLong(), cfg.maxBytes, pomer)
+                    var zapsano = 0L
+                    for (i in plan.picked) {
+                        val b = zmensi(vse[i]) ?: continue
+                        if (!ReportUpload.fits(zapsano, b.size.toLong(), cfg.maxBytes)) break
+                        z.putNextEntry(ZipEntry(ReportUpload.ZIP_SNAPS + vse[i].name)); z.write(b); z.closeEntry()
+                        zapsano += b.size
+                    }
+                }
             }
         } catch (_: Throwable) { return ReportUpload.error(ReportUpload.E_PACK) }
         val data = zip.toByteArray()
@@ -130,7 +179,7 @@ object HlaseniPc {
             h.setFixedLengthStreamingMode(data.size)
             h.setRequestProperty("Content-Type", "application/zip")
             h.setRequestProperty(ReportUpload.HEADER_VERSION, VerzePc.KOD.toString())
-            h.setRequestProperty(ReportUpload.HEADER_KIND, ReportUpload.KIND_REPORT)
+            h.setRequestProperty(ReportUpload.HEADER_KIND, if (davka != null) ReportUpload.KIND_SNAPS else ReportUpload.KIND_REPORT)
             hlavicka(zarizeni())?.let { h.setRequestProperty(ReportUpload.HEADER_DEVICE, it) }
             hlavicka(o.typTv)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_TYPE, it) }
             hlavicka(o.tv)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
@@ -233,6 +282,9 @@ object HlaseniPc {
             font = pismo(15); background = B.CARD2; foreground = B.TEXT; caretColor = B.TEXT
             lineWrap = true; wrapStyleWord = true; border = EmptyBorder(8, 10, 8, 10)
         }
+        // snímky ze hry: poslední záznam hry (jako „Hlášení + snímky“ z telefonu), výchozí přidat
+        val zaznam = posledniZaznam()
+        var sSnimky = zaznam != null
         formular = {
             val znacky = ArrayList<Radek>()
             fun radekKategorie(nazev: String, je: () -> Boolean, prepni: () -> Unit) =
@@ -254,10 +306,13 @@ object HlaseniPc {
                 },
                 popisek(t("snd_desc_hint"), 13, B.MUTED).vlevo().apply { border = EmptyBorder(4, 2, 12, 0) },
                 popisek(t("snd_cat_h"), 14, B.MUTED, true).vlevo(), Box.createVerticalStrut(6), kategorie,
+                if (zaznam != null) Karta().apply {
+                    add(radekKategorie("Snímky ze hry · ${zaznam.name.removePrefix("pc-")} · ${snimky(zaznam).size} ks", { sSnimky }) { sSnimky = !sSnimky })
+                }.let { sloupec(Box.createVerticalStrut(10), it) } else Box.createVerticalStrut(1),
                 Box.createVerticalStrut(10),
                 popisek(t("snd_private"), 13, B.MUTED).vlevo(),
                 tlacitka = listOf(
-                    Tlacitko(t("snd_send"), hlavni = true) { odeslat(d, nast, obsah, popisPole.text, vybrane.toSet(), ::stranka, ::hotovo, ::chyba) },
+                    Tlacitko(t("snd_send"), hlavni = true) { odeslat(d, nast, obsah, popisPole.text, vybrane.toSet(), ::stranka, ::hotovo, ::chyba, zaznam?.takeIf { sSnimky }) },
                     Tlacitko("Zrušit") { d.dispose() },
                 ),
             )
@@ -280,6 +335,7 @@ object HlaseniPc {
     private fun odeslat(
         d: JDialog, nast: Nastaveni, obsah: () -> Obsah, popis: String, kategorie: Set<ReportUpload.Category>,
         stranka: (Array<out Component>, List<Tlacitko>) -> Unit, hotovo: (String, Int) -> Unit, chyba: (String) -> Unit,
+        davka: File? = null,
     ) {
         val ted = System.currentTimeMillis()
         if (!ReportThrottle.allowed(nast.hlaseniOdeslano, ted) && nast.hlaseniKod.isNotEmpty()) {
@@ -293,7 +349,7 @@ object HlaseniPc {
         stranka(arrayOf(radek, Box.createVerticalStrut(12), pruh), listOf(Tlacitko("Zavřít") { d.dispose() }))
         val o = obsah()
         thread(isDaemon = true, name = "pc-hlaseni") {
-            val a = posli(o, popis, kategorie, postup = { f ->
+            val a = posli(o, popis, kategorie, davka = davka, postup = { f ->
                 SwingUtilities.invokeLater {
                     pruh.value = (f * 100).toInt()
                     radek.text = t("snd_sending").replace("%p", (f * 100).toInt().toString())
