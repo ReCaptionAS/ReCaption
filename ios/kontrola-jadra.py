@@ -46,7 +46,16 @@ def projdi(soubor, test):
 for f in sorted(glob.glob('app/src/main/java/cz/recaption/core/*.kt')) + sorted(glob.glob('ios/jadro/src/most/*.kt')):
     if os.path.basename(f) not in vyrazene: projdi(f, False)
 # testy jádra jsou od 26. 11. 2026 v soukromém ReCaption-data (RECAPTION_TESTY, jinak ReCaption-data vedle repa); bez nich se přeskočí
-TESTY = os.environ.get('RECAPTION_TESTY') or os.path.join('..', 'Recaption-data', 'testy', 'src', 'test', 'kotlin', 'cz', 'recaption', 'core')
+# z pracovní kopie (.claude/worktrees/…) není ReCaption-data o složku výš – najít ho vedle hlavního repa (git common dir)
+import subprocess
+def _data():
+    try:
+        common = subprocess.run(['git', 'rev-parse', '--git-common-dir'], capture_output=True, text=True).stdout.strip()
+        return os.path.join(os.path.dirname(os.path.abspath(common)), '..', 'Recaption-data')
+    except Exception:
+        return os.path.join('..', 'Recaption-data')
+TESTY = os.environ.get('RECAPTION_TESTY') or os.path.join(_data(), 'testy', 'src', 'test', 'kotlin', 'cz', 'recaption', 'core')
+if not os.path.isdir(TESTY): print('pozor: testy z ReCaption-data nenalezeny (' + TESTY + ') – zkontrolovány jen soubory jádra')
 for f in sorted(glob.glob(os.path.join(TESTY, '*.kt'))):
     if os.path.basename(f) not in vyrazene: projdi(f, True)
 

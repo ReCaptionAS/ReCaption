@@ -96,6 +96,9 @@ kotlin {
                 "PhoneGateTest.kt",
                 "ChiakiPatchTest.kt",
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
+                // java.io.File / System.getenv (čte soubory webu) a java.lang výjimky – jen JVM (1.4-rc24)
+                "PruvodceSouladTest.kt",
+                "AutoReportMinimalTest.kt",
             )
             dependencies { implementation(kotlin("test")) }
         }
