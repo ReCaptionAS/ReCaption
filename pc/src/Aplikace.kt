@@ -722,9 +722,13 @@ private class Aplikace {
     }
 
     /** Rychlost čtení a poslední titulek (nebo chyba; [chybaNavic] = chyba čtečky pro TV). */
+    private var pomaleCteni = false
+
     private fun obnovCteni(s: Stav, bezi: Boolean, chybaNavic: String?) {
         if (bezi && s.ms > 0) {
-            rCteni.nastav(B.MUTED, "Čtení · ${s.ms} ms" + if (deeplZapnuty() && s.deeplMs > 0) " · DeepL ${s.deeplMs} ms" else "")
+            // jako na telefonu (`speedWarn`): oranžově od 450 ms, zpět zeleně pod 350 ms
+            pomaleCteni = if (pomaleCteni) s.ms >= 350 else s.ms >= 450
+            rCteni.nastav(if (pomaleCteni) B.WARN else B.OK, "Čtení · ${s.ms} ms" + if (deeplZapnuty() && s.deeplMs > 0) " · DeepL ${s.deeplMs} ms" else "")
         } else rCteni.nastav(B.MUTED, "")
         when {
             chybaNavic != null -> rTitulek.nastav(B.WARN, "Chyba · $chybaNavic")
