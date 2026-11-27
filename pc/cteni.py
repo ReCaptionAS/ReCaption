@@ -16,6 +16,9 @@ Pouští ho čtečka (pc/src/Main.kt) a mluví s ním po řádcích přes standa
       -> NIC                          málo bodů / žádný snímek
   OKNO <tab> nazev
       -> OK                           dál se čte jiné okno (stejný zápis jako --okno, např. pid:1234)
+  OBLAST <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole      (zlomky 0–1 posledního snímku)
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text   (jas = 90. percentil v rámečku – bílé písmo)
   MENU
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text
@@ -652,6 +655,31 @@ def main():
                 ven("OK", len(radky), w // krok, h // krok, int((time.time() - t0) * 1000))
                 for r in radky:
                     ven(*r)
+            elif cast[0] == "OBLAST":
+                # výřez obrazu (tipy hry vlevo nahoře, telefon ve hře…) – řádky v souřadnicích celého snímku
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0, x1, y1 = int(w * l), int(h * t), max(int(w * l) + 8, int(w * r)), max(int(h * t) + 8, int(h * b))
+                vyrez = posledni[y0:y1, x0:x1]
+                sedy = vyrez.mean(axis=2)
+                vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+                    kus = sedy[max(0, rt):max(rt + 1, rb), max(0, rl):max(rl + 1, rr)]
+                    jas = int(np.percentile(kus, 90)) if kus.size else 0
+                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, jas, text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
             elif cast[0] == "PRELOZ":
                 ven("OK", prekladac.preloz(cast[1] if len(cast) > 1 else "").replace("\t", " ").replace("\n", " "))
             elif cast[0] == "CTI":

@@ -165,6 +165,18 @@ private class Helper(python: String, script: File, model: String, lang: String, 
         return Menu(lines, head[2].toInt(), head[3].toInt(), head[4].toLong())
     }
 
+    /** Výřez posledního snímku (zlomky 0–1) – řádky v souřadnicích celého snímku s jasem písma (90. percentil). */
+    fun oblast(l: Float, t: Float, r: Float, b: Float): Menu? {
+        val head = ask("OBLAST", "$l", "$t", "$r", "$b").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 6)
+            if (p.size < 6) null else MenuLine(p[5], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt())
+        }
+        return Menu(lines, head[2].toInt(), head[3].toInt(), head[4].toLong())
+    }
+
     fun stop() { try { process.destroy() } catch (_: Throwable) {} }
 }
 
@@ -241,6 +253,8 @@ class Ctecka(
     private val minDoba: () -> Long = { 1000L },
     /** „Nechat déle“: překlad zůstane po zmizení angličtiny ještě tolik ms. */
     private val nechatDele: () -> Long = { HOLD_MS },
+    /** Tipy hry vlevo nahoře (jen u profilu s rohem ovládání, jako na Androidu `Prefs.gameTips`). */
+    private val tipy: Boolean = false,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -549,6 +563,30 @@ class Ctecka(
             return true
         }
 
+        // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
+        val tipyZapnute = tipy && profil.cornerSpec != null
+        val tipTracker = cz.recaption.core.TipTracker()
+        var tipAt = 0L
+        var tipVidet = false
+        fun tip(now: Long) {
+            if (!tipyZapnute || menuShown || now - tipAt < 1000) return
+            tipAt = now
+            val H = cz.recaption.core.HelpTip
+            val m = helper.oblast(H.ZONE_L, H.ZONE_T, H.ZONE_R, H.ZONE_B) ?: return
+            val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h) { it.bright >= 170 })
+            if (!zmena) return
+            if (t == null) {
+                if (tipVidet) { tipVidet = false; sender?.sendMenuDesc(TvSender.menuDescMessage(null, null)); zapis("TIP|off") }
+                return
+            }
+            val pr = translateSegments(t.text)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: return
+            tipVidet = true
+            val v = vzhled()
+            val px = Math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).coerceIn(22, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, 0).coerceAtLeast(22))
+            sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
+            hlas("tip: ${t.text}  →  $pr (${m.ms} ms)")
+        }
+
         while (!konec) {
             val now = System.currentTimeMillis()
             noveOkno?.let { o ->
@@ -664,6 +702,8 @@ class Ctecka(
                 }
             }
             if (hideAt in 1..System.currentTimeMillis()) { hideAt = 0; hide() }
+            // tip až po titulcích kola a jen když se titulek neustaluje (jako vedlejší čtení na Androidu, `SideReads`)
+            if (r is Helper.Read.Frame || r == Helper.Read.Same) { if (tracker.isSettled) tip(System.currentTimeMillis()) }
             if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
                 is ShowQueue.Action.Show -> { zobraz(a.value); zapis("QUEUE|next ${fronta.waitingCount}") }
                 ShowQueue.Action.Hide -> hide()

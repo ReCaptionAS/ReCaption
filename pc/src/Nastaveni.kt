@@ -137,6 +137,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     var pingPosledni: Long get() = text("pingPosledni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingPosledni", v)
     var pingOtevreni: Long get() = text("pingOtevreni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingOtevreni", v)
 
+    /** Tipy hry vlevo nahoře (jen hry s profilem, který je zná – u GTA VI jako na Androidu výchozí zapnuto). */
+    var tipy: Boolean get() = text("tipy", "true") == "true"; set(v) = nastav("tipy", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
