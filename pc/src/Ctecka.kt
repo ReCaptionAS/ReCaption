@@ -21,6 +21,7 @@ import cz.recaption.core.OcrBlock
 import cz.recaption.core.OcrLine
 import cz.recaption.core.Picked
 import cz.recaption.core.QuickWords
+import cz.recaption.core.RecentLines
 import cz.recaption.core.Segment
 import cz.recaption.core.SpeakerColors
 import cz.recaption.core.SubtitleTracker
@@ -372,6 +373,10 @@ class Ctecka(
         var statusAt = 0L
         // úkol pod titulky: vyčlení se z titulků vždy (jako na Androidu), překládá a ukazuje jen s volbou
         val ukoly = ObjectiveTracker()
+        // stálý překlad téhož řádku jako na Androidu od 0.97.83 (`RecentLines`): varianty čtení dostanou překlad,
+        // který už v pruhu byl, a stejný překlad se do pruhu znovu neposílá (pruh by blikl)
+        val recentLines = RecentLines()
+        var lastSegs: List<Segment>? = null
 
         // Jako na Androidu od 0.97.2: s DeepL se počká na jeho překlad (nejvýš ~2,5 s) a ukáže se jen
         // jedna varianta; offline jen když DeepL nepomůže. Krátká slova ze slovníčku zůstávají offline.
@@ -413,7 +418,7 @@ class Ctecka(
             )
         }
 
-        fun hide() { if (shown) { shown = false; sender?.hide(); pruh?.schovej() } }
+        fun hide() { if (shown) { shown = false; lastSegs = null; sender?.hide(); pruh?.schovej() } }
 
         fun schovejUkol() { pruhUkolu?.schovej(); sender?.sendObjective(TvSender.objectiveMessage(null)) }
 
@@ -581,12 +586,17 @@ class Ctecka(
                         if (picked.text.isNotEmpty() && now - steadySince > staleMs) {
                             if (shown) { hideAt = 0; hide(); hlas("schováno (text stojí dlouho – není to titulek)") }
                         } else when (val action = tracker.onOcr(picked.text, slowDevice = r.ms > 500)) {
-                            is SubtitleTracker.Action.Show -> translateSegments(action.text)?.let { all ->
+                            is SubtitleTracker.Action.Show -> translateSegments(action.text)?.let { prelozeno ->
+                                val correction = tracker.shown.isNotEmpty() && TextLogic.similar(action.text, tracker.shown)
                                 tracker.confirmShown(action.text)
                                 hideAt = 0
-                                shown = true
+                                val en = TextLogic.segments(action.text).let { if (profil.prompts) TextLogic.markPrompt(it) else it }
+                                val all = if (en.size == prelozeno.size) recentLines.stabilize(en, prelozeno, now, preferNew = correction) else prelozeno
                                 // pokyny pro hráče jen s volbou Pokyny pod titulky
                                 val segs = if (pokyny) all else all.filter { !it.prompt }
+                                if (shown && segs == lastSegs) { zapis("SHOW|stejne"); return@let }
+                                shown = true
+                                lastSegs = segs
                                 barvaJmena(r, action.text)
                                 val text = TextLogic.joinSegments(segs)
                                 val colors = speakerColors.colorsFor(segs)
@@ -597,7 +607,7 @@ class Ctecka(
                                 stav = stav.copy(original = orig, preklad = prel)
                                 hlas("${r.ms} ms  $orig  →  $prel")
                             }
-                            SubtitleTracker.Action.Hide -> hideAt = now + HOLD_MS
+                            SubtitleTracker.Action.Hide -> { hideAt = now + HOLD_MS; recentLines.endConversation(now) }
                             SubtitleTracker.Action.None ->
                                 // na obrazovce je už jiný titulek → starý překlad hned schovej
                                 if (tracker.isChanging && picked.text.isNotEmpty() && shown) { hideAt = 0; hide() }
