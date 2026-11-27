@@ -738,8 +738,9 @@ object Pruvodce {
             ul(i("<b>Další PS5</b>: Konzole → <b>Spárovat další PS5</b>.", "<b>Another PS5</b>: Console → <b>Pair another PS5</b>.", k(na = "telefon,ovladac,jine", ko = "ps5")),
                 i("<b>PS5 i Xbox</b>: ⚙ Nastavení → Obecné → <b>Konzole</b>.", "<b>PS5 and Xbox</b>: ⚙ Settings → General → <b>Console</b>.", NE_IPH),
                 i("<b>iPhone</b>: zatím jedna PS5; víc TV nebo Xbox umí telefon s Androidem.", "<b>iPhone</b>: one PS5 for now; more TVs or Xbox work with an Android phone.", IPH),
-                i("<b>Dvě TV LG / Samsung</b>: stačí jeden telefon.", "<b>Two LG / Samsung TVs</b>: one phone is enough.", NE_IPH),
-                i("<b>Dvě Android TV</b>: ReCaption TV do každé.", "<b>Two Android TVs</b>: ReCaption TV on each.")),
+                i("<b>Dvě TV LG / Samsung</b>: stačí jeden telefon.", "<b>Two LG / Samsung TVs</b>: one phone is enough.", ANDR_LGS),
+                // jen u Android TV (i zobrazovače) – u LG / Samsungu a iPhonu by rada mátla
+                i("<b>Dvě Android TV</b>: ReCaption TV do každé.", "<b>Two Android TVs</b>: ReCaption TV on each.", k(tv = "atv,atv_display"))),
         )),
     ))
 
