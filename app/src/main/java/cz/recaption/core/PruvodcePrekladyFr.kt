@@ -98,7 +98,7 @@ internal object PruvodcePrekladyFr {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "Accès aux fichiers → <b>Autoriser</b>, fermer les nouveautés avec <b>OK</b>.",
         "Download ReCaption TV" to "Télécharger ReCaption TV",
         "In Downloader select the address field." to "Dans Downloader, sélectionner le champ d’adresse.",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "Saisir <span class=\"kod\">8438934</span> → <b>Go</b>.",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "Saisir <span class=\"kod\">7251949</span> → <b>Go</b>.",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "Attendre le téléchargement. Une page s’affiche ? Sélectionner le bouton jaune <b>ReCaption-TV.apk</b>.",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "Le code ne marche pas ? Saisir <b>recaption.pages.dev/tv</b>.",
         "Allow installing" to "Autoriser l’installation",

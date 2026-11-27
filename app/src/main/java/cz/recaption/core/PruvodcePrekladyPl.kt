@@ -98,7 +98,7 @@ internal object PruvodcePrekladyPl {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "Dostęp do plików → <b>Zezwól</b>, nowości zamknąć przez <b>OK</b>.",
         "Download ReCaption TV" to "Pobrać ReCaption TV",
         "In Downloader select the address field." to "W Downloaderze wybrać pole z adresem.",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "Wpisać <span class=\"kod\">8438934</span> → <b>Go</b>.",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "Wpisać <span class=\"kod\">7251949</span> → <b>Go</b>.",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "Poczekać na pobranie. Pojawi się strona? Wybrać żółty <b>ReCaption-TV.apk</b>.",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "Kod nie działa? Wpisać <b>recaption.pages.dev/tv</b>.",
         "Allow installing" to "Zezwolić na instalację",

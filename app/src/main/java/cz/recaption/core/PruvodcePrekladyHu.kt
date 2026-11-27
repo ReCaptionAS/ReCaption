@@ -98,7 +98,7 @@ internal object PruvodcePrekladyHu {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "Hozzáférés a fájlokhoz → <b>Engedélyezés</b>, a hírek bezárása <b>OK</b> gombbal.",
         "Download ReCaption TV" to "ReCaption TV letöltése",
         "In Downloader select the address field." to "A Downloaderben a címmező kiválasztása.",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "Begépelni: <span class=\"kod\">8438934</span> → <b>Go</b>.",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "Begépelni: <span class=\"kod\">7251949</span> → <b>Go</b>.",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "Megvárni a letöltést. Megjelenik egy oldal? A sárga <b>ReCaption-TV.apk</b> kiválasztása.",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "Nem működik a kód? Begépelni: <b>recaption.pages.dev/tv</b>.",
         "Allow installing" to "Telepítés engedélyezése",

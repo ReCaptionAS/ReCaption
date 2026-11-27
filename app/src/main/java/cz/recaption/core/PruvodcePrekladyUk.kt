@@ -98,7 +98,7 @@ internal object PruvodcePrekladyUk {
         "Access to files → <b>Allow</b>, close the news with <b>OK</b>." to "Доступ до файлів → <b>Дозволити</b>, новини закрити кнопкою <b>OK</b>.",
         "Download ReCaption TV" to "Завантажити ReCaption TV",
         "In Downloader select the address field." to "У Downloader вибрати рядок з адресою.",
-        "Type <span class=\"kod\">8438934</span> → <b>Go</b>." to "Ввести <span class=\"kod\">8438934</span> → <b>Go</b>.",
+        "Type <span class=\"kod\">7251949</span> → <b>Go</b>." to "Ввести <span class=\"kod\">7251949</span> → <b>Go</b>.",
         "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>." to "Дочекатися завантаження. З’явилася сторінка? Вибрати жовте <b>ReCaption-TV.apk</b>.",
         "Code not working? Type <b>recaption.pages.dev/tv</b>." to "Код не працює? Ввести <b>recaption.pages.dev/tv</b>.",
         "Allow installing" to "Дозволити встановлення",

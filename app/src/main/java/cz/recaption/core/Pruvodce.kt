@@ -362,7 +362,7 @@ object Pruvodce {
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("downloader")),
         Podkrok("stahnout", tx("Stáhnout ReCaption TV", "Download ReCaption TV"), kde(TV), listOf(
             ol(i("V Downloaderu zvolit řádek s adresou.", "In Downloader select the address field."),
-                i("Napsat <span class=\"kod\">8438934</span> → <b>Go</b>.", "Type <span class=\"kod\">8438934</span> → <b>Go</b>."),
+                i("Napsat <span class=\"kod\">7251949</span> → <b>Go</b>.", "Type <span class=\"kod\">7251949</span> → <b>Go</b>."),
                 i("Počkat na stažení. Ukáže se stránka? Zvolit žluté <b>ReCaption-TV.apk</b>.", "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>.")),
             pozn("Kód nejde? Napsat <b>recaption.pages.dev/tv</b>.", "Code not working? Type <b>recaption.pages.dev/tv</b>."),
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader")),
