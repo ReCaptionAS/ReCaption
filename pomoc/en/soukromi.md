@@ -18,7 +18,7 @@ Effective 27 November 2026 for the ReCaption app on TVs, on Android (phone, tabl
   subtitles only their length – **never the text**). It stays on the player's device and reaches the developer
   only inside a report (see below).
 
-<a id="reader"></a>
+<a id="ctecka"></a>
 ## ReCaption app on phone, box or computer
 
 **Reading and translating happen on the device.** The game picture is read and translated on the player's device;
@@ -87,7 +87,7 @@ new versions. Only a plain request without player data is sent.
 and Cloudflare. Like any website, these services see the IP address a request comes from. Data is not sold or
 passed on to other parties.
 
-<a id="rights"></a>
+<a id="prava"></a>
 ## Rights and contact
 
 To find out what ReCaption has about you or to delete data: game-text collection is turned off and deleted in

@@ -14,23 +14,32 @@ object HelpLinks {
      */
     const val BASE = "https://recaption.pages.dev/"
 
-    val LG_ACCOUNT = page("lg", "ucet")
-    val PS5_PREP = page("ps5", "ucet")
-    val ANDROID_TV = page("android-tv")
-    val PHONE = page("telefon")
-    val SAMSUNG = page("samsung")
+    /**
+     * Jazyk aplikace ([Lang.code]) pro odkazy na návody (od 27. 11. 2026, web v 11 jazycích): nastavuje ho Android
+     * (`Prefs.uiLang`) při každém čtení jazyka. null (PC, iPhone, starší chování) = adresa jako dřív, jazyk zvolí web sám.
+     */
+    @Volatile var lang: String? = null
+
+    /** Jazyky, ve kterých má web přeložené návody (složka `pomoc/<kód>/`); čeština je v kořeni, ostatní jazyky anglicky (`en/`). */
+    val GUIDE_LANGS = setOf("en", "sk", "pl", "de")
+
+    val LG_ACCOUNT get() = page("lg", "ucet")
+    val PS5_PREP get() = page("ps5", "ucet")
+    val ANDROID_TV get() = page("android-tv")
+    val PHONE get() = page("telefon")
+    val SAMSUNG get() = page("samsung")
     /** Stažení Apps2Samsung (hlavní odkaz + F-Droid, Obtainium, stránka vydání). */
-    val SAMSUNG_INSTALLER = page("samsung", "apps2samsung")
+    val SAMSUNG_INSTALLER get() = page("samsung", "apps2samsung")
     /** Záloha bez telefonu s Androidem: Tizen Studio v počítači. */
-    val SAMSUNG_PC = page("samsung", "pocitac")
-    val XBOX = page("xbox")
+    val SAMSUNG_PC get() = page("samsung", "pocitac")
+    val XBOX get() = page("xbox")
     /**
      * Dobrovolná podpora vývoje (řádek dole na Domů a čtvereček v TV, od ReCaptionu 1.00): krátká adresa, která přesměruje
      * na stránku s příspěvkem (QR platba převodem) – cíl se mění jen v `pomoc/kafe.html`, bez nového APK.
      */
     val SUPPORT = BASE + "kafe.html"
     /** Licence a poděkování (pomoc/licence.md): AGPL-3.0, zdrojový kód, chiaki-ng a další. */
-    val LICENCE = BASE + "licence.html"
+    val LICENCE get() = page("licence")
     /** Stránka ReCaptionu na Facebooku (od 1.0.7, přání majitele) – Domů a stránka nastavení z TV. */
     const val FACEBOOK = "https://www.facebook.com/ReCaptionTV"
     /**
@@ -39,5 +48,13 @@ object HelpLinks {
      */
     val IPHONE_SHORTCUT = BASE + "zkratka.html"
 
-    fun page(name: String, anchor: String? = null) = BASE + name + ".html" + (anchor?.let { "#$it" } ?: "")
+    /**
+     * Návod [name] (bez .html) s kotvou [anchor] v jazyce [l]: čeština `…/lg.html?lang=cs`, přeložené `…/de/lg.html?lang=de`,
+     * ostatní `…/en/lg.html?lang=hu` (`?lang=` si web zapamatuje – úvodní stránka a průvodce pak jsou v jazyce aplikace).
+     * Bez jazyka adresa jako do 1.4 (`…/lg.html`, web vybere jazyk podle prohlížeče).
+     */
+    fun page(name: String, anchor: String? = null, l: String? = lang): String {
+        val dir = when (l) { null, "cs" -> ""; in GUIDE_LANGS -> "$l/"; else -> "en/" }
+        return BASE + dir + name + ".html" + (l?.let { "?lang=$it" } ?: "") + (anchor?.let { "#$it" } ?: "")
+    }
 }

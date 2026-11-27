@@ -56,7 +56,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
 <button data-v="pc">💻 Computer</button>
 <button data-v="android">📱 Android phone</button>
 <button data-v="iphone">📱 iPhone</button>
-<button data-v="tv">📺 Just the TV remote</button>
+<button data-v="tv"><!--f:na_ovladac-->📺 TV remote only<!--/f--></button>
 </div>
 
 <p id="vyber" style="color:#57606a">Just pick both above.</p>

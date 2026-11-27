@@ -80,11 +80,11 @@ object Prefs {
     /**
      * Jazyk aplikace (nabídky, nápověda). Dokud ho uživatel nezvolil: kdo má zvolený jazyk překladu,
      * má aplikaci v něm (tak to bylo do verze 0.63); nová instalace se řídí jazykem zařízení
-     * a pro jazyk, který aplikace neumí, je anglicky.
+     * a pro jazyk, který aplikace neumí, je anglicky. Zároveň ho dostanou odkazy na návody ([cz.recaption.core.HelpLinks.lang]).
      */
-    fun uiLang(c: Context): Lang = Lang.ui(p(c).getString("ui_lang", null))
+    fun uiLang(c: Context): Lang = (Lang.ui(p(c).getString("ui_lang", null))
         ?: p(c).getString("lang", null)?.let { Lang.of(it) }?.takeIf { it.ui }   // jazyk jen pro překlad texty nemá
-        ?: Lang.ui(java.util.Locale.getDefault().language) ?: Lang.EN
+        ?: Lang.ui(java.util.Locale.getDefault().language) ?: Lang.EN).also { cz.recaption.core.HelpLinks.lang = it.code }
     fun setUiLang(c: Context, v: Lang) = p(c).edit().putString("ui_lang", v.code).apply()
     fun uiLangChosen(c: Context) = p(c).contains("ui_lang") || p(c).contains("lang")
     /** Vybral si už uživatel jazyk (nebo se jen bere výchozí)? */

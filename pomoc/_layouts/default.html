@@ -3,27 +3,34 @@
      nemají skočit na černobílou stránku). Přebíjí výchozí vzhled tématu jekyll-theme-primer. -->
 {%- assign jazyk = page.lang | default: site.lang | default: 'cs' -%}
 {%- assign stranka = page.url | split: '/' | last | default: 'index.html' -%}
-{%- if jazyk == 'en' -%}{%- assign r = '../' -%}{%- assign cs_url = '../' | append: stranka -%}{%- assign en_url = stranka -%}
-{%- else -%}{%- assign r = '' -%}{%- assign cs_url = stranka -%}{%- assign en_url = 'en/' | append: stranka -%}{%- endif -%}
+{%- if jazyk == 'cs' -%}{%- assign r = '' -%}{%- assign domu = './' -%}{%- else -%}{%- assign r = '../' -%}{%- assign domu = '../' -%}{%- endif -%}
+{%- comment -%} Texty lišty a patičky podle jazyka návodu (návody: cs v kořeni, en/, sk/, pl/, de/ – viz jazyk.js NAVODY). {%- endcomment -%}
+{%- case jazyk -%}
+{%- when 'en' -%}{%- assign t_jak = 'How it works' -%}{%- assign t_pr = 'Setup guide' -%}{%- assign t_vid = 'Video guides' -%}{%- assign t_ot = 'FAQ' -%}{%- assign t_kafe = 'Support' -%}{%- assign t_st = 'Download' -%}{%- assign t_ps5 = 'PS5 preparation' -%}{%- assign t_nov = "What's new" -%}{%- assign t_lic = 'Licence' -%}{%- assign t_pata = 'This app is not a product of Sony Interactive Entertainment or Microsoft.' -%}
+{%- when 'sk' -%}{%- assign t_jak = 'Ako to funguje' -%}{%- assign t_pr = 'Sprievodca' -%}{%- assign t_vid = 'Videonávody' -%}{%- assign t_ot = 'Otázky' -%}{%- assign t_kafe = 'Podporiť' -%}{%- assign t_st = 'Stiahnuť' -%}{%- assign t_ps5 = 'Príprava PS5' -%}{%- assign t_nov = 'Novinky' -%}{%- assign t_lic = 'Licencia' -%}{%- assign t_pata = 'Aplikácia nie je produktom spoločnosti Sony Interactive Entertainment ani Microsoftu.' -%}
+{%- when 'pl' -%}{%- assign t_jak = 'Jak to działa' -%}{%- assign t_pr = 'Przewodnik' -%}{%- assign t_vid = 'Filmy instruktażowe' -%}{%- assign t_ot = 'Pytania' -%}{%- assign t_kafe = 'Wesprzeć' -%}{%- assign t_st = 'Pobierz' -%}{%- assign t_ps5 = 'Przygotowanie PS5' -%}{%- assign t_nov = 'Nowości' -%}{%- assign t_lic = 'Licencja' -%}{%- assign t_pata = 'Aplikacja nie jest produktem firmy Sony Interactive Entertainment ani Microsoft.' -%}
+{%- when 'de' -%}{%- assign t_jak = 'So funktioniert es' -%}{%- assign t_pr = 'Einrichtung' -%}{%- assign t_vid = 'Videoanleitungen' -%}{%- assign t_ot = 'Fragen' -%}{%- assign t_kafe = 'Unterstützen' -%}{%- assign t_st = 'Herunterladen' -%}{%- assign t_ps5 = 'PS5 vorbereiten' -%}{%- assign t_nov = 'Neuigkeiten' -%}{%- assign t_lic = 'Lizenz' -%}{%- assign t_pata = 'Diese App ist kein Produkt von Sony Interactive Entertainment oder Microsoft.' -%}
+{%- else -%}{%- assign t_jak = 'Jak to funguje' -%}{%- assign t_pr = 'Průvodce' -%}{%- assign t_vid = 'Videonávody' -%}{%- assign t_ot = 'Otázky' -%}{%- assign t_kafe = 'Podpořit' -%}{%- assign t_st = 'Stáhnout' -%}{%- assign t_ps5 = 'Příprava PS5' -%}{%- assign t_nov = 'Novinky' -%}{%- assign t_lic = 'Licence' -%}{%- assign t_pata = 'Aplikace není produktem společnosti Sony Interactive Entertainment ani Microsoftu.' -%}
+{%- endcase -%}
 <html lang="{{ jazyk }}">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="{{ r }}obrazky/ikona.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if page.title %}{{ page.title }} · {% endif %}ReCaption</title>
+<script src="{{ r }}jazyk.js"></script>
 <script>
-// Jazyk stránek (cs / en): ?lang=en|cs > uložená volba (localStorage recaption_lang) > jazyk prohlížeče (cs, sk → čeština).
-// Návod v jiném jazyce, než je zvolený, přesměruje na svou dvojici (en/<stránka> ↔ <stránka>) se stejnou kotvou.
-// Adresa s dalšími parametry (zkratka.html?u=…, ?tv=…) se nepřesměrovává – skript stránky s nimi pracuje.
+// Jazyk stránek (jazyk.js): ?lang=xx > uložená volba (localStorage recaption_lang) > jazyk prohlížeče. Návod ve složce jiného
+// jazyka, než je zvolený, přesměruje na svou dvojici (<stránka> česky, sk/ pl/ de/ <stránka>, ostatní jazyky en/<stránka>)
+// se stejnou kotvou. Adresa s dalšími parametry (zkratka.html?u=…, ?tv=…) se nepřesměrovává – skript stránky s nimi pracuje.
 (function () {
-  var K = 'recaption_lang', jazyk = '{{ jazyk }}', jinde = { cs: '{{ cs_url }}', en: '{{ en_url }}' };
-  var chci = null, m = /[?&]lang=(cs|en)(&|$)/.exec(location.search);
-  if (m) { chci = m[1]; try { localStorage.setItem(K, chci); } catch (e) {} }
-  if (!chci) { try { var s = localStorage.getItem(K); if (s === 'cs' || s === 'en') chci = s; } catch (e) {} }
-  if (!chci) { var n = (navigator.languages && navigator.languages[0]) || navigator.language || ''; chci = /^(cs|sk)/i.test(n) ? 'cs' : 'en'; }
-  var jenLang = !location.search || /^\?lang=(cs|en)$/.test(location.search);
-  if (chci !== jazyk && jenLang) { location.replace(jinde[chci] + location.hash); return; }
-  window.recaptionJazyk = function (l) { try { localStorage.setItem(K, l); } catch (e) {} };
+  var RJ = window.RecaptionJazyk, jazyk = '{{ jazyk }}', stranka = '{{ stranka }}', r = '{{ r }}';
+  var chci = RJ.zjisti();
+  var jenLang = !location.search || /^\?lang=[a-z]{2}$/.test(location.search);
+  if (RJ.slozka(chci) !== RJ.slozka(jazyk) && jenLang) { location.replace(r + RJ.slozka(chci) + stranka + location.hash); return; }
+  window.recaptionPrepinac = function (el) {
+    RJ.prepinac(el, chci, function (l) { location.href = r + RJ.slozka(l) + stranka + location.hash; });
+  };
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,8 +49,7 @@ a{color:var(--zluta)}
 .lista nav a{color:var(--slaby);text-decoration:none;font-weight:500;font-size:15px}
 .lista nav a:hover{color:var(--text)}
 .lista nav .jazyk{color:var(--slaby);font-weight:600;font-size:14px;white-space:nowrap;border:1px solid var(--cara);border-radius:8px;padding:4px 8px}
-.lista nav .jazyk a{color:var(--slaby);font-size:14px}
-.lista nav .jazyk a.on{color:var(--text)}
+.lista nav .jazyk{position:relative;display:inline-block}
 .lista nav a.kafe{color:var(--zluta);white-space:nowrap}
 .lista nav a.fb{color:#1877F2;display:inline-flex;align-items:center}
 .lista nav a.fb:hover{color:#4a95f5}
@@ -84,36 +90,22 @@ footer a{color:var(--slaby)}
 <body>
 <header class="lista">
   <div class="obal">
-    <a class="logo" href="{{ r }}./"><img src="{{ r }}obrazky/ikona.svg" alt="">ReCaption</a>
+    <a class="logo" href="{{ domu }}"><img src="{{ r }}obrazky/ikona.svg" alt="">ReCaption</a>
     <nav>
-{%- if jazyk == 'en' %}
-      <a href="../#jak">How it works</a>
-      <a href="../pruvodce.html">Setup guide</a>
-      <a href="zacit.html">Video guides</a>
-      <a href="../#otazky">FAQ</a>
-      <span class="jazyk vzdy"><a href="{{ cs_url }}" onclick="recaptionJazyk('cs');this.href+=location.hash" lang="cs">CZ</a> · <a class="on" href="{{ en_url }}" lang="en">EN</a></span>
-      <a class="vzdy kafe" href="podporit.html">☕<span class="kt"> Support</span></a>
-      <a class="vzdy tl" href="https://recaption.pages.dev/#stahnout">Download</a>
-{%- else %}
-      <a href="./#jak">Jak to funguje</a>
-      <a href="pruvodce.html">Průvodce</a>
-      <a href="zacit.html">Videonávody</a>
-      <a href="./#otazky">Otázky</a>
-      <span class="jazyk vzdy"><a class="on" href="{{ cs_url }}" lang="cs">CZ</a> · <a href="{{ en_url }}" onclick="recaptionJazyk('en');this.href+=location.hash" lang="en">EN</a></span>
-      <a class="vzdy fb" href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener" title="Facebook" aria-label="ReCaption na Facebooku"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
-      <a class="vzdy kafe" href="podporit.html">☕<span class="kt"> Podpořit</span></a>
-      <a class="vzdy tl" href="https://recaption.pages.dev/#stahnout">Stáhnout</a>
-{%- endif %}
+      <a href="{{ domu }}#jak">{{ t_jak }}</a>
+      <a href="{{ r }}pruvodce.html">{{ t_pr }}</a>
+      <a href="zacit.html">{{ t_vid }}</a>
+      <a href="{{ domu }}#otazky">{{ t_ot }}</a>
+      <span class="jazyk vzdy" id="jazyk"></span><script>window.recaptionPrepinac && recaptionPrepinac(document.getElementById('jazyk'));</script>
+      <a class="vzdy fb" href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
+      <a class="vzdy kafe" href="podporit.html">☕<span class="kt"> {{ t_kafe }}</span></a>
+      <a class="vzdy tl" href="https://recaption.pages.dev/#stahnout">{{ t_st }}</a>
     </nav>
   </div>
 </header>
 <main>
 {{ content }}
 </main>
-{%- if jazyk == 'en' %}
-<footer><div class="obal"><a href="../">ReCaption</a> · <a href="ps5.html">PS5 preparation</a> · <a href="novinky.html">What's new</a> · <a href="podporit.html">Support ☕</a> · <a href="licence.html">Licence</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a> · This app is not a product of Sony Interactive Entertainment or Microsoft.</div></footer>
-{%- else %}
-<footer><div class="obal"><a href="./">ReCaption</a> · <a href="ps5.html">Příprava PS5</a> · <a href="novinky.html">Novinky</a> · <a href="podporit.html">Podpořit ☕</a> · <a href="licence.html">Licence</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a> · Aplikace není produktem společnosti Sony Interactive Entertainment ani Microsoftu.</div></footer>
-{%- endif %}
+<footer><div class="obal"><a href="{{ domu }}">ReCaption</a> · <a href="ps5.html">{{ t_ps5 }}</a> · <a href="novinky.html">{{ t_nov }}</a> · <a href="podporit.html">{{ t_kafe }} ☕</a> · <a href="licence.html">{{ t_lic }}</a> · <a href="https://www.facebook.com/ReCaptionTV" target="_blank" rel="noopener">Facebook</a> · {{ t_pata }}</div></footer>
 </body>
 </html>
