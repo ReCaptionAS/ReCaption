@@ -329,6 +329,8 @@ class Ctecka(
     private val roh: Int = 0,
     /** Vlastní slovník hráče pro jazyk překladu (`Glossary.serializeUser`), null = žádný. */
     private val vlastniSlovnik: String? = null,
+    /** Započítání překladu do statistiky (true = z paměti, bez překladače). */
+    private val pocitej: (Boolean) -> Unit = {},
     /** Pokyny u předmětů („OPEN DOOR“ – jako `Prefs.worldPrompts`, jen u her s rohem ovládání). */
     private val predmety: Boolean = false,
     /** Rychlejší čtení: jen pás s textem (jako `Prefs.fastRead`, od Androidu 1.00 výchozí zapnuto). */
@@ -451,13 +453,14 @@ class Ctecka(
      * schované za značky (nepřekládají se), slang → spisovná angličtina, u češtiny tykání ([Natural]).
      */
     private fun prelozOffline(helper: Helper, text: String): String? {
-        pamet.get(text)?.let { return it }
-        slovnik.sentence(text)?.let { return it }
+        pamet.get(text)?.let { pocitej(true); return it }
+        slovnik.sentence(text)?.let { pocitej(true); return it }
         val p = slovnik.prepare(text)
         var vysledek: String? = null
         if (p.names.isNotEmpty()) helper.translate(p.protectedText)?.let { vysledek = OfflinePrep.finish(p, it) }
         val hotovo = (vysledek ?: helper.translate(p.plain) ?: return null).let { Natural.fix(lang, text, it) }
         pamet.put(text, hotovo)
+        pocitej(false)
         if (pamet.dirty >= 20) ulozPamet()
         return hotovo
     }

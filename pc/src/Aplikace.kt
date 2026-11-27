@@ -1214,6 +1214,7 @@ private class Aplikace {
             telefon = nast.telefon,
             roh = nast.roh,
             vlastniSlovnik = nast.slovnik(nast.jazyk),
+            pocitej = { nast.pricti(it) },
             predmety = nast.predmety,
             rychle = nast.rychle,
             oblastOd = if (nast.oblast == "polovina") 0.5f else 2f / 3f,
@@ -1232,6 +1233,7 @@ private class Aplikace {
 
     private fun zastavit() {
         SberPc.uloz()
+        nast.ulozStatistiku()
         krok = null
         ctecka?.zastav()
         chiaki?.destroy()
@@ -1245,13 +1247,14 @@ private class Aplikace {
     }
 
     /** Po změně okna, jazyka nebo výstupu se běžící čtení spustí znovu s novým nastavením. */
-    private fun restart() {
+    private fun restart(predStartem: () -> Unit = {}) {
         if (vlakno?.isAlive != true) { obnovDomu(); return }
         // hra v chiaki-ng běží dál, jen čtení se rozjede znovu nad jejím oknem
         val hraOkno = chiaki?.takeIf { it.isAlive }?.let { "pid:${it.pid()}" }
         ctecka?.zastav()
         thread(isDaemon = true) {
             vlakno?.join(5000)
+            predStartem()
             // čtečka pro TV: okno chiaki-ng ví CteckaTv (spojení s PS5 se kvůli novému nastavení nepřeruší)
             SwingUtilities.invokeLater { spustit(if (cteckaBezi()) cteckaTv?.oknoNazev ?: CEKA_NA_OKNO else hraOkno) }
         }
@@ -1564,6 +1567,12 @@ private class Aplikace {
                 vlastniSlovnikDialog(); r.obnov()
             }.also { radky += it })
             add(Radek("Příprava", { if (Nastroje.pripraveno(nast.jazyk)) "hotová" else "chybí" }) { pripravit() }.also { radky += it })
+            // statistika jako na telefonu (texty přímo z aplikace pro Android, všechny jazyky)
+            fun ti(k: String) = cz.recaption.core.I18n.t(TextyPc.lang, k)
+            add(Radek(ti("t_lines"), { nast.statPreklady.toString() }) { }.also { radky += it })
+            add(Radek(ti("t_hits"), { nast.statPamet.toString() }) { }.also { radky += it })
+            add(Radek(ti("t_reset_stats"), { "↺" }) { nast.vynulujStatistiku(); radky.forEach { it.obnov() } }.also { radky += it })
+            add(Radek(ti("t_clear_memory"), { "↺" }) { smazPametPrekladu() }.also { radky += it })
         }
         val deeplKarta = Karta().apply {
             add(volba("DeepL online", listOf("Ne", "Ano"), { if (nast.deepl) 1 else 0 }) {
@@ -1683,6 +1692,16 @@ private class Aplikace {
      * Vlastní slovník (jako na Androidu): jeden výraz na řádek „anglicky = překlad“ pro jazyk překladu. Má přednost i před
      * jmény a pojmy z profilu hry; celá věta se nahradí celá.
      */
+    /** Smazat paměť překladů (jako na telefonu): stejné věty se pak přeloží znovu. Běžící čtení se rozjede znovu bez ní. */
+    private fun smazPametPrekladu() {
+        val ano = javax.swing.JOptionPane.showConfirmDialog(okno,
+            TextyPc.dlg("Smazat paměť překladů? Stejné věty se pak přeloží znovu.", "Clear the translation memory? The same lines will then be translated again."),
+            "ReCaption", javax.swing.JOptionPane.OK_CANCEL_OPTION) == javax.swing.JOptionPane.OK_OPTION
+        if (!ano) return
+        val smaz = { Nastroje.slozka.listFiles { f -> f.name.startsWith("pamet-") && f.name.endsWith(".txt") }?.forEach { it.delete() }; Unit }
+        if (vlakno?.isAlive == true) restart(smaz) else smaz()
+    }
+
     private fun vlastniSlovnikDialog() {
         val m = Glossary.parseUser(nast.slovnik(nast.jazyk))
         val pole = javax.swing.JTextArea(m.entries.joinToString("\n") { "${it.key} = ${it.value}" }, 14, 44).apply { font = pismo(15) }

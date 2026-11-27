@@ -11,7 +11,7 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         runCatching { soubor.inputStream().use { load(it.reader(Charsets.UTF_8)) } }
     }
 
-    private fun uloz() {
+    @Synchronized private fun uloz() {
         runCatching {
             soubor.parentFile?.mkdirs()
             soubor.outputStream().use { p.store(it.writer(Charsets.UTF_8), "ReCaption pro počítač") }
@@ -27,6 +27,19 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     private fun text(k: String, d: String) = p.getProperty(k) ?: d
     private fun cislo(k: String, d: Int) = p.getProperty(k)?.toIntOrNull() ?: d
     private fun nastav(k: String, v: Any) { p.setProperty(k, v.toString()); uloz() }
+
+    /** Statistika překladu (jako Nastavení → Čtení a překlad → Statistika na Androidu): přeložené titulky a kolik z paměti. */
+    val statPreklady: Int get() = cislo("statPreklady", 0)
+    val statPamet: Int get() = cislo("statPamet", 0)
+    private var neulozeno = 0
+    /** Započítá jeden překlad; ukládá se jen po 20 (čtení překládá i menu a telefon, ať se nepíše soubor pořád). */
+    @Synchronized fun pricti(zPameti: Boolean) {
+        p.setProperty("statPreklady", (statPreklady + 1).toString())
+        if (zPameti) p.setProperty("statPamet", (statPamet + 1).toString())
+        if (++neulozeno >= 20) { neulozeno = 0; uloz() }
+    }
+    @Synchronized fun ulozStatistiku() { if (neulozeno > 0) { neulozeno = 0; uloz() } }
+    fun vynulujStatistiku() { p.setProperty("statPreklady", "0"); p.setProperty("statPamet", "0"); neulozeno = 0; uloz() }
 
     /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
     fun vypis(): String = p.stringPropertyNames().sorted()
