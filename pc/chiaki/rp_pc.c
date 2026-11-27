@@ -20,7 +20,7 @@
 #endif
 
 /** Verze vrstvy pro PC – okno aplikace ji zapíše do Záznamu (ověření, že se načetla správná knihovna). */
-int rp_pc_version(void) { return 4; }
+int rp_pc_version(void) { return 5; }
 
 /**
  * Hlavička sdílené paměti (32 bajtů) a za ní obraz BGR (3 bajty na bod, řádky bez mezer). [seq] je liché během
@@ -437,4 +437,50 @@ int rp_pad_cti(uint32_t *tlacitka, uint8_t *l2, uint8_t *r2, int16_t *lx, int16_
 	*rx = osa(SDL_CONTROLLER_AXIS_RIGHTX);
 	*ry = osa(SDL_CONTROLLER_AXIS_RIGHTY);
 	return 1;
+}
+
+// ---------------- vibrace ovladače (hraní na PC) ----------------
+//
+// Událost RUMBLE z PS5 vrstva plchiaki.c zahazuje (iPhone ani Android ovladač nemají). Tady se před ni vloží vlastní obsluha:
+// vibrace pošle do ovladače (SDL), ostatní události předá původní obsluze plchiaki.c beze změny.
+
+typedef struct
+{
+	ChiakiEventCallback puvodni;
+	void *puvodni_user;
+} RpVibrace;
+
+static void vibrace_cb(ChiakiEvent *e, void *user)
+{
+	RpVibrace *v = user;
+	if(e->type == CHIAKI_EVENT_RUMBLE)
+	{
+		if(sdl_stav > 0 && pad)
+			SDL_GameControllerRumble(pad, (Uint16)(e->rumble.left * 257), (Uint16)(e->rumble.right * 257), 5000);
+		return;
+	}
+	if(v->puvodni)
+		v->puvodni(e, v->puvodni_user);
+}
+
+/** Vibrace ke spojení – volat po pl_session_create a před pl_session_start. Uvolnit po pl_session_join. */
+RpVibrace *rp_vibrace_pripoj(PLSession *s)
+{
+	if(!s)
+		return NULL;
+	RpVibrace *v = calloc(1, sizeof(RpVibrace));
+	if(!v)
+		return NULL;
+	ChiakiSession *cs = relace(s);
+	v->puvodni = cs->event_cb;
+	v->puvodni_user = cs->event_cb_user;
+	chiaki_session_set_event_cb(cs, vibrace_cb, v);
+	return v;
+}
+
+void rp_vibrace_free(RpVibrace *v)
+{
+	if(sdl_stav > 0 && pad)
+		SDL_GameControllerRumble(pad, 0, 0, 0);
+	free(v);
 }
