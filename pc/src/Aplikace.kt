@@ -1611,7 +1611,18 @@ private class Aplikace {
         // AGPL-3.0 §5d (od 1.4): licence, bez záruky, kde je zdrojový kód – stejný text jako v aplikaci pro Android
         val oAplikaci = Karta().apply {
             add(Radek("Průvodce nastavením", { "" }) { otevriPruvodce() }.also { radky += it })
-            add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
+            // jako „Nová verze“ na telefonu: nová = stáhnout, jinak zjistit hned
+            add(Radek("Verze", { novaVerze?.let { "${VerzePc.NAZEV} · nová ${it.second}" } ?: VerzePc.NAZEV }) { r ->
+                if (novaVerze != null) runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(VerzePc.STAHNOUT)) }
+                else thread(isDaemon = true) {
+                    val n = VerzePc.novejsi()
+                    SwingUtilities.invokeLater {
+                        if (n != null) { novaVerze = n; r.obnov(); obnovDomu() }
+                        else javax.swing.JOptionPane.showMessageDialog(okno, TextyPc.dlg("ReCaption ${VerzePc.NAZEV} · novější verze se nenašla.", "ReCaption ${VerzePc.NAZEV} · no newer version found."),
+                            "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                    }
+                }
+            }.also { radky += it })
             // jazyk okna (zatím čeština, slovenština, angličtina – ostatní jazyky aplikace mají angličtinu); po novém spuštění
             add(volba("Jazyk aplikace", Nastaveni.JAZYKY_OKNA.map { it.second }, { Nastaveni.JAZYKY_OKNA.indexOfFirst { j -> j.first == nast.jazykAplikace }.coerceAtLeast(0) }) {
                 val novy = Nastaveni.JAZYKY_OKNA[it].first
