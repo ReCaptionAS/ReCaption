@@ -126,6 +126,8 @@ internal object RemotePlay {
         private val log: (String) -> Unit,
         /** Dekódovat obraz do sdílené paměti ([Obraz]) pro čtení titulků; false = jen spojení a počet snímků. */
         private val sObrazem: Boolean = false,
+        /** Čtyřmístný kód účtu na PS5, když o něj konzole požádá ([špatný] = minulý nesedí); null = nezadán. Volá se z vlákna knihovny. */
+        private val kodUctu: (spatny: Boolean) -> String? = { null },
     ) {
         @Volatile private var dekoder: Pointer? = null
         /** Snímků dekódovaných do obrazu (jen s [sObrazem]). */
@@ -145,7 +147,11 @@ internal object RemotePlay {
             override fun invoke(typ: Int, hodnota: Int, text: String?, ctx: Pointer?) {
                 when (typ) {
                     UDALOST_PRIPOJENO -> { pripojeno = true; stav("připojeno"); log("RP|připojeno") }
-                    UDALOST_KOD_UCTU -> { stav(if (hodnota == 1) "kód účtu · špatný" else "kód účtu · PS5 ho chce"); log("RP|PS5 chce kód účtu") }
+                    UDALOST_KOD_UCTU -> {
+                        stav(if (hodnota == 1) "kód účtu · špatný" else "kód účtu · PS5 ho chce"); log("RP|PS5 chce kód účtu")
+                        // odpověď mimo vlákno knihovny (dialog v okně čeká na hráče)
+                        Thread { kodUctu(hodnota == 1)?.let { pin -> relace?.let { s -> nactena?.pl_session_set_login_pin(s, pin) } } }.start()
+                    }
                     UDALOST_KONEC -> {
                         pripojeno = false
                         val popis = text?.takeIf { it.isNotBlank() } ?: nactena?.pl_quit_reason_string(hodnota) ?: "$hodnota"

@@ -25,6 +25,8 @@ internal class CteckaTv(
     private val zmena: () -> Unit,
     /** Klíče spárované konzole pro vestavěné spojení (rp_regist_key, rp_key). */
     private val klice: Pair<ByteArray, ByteArray>? = null,
+    /** Kód účtu na PS5 pro vestavěné spojení (uložený, nebo dotaz v okně). */
+    private val kodUctu: (Boolean) -> String? = { null },
 ) {
     /** Vestavěné spojení právě připojené (jen bez chiaki-ng) – pro stav a počet snímků. */
     @Volatile var spojeni: RemotePlay.Spojeni? = null
@@ -56,7 +58,7 @@ internal class CteckaTv(
      */
     private fun vestavene(n: Chiaki.Nalez) {
         val k = klice ?: run { chyba = "spárování · klíče nenalezeny"; faze = Faze.CHYBA; konec = true; return }
-        val s = RemotePlay.Spojeni(n.adresa, k.first, k.second, { t -> log("PS5 · $t") }, log, sObrazem = true)
+        val s = RemotePlay.Spojeni(n.adresa, k.first, k.second, { t -> log("PS5 · $t") }, log, sObrazem = true, kodUctu = kodUctu)
         spojeni = s
         log("Vestavěné spojení: ${konzole.jmeno} (${n.adresa}) · účet pro ReCaption")
         if (!s.spust()) { spojeni = null; return }

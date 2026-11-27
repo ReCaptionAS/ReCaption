@@ -30,7 +30,7 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
     fun vypis(): String = p.stringPropertyNames().sorted()
-        .filterNot { it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" }
+        .filterNot { it == "kodUctu" || it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" }
         .joinToString("\n") { "$it = ${p.getProperty(it)}" }
 
     /** Časy ručně odeslaných hlášení za poslední den (`ReportThrottle`). */
@@ -149,6 +149,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Překlad telefonu ve hře (jen hry s profilem, který telefon zná – u GTA VI jako na Androidu výchozí zapnuto). */
     var telefon: Boolean get() = text("telefon", "true") == "true"; set(v) = nastav("telefon", v)
+
+    /** Čtyřmístný kód účtu pro ReCaption na PS5 (jen když ho PS5 chce – vestavěné spojení; jako `Prefs.ps5LoginPin`). */
+    var kodUctu: String get() = text("kodUctu", ""); set(v) = nastav("kodUctu", v)
 
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)

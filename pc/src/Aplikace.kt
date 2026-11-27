@@ -873,6 +873,20 @@ private class Aplikace {
     /** Profil chiaki-ng: čtečka pro TV má vlastní (spárování účtem pro ReCaption), hraní na PC výchozí. */
     private fun profilChiaki() = if (nast.ctecka) Chiaki.PROFIL_CTECKY else null
 
+    /** Kód účtu na PS5 (4 číslice): uložený, a když nesedí nebo chybí, dotaz v okně (z vlákna knihovny, okno čeká). */
+    private fun kodUctuPs5(spatny: Boolean): String? {
+        if (!spatny && nast.kodUctu.length == 4) return nast.kodUctu
+        var pin: String? = null
+        SwingUtilities.invokeAndWait {
+            okno.toFront()
+            pin = javax.swing.JOptionPane.showInputDialog(okno,
+                (if (spatny) "Kód nesedí. " else "") + "PS5 chce kód účtu pro ReCaption (4 číslice):", "ReCaption",
+                javax.swing.JOptionPane.PLAIN_MESSAGE)?.filter { it.isDigit() }?.takeIf { it.length == 4 }
+        }
+        pin?.let { nast.kodUctu = it }
+        return pin
+    }
+
     /** Čtečka pro TV jede přes vestavěné spojení (volba + knihovna je v balíčku). */
     private fun vestaveneSpojeni() = nast.ctecka && nast.vestavene && RemotePlay.soubor() != null
 
@@ -1058,7 +1072,7 @@ private class Aplikace {
         // okno chiaki-ng se otevře přes celou plochu – ReCaption zpět dopředu při každém (znovu)připojení,
         // ne jen 12 s po zapnutí čtečky: PS5 může být v klidovém režimu a připojit se mnohem později
         var bylBezi = false
-        val t = CteckaTv(exe, k, { ctecka }, ::zapis, klice = klice, zmena = {
+        val t = CteckaTv(exe, k, { ctecka }, ::zapis, klice = klice, kodUctu = ::kodUctuPs5, zmena = {
             SwingUtilities.invokeLater {
                 obnovDomu()
                 val bezi = cteckaTv?.faze == CteckaTv.Faze.BEZI
@@ -1470,7 +1484,7 @@ private class Aplikace {
             val domuRadky = listOf(rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek)
                 .filter { it.isVisible }.map { "· " + it.obsah }
             val text = HlaseniPc.text(listOf("stav: " + velkyStav.text) + domuRadky, nast.vypis(), zaznam.text)
-            val tajne = listOfNotNull(nast.ucetId, nast.ucetCteckaId, DeeplPc.klic()).filter { it.isNotBlank() }
+            val tajne = listOfNotNull(nast.ucetId, nast.ucetCteckaId, DeeplPc.klic(), nast.kodUctu).filter { it.isNotBlank() }
             val doTv = nast.ctecka || nast.vystup != "pc"
             val obsah = HlaseniPc.Obsah(text, tajne, nast.hra.takeIf { it != "all" },
                 if (doTv) "tv" else null, nast.tvNazev.takeIf { doTv && it.isNotBlank() })
