@@ -79,6 +79,13 @@ Obe použitia majú vlastné spárovanie a vlastný účet – prepnutie v ⚙ �
   už bolo spárované Hrám na PC / na Macu, ReCaption spozná sám: „Účet · herný účet“.)
 - V hre na PS5 (Čítačka pre TV) sa hrá ďalej 🟢 herným účtom. Spárovaný 🔵 účet sa k PS5 pripája sám po Spustiť.
 
+<a id="hlaseni"></a>
+### Keď niečo nejde
+
+**⚙ → O aplikácii → Poslať vývojárovi** (aplikácia pre PC je zatiaľ po česky: *O aplikaci → Poslat vývojáři*): krátko napísať,
+čo sa stalo, a Poslať. ReCaption pošle hlásenie o stave (bez hesiel, kľúčov a čísel účtu) a ukáže kód, napríklad
+`K7M2-QX9P` – ten poslať vývojárovi.
+
 <a id="rozdily"></a>
 ### Windows a Mac
 

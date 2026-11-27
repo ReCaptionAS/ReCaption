@@ -79,6 +79,13 @@ Oba użycia mają własne sparowanie i własne konto – przełączenie w ⚙ �
   już sparowano Gram na PC / na Macu, ReCaption rozpozna sam: „Konto · konto do gry”.)
 - W grze na PS5 (Czytnik dla TV) gra się dalej 🟢 kontem do gry. Sparowane 🔵 konto łączy się z PS5 samo po Uruchom.
 
+<a id="hlaseni"></a>
+### Gdy coś nie działa
+
+**⚙ → O aplikacji → Wyślij deweloperowi** (aplikacja na PC jest na razie po czesku: *O aplikaci → Poslat vývojáři*): krótko
+opisać, co się stało, i wysłać. ReCaption wyśle raport o stanie (bez haseł, kluczy i numerów konta) i pokaże kod, np.
+`K7M2-QX9P` – ten kod wysłać deweloperowi.
+
 <a id="rozdily"></a>
 ### Windows i Mac
 
