@@ -49,8 +49,8 @@ final class HlaseniModel: ObservableObject {
     @Published var chyba: String?
     /// Přidat nejnovější hotovou dávku snímků (jako „Hlášení + dávka snímků“ na Androidu).
     @Published var sDavkou = true
-    /// Kategorie situace (titulky, ovládání, menu…), výchozí všechny zaškrtnuté – tester jen odškrtne (jako Android).
-    @Published var kategorie: Set<String> = Set(HlaseniIos.shared.kategorie)
+    /// Kategorie situace (titulky, ovládání, menu…), výchozí žádná, „Vše“ nahoře (jako Android).
+    @Published var kategorie: Set<String> = []   // výchozí nic (neoznačené = „-“), „Vše“ označí / odznačí všechny
 
     func poslat(appModel: Model) {
         guard !posila else { return }
@@ -210,7 +210,11 @@ struct HlaseniSekce: View {
         Section(Texty.t("hl_sekce")) {
             TextField(Texty.t("hl_popis"), text: $model.popis, axis: .vertical)
                 .lineLimit(2...5)
-            // čeho se hlášení týká (zaškrtnuté všechny, odškrtnout, co nesouvisí) – texty snd_cat_… jako na Androidu
+            // čeho se hlášení týká (výchozí nic, „Vše“ označí/odznačí všechny) – texty snd_cat_… jako na Androidu
+            Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "snd_cat_all"), isOn: Binding(
+                get: { model.kategorie.count == HlaseniIos.shared.kategorie.count },
+                set: { model.kategorie = $0 ? Set(HlaseniIos.shared.kategorie) : [] }))
+                .font(.body.bold())
             ForEach(HlaseniIos.shared.kategorie, id: \.self) { k in
                 Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "snd_cat_" + k), isOn: Binding(
                     get: { model.kategorie.contains(k) },

@@ -645,6 +645,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "snd_cat_ovladani" to "स्क्रीन पर नियंत्रण",
     "snd_cat_telefon" to "गेम में फ़ोन",
     "snd_cat_tipy" to "सुझाव",
+    "snd_cat_all" to "सभी",
     "snd_cat_titulky" to "गेम के सबटाइटल",
     "snd_cat_ukol" to "कार्य की पंक्ति",
     "snd_checking" to "जाँच हो रही है…",

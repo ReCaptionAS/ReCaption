@@ -34,7 +34,7 @@ object ReportUpload {
     /** Appka si hlášení poslala sama ([AutoReport]), ne hráč tlačítkem – stejně i pole `auto`/`duvod` v `info.json`. */
     const val HEADER_AUTO = "X-ReCaption-Auto"
     const val HEADER_REASON = "X-ReCaption-Duvod"
-    /** Kategorie situace, ke které se hlášení/snímky vztahují ([Category], multi-select, výchozí všechny). */
+    /** Kategorie situace, ke které se hlášení/snímky vztahují ([Category], multi-select, výchozí žádná – neoznačené = „-“). */
     const val HEADER_CATEGORY = "X-ReCaption-Kategorie"
     /** Hlavička se ořízne na tuhle délku (ochrana serveru), delší údaj je prostě zkrácený. */
     const val HEADER_MAX = 80
@@ -192,7 +192,7 @@ object ReportUpload {
 
     /**
      * Kategorie situace, ke které se hlášení / dávka snímků vztahuje (přání majitele 25. 11. 2026, ať jde na
-     * serverové stránce `/hlaseni` aspoň zběžně roztřídit, k čemu se co týká). Multi-select, výchozí všechny
+     * serverové stránce `/hlaseni` aspoň zběžně roztřídit, k čemu se co týká). Multi-select, od 1.4-rc23 výchozí žádná (neoznačené = „-“), „Vše“ označí/odznačí všechny
      * zaškrtnuté – tester je jen případně odškrtne. [key] jde do [HEADER_CATEGORY] i do `info.json` (pole
      * `kategorie`, kódy oddělené čárkou), text v nabídce je `snd_cat_<key>`.
      */

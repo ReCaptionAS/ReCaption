@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import cz.recaption.core.DiagLog
 import cz.recaption.core.ReportUpload
@@ -116,7 +117,8 @@ class ReportSender private constructor(
     /** Nepovinný popis od testera (⚙ → Poslat vývojáři), ať se nezapomene při Zkusit znovu. */
     private var descDraft = ""
     /** Kategorie situace (multi-select, výchozí všechny), ať se nezapomenou při Zkusit znovu. */
-    private var categories: MutableSet<ReportUpload.Category> = ReportUpload.Category.ALL.toMutableSet()
+    // výchozí nic (přání majitele 27. 11. 2026) – neoznačené = „-“; „Vše“ označí / odznačí všechny najednou
+    private var categories: MutableSet<ReportUpload.Category> = mutableSetOf()
 
     private fun t(k: String) = a.tx(k)
     private val alive: Boolean get() = dialog?.isShowing == true && !a.isFinishing && !cancel.get()
@@ -258,17 +260,48 @@ class ReportSender private constructor(
             setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
             tag = "snddesc"
         }.apply { layoutParams = ui.lp(top = 10) }
-        val catRows = ReportUpload.Category.values().map { categoryRow(it) }
+        val marks = HashMap<ReportUpload.Category, TextView>()
+        val catRows = ReportUpload.Category.values().map { categoryRow(it, marks) }
+        val allRow = allCategoriesRow(marks)
         val send = ui.button(t("snd_send"), primary = true) { descDraft = desc.text.toString(); send(b) }
         page(line(what), desc, line(t("snd_cat_h"), 14f, Theme.MUTED, top = 14),
-            *catRows.toTypedArray(), line(t("snd_private"), 14f, Theme.MUTED, top = 8),
+            allRow, *catRows.toTypedArray(), line(t("snd_private"), 14f, Theme.MUTED, top = 8),
             buttons = listOf(send, cancelButton()), focus = desc)
     }
 
     /** Řádek kategorie situace (multi-select): klepnutím se zaškrtne/odškrtne, bez překreslení celé stránky. */
-    private fun categoryRow(cat: ReportUpload.Category): LinearLayout {
+    private var allMark: TextView? = null
+
+    private fun paintMark(mark: TextView, on: Boolean) {
+        mark.text = if (on) "✔" else "○"
+        mark.setTextColor(if (on) Theme.OK else Theme.MUTED)
+    }
+
+    /** „Vše“: když nejsou označené všechny, označí všechny, jinak všechny odznačí. */
+    private fun allCategoriesRow(marks: Map<ReportUpload.Category, TextView>): LinearLayout {
+        val all = ReportUpload.Category.ALL
+        val mark = ui.text("", 16f).apply { layoutParams = LinearLayout.LayoutParams(ui.dp(26), LinearLayout.LayoutParams.WRAP_CONTENT) }
+        paintMark(mark, categories.containsAll(all))
+        allMark = mark
+        val row = ui.hbox().apply {
+            isFocusable = true; isClickable = true
+            background = ui.focusBg(Theme.CARD)
+            setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10))
+            addView(mark)
+            addView(ui.text(t("snd_cat_all"), 16f, bold = true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        row.setOnClickListener {
+            if (categories.containsAll(all)) categories.clear() else categories.addAll(all)
+            paintMark(mark, categories.containsAll(all))
+            marks.forEach { (c, m) -> paintMark(m, c in categories) }
+        }
+        return row.apply { layoutParams = ui.lp(top = 4) }
+    }
+
+    private fun categoryRow(cat: ReportUpload.Category, marks: MutableMap<ReportUpload.Category, TextView>): LinearLayout {
         val mark = ui.text(if (cat in categories) "✔" else "○", 16f, if (cat in categories) Theme.OK else Theme.MUTED)
             .apply { layoutParams = LinearLayout.LayoutParams(ui.dp(26), LinearLayout.LayoutParams.WRAP_CONTENT) }
+        marks[cat] = mark
         val label = ui.text(t("snd_cat_" + cat.key), 16f)
         val row = ui.hbox().apply {
             isFocusable = true; isClickable = true
@@ -279,8 +312,8 @@ class ReportSender private constructor(
         }
         row.setOnClickListener {
             if (cat in categories) categories.remove(cat) else categories.add(cat)
-            mark.text = if (cat in categories) "✔" else "○"
-            mark.setTextColor(if (cat in categories) Theme.OK else Theme.MUTED)
+            paintMark(mark, cat in categories)
+            allMark?.let { paintMark(it, categories.containsAll(ReportUpload.Category.ALL)) }
         }
         return row.apply { layoutParams = ui.lp(top = 4) }
     }
