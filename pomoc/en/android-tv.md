@@ -119,11 +119,12 @@ the TV and open the APK with a file manager (e.g. **File Commander** from Google
 The guide has 6 steps ("Step X of 6" at the top): **Languages** → Device and TV → Console → Translation (offline package, DeepL) →
 Showing subtitles → Connection → Done.
 
-- In the **Languages** step, below the languages, you choose how to continue: **Set up with a phone or computer (recommended)** – sign-in,
-  PS5 pairing and DeepL on one page on a phone or computer – or **Set up right on the TV** (everything with the remote).
+- In the **Languages** step, below the languages, you choose how to continue: **📱 Helper on an Android phone** (recommended) or
+  **🌐 Web in a browser** – sign-in, PS5 pairing and DeepL on a phone, iPhone or computer – or **📺 TV remote only**
+  (everything with the remote).
   Which way suits which device: [Getting started with ReCaption](zacit.md).
 - **Device:** **Full app on the TV** (recommended – the TV reads, translates and shows by itself). **Display only – the phone reads**
-  only for weaker TVs: ReCaption on a phone reads and translates, the TV shows the bar ([guide](pruvodce.html#tv=atv_display)).
+  only for weaker TVs: ReCaption on a phone reads and translates, the TV shows the bar ([guide](../pruvodce.html?lang=en#tv=atv_display)).
   It can be switched any time: ⚙ Settings → General → **Device**. The TV step is skipped on Android TV.
 - **Connecting the PlayStation:** you need a 🔵 account for ReCaption on the PS5 first – [PS5 guide](ps5.md#ucet).
 

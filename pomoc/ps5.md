@@ -83,16 +83,14 @@ Probuzená PS5 se zapne na 🔵 uživateli – pak se ovladačem přepnout na �
 <a id="parovani"></a>
 ## 5. Spárování (v tomto pořadí)
 
-V ReCaptionu krok „Připojení konzole“ (průvodce), nebo stránka **Konzole**. Šest kroků, u každého je vidět, kde se dělá:
+V ReCaptionu krok „Připojení konzole“ (průvodce), nebo stránka **Konzole**. Čtyři kroky („Spárování · 1 z 4“), u každého je vidět, kde se dělá:
 
 | Krok v ReCaptionu | Kde | Co udělat |
 |---|---|---|
-| 1 · Zapnout PlayStation | 🎮 PS5 | zapnout, stejná domácí síť jako zařízení s ReCaptionem |
-| 2 · Najít PlayStation | 📺 ReCaption | najde se samo; jinak adresa z PS5: Nastavení → Síť → Stav připojení → Adresa IPv4 |
-| 3 · 🔵 Účet pro ReCaption | 📺 ReCaption | **Použít účet 🔵 JMÉNO** (už ověřený), nebo **Přihlásit se účtem** |
-| 4 · Přihlášení | 📱 telefon / 💻 prohlížeč | e-mail a heslo **🔵** účtu na stránce Sony (viz [přehled](#kde)); ReCaption pak ukáže **„Ověřený účet: 🔵 JMÉNO“** |
-| 5 · Remote Play na PS5 | 🎮 PS5 | přepnout na uživatele **🔵 JMÉNO**, zkontrolovat bod 3 |
-| 6 · Číslo z PS5 | 🎮 PS5 → 📺 ReCaption | pod **🔵 JMÉNO**: Nastavení → Systém → Aplikace Remote Play → **Spárovat zařízení** (starší systém: Propojit zařízení); osmimístné číslo opsat do ReCaptionu (telefon ho přečte i kamerou) – platí pár minut |
+| 1 · PlayStation v síti a 🔵 účet | 🎮 PS5 + 📺 ReCaption | zapnout PS5 ve stejné domácí síti – najde se sama (jinak adresa z PS5: Nastavení → Síť → Stav připojení → Adresa IPv4); pak **Použít účet 🔵 JMÉNO** (už ověřený), nebo **Přihlásit se účtem** |
+| 2 · Přihlášení | 📱 telefon / 💻 prohlížeč | e-mail a heslo **🔵** účtu na stránce Sony (viz [přehled](#kde)); ReCaption pak ukáže **„Ověřený účet: 🔵 JMÉNO“** |
+| 3 · Remote Play na PS5 | 🎮 PS5 | přepnout na uživatele **🔵 JMÉNO**, zkontrolovat zapnuté Remote Play (bod 3) |
+| 4 · Číslo z PS5 | 🎮 PS5 → 📺 ReCaption | pod **🔵 JMÉNO**: Nastavení → Systém → Aplikace Remote Play → **Spárovat zařízení** (starší systém: Propojit zařízení); osmimístné číslo opsat do ReCaptionu (telefon ho přečte i kamerou) – platí pár minut |
 
 Hotovo: „Spárováno (účet 🔵 JMÉNO)“. **Pak se na PS5 přepnout zpět na 🟢 herní účet** a hrát. Spárování je jen jednou.
 

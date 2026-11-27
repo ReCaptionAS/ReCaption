@@ -117,8 +117,9 @@ Protect** – viz [Když instalace nejde](#play-protect).
 Průvodce má 6 kroků (nahoře „Krok X z 6“): **Jazyky** → Zařízení a TV → Konzole → Překlad (offline balíček, DeepL) →
 Zobrazení titulků → Připojení → Hotovo.
 
-- V kroku **Jazyky** se pod jazyky volí, jak dál: **Nastavit telefonem nebo počítačem (doporučeno)** – přihlášení,
-  spárování PS5 a DeepL na jedné stránce v telefonu nebo počítači – nebo **Nastavit přímo na TV** (vše ovladačem).
+- V kroku **Jazyky** se pod jazyky volí, jak dál: **📱 Pomocník v telefonu s Androidem** (doporučeno) nebo
+  **🌐 Web v prohlížeči** – přihlášení, spárování PS5 a DeepL v telefonu, iPhonu nebo počítači – nebo **📺 Jen ovladač TV**
+  (vše ovladačem).
   Která cesta pro které zařízení: [Začít s ReCaptionem](zacit.md).
 - **Zařízení:** **Celá appka v TV** (doporučeno – TV sama čte, překládá a ukazuje). **Jen zobrazovat – čte telefon**
   jen pro slabší TV: čte a překládá ReCaption v telefonu, TV ukazuje pruh ([průvodce](pruvodce.html#tv=atv_display)).
