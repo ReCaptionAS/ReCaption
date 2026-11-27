@@ -1,6 +1,6 @@
 # Zásady ochrany osobních údajů – ReCaption
 
-Platí od 26. 11. 2026 pro aplikaci ReCaption v TV, v Androidu (telefon, tablet, box s Android TV) a v počítači
+Platí od 27. 11. 2026 pro aplikaci ReCaption v TV, v Androidu (telefon, tablet, box s Android TV) a v počítači
 (Windows, Mac). ReCaption je zdarma, nemá reklamy, nemá vlastní účty ani přihlášení a nic neprodává.
 
 <a id="tv"></a>
@@ -50,10 +50,28 @@ Slouží k přesnějšímu překladu her; na serveru se po 30 dnech smažou.
 - *Poslat vývojáři* (tlačítko): hráč sám odešle hlášení o stavu aplikace (verze, model zařízení a TV, stav
   spojení, záznam událostí aplikace), případně s dávkou snímků obrazovky ze hry, pokud je sám nahrál a vybral,
   a s popisem, který sám napíše.
-- *Automatické hlášení vybraných chyb* (pád aplikace, zaseknuté čtení, opakované výpadky spojení; lze vypnout
-  v Nastavení → Experimentální): stejné hlášení bez snímků, nejvýš jednou denně.
+- *Automatické hlášení vybraných chyb* – viz níž.
 - Z hlášení se před odesláním odstraní klíče, přihlašovací údaje, čísla účtů a PIN. Hlášení se na serveru
   maže nejpozději po 30 dnech.
+
+<a id="automaticke"></a>
+**Automatické hlášení chyb.** Aby šlo opravit i chyby, o kterých hráč neví nebo je nenahlásí, aplikace u vybraných
+chyb sama pošle krátký technický záznam chyby. Výchozí zapnuto, vypíná se v Nastavení → Experimentální → Ladění
+a hlášení → Automatické hlášení vybraných chyb.
+
+- *Kdy:* pád aplikace, zamrznutí aplikace, pád části pro spojení s konzolí (pád a zamrznutí se zjistí až při dalším
+  spuštění), zaseknuté čtení titulků a opakované výpadky spojení s konzolí.
+- *Jak často:* pád a zamrznutí hned, aspoň 10 minut od minulého hlášení, nejvýš 6 za den; stejná chyba (stejné místo
+  v kódu) nejvýš jednou za den. Zaseknuté čtení a výpadky spojení nejvýš jednou za den, stejný druh nejvýš jednou za týden.
+- *Co se posílá (nic jiného):* druh chyby a čas; verze aplikace; verze systému (Android / iOS); model zařízení
+  (např. „Pixel 8“, „iPhone15,2“); typ TV (Android TV / LG / Samsung, bez modelu TV); výpis chyby (místa v kódu
+  aplikace, kde chyba nastala, a technická chybová hláška); posledních nejvýš 50 technických řádků záznamu aplikace
+  (spojení s konzolí, síť, rychlost čtení, paměť).
+- *Co se neposílá:* jméno konzole, TV ani účtu, čísla účtů, adresy v síti (IP, MAC), přihlašovací údaje a klíče,
+  texty ze hry a titulky, hra, nastavení, snímky obrazovky ani žádný popis. Řádky záznamu, které by takové údaje
+  mohly obsahovat, se vynechají celé, ostatní se před odesláním ještě projdou a jména a adresy se v nich skryjí.
+- *Komu a jak dlouho:* jen na server hlášení ReCaptionu (Cloudflare), vidí ho jen vývojář; maže se nejpozději
+  po 30 dnech. Slouží jen k opravě chyb.
 
 **Seznam her a aktualizace.** Aplikace si ze serveru ReCaptionu stahuje seznam podporovaných her a kontroluje
 novou verzi. Posílá se jen běžný požadavek bez údajů o hráči.

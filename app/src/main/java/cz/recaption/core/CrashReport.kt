@@ -59,8 +59,11 @@ object Redact {
     private val HEX = Regex("\\b[0-9a-fA-F]{16,}\\b")
     /** dlouhá čísla (číslo účtu PlayStation má kolem 19 číslic) */
     private val LONG_NUM = Regex("\\b\\d{15,}\\b")
-    /** base64 s doplněním (číslo účtu PlayStation v base64) */
-    private val B64 = Regex("(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{8,}={1,2}")
+    /**
+     * base64 s doplněním (číslo účtu PlayStation v base64). Za doplněním „=“ nesmí hned pokračovat písmeno ani číslice:
+     * jinak se jako base64 skrýval každý dlouhý název hodnoty („interval=50“, „measured=3.4%“ – hlášení 26. 11. 2026).
+     */
+    private val B64 = Regex("(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{8,}={1,2}(?![A-Za-z0-9+/=])")
     /** dlouhé tokeny ze směsi písmen a číslic (kódy z přihlášení) */
     private val TOKEN = Regex("(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]*\\d)(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]{24,}(?![A-Za-z0-9_])")
 

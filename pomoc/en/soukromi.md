@@ -3,7 +3,7 @@ lang: en
 ---
 # Privacy policy – ReCaption
 
-Effective 26 November 2026 for the ReCaption app on TVs, on Android (phone, tablet, Android TV box) and on computers
+Effective 27 November 2026 for the ReCaption app on TVs, on Android (phone, tablet, Android TV box) and on computers
 (Windows, Mac). ReCaption is free, has no ads, no accounts or login of its own, and sells nothing.
 
 <a id="tv"></a>
@@ -55,10 +55,30 @@ player name. Used for more accurate game translation; deleted from the server af
 - *Send to developer* (button): the player sends a report on the app's state (version, device and TV model,
   connection state, app event log), optionally with a batch of game screenshots they recorded and chose, and with
   a description they write.
-- *Automatic reports of selected errors* (app crash, stuck reading, repeated connection drops; can be turned off
-  in Settings → Experimental): the same report without screenshots, at most once a day.
+- *Automatic reports of selected errors* – see below.
 - Keys, credentials, account numbers and PINs are removed before sending. Reports are deleted from the server
   within 30 days.
+
+<a id="automaticke"></a>
+**Automatic error reports.** So that errors the player does not notice or report can be fixed too, the app sends
+a short technical error record on its own for selected errors. On by default; turn off in Settings → Experimental →
+Debugging and reports → Automatically report selected errors.
+
+- *When:* app crash, app freeze, crash of the console connection part (crashes and freezes are detected on the next
+  start), stuck subtitle reading and repeated connection drops.
+- *How often:* crashes and freezes right away, at least 10 minutes after the previous report, at most 6 a day; the
+  same error (same place in the code) at most once a day. Stuck reading and connection drops at most once a day, the
+  same kind at most once a week.
+- *What is sent (nothing else):* kind of error and time; app version; system version (Android / iOS); device model
+  (e.g. "Pixel 8", "iPhone15,2"); TV type (Android TV / LG / Samsung, without the TV model); the error output (the
+  places in the app's code where the error happened and the technical error message); at most the last 50 technical
+  lines of the app log (console connection, network, reading speed, memory).
+- *What is not sent:* the name of the console, TV or account, account numbers, network addresses (IP, MAC),
+  credentials and keys, game texts and subtitles, the game, settings, screenshots or any description. Log lines that
+  could contain such data are left out entirely; the others are checked again before sending and names and
+  addresses in them are hidden.
+- *To whom and for how long:* only to the ReCaption report server (Cloudflare), seen only by the developer; deleted
+  within 30 days at the latest. Used only to fix errors.
 
 **Game list and updates.** The app downloads the list of supported games from the ReCaption server and checks for
 new versions. Only a plain request without player data is sent.

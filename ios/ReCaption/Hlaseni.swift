@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import Network
 import Jadro
 
 /// Záznam událostí pro hlášení (posledních 300 řádků, jen v paměti) – jako udalosti.txt / DiagLog na Androidu.
@@ -38,6 +39,50 @@ enum Zaznam {
     static var vse: String {
         zamek.lock(); defer { zamek.unlock() }
         return radky.joined(separator: "\n")
+    }
+
+    /// Soubor se záznamem z minulého spuštění (od 1.4-rc12: dřív se záznam po zavření aplikace ztratil celý –
+    /// na Androidu ho drží udalosti.txt). Ukládá se jen při přechodu do pozadí a při nedostatku paměti, ne za každý řádek.
+    private static var soubor: URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("udalosti.txt")
+    }
+
+    /// Záznam, jak byl uložený před tímto spuštěním (načte se jednou při startu, další uložení ho nepřepíše).
+    static let minuleSpusteni: String = {
+        guard let f = soubor else { return "" }
+        return (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+    }()
+
+    static func ulozit() {
+        guard let f = soubor else { return }
+        _ = minuleSpusteni
+        try? vse.write(to: f, atomically: true, encoding: .utf8)
+    }
+
+    /// Změny sítě (Wi-Fi / mobilní / žádná) do záznamu – jako NET| na Androidu. Fronta monitoru je sériová.
+    private static let sit = NWPathMonitor()
+    private static var posledniSit = ""
+    private static func hlidatSit() {
+        sit.pathUpdateHandler = { path in
+            let druh = path.status != .satisfied ? "bez sítě"
+                : path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.cellular) ? "mobilní data" : "jiná"
+            let text = druh + (path.isConstrained ? " (úsporný režim dat)" : "")
+            if text != Zaznam.posledniSit { Zaznam.posledniSit = text; Zaznam.pis("NET|\(text)") }
+        }
+        sit.start(queue: DispatchQueue(label: "recaption.zaznam.sit"))
+    }
+
+    private static var pametHlidana = false
+    /// Varování systému o nedostatku paměti do záznamu (jako MEM| na Androidu); stačí zavolat jednou (hlavní vlákno).
+    static func hlidatPamet() {
+        if pametHlidana { return }
+        pametHlidana = true
+        _ = minuleSpusteni
+        hlidatSit()
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            Zaznam.pis("MEM|iOS hlásí nedostatek paměti")
+            Zaznam.ulozit()
+        }
     }
 }
 
@@ -124,6 +169,15 @@ final class HlaseniModel: ObservableObject {
         r.append("iOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(model)")
         r.append("Jazyk aplikace: \(Texty.jazyk) · překladu: \(d.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad) · hra: \(d.string(forKey: "hra_id") ?? "")")
         r.append("DeepL: " + ((DeeplUlozeni.nactiKlic() ?? "").isEmpty ? "ne" : "ano"))
+        // volby hráče: jen přepínače a čísla (názvy klíčů a hodnoty, žádné texty – ty můžou být účty nebo adresy)
+        let volby = d.dictionaryRepresentation().compactMap { k, v -> String? in
+            guard !k.hasPrefix("Apple"), !k.hasPrefix("NS"), !k.hasPrefix("com.apple"), !k.hasPrefix("AK"), !k.hasPrefix("PK") else { return nil }
+            // NSNumber jde převést na Bool vždy – přepínač se pozná podle typu CFBoolean
+            guard let n = v as? NSNumber else { return nil }
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return "\(k)=\(n.boolValue ? "ano" : "ne")" }
+            return "\(k)=\(n)"
+        }.sorted()
+        if !volby.isEmpty { r.append("Volby: " + volby.joined(separator: ", ")) }
         r.append("TV: připojeno \(m.tv.pripojeno) · " + m.tv.televize.map { "\($0.nazev) \($0.platforma ?? "") \($0.verze ?? "")" }.joined(separator: ", "))
         if let h = ps5.host { r.append("PS5: \(h.nazev) \(h.ip)") } else { r.append("PS5: nespárováno") }
         r.append("Spojení: \(ps5.spojeniStav.map { "\($0)" } ?? "neběží") · snímků \(ps5.snimku) · dekódováno \(ps5.dekodovanychSnimku)")
@@ -131,6 +185,11 @@ final class HlaseniModel: ObservableObject {
         r.append("")
         r.append("=== události ===")
         r.append(Zaznam.vse)
+        if !Zaznam.minuleSpusteni.isEmpty {
+            r.append("")
+            r.append("=== události z minulého spuštění (uložené při přechodu do pozadí) ===")
+            r.append(String(Zaznam.minuleSpusteni.suffix(30_000)))
+        }
         // konec záznamu knihovny chiaki-ng (spojení s PS5) – jako ps5-spojeni.txt v hlášení z Androidu
         let predchozi = Ps5Connection.konecZaznamu(radku: 120, predchozi: true)
         if !predchozi.isEmpty {
@@ -160,25 +219,53 @@ final class HlaseniModel: ObservableObject {
                                      tvPlatforma: tv?.platforma ?? "", tvVerze: tv?.verze ?? "", kategorie: kategorie)
     }
 
-    /// Adresa schránky z hlaseni.json → POST ZIPu → „KÓD“ nebo „!klíč chyby“.
-    /// Automatické hlášení vybrané chyby (jako AutoReportSender na Androidu): bez popisu a bez snímků, nejvýš 1× denně
-    /// a se stejným důvodem 1× týdně (počítá se od pokusu). Volba v Nastavení (auto_hlaseni), výchozí zapnuto jako Android.
-    static func automaticky(duvod: String, appModel: Model?) {
-        guard let appModel, UserDefaults.standard.object(forKey: "auto_hlaseni") as? Bool ?? true else { return }
+    /// Automatické hlášení vybrané chyby (jako AutoReportSender na Androidu) – jen technický otisk chyby (od 27. 11. 2026
+    /// kvůli GDPR): verze aplikace a iOS, model iPhonu, typ TV, výpis chyby ([chyba]) a technické řádky záznamu, bez jmen,
+    /// adres, titulků a snímků (HlaseniIos.automatickyText). Méně závažné nejvýš 1× denně a se stejným důvodem 1× týdně,
+    /// závažné (pád, zamrznutí) i víckrát denně, stejná chyba 1× denně (počítá se od pokusu). Volba v Nastavení
+    /// (auto_hlaseni), výchozí zapnuto jako Android. Popis pro hráče: pomoc/soukromi.md (#automaticke).
+    static func automaticky(duvod: String, appModel: Model?, chyba: String = "") {
+        #if targetEnvironment(simulator)
+        return   // zkouška v simulátoru (ios.yml) nesmí plnit seznam hlášení od hráčů (jako emulátor na Androidu)
+        #else
+        guard UserDefaults.standard.object(forKey: "auto_hlaseni") as? Bool ?? true else { return }
         let d = UserDefaults.standard
         let nyni = Int64(Date().timeIntervalSince1970 * 1000)
         let h = HlaseniIos.shared
-        guard h.smiAutomaticky(nyni: nyni, posledniCokoli: Int64(d.double(forKey: "auto_posledni")),
-                               posledniDuvod: Int64(d.double(forKey: "auto_posledni_" + duvod))) else { return }
-        d.set(Double(nyni), forKey: "auto_posledni"); d.set(Double(nyni), forKey: "auto_posledni_" + duvod)
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
-        let text = h.ocistit(text: "Automatické hlášení: \(duvod)\n\n" + stav(appModel), tajne: tajne)
-        let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info(appModel, popis: ""))) ?? Data()
+        if h.jeZavazne(duvod: duvod) {
+            let otisk = h.otisk(duvod: duvod, chyba: chyba)
+            let historie = d.string(forKey: "auto_vazne") ?? ""
+            guard h.smiZavazne(nyni: nyni, historie: historie, otisk: otisk) else { return }
+            d.set(h.pridejZavazne(historie: historie, nyni: nyni, otisk: otisk), forKey: "auto_vazne")
+        } else {
+            guard h.smiAutomaticky(nyni: nyni, posledniCokoli: Int64(d.double(forKey: "auto_posledni")),
+                                   posledniDuvod: Int64(d.double(forKey: "auto_posledni_" + duvod))) else { return }
+            d.set(Double(nyni), forKey: "auto_posledni"); d.set(Double(nyni), forKey: "auto_posledni_" + duvod)
+        }
+        let ps5 = Ps5Model.shared
+        var jmena = [DeeplUlozeni.nactiKlic(), ps5.ucet?.id, ps5.ucet?.jmeno, ps5.host?.nazev,
+                     XboxUcet.jmenoHrace, XboxUcet.jmenoKonzole == "Xbox" ? nil : XboxUcet.jmenoKonzole].compactMap { $0 } + XboxUcet.tajne
+        jmena += appModel?.tv.televize.map { $0.nazev } ?? []
+        let (v, b) = verze
+        let typTv = appModel?.tv.televize.first?.platforma ?? ""
+        let iosVerze = ProcessInfo.processInfo.operatingSystemVersionString
+        let text = h.automatickyText(duvod: duvod, fakta: [
+            "Aplikace|ReCaption pro iPhone \(v) (\(b))", "Systém|iOS \(iosVerze)", "Zařízení|\(model)", "Typ TV|\(typTv)",
+        ], chyba: chyba, radky: Zaznam.vse.components(separatedBy: "\n"), jmena: jmena.filter { !$0.isEmpty })
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        let info = h.automatickyInfo(verze: v, sestaveni: b, cas: f.string(from: Date()), zarizeni: model, ios: iosVerze,
+                                     typTv: typTv, duvod: duvod)
+        let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info)) ?? Data()
         Task {
             let vysledek = await odeslat(zip, druh: h.druh, auto: duvod)
             Zaznam.pis("AUTOSEND|\(duvod)|" + (vysledek.hasPrefix("!") ? vysledek : "ok \(vysledek)"))
         }
+        #endif
     }
+
+    /// Adresa schránky z hlaseni.json → POST ZIPu → „KÓD“ nebo „!klíč chyby“.
 
     private static func odeslat(_ zip: Data, druh: String, auto: String? = nil, kategorie: String = "") async -> String {
         let h = HlaseniIos.shared

@@ -30,6 +30,8 @@ final class Ps5Model: ObservableObject {
     @Published var odmitnuti = ""
     /// Zpomalilo čtení (ReadSlowdown, jako Android) – oranžový řádek ve stavu TV.
     @Published var pomaleCteni = false
+    /// Kdy naposledy šel do záznamu souhrn PERF| (ms od spuštění, [ms]).
+    private var perfV: Int64 = 0
     private let pomale = PomaleCteni()
     /// Kdy spojení skončilo (s) – opakované výpadky (3 za 90 s, Ps5.flapping) pošlou automatické hlášení.
     private var konceSpojeni: [TimeInterval] = []
@@ -367,6 +369,13 @@ final class Ps5Model: ObservableObject {
         let ted0 = Self.ms()
         let pom = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: spojeniStav == .pripojeno, videt: true)
         if pom != pomaleCteni { pomaleCteni = pom; Zaznam.pis("SLOW|" + (pom ? "čtení zpomalilo" : "čtení zase v pořádku")) }
+        // jednou za půl minuty souhrn rychlosti (jako PERF| na Androidu) – jen čísla, která už jsou spočítaná
+        if ted0 - perfV >= 30_000, spojeniStav == .pripojeno {
+            perfV = ted0
+            let p = ProcessInfo.processInfo
+            Zaznam.pis("PERF|čtení=\(TitulkyCteni.precteno)|průměr=\(TitulkyCteni.rychlostMs)ms|snímků=\(snimku)|dekódováno=\(dekodovanychSnimku)" +
+                "|obraz=\(velikostObrazu)|teplota=\(p.thermalState.rawValue)|úspora=\(p.isLowPowerModeEnabled)")
+        }
         // Xbox si obraz hlídá sám (XboxSpojeni: bez snímku do 25 s spojení znovu)
         if s is XboxSpojeni { return }
         guard case .pripojeno = spojeniStav, let od = pripojenoOd else { return }
