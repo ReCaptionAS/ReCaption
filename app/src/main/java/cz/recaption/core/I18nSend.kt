@@ -7,7 +7,7 @@ package cz.recaption.core
  */
 internal val SEND_S: Map<String, Pair<String, String>> = mapOf(
     "asend_row" to ("Automatické hlášení vybraných chyb" to "Automatické hlásenie vybraných chýb"),
-    "asend_desc" to ("U vybraných chyb (např. přerušení spojení nebo zaseknuté čtení) appka pošle stejné hlášení jako „Poslat vývojáři“ (bez dávky snímků) sama, bez dotazu – nejvýš jednou za den." to "Pri vybraných chybách (napr. prerušenie spojenia alebo zaseknuté čítanie) appka pošle rovnaké hlásenie ako „Poslať vývojárovi“ (bez dávky snímok) sama, bez otázky – najviac raz za deň."),
+    "asend_desc" to ("U vybraných chyb (pád, zamrznutí, zaseknuté čtení, výpadky spojení) appka sama pošle krátký technický záznam chyby: verzi appky a systému, model zařízení, typ TV, výpis chyby a technické řádky záznamu. Bez jmen, adres v síti, titulků a snímků. Závažné chyby hned, ostatní nejvýš jednou za den." to "Pri vybraných chybách (pád, zamrznutie, zaseknuté čítanie, výpadky spojenia) appka sama pošle krátky technický záznam chyby: verziu appky a systému, model zariadenia, typ TV, výpis chyby a technické riadky záznamu. Bez mien, adries v sieti, titulkov a snímok. Závažné chyby hneď, ostatné najviac raz za deň."),
     "snd_btn" to ("Poslat vývojáři" to "Poslať vývojárovi"),
     "snd_checking" to ("Zjišťování…" to "Zisťovanie…"),
     "snd_off" to ("Odesílání · zatím nenastavené" to "Odosielanie · zatiaľ nenastavené"),
@@ -66,7 +66,7 @@ internal val SEND_S: Map<String, Pair<String, String>> = mapOf(
 internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     Lang.EN to mapOf(
         "asend_row" to "Automatically report selected errors",
-        "asend_desc" to "For selected errors (e.g. a connection interruption or stuck reading) the app sends the same report as \"Send to developer\" (without a snapshot batch) on its own, without asking – at most once a day.",
+        "asend_desc" to "For selected errors (crash, freeze, stuck reading, connection drops) the app sends a short technical error record on its own: app and system version, device model, TV type, the error output and technical log lines. No names, network addresses, subtitles or snapshots. Serious errors right away, others at most once a day.",
         "snd_btn" to "Send to developer",
         "snd_checking" to "Checking…",
         "snd_off" to "Sending · not set up yet",
@@ -123,7 +123,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.PL to mapOf(
         "asend_row" to "Automatyczne zgłaszanie wybranych błędów",
-        "asend_desc" to "Przy wybranych błędach (np. przerwanie połączenia lub zablokowane odczytywanie) aplikacja sama wysyła taki sam raport jak „Wysłać do twórcy” (bez serii zrzutów), bez pytania – najwyżej raz dziennie.",
+        "asend_desc" to "Przy wybranych błędach (awaria, zawieszenie, zablokowane odczytywanie, zrywanie połączenia) aplikacja sama wysyła krótki techniczny zapis błędu: wersję aplikacji i systemu, model urządzenia, typ TV, opis błędu i techniczne wiersze dziennika. Bez nazw, adresów w sieci, napisów i zrzutów. Poważne błędy od razu, pozostałe najwyżej raz dziennie.",
         "snd_btn" to "Wysłać do twórcy",
         "snd_checking" to "Sprawdzanie…",
         "snd_off" to "Wysyłanie · jeszcze nieustawione",
@@ -180,7 +180,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.DE to mapOf(
         "asend_row" to "Ausgewählte Fehler automatisch melden",
-        "asend_desc" to "Bei ausgewählten Fehlern (z. B. einer Verbindungsunterbrechung oder hängengebliebenem Lesen) sendet die App denselben Bericht wie „An Entwickler senden“ (ohne Bilderserie) von selbst, ohne zu fragen – höchstens einmal täglich.",
+        "asend_desc" to "Bei ausgewählten Fehlern (Absturz, Einfrieren, hängendes Lesen, Verbindungsabbrüche) sendet die App selbst einen kurzen technischen Fehlerbericht: App- und Systemversion, Gerätemodell, TV-Typ, Fehlerausgabe und technische Protokollzeilen. Ohne Namen, Netzwerkadressen, Untertitel und Bilder. Schwere Fehler sofort, andere höchstens einmal am Tag.",
         "snd_btn" to "An Entwickler senden",
         "snd_checking" to "Wird geprüft…",
         "snd_off" to "Senden · noch nicht eingerichtet",
@@ -237,7 +237,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.HU to mapOf(
         "asend_row" to "Kiválasztott hibák automatikus jelentése",
-        "asend_desc" to "Kiválasztott hibáknál (pl. kapcsolat-megszakadás vagy beragadt olvasás) az alkalmazás magától, kérdés nélkül elküldi ugyanazt a jelentést, mint a „Küldés a fejlesztőnek” (képsorozat nélkül) – naponta legfeljebb egyszer.",
+        "asend_desc" to "Kiválasztott hibáknál (összeomlás, lefagyás, elakadt olvasás, kapcsolat-megszakadások) az alkalmazás magától elküld egy rövid technikai hibajegyzetet: az alkalmazás és a rendszer verzióját, az eszköz típusát, a TV típusát, a hiba kimenetét és a napló technikai sorait. Nevek, hálózati címek, feliratok és képek nélkül. Súlyos hibáknál azonnal, a többinél legfeljebb naponta egyszer.",
         "snd_btn" to "Küldés a fejlesztőnek",
         "snd_checking" to "Ellenőrzés…",
         "snd_off" to "Küldés · még nincs beállítva",
@@ -294,7 +294,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.UK to mapOf(
         "asend_row" to "Автоматично повідомляти про вибрані помилки",
-        "asend_desc" to "При вибраних помилках (напр. переривання з'єднання або зависле читання) застосунок сам, без запитання, надсилає той самий звіт, що й „Надіслати розробнику” (без серії знімків) – щонайбільше раз на день.",
+        "asend_desc" to "При вибраних помилках (збій, зависання, застрягле зчитування, обриви з'єднання) застосунок сам надсилає короткий технічний запис помилки: версію застосунку й системи, модель пристрою, тип ТВ, опис помилки та технічні рядки журналу. Без імен, мережевих адрес, субтитрів і знімків. Серйозні помилки одразу, інші щонайбільше раз на день.",
         "snd_btn" to "Надіслати розробнику",
         "snd_checking" to "Перевірка…",
         "snd_off" to "Надсилання · ще не налаштовано",
@@ -351,7 +351,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.ES to mapOf(
         "asend_row" to "Informar automáticamente de errores seleccionados",
-        "asend_desc" to "Ante errores seleccionados (p. ej. una interrupción de la conexión o una lectura atascada) la app envía por sí sola, sin preguntar, el mismo informe que \"Enviar al desarrollador\" (sin lote de capturas) – como máximo una vez al día.",
+        "asend_desc" to "Ante errores seleccionados (cierre inesperado, bloqueo, lectura atascada, cortes de conexión) la app envía por sí sola un breve registro técnico del error: versión de la app y del sistema, modelo del dispositivo, tipo de TV, la salida del error y líneas técnicas del registro. Sin nombres, direcciones de red, subtítulos ni capturas. Errores graves al momento, los demás como máximo una vez al día.",
         "snd_btn" to "Enviar al desarrollador",
         "snd_checking" to "Comprobando…",
         "snd_off" to "Envío · aún no configurado",
@@ -408,7 +408,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.FR to mapOf(
         "asend_row" to "Signaler automatiquement certaines erreurs",
-        "asend_desc" to "Pour certaines erreurs (par ex. une coupure de connexion ou une lecture bloquée), l'appli envoie d'elle-même, sans demander, le même rapport que « Envoyer au développeur » (sans lot de captures) – au plus une fois par jour.",
+        "asend_desc" to "Pour certaines erreurs (plantage, blocage, lecture figée, coupures de connexion), l'appli envoie d'elle-même un court relevé technique de l'erreur : version de l'appli et du système, modèle de l'appareil, type de TV, sortie de l'erreur et lignes techniques du journal. Sans noms, adresses réseau, sous-titres ni captures. Erreurs graves immédiatement, les autres au plus une fois par jour.",
         "snd_btn" to "Envoyer au développeur",
         "snd_checking" to "Vérification…",
         "snd_off" to "Envoi · pas encore configuré",
@@ -465,7 +465,7 @@ internal val SEND_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.IT to mapOf(
         "asend_row" to "Segnalare automaticamente gli errori selezionati",
-        "asend_desc" to "Per gli errori selezionati (es. un'interruzione della connessione o una lettura bloccata) l'app invia da sola, senza chiedere, lo stesso rapporto di \"Inviare allo sviluppatore\" (senza il gruppo di istantanee) – al massimo una volta al giorno.",
+        "asend_desc" to "Per gli errori selezionati (arresto anomalo, blocco, lettura bloccata, interruzioni di connessione) l'app invia da sola un breve resoconto tecnico dell'errore: versione dell'app e del sistema, modello del dispositivo, tipo di TV, output dell'errore e righe tecniche del registro. Senza nomi, indirizzi di rete, sottotitoli né istantanee. Errori gravi subito, gli altri al massimo una volta al giorno.",
         "snd_btn" to "Inviare allo sviluppatore",
         "snd_checking" to "Verifica…",
         "snd_off" to "Invio · non ancora configurato",

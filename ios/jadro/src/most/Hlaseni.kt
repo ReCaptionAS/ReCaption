@@ -32,6 +32,41 @@ object HlaseniIos {
     /** Smí se teď poslat automatické hlášení? (nejvýš 1× denně, se stejným důvodem 1× týdně; časy v ms, 0 = nikdy) */
     fun smiAutomaticky(nyni: Long, posledniCokoli: Long, posledniDuvod: Long): Boolean =
         cz.recaption.core.AutoReport.allowed(nyni, posledniCokoli, posledniDuvod)
+    /** Pád aplikace / zamrznutí (hlášení systému o pádu, MetricKit) – závažné chyby s vlastním odstupem. */
+    val duvodPad: String get() = cz.recaption.core.AutoReport.REASON_CRASH
+    val duvodZamrznuti: String get() = cz.recaption.core.AutoReport.REASON_ANR
+    fun jeZavazne(duvod: String): Boolean = duvod in cz.recaption.core.AutoReport.SERIOUS
+    /** Otisk chyby (stejné místo pádu = stejný otisk) – stejná závažná chyba se hlásí nejvýš jednou za den. */
+    fun otisk(duvod: String, chyba: String): String = cz.recaption.core.AutoReport.signature(duvod, chyba)
+    /** Smí se poslat hlášení závažné chyby? [historie] = dřívější („čas|otisk,…“), jiná chyba projde i týž den. */
+    fun smiZavazne(nyni: Long, historie: String, otisk: String): Boolean =
+        cz.recaption.core.AutoReport.allowedSerious(nyni, historie, otisk)
+    fun pridejZavazne(historie: String, nyni: Long, otisk: String): String =
+        cz.recaption.core.AutoReport.addSerious(historie, nyni, otisk)
+
+    /**
+     * Text automatického hlášení – jen technický otisk chyby (AutoReport.minimal jako na Androidu): [fakta] = řádky
+     * „Popis|hodnota“, [chyba] = výpis pádu ("" = žádný), [radky] = záznam událostí, [jmena] = jména a klíče ke skrytí.
+     */
+    fun automatickyText(duvod: String, fakta: List<String>, chyba: String, radky: List<String>, jmena: List<String>): String =
+        cz.recaption.core.AutoReport.minimal(duvod,
+            fakta.map { it.substringBefore('|') to it.substringAfter('|', "") },
+            chyba.ifEmpty { null }, radky, jmena)
+
+    /** `info.json` automatického hlášení – jen údaje z jeho hlavičky (verze, systém, model, typ TV) a důvod. */
+    fun automatickyInfo(verze: String, sestaveni: String, cas: String, zarizeni: String, ios: String, typTv: String,
+                        duvod: String): String =
+        ReportUpload.infoJson(listOf(
+            "verze" to verze,
+            "sestaveni" to sestaveni,
+            "cas" to cas,
+            "zarizeni" to zarizeni,
+            "ios" to ios,
+            "typTv" to typTv.ifEmpty { null },
+            "auto" to true,
+            "duvod" to duvod,
+        ))
+
     /** Kolik konců spojení během [okno] ms = opakované výpadky (Ps5.FLAP_COUNT za Ps5.FLAP_WINDOW_MS). */
     val vypadkuNaHlaseni: Int get() = cz.recaption.core.Ps5.FLAP_COUNT
     val oknoVypadku: Long get() = cz.recaption.core.Ps5.FLAP_WINDOW_MS

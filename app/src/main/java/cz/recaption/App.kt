@@ -14,6 +14,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // pád v nativní části / zamrznutí od minulého spuštění (Android 11+) → automatické hlášení, na pozadí
+        try { ExitReasons.check(this) } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 35) registerActivityLifecycleCallbacks(SystemBarsPadding)
         TvLog.file = File(filesDir, TvLog.FILE)
         // titulky ke čtení v telefonu: historie v souboru, posledních pár do paměti na pozadí

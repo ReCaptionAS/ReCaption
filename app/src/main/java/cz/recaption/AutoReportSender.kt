@@ -19,30 +19,67 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Appka si sama pošle hlášení u vybraných chyb ([AutoReport]) – bez dialogu, na vlastním vlákně, stejnou
- * cestou na server jako [ReportSender] (jen „hlášení“, bez dávky snímků). Volá se z místa, kde chyba
- * nastane (`TranslatorService`, `CrashLog`); sama ověří volbu ([Prefs.autoReport]), adresu serveru a
- * odstup od posledního odeslání ([AutoReport.allowed]) – co se nepovede, appka jen tiše zahodí, tlačítko
- * „Poslat vývojáři“ zůstává jako záloha.
+ * cestou na server jako [ReportSender]. Volá se z místa, kde chyba nastane (`TranslatorService`, `CrashLog`,
+ * [ExitReasons]); sama ověří volbu ([Prefs.autoReport]), adresu serveru a odstup od posledního odeslání
+ * ([AutoReport.allowed], u závažných chyb [AutoReport.allowedSerious]) – co se nepovede, appka jen tiše zahodí,
+ * tlačítko „Poslat vývojáři“ zůstává jako záloha.
+ *
+ * Posílá jen technický otisk chyby ([AutoReport.minimal], od 27. 11. 2026 kvůli GDPR) – ne celé hlášení:
+ * verze aplikace a systému, model zařízení, typ TV, výpis chyby a technické řádky záznamu bez jmen a adres.
  */
 object AutoReportSender {
-    /** [reportText] = už hotové hlášení (po pádu appka posílá to z minulého běhu), null = sestaví se aktuální. */
-    fun maybeSend(c: Context, reason: String, reportText: String? = null) {
+    /** [crash] = výpis chyby (pád, zamrznutí), null = jen záznam událostí (výpadky spojení, zaseknuté čtení). */
+    fun maybeSend(c: Context, reason: String, crash: String? = null) {
         val ctx = c.applicationContext
         // emulátor zkoušky na GitHubu (pád uvnitř ML Kit při stahování balíčku) by zaplnil seznam hlášení od testerů
         if (NetInfo.isEmulator || !Prefs.autoReport(ctx)) return
         val now = System.currentTimeMillis()
-        if (!AutoReport.allowed(now, Prefs.autoReportLastAny(ctx), Prefs.autoReportLastReason(ctx, reason))) return
         // odstup se počítá od pokusu, ne od úspěchu – ať appka při výpadku sítě nezkouší pořád znovu
-        Prefs.setAutoReportLastAny(ctx, now)
-        Prefs.setAutoReportLastReason(ctx, reason, now)
-        Thread({ send(ctx, reason, reportText) }, "tp-auto-hlaseni").apply { isDaemon = true; start() }
+        if (reason in AutoReport.SERIOUS) {
+            // závažná chyba: jiná projde hned (aspoň 10 min od minulé), stejná jednou za den, nejvýš 6 za den
+            val sig = AutoReport.signature(reason, crash)
+            if (!AutoReport.allowedSerious(now, Prefs.autoReportSerious(ctx), sig)) return
+            Prefs.setAutoReportSerious(ctx, AutoReport.addSerious(Prefs.autoReportSerious(ctx), now, sig))
+        } else {
+            if (!AutoReport.allowed(now, Prefs.autoReportLastAny(ctx), Prefs.autoReportLastReason(ctx, reason))) return
+            Prefs.setAutoReportLastAny(ctx, now)
+            Prefs.setAutoReportLastReason(ctx, reason, now)
+        }
+        Thread({ send(ctx, reason, crash) }, "tp-auto-hlaseni").apply { isDaemon = true; start() }
     }
 
-    private fun send(ctx: Context, reason: String, reportText: String?) {
+    /** Jména, která se v hlášení nesmí objevit (konzole, TV, účty) – navíc ke klíčům z [DiagReport.secrets]. */
+    private fun names(c: Context): List<String> {
+        val out = mutableListOf<String>()
+        out += DiagReport.secrets(c)
+        Prefs.ps5Hosts(c).forEach { out += it.name }
+        Prefs.ps5Host(c)?.let { out += it.name }
+        out += Prefs.psnName(c)
+        Prefs.phoneAccounts(c).forEach { out += it.name }
+        runCatching { XboxAccount.gamertag(c) }.getOrNull()?.let { out += it }
+        TvSender.lastSeen?.announce?.model?.let { out += it }
+        return out.filter { it.isNotBlank() }
+    }
+
+    /** Technický otisk chyby ([AutoReport.minimal]). */
+    private fun text(c: Context, reason: String, crash: String?): String = AutoReport.minimal(
+        reason,
+        listOf(
+            "Aplikace" to "ReCaption ${BuildInfo.VERSION.removePrefix("verze ")} (${BuildInfo.VERSION_CODE})",
+            "Systém" to "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+            "Zařízení" to (Build.MANUFACTURER + " " + Build.MODEL),
+            "Typ TV" to Prefs.tvType(c).key,
+        ),
+        crash,
+        EventFile.tail(400).lines(),
+        names(c),
+    )
+
+    private fun send(ctx: Context, reason: String, crash: String?) {
         try {
             val cfgText = get(ReportUpload.CONFIG_URL)
             val cfg = ReportUpload.config(cfgText) ?: return
-            val text = (reportText ?: DiagReport.build(ctx).full).toByteArray(Charsets.UTF_8)
+            val text = text(ctx, reason, crash).toByteArray(Charsets.UTF_8)
             val info = info(ctx, reason).toByteArray(Charsets.UTF_8)
             val zip = pack(text, info)
             if (zip.size.toLong() > cfg.maxBytes) return
@@ -64,27 +101,17 @@ object AutoReportSender {
         return out.toByteArray()
     }
 
-    /** `info.json`: stejné technické údaje jako u ručního hlášení, navíc `auto`/`duvod`. */
-    private fun info(c: Context, reason: String): String {
-        val tv = TvSender.lastSeen?.announce
-        return ReportUpload.infoJson(listOf(
-            "verze" to BuildInfo.VERSION.removePrefix("verze "),
-            "verzeKod" to BuildInfo.VERSION_CODE,
-            "cas" to SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.ROOT).format(Date()),
-            "zarizeni" to (Build.MANUFACTURER + " " + Build.MODEL),
-            "androidSdk" to Build.VERSION.SDK_INT,
-            "jeTv" to Prefs.isTv(c),
-            "typTv" to Prefs.tvType(c).key,
-            "konzole" to Prefs.console(c).code,
-            "hra" to Prefs.gameId(c),
-            "jazykPrekladu" to Prefs.lang(c).code,
-            "jazykAplikace" to Prefs.uiLang(c).code,
-            "tvPlatforma" to tv?.platform,
-            "tvVerze" to tv?.version,
-            "auto" to true,
-            "duvod" to reason,
-        ))
-    }
+    /** `info.json`: jen to, co je v hlášení nahoře (verze, systém, model zařízení, typ TV), navíc `auto`/`duvod`. */
+    private fun info(c: Context, reason: String): String = ReportUpload.infoJson(listOf(
+        "verze" to BuildInfo.VERSION.removePrefix("verze "),
+        "verzeKod" to BuildInfo.VERSION_CODE,
+        "cas" to SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.ROOT).format(Date()),
+        "zarizeni" to (Build.MANUFACTURER + " " + Build.MODEL),
+        "androidSdk" to Build.VERSION.SDK_INT,
+        "typTv" to Prefs.tvType(c).key,
+        "auto" to true,
+        "duvod" to reason,
+    ))
 
     private fun headerSafe(s: String?): String? =
         s?.trim()?.filter { it.code >= 32 }?.take(ReportUpload.HEADER_MAX)?.takeIf { it.isNotEmpty() }
@@ -121,11 +148,9 @@ object AutoReportSender {
             h.setRequestProperty(ReportUpload.HEADER_KIND, ReportUpload.KIND_REPORT)
             h.setRequestProperty(ReportUpload.HEADER_AUTO, "1")
             h.setRequestProperty(ReportUpload.HEADER_REASON, reason)
-            val tv = TvSender.lastSeen?.announce
+            // jen model zařízení a typ TV (ne model TV ani hra) – stejné údaje jako v hlášení
             headerSafe(Build.MANUFACTURER + " " + Build.MODEL)?.let { h.setRequestProperty(ReportUpload.HEADER_DEVICE, it) }
             headerSafe(Prefs.tvType(c).key)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_TYPE, it) }
-            headerSafe(listOfNotNull(tv?.platform, tv?.version).joinToString(" "))?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
-            headerSafe(Prefs.gameId(c).takeIf { it != "all" })?.let { h.setRequestProperty(ReportUpload.HEADER_GAME, it) }
             h.outputStream.use { it.write(zip) }
             val status = h.responseCode
             status == 200 || status == 201

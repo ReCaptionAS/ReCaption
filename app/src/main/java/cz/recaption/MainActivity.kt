@@ -238,7 +238,7 @@ class MainActivity : Activity() {
         }
         EventFile.init(this)
         crashNote = CrashLog.takeUnseen(this)
-        if (crashNote) AutoReportSender.maybeSend(this, cz.recaption.core.AutoReport.REASON_CRASH)
+        if (crashNote) AutoReportSender.maybeSend(this, cz.recaption.core.AutoReport.REASON_CRASH, CrashLog.last(this))
         ui = Ui(this)
         initXbox()
         buildShell()

@@ -143,25 +143,53 @@ final class HlaseniModel: ObservableObject {
                                      tvPlatforma: tv?.platforma ?? "", tvVerze: tv?.verze ?? "", kategorie: kategorie)
     }
 
-    /// Adresa schránky z hlaseni.json → POST ZIPu → „KÓD“ nebo „!klíč chyby“.
-    /// Automatické hlášení vybrané chyby (jako AutoReportSender na Androidu): bez popisu a bez snímků, nejvýš 1× denně
-    /// a se stejným důvodem 1× týdně (počítá se od pokusu). Volba v Nastavení (auto_hlaseni), výchozí zapnuto jako Android.
-    static func automaticky(duvod: String, appModel: Model?) {
-        guard let appModel, UserDefaults.standard.object(forKey: "auto_hlaseni") as? Bool ?? true else { return }
+    /// Automatické hlášení vybrané chyby (jako AutoReportSender na Androidu) – jen technický otisk chyby (od 27. 11. 2026
+    /// kvůli GDPR): verze aplikace a iOS, model iPhonu, typ TV, výpis chyby ([chyba]) a technické řádky záznamu, bez jmen,
+    /// adres, titulků a snímků (HlaseniIos.automatickyText). Méně závažné nejvýš 1× denně a se stejným důvodem 1× týdně,
+    /// závažné (pád, zamrznutí) i víckrát denně, stejná chyba 1× denně (počítá se od pokusu). Volba v Nastavení
+    /// (auto_hlaseni), výchozí zapnuto jako Android. Popis pro hráče: pomoc/soukromi.md (#automaticke).
+    static func automaticky(duvod: String, appModel: Model?, chyba: String = "") {
+        #if targetEnvironment(simulator)
+        return   // zkouška v simulátoru (ios.yml) nesmí plnit seznam hlášení od hráčů (jako emulátor na Androidu)
+        #else
+        guard UserDefaults.standard.object(forKey: "auto_hlaseni") as? Bool ?? true else { return }
         let d = UserDefaults.standard
         let nyni = Int64(Date().timeIntervalSince1970 * 1000)
         let h = HlaseniIos.shared
-        guard h.smiAutomaticky(nyni: nyni, posledniCokoli: Int64(d.double(forKey: "auto_posledni")),
-                               posledniDuvod: Int64(d.double(forKey: "auto_posledni_" + duvod))) else { return }
-        d.set(Double(nyni), forKey: "auto_posledni"); d.set(Double(nyni), forKey: "auto_posledni_" + duvod)
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
-        let text = h.ocistit(text: "Automatické hlášení: \(duvod)\n\n" + stav(appModel), tajne: tajne)
-        let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info(appModel, popis: ""))) ?? Data()
+        if h.jeZavazne(duvod: duvod) {
+            let otisk = h.otisk(duvod: duvod, chyba: chyba)
+            let historie = d.string(forKey: "auto_vazne") ?? ""
+            guard h.smiZavazne(nyni: nyni, historie: historie, otisk: otisk) else { return }
+            d.set(h.pridejZavazne(historie: historie, nyni: nyni, otisk: otisk), forKey: "auto_vazne")
+        } else {
+            guard h.smiAutomaticky(nyni: nyni, posledniCokoli: Int64(d.double(forKey: "auto_posledni")),
+                                   posledniDuvod: Int64(d.double(forKey: "auto_posledni_" + duvod))) else { return }
+            d.set(Double(nyni), forKey: "auto_posledni"); d.set(Double(nyni), forKey: "auto_posledni_" + duvod)
+        }
+        let ps5 = Ps5Model.shared
+        var jmena = [DeeplUlozeni.nactiKlic(), ps5.ucet?.id, ps5.ucet?.jmeno, ps5.host?.nazev,
+                     XboxUcet.jmenoHrace, XboxUcet.jmenoKonzole == "Xbox" ? nil : XboxUcet.jmenoKonzole].compactMap { $0 } + XboxUcet.tajne
+        jmena += appModel?.tv.televize.map { $0.nazev } ?? []
+        let (v, b) = verze
+        let typTv = appModel?.tv.televize.first?.platforma ?? ""
+        let iosVerze = ProcessInfo.processInfo.operatingSystemVersionString
+        let text = h.automatickyText(duvod: duvod, fakta: [
+            "Aplikace|ReCaption pro iPhone \(v) (\(b))", "Systém|iOS \(iosVerze)", "Zařízení|\(model)", "Typ TV|\(typTv)",
+        ], chyba: chyba, radky: Zaznam.vse.components(separatedBy: "\n"), jmena: jmena.filter { !$0.isEmpty })
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        let info = h.automatickyInfo(verze: v, sestaveni: b, cas: f.string(from: Date()), zarizeni: model, ios: iosVerze,
+                                     typTv: typTv, duvod: duvod)
+        let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info)) ?? Data()
         Task {
             let vysledek = await odeslat(zip, druh: h.druh, auto: duvod)
             Zaznam.pis("AUTOSEND|\(duvod)|" + (vysledek.hasPrefix("!") ? vysledek : "ok \(vysledek)"))
         }
+        #endif
     }
+
+    /// Adresa schránky z hlaseni.json → POST ZIPu → „KÓD“ nebo „!klíč chyby“.
 
     private static func odeslat(_ zip: Data, druh: String, auto: String? = nil, kategorie: String = "") async -> String {
         let h = HlaseniIos.shared
