@@ -58,8 +58,8 @@ data class GameProfile(
     val cast: Cast by lazy { Cast(characters) }
 
     /**
-     * Jména, která se nepřekládají: [names] a od 1.4-rc13 i jména a přezdívky postav (hlášení 4F7J-D9DE – „Follow Moses“
-     * → „Následuj Mojžíš“: postava byla jen v [characters] pro rod, v [names] jen celé jméno „Moses Watkins“).
+     * Jména, která se nepřekládají: [names] a od 1.4-rc13 i jména a přezdívky postav (hlášení 4F7J-D9DE – „Follow Hunter“
+     * → „Následuj lovec“: postava byla jen v [characters] pro rod, v [names] jen celé jméno „Hunter Reed“).
      */
     val keepNames: List<String> by lazy { (names + characters.flatMap { it.allNames }).distinct() }
     val screen: GameScreen by lazy { GameScreen(hud, menu, skip) }

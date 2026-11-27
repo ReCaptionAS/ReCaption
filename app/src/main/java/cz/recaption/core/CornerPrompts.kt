@@ -23,7 +23,7 @@ class CornerSpec(
     /** Rozestup řádků z profilu hry (od 1.3.25) – ovládání vpravo dole se nemění, nemusí se měřit při každém čtení. */
     val layout: CornerLayout = CornerLayout(),
     /**
-     * Položky s ikonou aplikace vlevo před textem (od 1.4-rc17, GTA VI „WAiNK IT“ – hlášení EXTQ-NRC2): překlad končí
+     * Položky s ikonou aplikace vlevo před textem (od 1.4-rc17, položka s ikonou aplikace v rohu – hlášení EXTQ-NRC2): překlad končí
      * o [CornerPrompts.ICON_LEFT] víc vlevo, ať ikonu nezakryje.
      */
     val iconLeft: List<String> = emptyList(),
@@ -120,7 +120,7 @@ object CornerPrompts {
     const val LAYOUT_TOLERANCE = 0.25f
     /** Nejmenší šířka podkladu překladu vlevo vedle položky (zlomek šířky, [boxes] režim 1). */
     const val MIN_W = 0.03f
-    /** Šířka ikony aplikace před položkou i s mezerou (zlomek šířky; WAiNK v GTA VI ~0,02). */
+    /** Šířka ikony aplikace před položkou i s mezerou (zlomek šířky; u testované hry ~0,02). */
     const val ICON_LEFT = 0.026f
     /** Výška písma překladu jako podíl rozestupu řádků. */
     const val TEXT_FRAC = 0.47f

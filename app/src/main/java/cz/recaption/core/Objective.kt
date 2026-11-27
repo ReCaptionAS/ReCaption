@@ -94,7 +94,7 @@ class ObjectiveTracker(private val misses: Int = 2) {
 
         /**
          * Totéž sdělení přečtené s chybou (stejné první slovo – sloveso – a rozdíl nejvýš ~třetina délky): „Destroy the ar“
-         * / „Destroy the ambulance“, „Follow Rankie“ / „Follow Frankie“. Jiné sloveso = jiný úkol.
+         * / „Destroy the ambulance“, „Follow Obbie“ / „Follow Robbie“. Jiné sloveso = jiný úkol.
          */
         fun related(a: String, b: String): Boolean {
             val x = TextLogic.simplify(a); val y = TextLogic.simplify(b)

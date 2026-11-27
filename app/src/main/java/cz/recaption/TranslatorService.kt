@@ -2468,7 +2468,7 @@ class TranslatorService : Service() {
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
                     // od 1.4-rc13 (hlášení FMXD-2D97, majitel): pokyn jde do DeepL jako „Please …“ a „Prosím,“ se uřízne – rozkaz
-                    // i s DeepL („Vrať se za Jasonem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
+                    // i s DeepL („Vrať se za Adamem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
                     val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(ch.text) else ch.text
                     val segs = deeplKey?.let { DeeplTranslator.plan(it, lang, ask, glossary, source) }?.let { job ->

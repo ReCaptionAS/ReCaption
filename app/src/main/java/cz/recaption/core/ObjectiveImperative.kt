@@ -83,8 +83,8 @@ object ObjectiveImperative {
     /**
      * Useknuté nebo špatně přečtené jméno postavy v úkolu → celé jméno: slovo s velkým písmenem (ne první – to je sloveso),
      * které začíná stejnými dvěma písmeny jako jméno a je jeho začátkem (aspoň 3 písmena), nebo se liší nejvýš o 1 písmeno
-     * (o 2 u slov od 5 písmen; kratší slova jen useknutá – „Car“ ≠ Cal); od 1.4-rc13 i slovo od 5 písmen s jedním písmenem jinak kdekoli („Firankie“, „rankie“ →
-     * Frankie; malé písmeno jen u jmen od 6 písmen). Víc možných jmen = nic.
+     * (o 2 u slov od 5 písmen; kratší slova jen useknutá – „Car“ ≠ Cam); od 1.4-rc13 i slovo od 5 písmen s jedním písmenem jinak kdekoli („Rotbbie“, „obbie“ →
+     * Robbie; malé písmeno jen u jmen od 6 písmen). Víc možných jmen = nic.
      */
     fun fixNames(en: String, names: Collection<String>): String {
         val single = names.filter { it.isNotBlank() && ' ' !in it && it.length >= 3 }
@@ -97,8 +97,8 @@ object ObjectiveImperative {
             val poss = POSS.find(bare)?.value ?: ""
             val core = bare.dropLast(poss.length)
             val tail = poss + w.substring(bare.length)
-            // za přivlastněním / členem („Vicki's car“, „the car“) je věc, ne postava: krátké slovo (do 4 písmen) podobné běžné
-            // věci z úkolu se opraví na ni a nikdy na jméno – „Get in Vicki's cal / Cal“ ≠ postava Cal (majitel 26. 11. 2026)
+            // za přivlastněním / členem („Nina's car“, „the car“) je věc, ne postava: krátké slovo (do 4 písmen) podobné běžné
+            // věci z úkolu se opraví na ni a nikdy na jméno – „Get in Nina's cam / Cam“ ≠ postava Cam (majitel 26. 11. 2026)
             val prev = words[i - 1].lowercase()
             if (core.length in 2..4 && (POSS.containsMatchIn(prev) || prev in ARTICLES) && core.all { it.isLetter() }) {
                 val c = core.lowercase()
@@ -114,7 +114,7 @@ object ObjectiveImperative {
                 val l = n.lowercase()
                 // krátké slovo (do 4 písmen) jen jako useknuté jméno, ne s jiným písmenem – „Car“ není „Cal“ (majitel 26. 11. 2026)
                 if (upper) l.take(2) == c.take(2) && (l.startsWith(c) || (c.length >= 5 && lev(l, c) <= 2)) ||
-                    // od 1.4-rc13 (hlášení DR5P-8666 „Follow Firankie / rankie“): delší jméno s jedním písmenem navíc,
+                    // od 1.4-rc13 (hlášení DR5P-8666 „Follow Rotbbie / obbie“): delší jméno s jedním písmenem navíc,
                     // jiným nebo chybějícím – i na začátku
                     (c.length >= 5 && l.length >= 5 && lev(l, c) <= 1)
                 // malé písmeno (čtečka první písmeno vynechala): jen skoro celé delší jméno
