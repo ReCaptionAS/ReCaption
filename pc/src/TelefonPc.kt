@@ -36,7 +36,10 @@ internal class TelefonPc(
     private val preloz: (String, String?) -> String,
     private val poslat: (String) -> Unit,
     private val log: (String) -> Unit,
+    /** Překlad i do pruhu na PC (hraní na PC): řádky a levý horní roh panelu; null = schovat. */
+    private val pc: ((List<String>?, FloatArray?) -> Unit)? = null,
 ) {
+    private var posledniPc: ((Float, Float) -> Unit)? = null
     private val open = PhoneOpen()
     private val zona = PhoneZone(hra.phoneSpots)
     private val polohy = hra.phoneSpots.map { it.box }
@@ -74,6 +77,7 @@ internal class TelefonPc(
         if ((far >= 0.004f || (far >= 0.001f && now - tvAt >= 1000)) && now - tvAt >= 300) {
             tvAt = now; tvX = follow.x; tvY = follow.y
             posledniZprava?.let { poslat(it(follow.x, follow.y)) }
+            posledniPc?.invoke(follow.x, follow.y)
         }
     }
 
@@ -84,7 +88,7 @@ internal class TelefonPc(
 
     /** Telefon pryč (menu hry, konec čtení): schovat. */
     fun schovej() {
-        if (videt) { videt = false; poslat(TvSender.PHONE_HIDE) }
+        if (videt) { videt = false; poslat(TvSender.PHONE_HIDE); pc?.invoke(null, null) }
         tracker.update(emptyList())
         otisk = null
         ref = null; zaklad = null; posledniZprava = null; follow.reset()
@@ -140,7 +144,7 @@ internal class TelefonPc(
         }
         val read = read0
         if (odstavce.isEmpty() || read == null) {
-            if (videt) { videt = false; poslat(TvSender.PHONE_HIDE); stav("PHONEP|off") }
+            if (videt) { videt = false; poslat(TvSender.PHONE_HIDE); pc?.invoke(null, null); stav("PHONEP|off") }
             return
         }
         val texty = if (read.card) odstavce.map { karta(it) } else read.paragraphs.mapIndexed { i, p -> odstavec(read, i, p) }
@@ -165,6 +169,12 @@ internal class TelefonPc(
         zaklad = read; ref = profilKolem(read); refX = 0f; refY = 0f
         posledniZprava = zprava
         poslat(zprava(0f, 0f))
+        // na PC jako text v panelu vedle telefonu: nadpis, zprávy (vlastní se značkou »)
+        pc?.let { f ->
+            val radky = listOfNotNull(nadpis) + zpravy.map { (t, s) -> (if (s == 'p') "» " else "") + t }
+            posledniPc = { dx, dy -> f(radky, floatArrayOf(panel[0] + dx, panel[1] + dy)) }
+            posledniPc?.invoke(0f, 0f)
+        }
         stav("PHONEP|show|odstavcu=${odstavce.size}")
         log("PHONEP|tr|" + read.paragraphs.indices.joinToString(" ¦ ") { i -> read.paragraphs[i].take(90) + " → " + texty.getOrElse(i) { "" }.take(90) }.take(900))
     }

@@ -719,12 +719,15 @@ class Ctecka(
             zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
         }
         // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
-        val tel = if (telefon && profil.cornerSpec != null && sender != null) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
+        val tel = if (telefon && profil.cornerSpec != null && (sender != null || pruhTipu != null)) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
             { t, mluvci -> translateSegments(t)?.let { segs ->
                 // rod 1. osoby podle kontaktu (příchozí zpráva) – jako menuTranslate(…, speaker) na Androidu
                 val text = TextLogic.joinSegments(segs).replace('\n', ' ')
                 if (mluvci != null) slovnik.genders(lang, t, text, mluvci) else text } ?: t },
-            { m -> sender.sendPhone(m) }, ::zapis).also { hlas("Překlad telefonu ve hře zapnutý.") } else null
+            { m -> sender?.sendPhone(m) }, ::zapis,
+            // hraní na PC: panel s překladem telefonu v pruhu na PC (stejné zobrazení jako překlad menu)
+            pruhTipu?.let { p -> { radky: List<String>?, roh: FloatArray? -> if (radky == null || roh == null) p.schovej() else p.ukazMenu(radky, roh[0] to roh[1]) } },
+        ).also { hlas("Překlad telefonu ve hře zapnutý.") } else null
         val tipTracker = cz.recaption.core.TipTracker()
         var tipAt = 0L
         var tipVidet = false
