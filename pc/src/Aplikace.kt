@@ -1034,6 +1034,8 @@ private class Aplikace {
             vzhled = { pruh.vzhled },
             zmenaZTv = ::zmenaZTv,
             stavTv = ::stavProTv,
+            minDoba = { nast.minDoba.toLong() },
+            nechatDele = { nast.nechatDele.toLong() },
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1157,6 +1159,10 @@ private class Aplikace {
         karta.add(volba("Okraj pruhu", (0..3).map { "$it" }, { nast.okraj }) { nast.okraj = it; zmenaVzhledu() })
         karta.add(volba("Poloha", Poloha.values().map { it.nazev }, { nast.poloha.ordinal }) { nast.poloha = Poloha.values()[it]; zmenaVzhledu() })
         karta.add(volba("Originál pod překladem", listOf("Ne", "Ano"), { if (nast.original) 1 else 0 }) { nast.original = it == 1; zmenaVzhledu() })
+        karta.add(volba("Nejkratší doba titulku", Nastaveni.MIN_DOBY.map { if (it == 0) "Vypnuto" else (if (it % 1000 == 0) "${it / 1000} s" else "${it / 1000},5 s") },
+            { Nastaveni.MIN_DOBY.indexOf(nast.minDoba).coerceAtLeast(0) }) { nast.minDoba = Nastaveni.MIN_DOBY[it] })
+        karta.add(volba("Nechat déle", Nastaveni.NECHAT_DELE.map { if (it == 0) "Ne" else "+${it / 1000} s" },
+            { Nastaveni.NECHAT_DELE.indexOf(nast.nechatDele).coerceAtLeast(0) }) { nast.nechatDele = Nastaveni.NECHAT_DELE[it] })
         karta.add(Radek("Zkušební pruh", { "" }) { zkusebniPruh() }.also { radky += it })
         return stranka(
             popisek("Hra", 15, B.MUTED, true).vlevo(), Box.createVerticalStrut(8), hra,

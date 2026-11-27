@@ -116,6 +116,11 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         get() = GameScope.resolve(stareTexty, text("menuVolba", "false") == "true", text("menuHry", "false") == "true")
         set(v) { p.setProperty("menuVolba", "true"); nastav("menuHry", v) }
 
+    /** Nejkratší doba titulku v ms (fronta rychlých replik, jako `Prefs.minShowMs`, výchozí 1 s jako na Androidu od 1.00). */
+    var minDoba: Int get() = cislo("minDoba", 1000).let { v -> MIN_DOBY.minByOrNull { Math.abs(it - v) } ?: 1000 }; set(v) = nastav("minDoba", v)
+    /** „Nechat déle“ v ms (jako `Prefs.holdMs`, výchozí +1 s). */
+    var nechatDele: Int get() = cislo("nechatDele", 1000).let { v -> NECHAT_DELE.minByOrNull { Math.abs(it - v) } ?: 1000 }; set(v) = nastav("nechatDele", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
@@ -126,6 +131,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         val VYCHOZI_POUZITI = if (Os.mac) "ctecka" else "pc"
         /** Stejné hodnoty jako na Androidu a v TV (`TvSettings.TEXT_SIZES`, `TvSettings.OPACITIES`). */
         val PISMA = cz.recaption.core.TvSettings.TEXT_SIZES
+        /** Stejné hodnoty jako `Prefs.MIN_SHOW_TIMES` / `Prefs.HOLD_TIMES` na Androidu. */
+        val MIN_DOBY = listOf(0, 500, 1000, 1500, 2000, 3000)
+        val NECHAT_DELE = listOf(0, 1000, 2000)
         val POZADI = cz.recaption.core.TvSettings.OPACITIES
         /** Stejné barvy jako na Android TV (Prefs.TEXT_COLORS). */
         val BARVY = listOf("Bílá" to 0xFFFFFF, "Žlutá" to 0xFFE066, "Zelená" to 0xA8F0A8, "Modrá" to 0x9FD8FF)

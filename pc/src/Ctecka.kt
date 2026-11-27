@@ -23,6 +23,8 @@ import cz.recaption.core.OcrLine
 import cz.recaption.core.Picked
 import cz.recaption.core.QuickWords
 import cz.recaption.core.RecentLines
+import cz.recaption.core.ShowQueue
+import cz.recaption.core.StableLines
 import cz.recaption.core.Segment
 import cz.recaption.core.SpeakerColors
 import cz.recaption.core.SubtitleTracker
@@ -235,7 +237,15 @@ class Ctecka(
     private val zmenaZTv: (TvSettings.Change) -> Unit = {},
     /** Řádky stavu pro TV vlevo nahoře (barva „ok“/„pozor“/„info“, text) – jako Domů. */
     private val stavTv: () -> List<Pair<String, String>> = { emptyList() },
+    /** Nejkratší doba titulku v ms (0 = vypnuto) – fronta rychlých replik jako na Androidu (`ShowQueue`). */
+    private val minDoba: () -> Long = { 1000L },
+    /** „Nechat déle“: překlad zůstane po zmizení angličtiny ještě tolik ms. */
+    private val nechatDele: () -> Long = { HOLD_MS },
 ) {
+    /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
+    private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
+                         val spot: Misto, val orig: String, val en: String)
+
     private var zapisovac: java.io.Writer? = null
     private val casZaznamu = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
 
@@ -440,6 +450,16 @@ class Ctecka(
 
         fun hide() { if (shown) { shown = false; lastSegs = null; sender?.hide(); pruh?.schovej() } }
 
+        // fronta rychlých replik (Android od 0.97.46): každý titulek je v pruhu aspoň nejkratší dobu, rychlejší čekají
+        val fronta = ShowQueue<Ukazka>(minDoba(), replaces = { o, n -> StableLines.supersedes(o.en, n.en) })
+        fun zobraz(u: Ukazka) {
+            shown = true
+            lastSegs = u.segs
+            sender?.show(u.text, TvSender.partsJson(u.segs, u.colors), u.look)
+            pruh?.ukaz(u.segs, u.colors, u.spot, u.orig)
+            stav = stav.copy(original = u.orig, preklad = u.text.replace('\n', ' '))
+        }
+
         fun schovejUkol() { pruhUkolu?.schovej(); sender?.sendObjective(TvSender.objectiveMessage(null)) }
 
         /**
@@ -524,7 +544,7 @@ class Ctecka(
                 hlas("menu ${view.kind}: ${view.items.joinToString(", ")} · vybraná ${view.selected} (${m.ms} ms)")
             }
             // titulky se během menu nečtou – po zavření menu začne čtení od začátku; úkol se v menu schová
-            if (!menuShown) { hideAt = 0; tracker.reset(); if (ukoly.current != null) { ukoly.reset(); schovejUkol() } }
+            if (!menuShown) { hideAt = 0; tracker.reset(); fronta.clear(); if (ukoly.current != null) { ukoly.reset(); schovejUkol() } }
             menuShown = true
             return true
         }
@@ -534,7 +554,7 @@ class Ctecka(
             noveOkno?.let { o ->
                 noveOkno = null
                 helper.window(o)
-                hideAt = 0; hide(); tracker.reset(); lastError = ""
+                hideAt = 0; hide(); tracker.reset(); fronta.clear(); lastError = ""
                 if (o != CEKA_NA_OKNO) hlas("Čtu okno „$o“.")
             }
             if (sender != null) {
@@ -562,7 +582,7 @@ class Ctecka(
                     // čtečka pro TV před spojením s PS5 okno nemá – to není chyba
                     if (r.text != lastError) { lastError = r.text; if (!r.text.contains(CEKA_NA_OKNO)) hlas("obraz není: ${r.text}") }
                     stav = stav.copy(faze = Stav.Faze.BEZ_OKNA, chyba = r.text)
-                    hideAt = 0; hide(); tracker.reset()
+                    hideAt = 0; hide(); tracker.reset(); fronta.clear()
                     if (ukoly.current != null) { ukoly.reset(); schovejUkol() }
                 }
                 is Helper.Read.Frame -> {
@@ -614,28 +634,41 @@ class Ctecka(
                                 val all = if (en.size == prelozeno.size) recentLines.stabilize(en, prelozeno, now, preferNew = correction) else prelozeno
                                 // pokyny pro hráče jen s volbou Pokyny pod titulky
                                 val segs = if (pokyny) all else all.filter { !it.prompt }
-                                if (shown && segs == lastSegs) { zapis("SHOW|stejne"); return@let }
-                                shown = true
-                                lastSegs = segs
+                                if (shown && segs == lastSegs) { fronta.cancelHide(); hideAt = 0; zapis("SHOW|stejne"); return@let }
                                 barvaJmena(r, action.text)
                                 val text = TextLogic.joinSegments(segs)
                                 val colors = if (vzhled().jmena) speakerColors.colorsFor(segs) else emptyMap()
-                                sender?.show(text, TvSender.partsJson(segs, colors), look(action.text))
-                                pruh?.ukaz(segs, colors, spot, action.text.replace('\n', ' '))
                                 val orig = action.text.replace('\n', ' ')
-                                val prel = text.replace('\n', ' ')
-                                stav = stav.copy(original = orig, preklad = prel)
-                                hlas("${r.ms} ms  $orig  →  $prel")
+                                val u = Ukazka(segs, colors, text, look(action.text), spot, orig, action.text)
+                                fronta.minMs = minDoba()
+                                if (fronta.minMs <= 0) zobraz(u)
+                                else when (fronta.submit(u, now)) {
+                                    is ShowQueue.Action.Show -> zobraz(u)
+                                    else -> zapis("QUEUE|wait ${fronta.waitingCount}")
+                                }
+                                hlas("${r.ms} ms  $orig  →  ${text.replace('\n', ' ')}")
                             }
-                            SubtitleTracker.Action.Hide -> { hideAt = now + HOLD_MS; recentLines.endConversation(now) }
+                            SubtitleTracker.Action.Hide -> {
+                                recentLines.endConversation(now)
+                                if (fronta.minMs > 0) fronta.requestHide(now + nechatDele())
+                                else if (nechatDele() <= 0) hide() else hideAt = now + nechatDele()
+                            }
                             SubtitleTracker.Action.None ->
-                                // na obrazovce je už jiný titulek → starý překlad hned schovej
-                                if (tracker.isChanging && picked.text.isNotEmpty() && shown) { hideAt = 0; hide() }
+                                // na obrazovce je už jiný titulek → starý překlad hned schovej (s frontou až po nejkratší době)
+                                if (tracker.isChanging && picked.text.isNotEmpty() && shown &&
+                                    (fronta.minMs <= 0 || (fronta.minElapsed(now) && fronta.waitingCount == 0))) {
+                                    hideAt = 0; hide(); fronta.clear()
+                                }
                         }
                     }
                 }
             }
             if (hideAt in 1..System.currentTimeMillis()) { hideAt = 0; hide() }
+            if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
+                is ShowQueue.Action.Show -> { zobraz(a.value); zapis("QUEUE|next ${fronta.waitingCount}") }
+                ShowQueue.Action.Hide -> hide()
+                ShowQueue.Action.None -> {}
+            }
             Thread.sleep(max(20L, INTERVAL_MS - (System.currentTimeMillis() - now)))
         }
     }
