@@ -358,6 +358,24 @@ private class Aplikace {
     private val radky = ArrayList<Radek>()
     private val levyPanel by lazy { menu() }
 
+    /** ❚❚ Pozastavit / ▶ Pokračovat (jen při běžícím čtení): překlad stojí, spojení s PS5 a TV zůstává. */
+    private val pauzaTlacitko by lazy {
+        Tlacitko("❚❚ Pozastavit") {
+            val c = ctecka ?: return@Tlacitko
+            c.pauza = !c.pauza
+            zapis(if (c.pauza) "Překlad pozastaven." else "Překlad pokračuje.")
+            obnovPauzu()
+        }.apply { isVisible = false }
+    }
+
+    private fun obnovPauzu() {
+        val c = ctecka
+        val bezi = vlakno?.isAlive == true && c != null
+        pauzaTlacitko.isVisible = bezi
+        pauzaTlacitko.text = if (c?.pauza == true) "▶ Pokračovat" else "❚❚ Pozastavit"
+    }
+
+
     /** Průvodce prvním spuštěním (`PruvodcePc`): stávající funkce okna, průvodce je jen spouští a ukazuje stav. */
     private val pruvodce by lazy {
         PruvodcePc(nast, PruvodcePc.Akce(
@@ -568,6 +586,7 @@ private class Aplikace {
             }.apply {
                 isOpaque = false; add(hlavniTlacitko); add(Box.createHorizontalStrut(14))
                 // titulky ke čtení (jako ≡ na Domů v telefonu) – i bez běžícího překladu, ať jde dočíst
+                add(pauzaTlacitko); add(Box.createHorizontalStrut(14))
                 add(Tlacitko("≡ Titulky ke čtení") { titulkyKeCteni() })
             }.vlevo(),
             Box.createVerticalStrut(26),
@@ -578,6 +597,7 @@ private class Aplikace {
     private fun jazyk() = Lang.of(nast.jazyk)
 
     private fun obnovDomu() {
+        obnovPauzu()
         val nova = novaVerze
         if (nova == null) rVerze.nastav(B.MUTED, "")
         else rVerze.nastav(B.WARN, "ReCaption ${VerzePc.NAZEV} · nová ${nova.second}", "Stáhnout") {

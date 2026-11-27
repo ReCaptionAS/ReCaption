@@ -346,6 +346,9 @@ class Ctecka(
 
     fun zastav() { konec = true }
 
+    /** Pozastaveno (jako ❚❚ na telefonu): nic se nečte ani neukazuje, spojení s PS5 a TV zůstává. */
+    @Volatile var pauza = false
+
     /** Okno, ze kterého se má číst dál („pid:1234“) – převezme se před dalším čtením. */
     @Volatile private var noveOkno: String? = null
     fun okno(nazev: String) { noveOkno = nazev }
@@ -754,6 +757,12 @@ class Ctecka(
                 sender.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
                     pad = v.okraj, coloredNames = v.jmena, origSp = v.origPismo, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
                 if (now - statusAt > 2000) { statusAt = now; sender.sendStatus(TvSender.statusMessage(stavTv())) }
+            }
+            if (pauza) {
+                // pozastaveno: pruh, úkol a fronta pryč, čtení stojí (stav do TV běží dál výš)
+                if (shown || fronta.waitingCount > 0) { hideAt = 0; hide(); fronta.clear(); tracker.reset() }
+                Thread.sleep(200)
+                continue
             }
             val demoText = if (demo) DemoGame.subtitleAt(now - start) else null
             val r = helper.read(force = !tracker.isSettled, demoText = demoText)
