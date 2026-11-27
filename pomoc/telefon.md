@@ -22,10 +22,10 @@ Cesta podle TV: [Začít s ReCaptionem](zacit.md).
 3. **Instalovat** → **Otevřít**. V telefonu se ukáže **Přihlášení pro TV** (pomocník), ne celá aplikace.
 
 V **Přihlášení pro TV** je pak:
-- **Android TV:** v TV zvolit **📱 Pomocník v telefonu s Androidem**, naskenovat čtvereček fotoaparátem a na stránce
+- **Android TV:** v TV zvolit **<!--f:na_telefon-->📱 Pomocník v telefonu s Androidem<!--/f-->**, naskenovat čtvereček fotoaparátem a na stránce
   **V aplikaci ReCaption (Android)**. Nahrání do TV: tlačítko **Nahrát ReCaption do Android TV** ([návod](android-tv.md#telefon)).
 - **TV LG / Samsung:** tlačítko **Číst pro TV** – telefon se stane
-  čtečkou a otevře se průvodce (5 kroků, nahrání do TV je v kroku Zařízení a TV). Zpět do pomocníka: ⚙ Nastavení →
+  čtečkou a otevře se průvodce (<!--f:kroky_ctecka-->5 kroků<!--/f-->, nahrání do TV je v kroku Zařízení a TV). Zpět do pomocníka: ⚙ Nastavení →
   Obecné → **Pomocník pro přihlášení**.
 
 <a id="pozadi"></a>
@@ -44,7 +44,7 @@ V **Přihlášení pro TV** je pak:
 ## iPhone
 
 U Android TV slouží iPhone jako pomocník (ReCaption do něj není potřeba):
-- **Nastavení Android TV:** v TV zvolit **🌐 Web v prohlížeči** a čtvereček naskenovat aplikací
+- **Nastavení Android TV:** v TV zvolit **<!--f:na_jine-->🌐 Web v prohlížeči<!--/f-->** a čtvereček naskenovat aplikací
   **Fotoaparát** (stejná Wi‑Fi). V Safari se otevře **ReCaption · nastavení TV**: přihlášení 🔵 účtem pro ReCaption
   (na skoro prázdné stránce „redirect“ klepnout na adresu nahoře → **Kopírovat** → vrátit se na kartu ReCaption,
   nebo bez kopírování [zkratka ReCaption](zkratka.md)), číslo z PS5 (podržet prst v políčku → **Skenovat text**)
@@ -57,7 +57,7 @@ U Android TV slouží iPhone jako pomocník (ReCaption do něj není potřeba):
 
 **Čtečka pro TV LG / Samsung (zkušební):** ReCaption pro iPhone čte titulky a posílá je do TV místo telefonu
 s Androidem (jen PlayStation 5). Do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní – postup
-v [průvodci](pruvodce.html#tv=lg&na=iphone&k=0&p=0) (zvolit **iPhone (zkušební)**). Jinak čte telefon nebo box
+v [průvodci](pruvodce.html#tv=lg&na=iphone&k=0&p=0) (zvolit **<!--f:na_iphone_t-->iPhone (zkušební)<!--/f-->**). Jinak čte telefon nebo box
 s Androidem, nebo počítač s [Windows](pc.md).
 
 ---

@@ -84,7 +84,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
       popis: 'ReCaption runs right on the TV. You set it up from a computer on the same network – the TV shows the address.',
       kroky: [
         { n: 'ReCaption on the TV', kde: 'TV', t: 'On the TV the <b>Downloader</b> app and code <b>8438934</b> – <a href="android-tv.html#downloader">step-by-step guide</a>. (With the <code>adb</code> tool: <code>adb connect &lt;TV address&gt;</code> and <code>adb install ReCaption-TV.apk</code>.)', v: 'krok-instalace-downloader' },
-        { n: 'Languages', kde: 'TV', t: 'The setup guide starts with languages and below them the options <b>📱 Helper on an Android phone</b> (recommended), <b>🌐 Web in a browser</b> and <b>📺 TV remote only</b>.', v: 'krok-jazyky' },
+        { n: 'Languages', kde: 'TV', t: 'The setup guide starts with languages and below them the options <b><!--f:na_telefon-->📱 Helper on an Android phone<!--/f--></b> (recommended), <b><!--f:na_jine-->🌐 Web in a browser<!--/f--></b> and <b><!--f:na_ovladac-->📺 TV remote only<!--/f--></b>.', v: 'krok-jazyky' },
         { n: 'Set up from the computer', kde: 'computer', t: 'On the same network, open in a browser the address the TV shows under the QR code (💻 http://192.168…). On the page: 1 · sign in with the 🔵 ReCaption account (copy the address of the almost empty “redirect” page and paste it back on the ReCaption page), 2 · the eight-digit number from the PS5, 3 · the DeepL key (optional). The TV pairs by itself and the list on the TV gets ticked off.' },
         { n: 'Offline translation', kde: 'TV', t: 'Continue on the TV → download the language → Better translation (DeepL, can be skipped).', v: 'krok-preklad' },
         { n: 'Showing subtitles', kde: 'TV', t: 'Open TV settings → Accessibility → ReCaption TV → turn on, then press Back to return to the app (<a href="android-tv.html#zobrazeni">where to find it</a>).', v: 'krok-zobrazeni-android' },
@@ -95,7 +95,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
       kroky: [
         { n: 'ReCaption on the phone', kde: 'phone', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Download ReCaption.apk</a> and install it (<a href="telefon.html#android">allow installing</a>). The phone opens <b>Sign-in for the TV</b> (the helper).' },
         { n: 'ReCaption on the TV from the phone', kde: 'phone + TV', t: 'In the helper, at the bottom of the card, the <b>Install ReCaption on Android TV</b> button – on the TV turn on network debugging once and confirm “Allow debugging?” (<a href="android-tv.html#telefon">guide</a>). Or without the phone via <a href="android-tv.html#downloader">Downloader</a>.' },
-        { n: 'Languages', kde: 'TV', t: 'Choose <b>📱 Helper on an Android phone</b> → scan the QR code with the phone camera → under “How to continue?” choose <b>In the ReCaption app</b> (nothing to copy, the number from the PS5 is read with the camera) or <b>Continue in the browser</b>.', v: 'krok-jazyky' },
+        { n: 'Languages', kde: 'TV', t: 'Choose <b><!--f:na_telefon-->📱 Helper on an Android phone<!--/f--></b> → scan the QR code with the phone camera → under “How to continue?” choose <b>In the ReCaption app</b> (nothing to copy, the number from the PS5 is read with the camera) or <b>Continue in the browser</b>.', v: 'krok-jazyky' },
         { n: 'Offline translation', kde: 'TV', t: 'Continue on the TV → download the language → Better translation (DeepL, can be skipped).', v: 'krok-preklad' },
         { n: 'Showing subtitles', kde: 'TV', t: 'Accessibility → ReCaption TV → turn on (<a href="android-tv.html#zobrazeni">where to find it</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Play', kde: 'PS5', t: 'On the PS5 back to the 🟢 game account, TV on the PS5’s HDMI input.' }
@@ -104,14 +104,14 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
       popis: 'There is no ReCaption for iPhone and none is needed – the iPhone only helps with sign-in.',
       kroky: [
         { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app on the TV and code <b>8438934</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
-        { n: 'Languages', kde: 'TV', t: 'Choose <b>🌐 Web in a browser</b> → scan the QR code with the iPhone Camera (same Wi-Fi). The <b>ReCaption · TV settings</b> page opens in Safari.', v: 'krok-jazyky' },
+        { n: 'Languages', kde: 'TV', t: 'Choose <b><!--f:na_jine-->🌐 Web in a browser<!--/f--></b> → scan the QR code with the iPhone Camera (same Wi-Fi). The <b>ReCaption · TV settings</b> page opens in Safari.', v: 'krok-jazyky' },
         { n: 'Sign-in and PS5', kde: 'iPhone', t: 'Sign in with the 🔵 ReCaption account (on the “redirect” page tap the address → <b>Copy</b> → back to the ReCaption tab), the number from the PS5 (hold your finger in the field → <b>Scan Text</b>) and the DeepL key. Without copying the “redirect” address: <a href="zkratka.html">the ReCaption shortcut for iPhone</a>.' },
         { n: 'Offline translation', kde: 'TV', t: 'Continue on the TV → download the language → Better translation (DeepL, can be skipped).', v: 'krok-preklad' },
         { n: 'Showing subtitles', kde: 'TV', t: 'Accessibility → ReCaption TV → turn on (<a href="android-tv.html#zobrazeni">where to find it</a>).', v: 'krok-zobrazeni-android' },
         { n: 'Play', kde: 'PS5', t: 'On the PS5 back to the 🟢 game account, TV on the PS5’s HDMI input.' }
       ] },
     { tv: ['atv'], na: ['tv'], nazev: 'Android TV + 📺 just the remote',
-      popis: 'No phone or computer – the whole setup guide (6 steps) works with the TV remote.',
+      popis: 'No phone or computer – the whole setup guide (<!--f:kroky_atv-->6 steps<!--/f-->) works with the TV remote.',
       kroky: [
         { n: 'ReCaption on the TV', kde: 'TV', t: 'The <b>Downloader</b> app and code <b>8438934</b> – <a href="android-tv.html#downloader">guide</a>.', v: 'krok-instalace-downloader' },
         { n: 'Languages', kde: 'TV', t: 'Keep <b>Set up right on the TV</b> and Continue.', v: 'krok-jazyky' },
@@ -126,7 +126,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
       kroky: [
         { n: 'ReCaption on the phone', kde: 'phone', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Download ReCaption.apk</a> and install it (<a href="telefon.html#android">allow installing</a>).' },
         { n: 'Developer Mode on the LG TV', kde: 'TV', t: 'Free, once: an LG developer account, the <b>Developer Mode</b> app on the TV, <b>Dev Mode Status</b> and <b>Key Server</b> – <a href="lg.html">guide</a>.' },
-        { n: 'Sign-in for the TV', kde: 'phone', t: 'In the helper choose <b>Read for the TV</b> – the setup guide opens (5 steps).' },
+        { n: 'Sign-in for the TV', kde: 'phone', t: 'In the helper choose <b>Read for the TV</b> – the setup guide opens (<!--f:kroky_ctecka-->5 steps<!--/f-->).' },
         { n: 'Languages', kde: 'phone', t: 'App language, what to translate from, what to translate into.', v: 'krok-jazyky-lg' },
         { n: 'Device and TV', kde: 'phone + TV', t: 'In the Television step the <b>Install ReCaption on LG TV</b> button (the address and Passphrase are read with the camera from the TV screen).', v: 'krok-zarizeni-lg' },
         { n: 'Console', kde: 'phone', t: 'Choose PlayStation or Xbox.', v: 'krok-konzole-lg' },
@@ -138,7 +138,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
       popis: 'A Samsung TV can’t read the game picture by itself – ReCaption on the phone reads and translates and sends finished lines to the TV.',
       kroky: [
         { n: 'ReCaption on the phone', kde: 'phone', t: '<a href="https://recaption.pages.dev/stahnout/telefon">Download ReCaption.apk</a> and install it (<a href="telefon.html#android">allow installing</a>).' },
-        { n: 'Sign-in for the TV', kde: 'phone', t: 'Choose <b>Read for the TV</b> – the setup guide opens (5 steps).' },
+        { n: 'Sign-in for the TV', kde: 'phone', t: 'Choose <b>Read for the TV</b> – the setup guide opens (<!--f:kroky_ctecka-->5 steps<!--/f-->).' },
         { n: 'Languages', kde: 'phone', t: 'App language, what to translate from, what to translate into.', v: 'krok-jazyky-samsung' },
         { n: 'Device and TV', kde: 'phone + TV', t: 'In the Television step the <b>Install ReCaption on Samsung TV</b> button: Developer Mode on the TV and installing via <b>Apps2Samsung</b> – <a href="samsung.html">guide</a>.', v: 'krok-zarizeni-samsung' },
         { n: 'Console', kde: 'phone', t: 'Choose PlayStation or Xbox.', v: 'krok-konzole-samsung' },
@@ -146,10 +146,10 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
         { n: 'Connecting the PlayStation', kde: 'phone + PS5', t: 'Sign in with the 🔵 ReCaption account and the eight-digit number from the PS5.', v: 'krok-pripojeni-samsung-ps', ps5: true },
         { n: 'Play', kde: 'PS5', t: 'On the TV start ReCaption and choose the PS5’s HDMI input, on the phone press Start on Home; keep the phone on the charger.' }
       ] },
-    { tv: ['lg', 'samsung'], na: ['iphone'], nazev: 'LG / Samsung + 📱 iPhone (experimental)',
+    { tv: ['lg', 'samsung'], na: ['iphone'], nazev: 'LG / Samsung + <!--f:na_iphone-->📱 iPhone (experimental)<!--/f-->',
       popis: 'The iPhone reads the subtitles for the TV instead of an Android phone (PlayStation 5 only). It is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.',
       kroky: [
-        { n: 'Guide for the iPhone', kde: 'computer + iPhone', t: 'All the steps in the <a href="../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0">setup guide</a> – at the top choose the TV and <b>📱 iPhone (experimental)</b>.' }
+        { n: 'Guide for the iPhone', kde: 'computer + iPhone', t: 'All the steps in the <a href="../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0">setup guide</a> – at the top choose the TV and <b><!--f:na_iphone-->📱 iPhone (experimental)<!--/f--></b>.' }
       ],
       pozn: 'Samsung TV: ReCaption has to be installed on the TV once from an Android phone or a computer.' },
     { tv: ['lg', 'samsung'], na: ['pc'], nazev: 'LG / Samsung + 💻 Windows PC (experimental)',

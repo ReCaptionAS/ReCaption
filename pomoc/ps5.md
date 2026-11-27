@@ -83,7 +83,7 @@ Probuzená PS5 se zapne na 🔵 uživateli – pak se ovladačem přepnout na �
 <a id="parovani"></a>
 ## 5. Spárování (v tomto pořadí)
 
-V ReCaptionu krok „Připojení konzole“ (průvodce), nebo stránka **Konzole**. Čtyři kroky („Spárování · 1 z 4“), u každého je vidět, kde se dělá:
+V ReCaptionu krok „Připojení konzole“ (průvodce), nebo stránka **Konzole**. <!--f:parovani-->4 kroky („Spárování · 1 z 4“)<!--/f-->, u každého je vidět, kde se dělá:
 
 | Krok v ReCaptionu | Kde | Co udělat |
 |---|---|---|

@@ -25,10 +25,10 @@ Path by TV: [Getting started with ReCaption](zacit.md).
 3. **Install** → **Open**. The phone shows **Sign-in for the TV** (the helper), not the full app.
 
 In **Sign-in for the TV** you then have:
-- **Android TV:** on the TV choose **📱 Helper on an Android phone**, scan the QR code with the camera and on the page choose
+- **Android TV:** on the TV choose **<!--f:na_telefon-->📱 Helper on an Android phone<!--/f-->**, scan the QR code with the camera and on the page choose
   **In the ReCaption app (Android)**. Installing on the TV: the **Install ReCaption on Android TV** button ([guide](android-tv.md#telefon)).
 - **LG / Samsung TV:** the **Read for the TV** button – the phone becomes
-  the reader and the setup guide opens (5 steps; installing on the TV is in the Device and TV step). Back to the helper: ⚙ Settings →
+  the reader and the setup guide opens (<!--f:kroky_ctecka-->5 steps<!--/f-->; installing on the TV is in the Device and TV step). Back to the helper: ⚙ Settings →
   General → **Sign-in helper**.
 
 <a id="pozadi"></a>
@@ -47,7 +47,7 @@ In **Sign-in for the TV** you then have:
 ## iPhone
 
 With an Android TV the iPhone works as a helper (no ReCaption needed on it):
-- **Android TV setup:** on the TV choose **🌐 Web in a browser** and scan the QR code with the
+- **Android TV setup:** on the TV choose **<!--f:na_jine-->🌐 Web in a browser<!--/f-->** and scan the QR code with the
   **Camera** app (same Wi‑Fi). **ReCaption · TV settings** opens in Safari: sign-in with the 🔵 ReCaption account
   (on the almost empty “redirect” page tap the address at the top → **Copy** → go back to the ReCaption tab,
   or without copying use the [ReCaption shortcut](zkratka.md)), the number from the PS5 (hold your finger in the field → **Scan Text**)
@@ -60,5 +60,5 @@ With an Android TV the iPhone works as a helper (no ReCaption needed on it):
 
 **Reader for an LG / Samsung TV (experimental):** ReCaption for iPhone reads the subtitles and sends them to the TV
 instead of an Android phone (PlayStation 5 only). It is installed on the iPhone from a computer with Sideloadly and is
-valid for 7 days – steps in the [guide](../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0) (choose **iPhone (experimental)**).
+valid for 7 days – steps in the [guide](../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0) (choose **<!--f:na_iphone_t-->iPhone (experimental)<!--/f-->**).
 Otherwise an Android phone or box reads, or a [Windows](pc.md) computer.
