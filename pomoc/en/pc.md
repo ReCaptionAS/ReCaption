@@ -16,7 +16,7 @@ Mac: the Mac version is in preparation and can't be downloaded yet ([what it wil
 1. **[Download ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
    (about 250 MB).
 2. Extract the ZIP (right-click → **Extract All**), for example into Documents, and run **ReCaption.exe** in the folder.
-   Nothing gets installed; deleting the folder removes ReCaption. New version = download and extract again, your settings are kept.
+   Nothing gets installed; deleting the folder removes ReCaption. New version: Home (Domů) shows “ReCaption · nová …” with a **Stáhnout** (Download) button – extract again, your settings are kept.
 3. The app isn't signed, so Windows may show "Windows protected your PC" –
    **More info → Run anyway**.
 
@@ -78,6 +78,13 @@ Each usage has its own pairing and its own account – switching in ⚙ → Usag
   and Sony then doesn't ask for a password and takes that one. So sign in in a private/incognito window or with a phone. (A gaming account that
   has already been paired for Play on PC / on Mac is recognised by ReCaption itself: "Account · gaming account".)
 - In the game on the PS5 (TV reader) you keep playing on your 🟢 gaming account. The paired 🔵 account connects to the PS5 by itself after Start.
+
+<a id="hlaseni"></a>
+### When something doesn't work
+
+**⚙ → About → Send to developer** (the PC app is in Czech for now: *O aplikaci → Poslat vývojáři*): describe briefly what
+happened and send. ReCaption sends a status report (no passwords, keys or account numbers) and shows a code such as
+`K7M2-QX9P` – send that code to the developer.
 
 <a id="rozdily"></a>
 ### Windows and Mac

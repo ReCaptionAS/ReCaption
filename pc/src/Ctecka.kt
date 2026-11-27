@@ -2,6 +2,7 @@ package cz.recaption.pc
 
 import cz.recaption.core.Deepl
 import cz.recaption.core.BuiltinPhrases
+import cz.recaption.core.Captions
 import cz.recaption.core.GameMenu
 import cz.recaption.core.GameProfiles
 import cz.recaption.core.Glossary
@@ -21,6 +22,9 @@ import cz.recaption.core.OcrBlock
 import cz.recaption.core.OcrLine
 import cz.recaption.core.Picked
 import cz.recaption.core.QuickWords
+import cz.recaption.core.RecentLines
+import cz.recaption.core.ShowQueue
+import cz.recaption.core.StableLines
 import cz.recaption.core.Segment
 import cz.recaption.core.SpeakerColors
 import cz.recaption.core.SubtitleTracker
@@ -78,7 +82,8 @@ object Nastroje {
 }
 
 /** Spojení s pomocníkem `cteni.py` (viz popis řádků tam). */
-private class Helper(python: String, script: File, model: String, lang: String, window: String, errors: File?, record: File?) {
+private class Helper(python: String, script: File, model: String, lang: String, window: String, errors: File?, record: File?,
+                     rychle: Boolean = false, oblastOd: Float = 2f / 3f) {
     sealed class Read {
         object Same : Read()
         data class Error(val text: String) : Read()
@@ -93,6 +98,8 @@ private class Helper(python: String, script: File, model: String, lang: String, 
         val cmd = mutableListOf(python, script.absolutePath, "--model", model, "--jazyk", lang)
         if (window.isNotEmpty()) { cmd += "--okno"; cmd += window }
         if (record != null) { cmd += "--zaznam"; cmd += record.absolutePath }
+        if (rychle) cmd += "--rychle"
+        if (oblastOd != 2f / 3f) { cmd += "--oblast-od"; cmd += oblastOd.toString() }
         val pb = ProcessBuilder(cmd)
         // Mac: Python je uvnitř aplikace – své pomocné soubory (.pyc) nesmí zapisovat do ní (porušil by se její podpis)
         if (Os.mac) pb.environment()["PYTHONPYCACHEPREFIX"] = File(Nastroje.slozka, "pyc").path
@@ -150,8 +157,75 @@ private class Helper(python: String, script: File, model: String, lang: String, 
     class Menu(val lines: List<MenuLine>, val w: Int, val h: Int, val ms: Long)
 
     /** Horní část posledního snímku pro menu hry ([cz.recaption.core.GameMenu]). */
+    /** Mřížka jasu posledního snímku (zlomky) – (šířka, výška, jasy po řádcích). */
+    fun mrizka(box: FloatArray, cols: Int, rows: Int): Triple<Int, Int, IntArray>? {
+        val p = ask("MRIZKA", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}", "$cols", "$rows").split('\t')
+        if (p[0] != "OK" || p.size < 4) return null
+        val v = p[3].split(' ').mapNotNull { it.toIntOrNull() }.toIntArray()
+        return if (v.size == cols * rows) Triple(p[1].toInt(), p[2].toInt(), v) else null
+    }
+
+    /** Řádky výřezu telefonu: řádek s natočením a vzorky jasu (jako PhoneScreen.samples); druhá hodnota = [šířka, výška] snímku. */
+    fun telefon(box: FloatArray): Pair<List<Pair<MenuLine, IntArray>>, IntArray>? {
+        val head = ask("TELEFON", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 7)
+            if (p.size < 7) null else MenuLine(p[6], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), -1,
+                angle = p[4].toFloatOrNull() ?: 0f) to p[5].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        }
+        return lines to intArrayOf(head[2].toInt(), head[3].toInt())
+    }
+
+    /** Pokyny u předmětů: řádky výřezu a u každého, jestli má vlevo ikonu tlačítka (WorldPrompts.iconLeft z výřezu jasu). */
+    fun predmety(box: FloatArray): Menu? {
+        val head = ask("PREDMETY", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val ikony = HashMap<MenuLine, Boolean>()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 7)
+            if (p.size < 7) return@mapNotNull null
+            val l = MenuLine(p[6], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt())
+            val v = p[5].split(',').mapNotNull { it.toIntOrNull() }
+            if (v.size >= 4 && v[2] > 0 && v[3] > 0 && v.size >= 4 + v[2] * v[3]) {
+                val gray = v.subList(4, 4 + v[2] * v[3]).toIntArray()
+                // souřadnice ve výřezu (vlevo nahoře = x0, y0); text začíná na pravém okraji výřezu
+                ikony[l] = cz.recaption.core.WorldPrompts.iconLeft(gray, v[2], v[3], l.left - v[0], l.top - v[1], l.bottom - v[1])
+            }
+            l
+        }
+        predmetyIkony = ikony
+        return Menu(lines, head[2].toInt(), head[3].toInt(), head[4].toLong())
+    }
+    /** Ikony tlačítek u řádků posledního čtení [predmety]. */
+    var predmetyIkony: Map<MenuLine, Boolean> = emptyMap()
+        private set
+
+    /** Jasový profil výřezu posledního snímku (PhoneMotion.profile) – sledování telefonu mezi čteními. */
+    fun profil(box: FloatArray): cz.recaption.core.PhoneMotion.Profile? {
+        val p = ask("PROFIL", "${box[0]}", "${box[1]}", "${box[2]}", "${box[3]}").split('\t')
+        if (p[0] != "OK" || p.size < 3) return null
+        val c = p[1].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        val r = p[2].split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+        return if (c.isEmpty() || r.isEmpty()) null else cz.recaption.core.PhoneMotion.Profile(box, c, r)
+    }
+
     fun menu(): Menu? {
         val head = ask("MENU").split('\t')
+        if (head[0] != "OK") return null
+        val n = head[1].toInt()
+        val lines = (0 until n).mapNotNull {
+            val p = (input.readLine() ?: error("pomocník cteni.py skončil")).split('\t', limit = 6)
+            if (p.size < 6) null else MenuLine(p[5], p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt())
+        }
+        return Menu(lines, head[2].toInt(), head[3].toInt(), head[4].toLong())
+    }
+
+    /** Výřez posledního snímku (zlomky 0–1) – řádky v souřadnicích celého snímku s jasem písma (90. percentil). */
+    fun oblast(l: Float, t: Float, r: Float, b: Float): Menu? {
+        val head = ask("OBLAST", "$l", "$t", "$r", "$b").split('\t')
         if (head[0] != "OK") return null
         val n = head[1].toInt()
         val lines = (0 until n).mapNotNull {
@@ -195,6 +269,8 @@ data class Stav(
     val deeplMs: Long = 0,
     /** Proč DeepL naposledy nepomohl (null = v pořádku). */
     val deeplChyba: Deepl.Problem? = null,
+    /** Kolik snímků smyčka čtení zpracovala (pro upozornění na zpomalené čtení, `ReadSlowdown`). */
+    val snimky: Long = 0,
 ) {
     enum class Faze { STOJI, NACITANI, BEZI, BEZ_OKNA, CHYBA }
 }
@@ -233,7 +309,41 @@ class Ctecka(
     private val zmenaZTv: (TvSettings.Change) -> Unit = {},
     /** Řádky stavu pro TV vlevo nahoře (barva „ok“/„pozor“/„info“, text) – jako Domů. */
     private val stavTv: () -> List<Pair<String, String>> = { emptyList() },
+    /** Nejkratší doba titulku v ms (0 = vypnuto) – fronta rychlých replik jako na Androidu (`ShowQueue`). */
+    private val minDoba: () -> Long = { 1000L },
+    /** „Nechat déle“: překlad zůstane po zmizení angličtiny ještě tolik ms. */
+    private val nechatDele: () -> Long = { HOLD_MS },
+    /** Tipy hry vlevo nahoře (jen u profilu s rohem ovládání, jako na Androidu `Prefs.gameTips`). */
+    private val tipy: Boolean = false,
+    /** Sbírání textů ze hry (druh z `LineBank.KINDS`, mluvčí, anglický text) – jako `collectLines` na Androidu. */
+    private val sber: (String, String?, String) -> Unit = { _, _, _ -> },
+    /** Spojení s TV, které drží okno aplikace i mimo čtení (jako `TvIdle` na Androidu); null = vlastní po dobu čtení. */
+    private val sdilenyTv: TvSender? = null,
+    /** Pruh pro tip hry na PC (hraní na PC – na Androidu okno popisu menu); null = tipy jen do TV. */
+    private val pruhTipu: Pruh? = null,
+    /** Pruh pro menu vpravo dole a pokyny u předmětů na PC (hraní na PC); null = jen do TV. */
+    private val pruhVedle: Pruh? = null,
+    /** Každý ukázaný anglický titulek (odhad hry). */
+    private val naTitulek: (String) -> Unit = {},
+    /** Překlad telefonu ve hře (jen u profilu s rohem ovládání a polohami telefonu, jako `Prefs.phonePanel`). */
+    private val telefon: Boolean = false,
+    /** Menu vpravo dole: 0 = vypnuto, 1 = nad seznamem, 2 = přes text (jako `Prefs.cornerMenu`, jen u her s rohem ovládání). */
+    private val roh: Int = 0,
+    /** Vlastní slovník hráče pro jazyk překladu (`Glossary.serializeUser`), null = žádný. */
+    private val vlastniSlovnik: String? = null,
+    /** Započítání překladu do statistiky (true = z paměti, bez překladače). */
+    private val pocitej: (Boolean) -> Unit = {},
+    /** Pokyny u předmětů („OPEN DOOR“ – jako `Prefs.worldPrompts`, jen u her s rohem ovládání). */
+    private val predmety: Boolean = false,
+    /** Rychlejší čtení: jen pás s textem (jako `Prefs.fastRead`, od Androidu 1.00 výchozí zapnuto). */
+    private val rychle: Boolean = false,
+    /** Odkud se čtou titulky (zlomek výšky obrazu): 2/3 = spodní třetina (výchozí, jako Android), 0,5 = spodní polovina. */
+    private val oblastOd: Float = 2f / 3f,
 ) {
+    /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
+    private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
+                         val spot: Misto, val orig: String, val en: String)
+
     private var zapisovac: java.io.Writer? = null
     private val casZaznamu = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
 
@@ -251,6 +361,9 @@ class Ctecka(
 
     fun zastav() { konec = true }
 
+    /** Pozastaveno (jako ❚❚ na telefonu): nic se nečte ani neukazuje, spojení s PS5 a TV zůstává. */
+    @Volatile var pauza = false
+
     /** Okno, ze kterého se má číst dál („pid:1234“) – převezme se před dalším čtením. */
     @Volatile private var noveOkno: String? = null
     fun okno(nazev: String) { noveOkno = nazev }
@@ -264,10 +377,10 @@ class Ctecka(
             zmena(stav)
             val model = Nastroje.model(jazyk) ?: error("chybí překladový model pro jazyk $jazyk")
             if (vystup != "pc") {
-                sender = TvSender { log("televize: $it") }
+                sender = sdilenyTv ?: TvSender { log("televize: $it") }
                 // vzhled změněný ovladačem TV (OK při hře): uložit jako z okna PC, nové volby se pošlou zpět
                 sender.onChange = { ch -> hlas("TV: změna vzhledu ${ch.javaClass.simpleName}"); zmenaZTv(ch) }
-                if (!sender.start(port)) error("port pro televizi je obsazený – neběží už jiná čtečka?")
+                if (sdilenyTv == null && !sender.start(port)) error("port pro televizi je obsazený – neběží už jiná čtečka?")
             }
             nactiPamet()
             val slozka = zaznamy?.let { File(it, "pc-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))) }
@@ -280,7 +393,7 @@ class Ctecka(
                 zapis("CTENI = text ze spodní třetiny obrazu, souřadnice v celém obraze [vlevo,nahoře-vpravo,dole]; snímky celé hry jsou snimek-*.jpg")
             }
             log("Načítám čtení textu a překladač…")
-            helper = Helper(python, pomocnik, model.path, jazyk, okno, chyby, slozka)
+            helper = Helper(python, pomocnik, model.path, jazyk, okno, chyby, slozka, rychle, oblastOd)
             if (konec) return
             hlas((if (demo) "Běží ukázka (bez PlayStationu)." else if (okno == CEKA_NA_OKNO) "Čeká na obraz z PS5." else "Čtu okno „$okno“.") +
                 (if (deepl) " Překlad DeepL online + offline." else " Překlad offline."))
@@ -293,7 +406,9 @@ class Ctecka(
         } finally {
             pruh?.schovej()
             pruhUkolu?.schovej()
-            sender?.hide(); sender?.stop()
+            pruhTipu?.schovej()
+            pruhVedle?.schovej()
+            sender?.hide(); if (sdilenyTv == null) sender?.stop()
             helper?.stop()
             ulozPamet()
             runCatching { zapisovac?.close() }
@@ -306,14 +421,20 @@ class Ctecka(
 
     private val lang = Lang.of(jazyk)
     private val profil = GameProfiles.of(hra)
-    private val slovnik = Glossary(
-        profil.keepNames, profil.termsFor(lang), BuiltinPhrases.forLang(lang), profil.cast,
-    )
+    // vlastní slovník hráče (jako `Prefs.glossary` na Androidu): přepíše pojmy hry, věty jdou mezi hotové hlášky
+    private val slovnik = run {
+        val user = Glossary.parseUser(vlastniSlovnik)
+        val vety = LinkedHashMap(BuiltinPhrases.forLang(lang))
+        val pojmy = LinkedHashMap(profil.termsFor(lang))
+        for ((k, v) in user) if (Glossary.isSentence(k)) vety[k] = v else pojmy[k] = v
+        Glossary(profil.keepNames, pojmy, vety, profil.cast, user.keys.filterNot { Glossary.isSentence(it) })
+    }
     private val menuSpec = if (menu) profil.menuSpec else null
 
     /** Paměť offline překladů – stejná věta se nepřekládá znovu. Zvlášť pro jazyk a hru (jiná jména). */
     private val pamet = TranslationCache()
-    private val souborPameti = File(Nastroje.slozka, "pamet-$jazyk-${profil.id}.txt")
+    // paměť zvlášť i podle vlastního slovníku (změna slovníku = nové překlady, jako glossarySignature na Androidu)
+    private val souborPameti = File(Nastroje.slozka, "pamet-$jazyk-${profil.id}" + (if (vlastniSlovnik.isNullOrBlank()) "" else "-" + Integer.toHexString(vlastniSlovnik.hashCode())) + ".txt")
 
     private fun nactiPamet() {
         runCatching { if (souborPameti.exists()) pamet.load(souborPameti.readText(Charsets.UTF_8)) }
@@ -334,13 +455,14 @@ class Ctecka(
      * schované za značky (nepřekládají se), slang → spisovná angličtina, u češtiny tykání ([Natural]).
      */
     private fun prelozOffline(helper: Helper, text: String): String? {
-        pamet.get(text)?.let { return it }
-        slovnik.sentence(text)?.let { return it }
+        pamet.get(text)?.let { pocitej(true); return it }
+        slovnik.sentence(text)?.let { pocitej(true); return it }
         val p = slovnik.prepare(text)
         var vysledek: String? = null
         if (p.names.isNotEmpty()) helper.translate(p.protectedText)?.let { vysledek = OfflinePrep.finish(p, it) }
         val hotovo = (vysledek ?: helper.translate(p.plain) ?: return null).let { Natural.fix(lang, text, it) }
         pamet.put(text, hotovo)
+        pocitej(false)
         if (pamet.dirty >= 20) ulozPamet()
         return hotovo
     }
@@ -372,6 +494,10 @@ class Ctecka(
         var statusAt = 0L
         // úkol pod titulky: vyčlení se z titulků vždy (jako na Androidu), překládá a ukazuje jen s volbou
         val ukoly = ObjectiveTracker()
+        // stálý překlad téhož řádku jako na Androidu od 0.97.83 (`RecentLines`): varianty čtení dostanou překlad,
+        // který už v pruhu byl, a stejný překlad se do pruhu znovu neposílá (pruh by blikl)
+        val recentLines = RecentLines()
+        var lastSegs: List<Segment>? = null
 
         // Jako na Androidu od 0.97.2: s DeepL se počká na jeho překlad (nejvýš ~2,5 s) a ukáže se jen
         // jedna varianta; offline jen když DeepL nepomůže. Krátká slova ze slovníčku zůstávají offline.
@@ -379,7 +505,11 @@ class Ctecka(
             val parts = TextLogic.segments(text).let { if (profil.prompts) TextLogic.markPrompt(it) else it }
             val bodies = parts.map { TextLogic.normalizeCase(it.body) }
             val quick = bodies.map { QuickWords.lookup(jazyk, it) }
-            val ask = bodies.indices.filter { quick[it] == null && slovnik.sentence(TextLogic.forTranslator(bodies[it])) == null }
+            // popisky zvuků v závorkách („[laughs]“) zvlášť jako na Androidu od 0.97.116: vlastní slovník, jinak offline, zpátky do závorek
+            val pieces = bodies.map { Captions.pieces(it) }
+            val ask = bodies.indices.filter {
+                quick[it] == null && pieces[it].none { p -> p.second } && slovnik.sentence(TextLogic.forTranslator(bodies[it])) == null
+            }
             val online = if (deepl && ask.isNotEmpty()) {
                 val t0 = System.currentTimeMillis()
                 DeeplPc.preloz(lang, ask.map { TextLogic.forTranslator(bodies[it]) }, slovnik)?.also {
@@ -391,6 +521,21 @@ class Ctecka(
             val result = ArrayList<Segment>()
             parts.forEachIndexed { i, s ->
                 val body = bodies[i]
+                if (pieces[i].any { it.second }) {
+                    val kusy = ArrayList<String>()
+                    for ((t, cap) in pieces[i]) {
+                        if (cap) {
+                            val (inner, music) = Captions.inner(t)
+                            val w = Captions.word(inner, lang) ?: (if (inner.isEmpty()) "" else prelozOffline(helper, TextLogic.forTranslator(inner)) ?: return null)
+                            kusy += if (inner.isEmpty()) t else Captions.wrap(TextLogic.finishTranslation(inner, w), music)
+                        } else {
+                            val tr0 = QuickWords.lookup(jazyk, t) ?: prelozOffline(helper, TextLogic.forTranslator(t)) ?: return null
+                            kusy += TextLogic.finishTranslation(t, slovnik.genders(lang, t, tr0, s.speaker))
+                        }
+                    }
+                    result.add(Segment(s.speaker?.let { TextLogic.normalizeName(it) }, kusy.joinToString(" "), s.choice, s.prompt, caption = s.caption))
+                    return@forEachIndexed
+                }
                 val fromDeepl = online?.getOrNull(ask.indexOf(i))?.let { Natural.fix(lang, body, it) }
                 val raw = quick[i] ?: fromDeepl ?: prelozOffline(helper, TextLogic.forTranslator(body)) ?: return null
                 // rod postav (mluvčí, oslovený) – až po paměti překladů, ta je jen podle textu
@@ -410,10 +555,27 @@ class Ctecka(
             return TvLook.json(
                 v.layout(), v.pozadi, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, matched), v.barva.rgb, v.tucne,
                 spot.nahore, spot.dole, spotLR.first, spotLR.second, tvOriginal, v.okraj, box,
+                // velikost originálu v % písma překladu (TV ji omezí na 30–100) – jen když ji hráč nastavil
+                origPercent = if (v.origPismo > 0 && v.pismo > 0) (v.origPismo * 100 / v.pismo).coerceIn(30, 100) else 62,
             )
         }
 
-        fun hide() { if (shown) { shown = false; sender?.hide(); pruh?.schovej() } }
+        fun hide() { if (shown) { shown = false; lastSegs = null; sender?.hide(); pruh?.schovej() } }
+
+        // fronta rychlých replik (Android od 0.97.46): každý titulek je v pruhu aspoň nejkratší dobu, rychlejší čekají
+        val fronta = ShowQueue<Ukazka>(minDoba(), replaces = { o, n -> StableLines.supersedes(o.en, n.en) })
+        fun zobraz(u: Ukazka) {
+            shown = true
+            lastSegs = u.segs
+            sender?.show(u.text, TvSender.partsJson(u.segs, u.colors), u.look)
+            pruh?.ukaz(u.segs, u.colors, u.spot, u.orig)
+            cz.recaption.core.ReadFeed.add(u.orig, u.segs, u.colors)
+            naTitulek(u.en)
+            TextLogic.segments(u.en).let { if (profil.prompts) TextLogic.markPrompt(it) else it }.forEach { s ->
+                sber(if (s.prompt) cz.recaption.core.LineBank.POKYN else cz.recaption.core.LineBank.REPLIKA, s.speaker, s.body)
+            }
+            stav = stav.copy(original = u.orig, preklad = u.text.replace('\n', ' '))
+        }
 
         fun schovejUkol() { pruhUkolu?.schovej(); sender?.sendObjective(TvSender.objectiveMessage(null)) }
 
@@ -440,6 +602,7 @@ class Ctecka(
                         val px = TvLook.textPx(if (v.pismo > 0) v.pismo else 22, if (v.pismo == 0) MatchSize.textPx(vyska, TvLook.SCREEN_H) else 0)
                         sender.sendObjective(TvSender.objectiveMessage(text, box, px, v.pozadi, SpeakerColors.hex(v.barva.rgb)))
                     }
+                    sber(cz.recaption.core.LineBank.UKOL, null, ch.text)
                     hlas("úkol: ${ch.text}  →  $text")
                 }
                 ObjectiveTracker.Change.Hide -> { schovejUkol(); zapis("úkol schován") }
@@ -496,20 +659,122 @@ class Ctecka(
                 val radky = text.split('\n')
                 pruh?.ukazMenu(radky, view.box)
                 sender?.show(text, TvSender.partsJson(radky.map { Segment(null, it) }), look(null, view.box))
+                (view.items + listOfNotNull(view.title, view.description)).forEach { sber(cz.recaption.core.LineBank.MENU, null, it) }
                 hlas("menu ${view.kind}: ${view.items.joinToString(", ")} · vybraná ${view.selected} (${m.ms} ms)")
             }
             // titulky se během menu nečtou – po zavření menu začne čtení od začátku; úkol se v menu schová
-            if (!menuShown) { hideAt = 0; tracker.reset(); if (ukoly.current != null) { ukoly.reset(); schovejUkol() } }
+            if (!menuShown) { hideAt = 0; tracker.reset(); fronta.clear(); if (ukoly.current != null) { ukoly.reset(); schovejUkol() } }
             menuShown = true
             return true
         }
 
+        // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
+        val tipyZapnute = tipy && profil.cornerSpec != null
+        // menu vpravo dole (Android od 0.97.88, `startCorner` / `checkCorner`): jen do TV, nejvýš 1× za 1 s (s ukázaným 0,5 s)
+        val rohSpec = if (roh > 0 && (sender != null || pruhVedle != null)) profil.cornerSpec else null
+        // pokyny u předmětů (Android od 0.97.88, `startWorld` / `checkWorld`): jen do TV, ne při titulku v pruhu (čtení titulků má přednost)
+        val predmetyZap = predmety && profil.cornerSpec != null && (sender != null || pruhVedle != null)
+        val worldTracker = cz.recaption.core.WorldTracker()
+        val worldSlova = HashMap<String, String>()
+        var worldAt = 0L
+        fun predmety(now: Long) {
+            if (!predmetyZap || menuShown) return
+            if (now - worldAt < (if (shown) 2000 else if (worldTracker.current.isEmpty()) 1000 else 700)) return
+            worldAt = now
+            val W = cz.recaption.core.WorldPrompts
+            val m = helper.predmety(floatArrayOf(W.ZONE_L, W.ZONE_T, W.ZONE_R, W.ZONE_B)) ?: return
+            val ikony = helper.predmetyIkony
+            val (pokyny, zmena) = worldTracker.update(W.read(m.lines, m.w, m.h) { l -> ikony[l] == true })
+            if (!zmena) return
+            if (pokyny.isEmpty()) { sender?.sendWorld(TvSender.worldMessage(emptyList())); pruhVedle?.schovej(); zapis("WORLD|off"); return }
+            val polozky = pokyny.map { p ->
+                val tr = worldSlova.getOrPut(p.text) {
+                    translateSegments(cz.recaption.core.CornerPrompts.titleCase(p.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: p.text
+                }.uppercase(java.util.Locale.ROOT)
+                val hh = (p.bottom - p.top) * 1.3f; val cy = (p.top + p.bottom) / 2f
+                tr to floatArrayOf(p.left, cy - hh / 2f, p.right, cy + hh / 2f)
+            }
+            val pismo = pokyny.map { w -> (if (w.lineH > 0f) w.lineH else w.bottom - w.top) * 0.68f }.average().toFloat()
+            sender?.sendWorld(TvSender.worldMessage(polozky, Math.round(pismo * TvLook.SCREEN_H), maxOf(vzhled().pozadi, 85), "#FFFFFF"))
+            // na PC u prvního pokynu (přes anglický text)
+            pruhVedle?.ukazMenu(polozky.map { it.first }, polozky.first().second[0] to polozky.first().second[1])
+            pokyny.forEach { sber(cz.recaption.core.LineBank.PREDMET, null, it.text) }
+            zapis("WORLD|show|" + pokyny.joinToString(",") { it.text })
+        }
+        val rohTracker = cz.recaption.core.CornerTracker()
+        val rohSlova = HashMap<String, String>()
+        var rohAt = 0L
+        fun roh(now: Long) {
+            val spec = rohSpec ?: return
+            val videt = rohTracker.view != null
+            if (menuShown || now - rohAt < (if (videt) 500 else 1000)) return
+            rohAt = now
+            val C = cz.recaption.core.CornerPrompts
+            val m = helper.oblast(C.ZONE_LEFT, C.ZONE_TOP, 1f, 1f) ?: return
+            val (view, zmena) = rohTracker.update(C.read(m.lines, m.w, m.h, spec), spec.layout)
+            if (!zmena) return
+            if (view == null) { sender?.sendCorner(TvSender.cornerMessage()); pruhVedle?.schovej(); zapis("CORNER|off"); return }
+            val texty = view.items.map { item ->
+                val tr = spec.word(lang, item.text) ?: rohSlova.getOrPut(item.text) {
+                    translateSegments(C.titleCase(item.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: item.text
+                }
+                C.line(tr.uppercase(java.util.Locale.forLanguageTag(lang.code)), item) to item.dim
+            }
+            val boxes = C.boxes(view, roh, spec)
+            if (boxes.size != texty.size) return
+            val v = vzhled()
+            sender?.sendCorner(TvSender.cornerMessage(roh, texty, boxes, Math.round(C.textHeight(view) * TvLook.SCREEN_H),
+                maxOf(v.pozadi, if (roh == 1) 60 else 85), GameMenu.TINT_HEX, C.icons(view, roh)))
+            // na PC jako řádky u seznamu vpravo dole
+            pruhVedle?.ukazMenu(texty.map { it.first }, boxes.first()[0] to boxes.first()[1])
+            view.items.forEach { sber(cz.recaption.core.LineBank.ROH, null, it.text) }
+            zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
+        }
+        // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
+        val tel = if (telefon && profil.cornerSpec != null && (sender != null || pruhTipu != null)) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
+            { t, mluvci -> translateSegments(t)?.let { segs ->
+                // rod 1. osoby podle kontaktu (příchozí zpráva) – jako menuTranslate(…, speaker) na Androidu
+                val text = TextLogic.joinSegments(segs).replace('\n', ' ')
+                if (mluvci != null) slovnik.genders(lang, t, text, mluvci) else text } ?: t },
+            { m -> sender?.sendPhone(m) }, ::zapis,
+            // hraní na PC: panel s překladem telefonu v pruhu na PC (stejné zobrazení jako překlad menu)
+            pruhTipu?.let { p -> { radky: List<String>?, roh: FloatArray? -> if (radky == null || roh == null) p.schovej() else p.ukazMenu(radky, roh[0] to roh[1]) } },
+        ).also { hlas("Překlad telefonu ve hře zapnutý.") } else null
+        val tipTracker = cz.recaption.core.TipTracker()
+        var tipAt = 0L
+        var tipVidet = false
+        fun tip(now: Long) {
+            if (!tipyZapnute || menuShown || now - tipAt < 1000) return
+            tipAt = now
+            val H = cz.recaption.core.HelpTip
+            val m = helper.oblast(H.ZONE_L, H.ZONE_T, H.ZONE_R, H.ZONE_B) ?: return
+            val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h) { it.bright >= 170 })
+            if (!zmena) return
+            if (t == null) {
+                if (tipVidet) { tipVidet = false; sender?.sendMenuDesc(TvSender.menuDescMessage(null, null)); pruhTipu?.schovej(); zapis("TIP|off") }
+                return
+            }
+            val pr = translateSegments(t.text)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: return
+            tipVidet = true
+            val v = vzhled()
+            val px = Math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).coerceIn(22, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, 0).coerceAtLeast(22))
+            sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
+            // na PC přes anglický tip (pruh na místě tipu, výška řádku jako v originále)
+            pruhTipu?.let { p ->
+                val b = H.place(t)
+                p.ukaz(listOf(Segment(null, pr)), emptyMap(), Misto((b[0] + b[2]) / 2f, b[1], b[3], t.lineH))
+            }
+            sber(cz.recaption.core.LineBank.TIP, null, t.text)
+            hlas("tip: ${t.text}  →  $pr (${m.ms} ms)")
+        }
+
+        var vedlejsi = 0
         while (!konec) {
             val now = System.currentTimeMillis()
             noveOkno?.let { o ->
                 noveOkno = null
                 helper.window(o)
-                hideAt = 0; hide(); tracker.reset(); lastError = ""
+                hideAt = 0; hide(); tracker.reset(); fronta.clear(); lastError = ""
                 if (o != CEKA_NA_OKNO) hlas("Čtu okno „$o“.")
             }
             if (sender != null) {
@@ -521,8 +786,14 @@ class Ctecka(
                 // volby vzhledu pro nabídku OK v TV (posílá se jen změna) a stav vlevo nahoře každé 2 s
                 val v = vzhled()
                 sender.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
-                    pad = v.okraj, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
+                    pad = v.okraj, coloredNames = v.jmena, origSp = v.origPismo, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
                 if (now - statusAt > 2000) { statusAt = now; sender.sendStatus(TvSender.statusMessage(stavTv())) }
+            }
+            if (pauza) {
+                // pozastaveno: pruh, úkol a fronta pryč, čtení stojí (stav do TV běží dál výš)
+                if (shown || fronta.waitingCount > 0) { hideAt = 0; hide(); fronta.clear(); tracker.reset() }
+                Thread.sleep(200)
+                continue
             }
             val demoText = if (demo) DemoGame.subtitleAt(now - start) else null
             val r = helper.read(force = !tracker.isSettled, demoText = demoText)
@@ -537,16 +808,22 @@ class Ctecka(
                     // čtečka pro TV před spojením s PS5 okno nemá – to není chyba
                     if (r.text != lastError) { lastError = r.text; if (!r.text.contains(CEKA_NA_OKNO)) hlas("obraz není: ${r.text}") }
                     stav = stav.copy(faze = Stav.Faze.BEZ_OKNA, chyba = r.text)
-                    hideAt = 0; hide(); tracker.reset()
+                    hideAt = 0; hide(); tracker.reset(); fronta.clear()
                     if (ukoly.current != null) { ukoly.reset(); schovejUkol() }
                 }
                 is Helper.Read.Frame -> {
                     if (lastError.isNotEmpty()) { lastError = ""; hlas("obraz je zpět (${r.w}×${r.h})") }
-                    stav = stav.copy(faze = Stav.Faze.BEZI, chyba = "", ms = r.ms)
+                    stav = stav.copy(faze = Stav.Faze.BEZI, chyba = "", ms = r.ms, snimky = stav.snimky + 1)
                     // Stejné hranice jako v aplikaci pro Android TV (TranslatorService.process).
-                    val foreign = TextLogic.looksForeign(r.lines.joinToString("\n") { it.text })
+                    // roh vpravo dole je u her s ovládáním v rohu vyhrazený jemu (Android `withoutCorner`: CornerPrompts.reserved)
+                    // a peníze vpravo nahoře se nepřekládají (MoneyHud) – titulek ani úkol tam nejsou
+                    val radky = if (profil.cornerSpec == null) r.lines else r.lines.filterNot { l ->
+                        val lf = (r.x0 + l.left).toFloat() / r.w; val tf = (r.y0 + l.top).toFloat() / r.h
+                        cz.recaption.core.CornerPrompts.reserved(lf, tf) || cz.recaption.core.MoneyHud.reserved(lf, tf)
+                    }
+                    val foreign = TextLogic.looksForeign(radky.joinToString("\n") { it.text })
                     val picked = if (foreign) Picked("", 0) else TextLogic.assemble(
-                        toBlocks(r.lines),
+                        toBlocks(radky),
                         minLineHeight = (r.h * 0.013f).toInt(),
                         subtitlesOnly = true,
                         screenCenterX = r.w / 2 - r.x0,
@@ -581,31 +858,61 @@ class Ctecka(
                         if (picked.text.isNotEmpty() && now - steadySince > staleMs) {
                             if (shown) { hideAt = 0; hide(); hlas("schováno (text stojí dlouho – není to titulek)") }
                         } else when (val action = tracker.onOcr(picked.text, slowDevice = r.ms > 500)) {
-                            is SubtitleTracker.Action.Show -> translateSegments(action.text)?.let { all ->
+                            is SubtitleTracker.Action.Show -> translateSegments(action.text)?.let { prelozeno ->
+                                val correction = tracker.shown.isNotEmpty() && TextLogic.similar(action.text, tracker.shown)
                                 tracker.confirmShown(action.text)
                                 hideAt = 0
-                                shown = true
+                                val en = TextLogic.segments(action.text).let { if (profil.prompts) TextLogic.markPrompt(it) else it }
+                                val all = if (en.size == prelozeno.size) recentLines.stabilize(en, prelozeno, now, preferNew = correction) else prelozeno
                                 // pokyny pro hráče jen s volbou Pokyny pod titulky
                                 val segs = if (pokyny) all else all.filter { !it.prompt }
+                                if (shown && segs == lastSegs) { fronta.cancelHide(); hideAt = 0; zapis("SHOW|stejne"); return@let }
                                 barvaJmena(r, action.text)
                                 val text = TextLogic.joinSegments(segs)
-                                val colors = speakerColors.colorsFor(segs)
-                                sender?.show(text, TvSender.partsJson(segs, colors), look(action.text))
-                                pruh?.ukaz(segs, colors, spot, action.text.replace('\n', ' '))
+                                val colors = if (vzhled().jmena) speakerColors.colorsFor(segs) else emptyMap()
                                 val orig = action.text.replace('\n', ' ')
-                                val prel = text.replace('\n', ' ')
-                                stav = stav.copy(original = orig, preklad = prel)
-                                hlas("${r.ms} ms  $orig  →  $prel")
+                                val u = Ukazka(segs, colors, text, look(action.text), spot, orig, action.text)
+                                fronta.minMs = minDoba()
+                                if (fronta.minMs <= 0) zobraz(u)
+                                else when (fronta.submit(u, now)) {
+                                    is ShowQueue.Action.Show -> zobraz(u)
+                                    else -> zapis("QUEUE|wait ${fronta.waitingCount}")
+                                }
+                                hlas("${r.ms} ms  $orig  →  ${text.replace('\n', ' ')}")
                             }
-                            SubtitleTracker.Action.Hide -> hideAt = now + HOLD_MS
+                            SubtitleTracker.Action.Hide -> {
+                                recentLines.endConversation(now)
+                                if (fronta.minMs > 0) fronta.requestHide(now + nechatDele())
+                                else if (nechatDele() <= 0) hide() else hideAt = now + nechatDele()
+                            }
                             SubtitleTracker.Action.None ->
-                                // na obrazovce je už jiný titulek → starý překlad hned schovej
-                                if (tracker.isChanging && picked.text.isNotEmpty() && shown) { hideAt = 0; hide() }
+                                // na obrazovce je už jiný titulek → starý překlad hned schovej (s frontou až po nejkratší době)
+                                if (tracker.isChanging && picked.text.isNotEmpty() && shown &&
+                                    (fronta.minMs <= 0 || (fronta.minElapsed(now) && fronta.waitingCount == 0))) {
+                                    hideAt = 0; hide(); fronta.clear()
+                                }
                         }
                     }
                 }
             }
             if (hideAt in 1..System.currentTimeMillis()) { hideAt = 0; hide() }
+            // tip až po titulcích kola a jen když se titulek neustaluje (jako vedlejší čtení na Androidu, `SideReads`)
+            if (r is Helper.Read.Frame || r == Helper.Read.Same) {
+                // vedlejší čtení (tip, roh, předměty, telefon) jen po ustálení titulku a nejvýš jedno za kolo – pomocník čte
+                // obrázky po jednom, titulky mají přednost (jako `SideReads` na Androidu); kdo není na řadě, počká na další kolo
+                if (tracker.isSettled) when (vedlejsi++ % 4) {
+                    0 -> tip(System.currentTimeMillis())
+                    1 -> roh(System.currentTimeMillis())
+                    2 -> predmety(System.currentTimeMillis())
+                    else -> if (!menuShown) tel?.tik(System.currentTimeMillis())
+                }
+                if (!menuShown) tel?.sleduj(System.currentTimeMillis())
+            } else tel?.schovej()
+            if (fronta.minMs > 0) when (val a = fronta.poll(System.currentTimeMillis())) {
+                is ShowQueue.Action.Show -> { zobraz(a.value); zapis("QUEUE|next ${fronta.waitingCount}") }
+                ShowQueue.Action.Hide -> hide()
+                ShowQueue.Action.None -> {}
+            }
             Thread.sleep(max(20L, INTERVAL_MS - (System.currentTimeMillis() - now)))
         }
     }

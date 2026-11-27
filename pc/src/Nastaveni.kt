@@ -11,16 +11,45 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         runCatching { soubor.inputStream().use { load(it.reader(Charsets.UTF_8)) } }
     }
 
-    private fun uloz() {
+    @Synchronized private fun uloz() {
         runCatching {
             soubor.parentFile?.mkdirs()
             soubor.outputStream().use { p.store(it.writer(Charsets.UTF_8), "ReCaption pro počítač") }
         }
     }
 
+    /** Nastavení ještě neexistovalo (první spuštění) – podle toho se ukáže průvodce. */
+    private val novy = p.isEmpty
+
+    /** Průvodce prvním spuštěním prošel nebo přeskočil; kdo měl nastavení už před průvodcem, ho nedostane. */
+    var pruvodceHotovo: Boolean get() = text("pruvodce", if (novy) "false" else "true") == "true"; set(v) = nastav("pruvodce", v)
+
     private fun text(k: String, d: String) = p.getProperty(k) ?: d
     private fun cislo(k: String, d: Int) = p.getProperty(k)?.toIntOrNull() ?: d
     private fun nastav(k: String, v: Any) { p.setProperty(k, v.toString()); uloz() }
+
+    /** Statistika překladu (jako Nastavení → Čtení a překlad → Statistika na Androidu): přeložené titulky a kolik z paměti. */
+    val statPreklady: Int get() = cislo("statPreklady", 0)
+    val statPamet: Int get() = cislo("statPamet", 0)
+    private var neulozeno = 0
+    /** Započítá jeden překlad; ukládá se jen po 20 (čtení překládá i menu a telefon, ať se nepíše soubor pořád). */
+    @Synchronized fun pricti(zPameti: Boolean) {
+        p.setProperty("statPreklady", (statPreklady + 1).toString())
+        if (zPameti) p.setProperty("statPamet", (statPamet + 1).toString())
+        if (++neulozeno >= 20) { neulozeno = 0; uloz() }
+    }
+    @Synchronized fun ulozStatistiku() { if (neulozeno > 0) { neulozeno = 0; uloz() } }
+    fun vynulujStatistiku() { p.setProperty("statPreklady", "0"); p.setProperty("statPamet", "0"); neulozeno = 0; uloz() }
+
+    /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
+    fun vypis(): String = p.stringPropertyNames().sorted()
+        .filterNot { it == "kodUctu" || it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" }
+        .joinToString("\n") { "$it = ${p.getProperty(it)}" }
+
+    /** Časy ručně odeslaných hlášení za poslední den (`ReportThrottle`). */
+    var hlaseniOdeslano: String get() = text("hlaseniOdeslano", ""); set(v) = nastav("hlaseniOdeslano", v)
+    /** Kód naposledy odeslaného hlášení (nad limit se ukáže znovu, jako na Androidu). */
+    var hlaseniKod: String get() = text("hlaseniKod", ""); set(v) = nastav("hlaseniKod", v)
 
     /** Část titulku okna s hrou. */
     var okno: String get() = text("okno", "chiaki"); set(v) = nastav("okno", v)
@@ -65,13 +94,17 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     var ucetJmeno: String get() = text("ucetJmeno", ""); set(v) = nastav("ucetJmeno", v)
 
     /** Velikost písma v pruhu jako na Androidu (12–48, jednotky jako sp na TV); 0 = podle titulků ve hře. */
-    var pismo: Int get() = cislo("pismo", 0).let { if (it == 0 || it in PISMA) it else 0 }; set(v) = nastav("pismo", v)
+    // výchozí hodnoty jako nová instalace na Androidu od 1.00 (přání majitele 24. 11. 2026): písmo 14, pozadí 60 %, těsně nad
+    // titulkem – jen pro ty, kdo volbu nikdy neměnili (uložené hodnoty platí dál)
+    var pismo: Int get() = cislo("pismo", 14).let { if (it == 0 || it in PISMA) it else 14 }; set(v) = nastav("pismo", v)
+    /** Velikost originálu pod překladem: 0 = automaticky (62 % překladu), jinak 12–48 jako překlad (`Prefs.origSp`). */
+    var origPismo: Int get() = cislo("origPismo", 0).let { if (it == 0 || it in PISMA) it else 0 }; set(v) = nastav("origPismo", v)
     /** Neprůhlednost pozadí pruhu v % (0 = jen písmo se stínem). */
-    var pozadi: Int get() = cislo("pozadi", 90).let { v -> POZADI.minByOrNull { Math.abs(it - v) } ?: 90 }; set(v) = nastav("pozadi", v)
+    var pozadi: Int get() = cislo("pozadi", 60).let { v -> POZADI.minByOrNull { Math.abs(it - v) } ?: 60 }; set(v) = nastav("pozadi", v)
     var barva: Int get() = cislo("barva", 0).coerceIn(0, BARVY.size - 1); set(v) = nastav("barva", v)
     var tucne: Boolean get() = text("tucne", "true") == "true"; set(v) = nastav("tucne", v)
     var poloha: Poloha
-        get() = runCatching { Poloha.valueOf(text("poloha", "PRES")) }.getOrDefault(Poloha.PRES)
+        get() = runCatching { Poloha.valueOf(text("poloha", "NAD")) }.getOrDefault(Poloha.NAD)
         set(v) = nastav("poloha", v.name)
     /** Okraj pruhu nad a pod textem 0–3 (jako na Androidu). */
     var okraj: Int get() = cislo("okraj", 1).coerceIn(0, 3); set(v) = nastav("okraj", v)
@@ -100,13 +133,96 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         get() = GameScope.resolve(stareTexty, text("menuVolba", "false") == "true", text("menuHry", "false") == "true")
         set(v) { p.setProperty("menuVolba", "true"); nastav("menuHry", v) }
 
-    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny)
+    /** Nejkratší doba titulku v ms (fronta rychlých replik, jako `Prefs.minShowMs`, výchozí 1 s jako na Androidu od 1.00). */
+    var minDoba: Int get() = cislo("minDoba", 1000).let { v -> MIN_DOBY.minByOrNull { Math.abs(it - v) } ?: 1000 }; set(v) = nastav("minDoba", v)
+    /** „Nechat déle“ v ms (jako `Prefs.holdMs`, výchozí +1 s). */
+    var nechatDele: Int get() = cislo("nechatDele", 1000).let { v -> NECHAT_DELE.minByOrNull { Math.abs(it - v) } ?: 1000 }; set(v) = nastav("nechatDele", v)
+
+    /** Automatické hlášení vybraných chyb (jako `Prefs.autoReport` na Androidu – výchozí zapnuto). */
+    var autoHlaseni: Boolean get() = text("autoHlaseni", "true") == "true"; set(v) = nastav("autoHlaseni", v)
+    var autoPosledni: Long get() = text("autoPosledni", "0").toLongOrNull() ?: 0L; set(v) = nastav("autoPosledni", v)
+    fun autoPosledniDuvod(duvod: String): Long = text("autoPosledni.$duvod", "0").toLongOrNull() ?: 0L
+    fun autoPosledniDuvod(duvod: String, cas: Long) = nastav("autoPosledni.$duvod", cas)
+    /** Velikost `pady.txt`, která už byla nahlášena (nový pád = soubor narostl). */
+    var padyNahlaseno: Long get() = text("padyNahlaseno", "0").toLongOrNull() ?: 0L; set(v) = nastav("padyNahlaseno", v)
+
+    /** Čtečka pro TV přes vestavěné spojení s PS5 místo chiaki-ng (zkušební, výchozí vypnuto). */
+    var vestavene: Boolean get() = text("vestavene", "false") == "true"; set(v) = nastav("vestavene", v)
+
+    /** Anonymní počítadlo uživatelů (`PingPc`): náhodné id a časy posledních pokusů. */
+    var pingId: String get() = text("pingId", ""); set(v) = nastav("pingId", v)
+    var pingPosledni: Long get() = text("pingPosledni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingPosledni", v)
+    var pingOtevreni: Long get() = text("pingOtevreni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingOtevreni", v)
+
+    /** Tipy hry vlevo nahoře (jen hry s profilem, který je zná – u GTA VI jako na Androidu výchozí zapnuto). */
+    var tipy: Boolean get() = text("tipy", "true") == "true"; set(v) = nastav("tipy", v)
+
+    /** Sbírání textů ze hry (jako `Prefs.collectLines` – výchozí zapnuto; vypnutím se nasbírané smaže). */
+    var sber: Boolean get() = text("sber", "true") == "true"; set(v) = nastav("sber", v)
+    var sberOdeslano: Long get() = text("sberOdeslano", "0").toLongOrNull() ?: 0L; set(v) = nastav("sberOdeslano", v)
+
+    /** Odhad hry, který hráč odmítl („Nechat“) – znovu se nenabídne (jako `Prefs.dismissGameGuess`). */
+    var odhadNe: String get() = text("odhadNe", ""); set(v) = nastav("odhadNe", v)
+
+    /** Překlad telefonu ve hře (jen hry s profilem, který telefon zná – u GTA VI jako na Androidu výchozí zapnuto). */
+    var telefon: Boolean get() = text("telefon", "true") == "true"; set(v) = nastav("telefon", v)
+
+    /** Čtyřmístný kód účtu pro ReCaption na PS5 (jen když ho PS5 chce – vestavěné spojení; jako `Prefs.ps5LoginPin`). */
+    var kodUctu: String get() = text("kodUctu", ""); set(v) = nastav("kodUctu", v)
+
+    /** Menu vpravo dole: 0 vypnuto (výchozí jako na Androidu), 1 nad seznamem, 2 přes text. */
+    var roh: Int get() = cislo("roh", 0).coerceIn(0, 2); set(v) = nastav("roh", v)
+
+    /** Pokyny u předmětů (výchozí vypnuto jako na Androidu). */
+    var predmety: Boolean get() = text("predmety", "false") == "true"; set(v) = nastav("predmety", v)
+
+    /** Hlasitost zvuku z PS5 při hraní na PC s vestavěným spojením (0–100 %). */
+    var hlasitost: Int get() = cislo("hlasitost", 100).coerceIn(0, 100); set(v) = nastav("hlasitost", v)
+
+    /** Jazyk okna ([TextyPc]): výchozí podle systému – čeština, slovenština, jinak angličtina. */
+    var jazykAplikace: String
+        get() = text("jazykAplikace", java.util.Locale.getDefault().language.let { l -> if (JAZYKY_OKNA.any { it.first == l }) l else "en" })
+        set(v) = nastav("jazykAplikace", v)
+
+    /** Vlastní slovník hráče pro jazyk [lang] (anglicky → překlad, `Glossary.serializeUser`, jako `Prefs.userDict`). */
+    fun slovnik(lang: String): String? = p.getProperty("slovnik.$lang")
+    fun slovnik(lang: String, v: String?) { if (v.isNullOrBlank()) p.remove("slovnik.$lang") else p.setProperty("slovnik.$lang", v); uloz() }
+
+    /** Čtečka probouzí PS5 z klidového režimu (jako `Prefs.ps5Wake` na Androidu – výchozí vypnuto, zapne ji na účtu pro ReCaption). */
+    var probouzet: Boolean get() = text("probouzet", "false") == "true"; set(v) = nastav("probouzet", v)
+
+    /** Rychlejší čtení – jen pás s textem (jako na Androidu od 1.00 výchozí zapnuto). */
+    var rychle: Boolean get() = text("rychle", "true") == "true"; set(v) = nastav("rychle", v)
+
+    /** Poloha okna hry na PC (vestavěné spojení): „x,y,š,v,cela“. */
+    var hraOkno: String get() = text("hraOkno", ""); set(v) = nastav("hraOkno", v)
+
+    /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
+    var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
+
+    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena, origPismo,
+        if (oblast == "polovina") 0.5f else 2f / 3f)
+
+    /** Oblast čtení titulků: „tretina“ (spodní třetina, výchozí jako na Androidu) / „polovina“ (spodní polovina – titulky výš). */
+    var oblast: String get() = text("oblast", "tretina").let { if (it == "polovina") it else "tretina" }; set(v) = nastav("oblast", v)
+
+    /** Obnovit výchozí vzhled (Titulky → dole, jako na Androidu): klíče vzhledu pryč, platí výchozí hodnoty. */
+    fun obnovVzhled() {
+        listOf("pismo", "origPismo", "pozadi", "barva", "tucne", "poloha", "okraj", "original", "jmena").forEach { p.remove(it) }
+        uloz()
+    }
 
     companion object {
         /** Mac je hlavně čtečka pro TV (hra běží na PS5 v TV) – tam je výchozí; ve Windows zůstává hraní na PC. */
         val VYCHOZI_POUZITI = if (Os.mac) "ctecka" else "pc"
         /** Stejné hodnoty jako na Androidu a v TV (`TvSettings.TEXT_SIZES`, `TvSettings.OPACITIES`). */
         val PISMA = cz.recaption.core.TvSettings.TEXT_SIZES
+        /** Jazyky okna, které mají texty ([TextyPc]). */
+        val JAZYKY_OKNA = listOf("cs" to "Čeština", "sk" to "Slovenčina", "en" to "English", "de" to "Deutsch", "pl" to "Polski",
+            "hu" to "Magyar", "uk" to "Українська", "es" to "Español", "fr" to "Français", "it" to "Italiano", "hi" to "हिन्दी")
+        /** Stejné hodnoty jako `Prefs.MIN_SHOW_TIMES` / `Prefs.HOLD_TIMES` na Androidu. */
+        val MIN_DOBY = listOf(0, 500, 1000, 1500, 2000, 3000)
+        val NECHAT_DELE = listOf(0, 1000, 2000)
         val POZADI = cz.recaption.core.TvSettings.OPACITIES
         /** Stejné barvy jako na Android TV (Prefs.TEXT_COLORS). */
         val BARVY = listOf("Bílá" to 0xFFFFFF, "Žlutá" to 0xFFE066, "Zelená" to 0xA8F0A8, "Modrá" to 0x9FD8FF)

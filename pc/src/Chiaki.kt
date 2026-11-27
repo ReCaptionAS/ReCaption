@@ -152,6 +152,23 @@ object Chiaki {
         }
     }.getOrDefault(emptyList())
 
+    /**
+     * Klíče spárované konzole pro vestavěné spojení ([RemotePlay]): (rp_regist_key, rp_key) po 16 bajtech, nebo null.
+     * Nikam se nevypisují.
+     */
+    fun klice(jmeno: String, profil: String? = null): Pair<ByteArray, ByteArray>? = runCatching {
+        if (Os.mac) return ChiakiMac.klice(jmeno, profil)
+        val k = "${reg(profil)}\\registered_hosts"
+        if (!Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, k)) return null
+        Advapi32Util.registryGetKeys(WinReg.HKEY_CURRENT_USER, k).firstNotNullOfOrNull { i ->
+            val h = "$k\\$i"
+            if (hodnota(h, "server_nickname")?.trim() != jmeno) return@firstNotNullOfOrNull null
+            val r = bajty(hodnota(h, "rp_regist_key")) ?: return@firstNotNullOfOrNull null
+            val m = bajty(hodnota(h, "rp_key")) ?: return@firstNotNullOfOrNull null
+            if (r.size == 16 && m.size == 16) r to m else null
+        }
+    }.getOrNull()
+
     /** Hodnota z registru jako text – chiaki-ng (Qt) ukládá bajty jako „@ByteArray(…)“, případně v UTF-16. */
     private fun hodnota(klic: String, nazev: String): String? {
         if (!Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, klic, nazev)) return null
@@ -399,6 +416,14 @@ internal object ChiakiMac {
             val klic = bajty(h["registered_hosts.$i.rp_regist_key"])?.let { String(it, Charsets.ISO_8859_1) }
             Chiaki.Konzole(jmeno, klic?.let { Chiaki.probuzeni(it) })
         }
+    }
+
+    fun klice(jmeno: String, profil: String?): Pair<ByteArray, ByteArray>? {
+        val h = MacPredvolby.nacti(MacPredvolby.domena(profil))
+        val i = indexy(h).firstOrNull { (h["registered_hosts.$it.server_nickname"] as? String)?.trim() == jmeno } ?: return null
+        val r = bajty(h["registered_hosts.$i.rp_regist_key"]) ?: return null
+        val m = bajty(h["registered_hosts.$i.rp_key"]) ?: return null
+        return if (r.size == 16 && m.size == 16) r to m else null
     }
 
     fun uloz(k: Registrace.Konzole, profil: String?) {

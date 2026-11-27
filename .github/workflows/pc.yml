@@ -37,24 +37,78 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           # přesná verze, pro kterou má python.org vložený Python (embed) – novější opravy 3.12 ho už nemají
           python-version: "3.12.10"
 
       - name: Sestavit ReCaption pro PC
         shell: pwsh
-        run: .\gradlew.bat -p pc installDist --console=plain
+        run: .\gradlew.bat -p pc installDist --console=plain --no-daemon
+
+      # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
+      # Když se knihovnu sestavit nepodaří, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“).
+      - name: Spojení s PS5 – zdroje chiaki-ng
+        id: rpzdroje
+        continue-on-error: true
+        shell: bash
+        run: |
+          git submodule update --init --depth 1 third_party/chiaki-ng
+          git -C third_party/chiaki-ng submodule update --init --depth 1 third-party/nanopb third-party/jerasure third-party/gf-complete third-party/curl
+
+      - uses: msys2/setup-msys2@v2
+        if: steps.rpzdroje.outcome == 'success'
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            git
+            make
+            diffutils
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-protobuf
+            mingw-w64-ucrt-x86_64-protobuf
+
+      # FFmpeg (jen dekodér H.264/H.265) se sestavuje pár minut – mezipaměť podle sestav.sh (verze FFmpeg je v něm)
+      - uses: actions/cache@v6
+        if: steps.rpzdroje.outcome == 'success'
+        with:
+          path: pc/chiaki/build/ffmpeg
+          key: rp-ffmpeg-${{ runner.os }}-${{ hashFiles('pc/chiaki/sestav.sh') }}
+
+      - name: Spojení s PS5 – knihovna
+        id: rpknihovna
+        if: steps.rpzdroje.outcome == 'success'
+        continue-on-error: true
+        shell: msys2 {0}
+        run: |
+          # checkout na Windows dává konce řádků CRLF – bash je v skriptu nesnese
+          sed -i 's/\r$//' pc/chiaki/sestav.sh
+          PYTHON="$(command -v python)" bash pc/chiaki/sestav.sh
+          cp pc/chiaki/build/recaption_rp.dll pc/build/install/recaption-pc/lib/
+
+      - name: Spojení s PS5 – zkouška knihovny
+        if: steps.rpknihovna.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: java "-Drecaption.pc=pc/build/install/recaption-pc/lib" -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
 
       - name: Okno aplikace se vším (Java uvnitř)
         shell: pwsh
         run: |
-          $verze = (Select-String -Path app\build.gradle.kts -Pattern 'versionName = "([0-9.]+)').Matches[0].Groups[1].Value
+          # vlastní řada verzí PC (pc/src/Verze.kt); pc-verze.txt ve vydání „pc“ čte aplikace (nová verze na Domů)
+          $kod = (Select-String -Path pc\src\Verze.kt -Pattern 'KOD = ([0-9]+)').Matches[0].Groups[1].Value
+          $verze = (Select-String -Path pc\src\Verze.kt -Pattern 'NAZEV = "([0-9.]+)"').Matches[0].Groups[1].Value
           "VERZE=$verze" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+          [IO.File]::WriteAllText("$PWD\pc-verze.txt", "$kod`n$verze`n")
           jpackage --type app-image --name ReCaption --dest out `
             --input pc\build\install\recaption-pc\lib --main-jar recaption-pc.jar --main-class cz.recaption.pc.AplikaceKt `
             --java-options '-Drecaption.pc=$APPDIR' --java-options '-Dfile.encoding=UTF-8' `
-            --app-version $verze --vendor ReCaption --description "ReCaption pro PC"
+            --app-version $verze --vendor ReCaption --description "ReCaption pro PC" --icon pc/ReCaption.ico
           Copy-Item pc\cteni.py, pc\priprava.ps1 out\ReCaption\app\
 
       - name: Python s knihovnami pro čtení a překlad
@@ -92,7 +146,7 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "okno se do 2 minut nezavřelo" }
           Get-ChildItem snimky
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: snimky-pc
@@ -103,11 +157,11 @@ jobs:
         shell: pwsh
         run: Compress-Archive out\ReCaption ReCaption-PC.zip
 
-      - uses: actions/upload-artifact@v4
+      # artefakt = rovnou složka ReCaption (GitHub artefakt sám zabalí do ZIPu – s ReCaption-PC.zip uvnitř by to byl ZIP v ZIPu)
+      - uses: actions/upload-artifact@v7
         with:
           name: ReCaption-PC
-          path: ReCaption-PC.zip
-          compression-level: 0
+          path: out/ReCaption
 
       - name: Vydání „pc“ (jen z main)
         if: github.ref == 'refs/heads/main'
@@ -116,6 +170,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete pc --yes --cleanup-tag || true
-          gh release create pc ReCaption-PC.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+          gh release create pc ReCaption-PC.zip pc-verze.txt --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "ReCaption pro PC (zkušební) $VERZE" \
             --notes "ReCaption pro počítač s Windows 10/11 (64 bit), zkušební. Rozbalit ZIP a spustit ReCaption.exe – nic se neinstaluje. Jako čtečka pro TV LG / Samsung: ⚙ → Použití → Čtečka pro TV. Návod: https://recaption.pages.dev/pc.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři."
