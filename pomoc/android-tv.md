@@ -4,7 +4,7 @@ ReCaption se do televize nebo boxu s Androidem nahraje jen **jednou**. Další v
 samy z aplikace: na stránce Domů se ukáže **Aktualizovat**, stačí ho zvolit a instalaci potvrdit.
 Spárování i nastavení zůstanou.
 
-**Kód pro Downloader:** **8438934** · krátká adresa (záloha): `recaption.pages.dev/tv`
+**Kód pro Downloader:** **7251949** · krátká adresa (záloha): `recaption.pages.dev/tv`
 **Přímý odkaz na aplikaci ReCaption TV:** https://recaption.pages.dev/stahnout/tv
 (Do Android TV patří **ReCaption TV**, do telefonu **ReCaption**. Appka pro telefon se do TV nehodí – neumí ukazovat
 titulky přes hru. Kdo ji v TV omylem má, uvidí na Domů řádek s tlačítkem **Opravit**, které správnou appku nainstaluje samo.)
@@ -42,7 +42,7 @@ do televize. Nic se neposílá z telefonu ani nenahrává na flash disk.
 
 1. V Downloaderu je vlevo vybraná položka **Home** a vpravo řádek pro adresu. Po jeho zvolení se objeví
    klávesnice.
-2. Napsat kód **8438934** a zvolit **Go**. (Záloha, kdyby kód nešel: adresa **`recaption.pages.dev/tv`**
+2. Napsat kód **7251949** a zvolit **Go**. (Záloha, kdyby kód nešel: adresa **`recaption.pages.dev/tv`**
    – bez `https://`, velká písmena P a L nevadí.)
 3. Stažení se rozběhne samo (ukazují se procenta). Trvá chvíli – soubor má desítky MB.
    - Když se místo stahování ukáže stránka s nápisem „Stahuji ReCaption…“, zvolit na ní žlutý
@@ -117,8 +117,9 @@ Protect** – viz [Když instalace nejde](#play-protect).
 Průvodce má 6 kroků (nahoře „Krok X z 6“): **Jazyky** → Zařízení a TV → Konzole → Překlad (offline balíček, DeepL) →
 Zobrazení titulků → Připojení → Hotovo.
 
-- V kroku **Jazyky** se pod jazyky volí, jak dál: **Nastavit telefonem nebo počítačem (doporučeno)** – přihlášení,
-  spárování PS5 a DeepL na jedné stránce v telefonu nebo počítači – nebo **Nastavit přímo na TV** (vše ovladačem).
+- V kroku **Jazyky** se pod jazyky volí, jak dál: **📱 Pomocník v telefonu s Androidem** (doporučeno) nebo
+  **🌐 Web v prohlížeči** – přihlášení, spárování PS5 a DeepL v telefonu, iPhonu nebo počítači – nebo **📺 Jen ovladač TV**
+  (vše ovladačem).
   Která cesta pro které zařízení: [Začít s ReCaptionem](zacit.md).
 - **Zařízení:** **Celá appka v TV** (doporučeno – TV sama čte, překládá a ukazuje). **Jen zobrazovat – čte telefon**
   jen pro slabší TV: čte a překládá ReCaption v telefonu, TV ukazuje pruh ([průvodce](pruvodce.html#tv=atv_display)).

@@ -86,16 +86,14 @@ A PS5 woken this way starts on the 🔵 user – then switch to the 🟢 gaming 
 <a id="parovani"></a>
 ## 5. Pairing (in this order)
 
-In ReCaption: the "Connecting the PlayStation" step (guide), or the **Console** page. Six steps, each showing where it's done:
+In ReCaption: the "Connecting the PlayStation" step (guide), or the **Console** page. Four steps ("Pairing · 1 of 4"), each showing where it's done:
 
 | Step in ReCaption | Where | What to do |
 |---|---|---|
-| 1 · Turn on the PlayStation | 🎮 PS5 | turn it on, same home network as the device running ReCaption |
-| 2 · Find the PlayStation | 📺 ReCaption | found automatically; otherwise the address from the PS5: Settings → Network → View Connection Status → IPv4 Address |
-| 3 · 🔵 Account for ReCaption | 📺 ReCaption | **Use account 🔵 NAME** (already verified), or **Sign in with the account** |
-| 4 · Sign-in | 📱 phone / 💻 browser | e-mail and password of the **🔵** account on Sony's page (see the [overview](#kde)); ReCaption then shows **"Verified account: 🔵 NAME"** |
-| 5 · Remote Play on the PS5 | 🎮 PS5 | switch to the user **🔵 NAME**, check step 3 |
-| 6 · Number from the PS5 | 🎮 PS5 → 📺 ReCaption | under **🔵 NAME**: Settings → System → Remote Play → **Pair Device** (older system: Link Device); type the eight-digit number into ReCaption (a phone can also read it with the camera) – it's valid for a few minutes |
+| 1 · PlayStation on the network and 🔵 account | 🎮 PS5 + 📺 ReCaption | turn on the PS5 on the same home network – it's found automatically (otherwise the address from the PS5: Settings → Network → View Connection Status → IPv4 Address); then **Use account 🔵 NAME** (already verified), or **Sign in with the account** |
+| 2 · Sign-in | 📱 phone / 💻 browser | e-mail and password of the **🔵** account on Sony's page (see the [overview](#kde)); ReCaption then shows **"Verified account: 🔵 NAME"** |
+| 3 · Remote Play on the PS5 | 🎮 PS5 | switch to the user **🔵 NAME**, check that Remote Play is on (step 3) |
+| 4 · Number from the PS5 | 🎮 PS5 → 📺 ReCaption | under **🔵 NAME**: Settings → System → Remote Play → **Pair Device** (older system: Link Device); type the eight-digit number into ReCaption (a phone can also read it with the camera) – it's valid for a few minutes |
 
 Done: "Paired (account 🔵 NAME)". **Then switch the PS5 back to the 🟢 gaming account** and play. Pairing is only needed once.
 

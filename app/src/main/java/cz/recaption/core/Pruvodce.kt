@@ -362,7 +362,7 @@ object Pruvodce {
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader"), klip = Klip("downloader")),
         Podkrok("stahnout", tx("Stáhnout ReCaption TV", "Download ReCaption TV"), kde(TV), listOf(
             ol(i("V Downloaderu zvolit řádek s adresou.", "In Downloader select the address field."),
-                i("Napsat <span class=\"kod\">8438934</span> → <b>Go</b>.", "Type <span class=\"kod\">8438934</span> → <b>Go</b>."),
+                i("Napsat <span class=\"kod\">7251949</span> → <b>Go</b>.", "Type <span class=\"kod\">7251949</span> → <b>Go</b>."),
                 i("Počkat na stažení. Ukáže se stránka? Zvolit žluté <b>ReCaption-TV.apk</b>.", "Wait for the download. A page appears? Select the yellow <b>ReCaption-TV.apk</b>.")),
             pozn("Kód nejde? Napsat <b>recaption.pages.dev/tv</b>.", "Code not working? Type <b>recaption.pages.dev/tv</b>."),
         ), kdy = k(tv = "atv,atv_display", cesta = "downloader")),
@@ -443,7 +443,9 @@ object Pruvodce {
     // ---------------- 2 · Zařízení a TV ----------------
     private val ZARIZENI = Krok("zarizeni", T("Zařízení a TV", "Device and TV"), listOf(
         Podkrok("zarizeni", tx("Zařízení", "Device"), KDE_APP, listOf(
-            p(vs(v(POTREBA_TELEFON, "Zvolit <b>Telefon nebo tablet</b> → <b>Pokračovat</b>.", "Choose <b>Phone or tablet</b> → <b>Continue</b>."),
+            // telefon (se SIM) krok Zařízení přeskočí sám (MainActivity.autoStep / obviousReader) – web to řekne, v aplikaci ho vidí jen tablet
+            p(vs(v(k(tv = "lg,samsung,atv_display", beh = "web"), "Telefon tento krok přeskočí sám. Tablet: zvolit <b>Telefon nebo tablet</b> → <b>Pokračovat</b>.", "A phone skips this step by itself. Tablet: choose <b>Phone or tablet</b> → <b>Continue</b>."),
+                v(POTREBA_TELEFON, "Zvolit <b>Telefon nebo tablet</b> → <b>Pokračovat</b>.", "Choose <b>Phone or tablet</b> → <b>Continue</b>."),
                 v(null, "Zvolit <b>Celá appka v TV</b> → <b>Pokračovat</b> (TV čte a překládá sama).", "Choose <b>Full app on the TV</b> → <b>Continue</b> (the TV reads and translates by itself)."))),
             pozn("Slabší TV? <b>Jen zobrazovat – čte telefon</b>: čte a překládá ReCaption v telefonu, TV jen ukazuje pruh. Pak v 0.1 zvolit <b>Android TV (jen zobrazuje)</b>. Přepnout jde kdykoli: ⚙ → Obecné → <b>Zařízení</b>.",
                 "Weaker TV? <b>Display only – the phone reads</b>: ReCaption on the phone reads and translates, the TV only shows the bar. Then choose <b>Android TV (display only)</b> in 0.1. It can be switched any time: ⚙ → General → <b>Device</b>.", kdy = ATV),
@@ -684,7 +686,7 @@ object Pruvodce {
                 i("Ve hře zapnout <b>anglické titulky</b> (GTA VI i pozadí: Settings → UI → Subtitles &amp; Captions → Background).", "Turn on <b>English subtitles</b> in the game (GTA VI also the background: Settings → UI → Subtitles &amp; Captions → Background).")),
             p(vs(v(LGS, "Vzhled titulků při hře: <b>OK</b> na ovladači TV.", "Subtitle look while playing: <b>OK</b> on the TV remote."),
                 v(null, "Vzhled titulků: stránka <b>Titulky</b> v ReCaptionu.", "Subtitle look: the <b>Subtitles</b> page in ReCaption."))),
-            pozn(vs(v(IPH, "Něco nejde? V iPhonu ⚙ Nastavení → <b>Poslat vývojáři</b>.", "Something not working? On the iPhone ⚙ Settings → <b>Send to developer</b>."),
+            pozn(vs(v(IPH, "Něco nejde? V iPhonu na Domů → <b>Poslat vývojáři</b>.", "Something not working? On the iPhone, on Home → <b>Send to developer</b>."),
                 v(null, "Něco nejde? ⚙ Nastavení → Experimentální → Ladění a hlášení → <b>Poslat vývojáři</b>.", "Something not working? ⚙ Settings → Experimental → Debugging and reports → <b>Send to developer</b>."))),
             // 1.4: dvě appky – v TV omylem appka pro telefon (nebo naopak) → na Domů varování s tlačítkem Opravit (Updater.switchVariant)
             pozn("Domů hlásí <b>Tahle appka je pro jiný typ zařízení</b>? Zmáčknout <b>Opravit</b> – správná appka se stáhne a nainstaluje sama.",

@@ -7,7 +7,7 @@ ReCaption only needs to be put onto a TV or Android box **once**. After that, ne
 from inside the app: the Home page shows **Update** – just choose it and confirm the installation.
 Pairing and settings are kept.
 
-**Code for Downloader:** **8438934** · short address (fallback): `recaption.pages.dev/tv`
+**Code for Downloader:** **7251949** · short address (fallback): `recaption.pages.dev/tv`
 **Direct link to the ReCaption TV app:** https://recaption.pages.dev/stahnout/tv
 (**ReCaption TV** goes on Android TV, **ReCaption** on the phone. The phone app doesn't suit the TV – it can't show
 subtitles over the game. If it ended up on the TV by mistake, Home shows a row with a **Fix** button that installs the right app by itself.)
@@ -45,7 +45,7 @@ onto the TV. Nothing is sent from a phone or copied to a flash drive.
 
 1. In Downloader, **Home** is selected on the left and there is an address box on the right. Select it and a
    keyboard appears.
-2. Type the code **8438934** and choose **Go**. (Fallback if the code doesn't work: the address **`recaption.pages.dev/tv`**
+2. Type the code **7251949** and choose **Go**. (Fallback if the code doesn't work: the address **`recaption.pages.dev/tv`**
    – without `https://`; capital letters don't matter.)
 3. The download starts by itself (a percentage is shown). It takes a moment – the file is tens of MB.
    - If instead of downloading you see a page saying "Downloading ReCaption…", choose the yellow
@@ -119,11 +119,12 @@ the TV and open the APK with a file manager (e.g. **File Commander** from Google
 The guide has 6 steps ("Step X of 6" at the top): **Languages** → Device and TV → Console → Translation (offline package, DeepL) →
 Showing subtitles → Connection → Done.
 
-- In the **Languages** step, below the languages, you choose how to continue: **Set up with a phone or computer (recommended)** – sign-in,
-  PS5 pairing and DeepL on one page on a phone or computer – or **Set up right on the TV** (everything with the remote).
+- In the **Languages** step, below the languages, you choose how to continue: **📱 Helper on an Android phone** (recommended) or
+  **🌐 Web in a browser** – sign-in, PS5 pairing and DeepL on a phone, iPhone or computer – or **📺 TV remote only**
+  (everything with the remote).
   Which way suits which device: [Getting started with ReCaption](zacit.md).
 - **Device:** **Full app on the TV** (recommended – the TV reads, translates and shows by itself). **Display only – the phone reads**
-  only for weaker TVs: ReCaption on a phone reads and translates, the TV shows the bar ([guide](pruvodce.html#tv=atv_display)).
+  only for weaker TVs: ReCaption on a phone reads and translates, the TV shows the bar ([guide](../pruvodce.html?lang=en#tv=atv_display)).
   It can be switched any time: ⚙ Settings → General → **Device**. The TV step is skipped on Android TV.
 - **Connecting the PlayStation:** you need a 🔵 account for ReCaption on the PS5 first – [PS5 guide](ps5.md#ucet).
 
