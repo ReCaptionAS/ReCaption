@@ -133,9 +133,24 @@ workflows:
       - name: Sestavit ReCaption pro počítač
         script: bash ./gradlew -p pc installDist --console=plain
 
+      # vestavěné spojení s PS5 (zkušební, pc/chiaki) jako librecaption_rp.dylib vedle jarů – jako v mac.yml;
+      # když se nepovede, balíček vznikne i tak
+      - name: Spojení s PS5 – knihovna
+        ignore_failure: true
+        script: |
+          git submodule update --init --depth 1 third_party/chiaki-ng
+          git -C third_party/chiaki-ng submodule update --init --depth 1 third-party/nanopb third-party/jerasure third-party/gf-complete third-party/curl
+          brew install ninja protobuf > /dev/null || true
+          python3 -m venv /tmp/rp-venv && /tmp/rp-venv/bin/pip -q install protobuf
+          PYTHON=/tmp/rp-venv/bin/python bash pc/chiaki/sestav.sh
+          cp pc/chiaki/build/librecaption_rp.dylib pc/build/install/recaption-pc/lib/
+
       - name: Aplikace ReCaption.app (Java uvnitř)
         script: |
-          VERZE=$(sed -n 's/.*versionName = "\([0-9.]*\).*/\1/p' app/build.gradle.kts | head -1)
+          # vlastní řada verzí PC / Mac (pc/src/Verze.kt); pc-verze.txt ve vydání „mac“ čte aplikace – jako v mac.yml
+          VERZE=$(sed -n 's/.*NAZEV = "\([0-9.]*\)".*/\1/p' pc/src/Verze.kt | head -1)
+          KOD=$(sed -n 's/.*KOD = \([0-9]*\).*/\1/p' pc/src/Verze.kt | head -1)
+          printf '%s\n%s\n' "$KOD" "$VERZE" > pc-verze.txt
           echo "VERZE=$VERZE" >> "$CM_ENV"
           # macOS nedovolí číslo verze začínající nulou – jpackage dostane zbytek a celé číslo se doplní níž
           jpackage --type app-image --name ReCaption --dest out \
@@ -202,7 +217,7 @@ workflows:
           if [ "$CM_BRANCH" = "main" ]; then ZNACKA=mac; NAZEV="ReCaption pro Mac (zkušební) $VERZE"
           else ZNACKA=mac-zkusebni; NAZEV="ReCaption pro Mac – zkušební z větve $CM_BRANCH ($VERZE)"; fi
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
-          gh release create "$ZNACKA" ReCaption-Mac.dmg --target "$CM_COMMIT" --prerelease --latest=false \
+          gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$CM_COMMIT" --prerelease --latest=false \
             --title "$NAZEV" \
             --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři. Sestaveno v Codemagicu."
     artifacts:
