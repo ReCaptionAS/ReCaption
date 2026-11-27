@@ -198,6 +198,8 @@ class TranslatorService : Service() {
         private const val NOTIF_ID = 1
 
         private const val CACHE_PREFIX = "preklady_"
+        /** Paměť překladů úkolů z DeepL (všechny jazyky v jednom souboru, [cz.recaption.core.ObjectiveMemory]). */
+        private const val OBJ_MEMORY_FILE = "ukoly-deepl.tsv"
 
         /** Jak dlouho smí stejný text stát na obrazovce, než se přestane brát jako titulek. */
         private const val STALE_MS = 15_000L
@@ -838,10 +840,11 @@ class TranslatorService : Service() {
             if (clearCacheRequested) {
                 clearCacheRequested = false
                 cache.clear(); cacheFile().delete()
+                objMemory.clear(); File(filesDir, OBJ_MEMORY_FILE).delete()
             }
             val ov = overlay
             if (debug && ov != null) publishDebug(ov)
-            if (cache.dirty >= 20) saveCache()
+            if (cache.dirty >= 20 || objMemory.dirty >= 3) saveCache()
             // jednou za minutu: neskončila zkušební doba během hraní?
             if (t0 - lastLicenseCheck > 60_000) {
                 lastLicenseCheck = t0
@@ -2438,6 +2441,8 @@ class TranslatorService : Service() {
     // ---------------- úkol pod titulky od 0.97.43) ----------------
 
     private val objectiveTracker = cz.recaption.core.ObjectiveTracker()
+    /** Překlady úkolů z DeepL – soubor [OBJ_MEMORY_FILE], ukládá se s pamětí překladů. */
+    private val objMemory = cz.recaption.core.ObjectiveMemory()
     /** Pořadí zobrazení úkolu – pozdě dokončený překlad staršího úkolu se už neukáže. */
     @Volatile private var objectiveSeq = 0L
 
@@ -2471,7 +2476,12 @@ class TranslatorService : Service() {
                     // i s DeepL („Vrať se za Adamem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
                     val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(ch.text) else ch.text
-                    val segs = deeplKey?.let { DeeplTranslator.plan(it, lang, ask, glossary, source) }?.let { job ->
+                    // paměť úkolů z DeepL (od 1.4-rc20): stejný úkol po návratu ani po novém spuštění znovu neplatí znaky
+                    val pair = source.code + ">" + lang.code
+                    val remembered = deeplKey?.let { objMemory.get(pair, ch.text) }
+                    if (remembered != null) tp("OBJ|pamet")
+                    val fromDeepl = remembered?.let { listOf(cz.recaption.core.Segment(null, it)) }
+                        ?: deeplKey?.let { DeeplTranslator.plan(it, lang, ask, glossary, source) }?.let { job ->
                         val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.tryStart())
                             withTimeoutOrNull(cz.recaption.core.Deepl.WAIT_MS) { DeeplTranslator.fetch(job) }?.texts else null
                         texts?.let { t ->
@@ -2479,7 +2489,9 @@ class TranslatorService : Service() {
                             else cz.recaption.core.ObjectiveImperative.finish(TextLogic.joinSegments(DeeplTranslator.merge(offline, job, t)).replace('\n', ' '))
                                 ?.let { listOf(cz.recaption.core.Segment(null, it)) }
                         }
-                    } ?: offline
+                    }
+                    if (remembered == null && fromDeepl != null) objMemory.put(pair, ch.text, fromDeepl.joinToString(" ") { it.body }.trim())
+                    val segs = fromDeepl ?: offline
                     val text = cz.recaption.core.ObjectiveImperative.leave(ch.text,
                         cz.recaption.core.ObjectiveImperative.accusative(ch.text, segs.joinToString(" ") { it.body }.trim(), lang) { cast[it] }, lang)
                     if (text.isEmpty() || seq != objectiveSeq || overlay !== ov) return@launch
@@ -2781,6 +2793,8 @@ class TranslatorService : Service() {
         try {
             val f = cacheFile()
             if (f.exists()) cache.load(f.readText(Charsets.UTF_8))
+            val o = File(filesDir, OBJ_MEMORY_FILE)
+            if (o.exists() && objMemory.size() == 0) objMemory.load(o.readText(Charsets.UTF_8))
         } catch (e: Exception) { Log.w(TAG, "cache load", e) }
     }
 
@@ -2790,6 +2804,12 @@ class TranslatorService : Service() {
             val tmp = File(filesDir, f.name + ".tmp")
             tmp.writeText(cache.dump(), Charsets.UTF_8)
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+            if (objMemory.dirty > 0) {
+                val o = File(filesDir, OBJ_MEMORY_FILE)
+                val ot = File(filesDir, o.name + ".tmp")
+                ot.writeText(objMemory.dump(), Charsets.UTF_8)
+                if (!ot.renameTo(o)) { o.delete(); ot.renameTo(o) }
+            }
         } catch (e: Exception) { Log.w(TAG, "cache save", e) }
         stats?.let { Prefs.setStats(this, it) }
     }

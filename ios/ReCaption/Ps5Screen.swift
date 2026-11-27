@@ -281,7 +281,7 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení skončilo (PS5, síť, hlídání obrazu): uvolnit a – chce-li hráč spojení – naplánovat další pokus.
     private func skoncilo(_ duvod: String) {
-        if let s = spojeni, pripojenoOd != nil {
+        if let s = spojeni as? Ps5Connection, pripojenoOd != nil {
             // proč obraz nešel: kolik dat přišlo a co z nich dekodér udělal (Poslat vývojáři)
             Zaznam.pis("PS5|obraz: " + s.poctyObrazu)
         }
