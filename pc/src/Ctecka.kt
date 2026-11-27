@@ -546,7 +546,7 @@ class Ctecka(
                 // volby vzhledu pro nabídku OK v TV (posílá se jen změna) a stav vlevo nahoře každé 2 s
                 val v = vzhled()
                 sender.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
-                    pad = v.okraj, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
+                    pad = v.okraj, coloredNames = v.jmena, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
                 if (now - statusAt > 2000) { statusAt = now; sender.sendStatus(TvSender.statusMessage(stavTv())) }
             }
             val demoText = if (demo) DemoGame.subtitleAt(now - start) else null
@@ -619,7 +619,7 @@ class Ctecka(
                                 lastSegs = segs
                                 barvaJmena(r, action.text)
                                 val text = TextLogic.joinSegments(segs)
-                                val colors = speakerColors.colorsFor(segs)
+                                val colors = if (vzhled().jmena) speakerColors.colorsFor(segs) else emptyMap()
                                 sender?.show(text, TvSender.partsJson(segs, colors), look(action.text))
                                 pruh?.ukaz(segs, colors, spot, action.text.replace('\n', ' '))
                                 val orig = action.text.replace('\n', ' ')

@@ -110,7 +110,10 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         get() = GameScope.resolve(stareTexty, text("menuVolba", "false") == "true", text("menuHry", "false") == "true")
         set(v) { p.setProperty("menuVolba", "true"); nastav("menuHry", v) }
 
-    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny)
+    /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
+    var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
+
+    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena)
 
     companion object {
         /** Mac je hlavně čtečka pro TV (hra běží na PS5 v TV) – tam je výchozí; ve Windows zůstává hraní na PC. */

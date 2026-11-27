@@ -1042,6 +1042,7 @@ private class Aplikace {
             nast.pismo = if (it == 0) 0 else Nastaveni.PISMA[it - 1]; zmenaVzhledu()
         })
         karta.add(volba("Barva textu", Nastaveni.BARVY.map { it.first }, { nast.barva }) { nast.barva = it; zmenaVzhledu() })
+        karta.add(volba("Barevná jména", listOf("Ano", "Ne"), { if (nast.jmena) 0 else 1 }) { nast.jmena = it == 0; zmenaVzhledu() })
         karta.add(volba("Tučné písmo", listOf("Ano", "Ne"), { if (nast.tucne) 0 else 1 }) { nast.tucne = it == 0; zmenaVzhledu() })
         karta.add(volba("Neprůhlednost pozadí", Nastaveni.POZADI.map { "$it %" },
             { Nastaveni.POZADI.indexOf(nast.pozadi).coerceAtLeast(0) }) { nast.pozadi = Nastaveni.POZADI[it]; zmenaVzhledu() })
@@ -1067,8 +1068,9 @@ private class Aplikace {
             is TvSettings.Change.Original -> nast.original = ch.show
             is TvSettings.Change.Pad -> nast.okraj = ch.pad
             is TvSettings.Change.TextColor -> nast.barva = ch.index
-            // barevná jména a velikost originálu PC zatím nemá
-            is TvSettings.Change.Names, is TvSettings.Change.OrigSize -> return@invokeLater
+            is TvSettings.Change.Names -> nast.jmena = ch.colored
+            // velikost originálu PC zatím nemá (originál je vždy menším písmem)
+            is TvSettings.Change.OrigSize -> return@invokeLater
         }
         novyVzhled()
         radky.forEach { it.obnov() }

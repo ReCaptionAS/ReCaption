@@ -222,6 +222,8 @@ data class Vzhled(
     val original: Boolean = false,
     /** Pokyny pro hráče se ukazují jen s volbou Pokyny pod titulky. */
     val pokyny: Boolean = true,
+    /** Jména mluvčích barevně (`Prefs.coloredNames` na Androidu, výchozí zapnuto). */
+    val jmena: Boolean = true,
 ) {
     /** Rozložení pro TV ([cz.recaption.core.TvLook]): čte se spodní třetina, „Dole“ = pevné místo dole. */
     fun layout(): ScreenLayout {
