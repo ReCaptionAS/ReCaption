@@ -14,8 +14,14 @@ internal object TextyPc {
     fun t(text: String): String {
         if (jazyk == "cs" || text.isEmpty()) return text
         val tab = if (jazyk == "sk") SK else EN
+        // další jazyky (de, pl, hu, uk, es, fr, it, hi): vlastní tabulka, co v ní chybí, anglicky
+        fun jeden(x: String): String = TextyPcDalsi.t(jazyk, x) ?: tab[x] ?: x
+        TextyPcDalsi.t(jazyk, text)?.let { return it }
+        val dalsi = jazyk in TextyPcDalsi.JAZYKY
+        // u dalších jazyků napřed po částech (ať „PS5 · nespárováno“ nevezme celé anglicky), u en / sk napřed celý text
+        if (dalsi && " · " in text) return text.split(" · ").joinToString(" · ") { jeden(it) }
         tab[text]?.let { return it }
-        if (" · " in text) return text.split(" · ").joinToString(" · ") { tab[it] ?: it }
+        if (" · " in text) return text.split(" · ").joinToString(" · ") { jeden(it) }
         return text
     }
 

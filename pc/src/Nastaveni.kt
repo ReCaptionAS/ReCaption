@@ -168,7 +168,7 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Jazyk okna ([TextyPc]): výchozí podle systému – čeština, slovenština, jinak angličtina. */
     var jazykAplikace: String
-        get() = text("jazykAplikace", java.util.Locale.getDefault().language.let { if (it == "cs" || it == "sk") it else "en" })
+        get() = text("jazykAplikace", java.util.Locale.getDefault().language.let { l -> if (JAZYKY_OKNA.any { it.first == l }) l else "en" })
         set(v) = nastav("jazykAplikace", v)
 
     /** Vlastní slovník hráče pro jazyk [lang] (anglicky → překlad, `Glossary.serializeUser`, jako `Prefs.userDict`). */
@@ -192,7 +192,8 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
         /** Stejné hodnoty jako na Androidu a v TV (`TvSettings.TEXT_SIZES`, `TvSettings.OPACITIES`). */
         val PISMA = cz.recaption.core.TvSettings.TEXT_SIZES
         /** Jazyky okna, které mají texty ([TextyPc]). */
-        val JAZYKY_OKNA = listOf("cs" to "Čeština", "sk" to "Slovenčina", "en" to "English")
+        val JAZYKY_OKNA = listOf("cs" to "Čeština", "sk" to "Slovenčina", "en" to "English", "de" to "Deutsch", "pl" to "Polski",
+            "hu" to "Magyar", "uk" to "Українська", "es" to "Español", "fr" to "Français", "it" to "Italiano", "hi" to "हिन्दी")
         /** Stejné hodnoty jako `Prefs.MIN_SHOW_TIMES` / `Prefs.HOLD_TIMES` na Androidu. */
         val MIN_DOBY = listOf(0, 500, 1000, 1500, 2000, 3000)
         val NECHAT_DELE = listOf(0, 1000, 2000)
