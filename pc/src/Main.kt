@@ -11,6 +11,8 @@ import java.time.format.DateTimeFormatter
  * Bez `--okno` běží ukázka: věty ukázkové hry se kreslí na umělý obrázek (zkouška bez PlayStationu).
  */
 fun main(args: Array<String>) {
+    // nezachycená chyba → pady.txt (po dalším spuštění okna automatické hlášení)
+    Thread.setDefaultUncaughtExceptionHandler { t, e -> e.printStackTrace(); HlaseniPc.zapisPad(e, t.name) }
     fun arg(name: String, default: String = ""): String {
         val i = args.indexOf(name)
         return if (i >= 0 && i + 1 < args.size) args[i + 1] else default
@@ -29,6 +31,8 @@ fun main(args: Array<String>) {
     }
     fun log(m: String) = println("${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))} $m")
     // zkouška částí pro Mac (sestavení na GitHubu); --zkouska-okno jen ukáže okno s anglickým titulkem
+    // zkouška knihovny pro vestavěné spojení s PS5 (pc.yml): načte se a odpoví
+    if ("--rp-zkouska" in args) System.exit(RemotePlay.zkouska())
     if ("--zkouska-mac" in args) System.exit(MacZkouska.spust("--nechat" in args))
     if ("--zkouska-okno" in args) {
         javax.swing.SwingUtilities.invokeLater { MacZkouska.zkusebniOkno().apply { setLocation(40, 60); isVisible = true } }

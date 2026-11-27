@@ -16,6 +16,22 @@ Pouští ho čtečka (pc/src/Main.kt) a mluví s ním po řádcích přes standa
       -> NIC                          málo bodů / žádný snímek
   OKNO <tab> nazev
       -> OK                           dál se čte jiné okno (stejný zápis jako --okno, např. pid:1234)
+  OBLAST <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole      (zlomky 0–1 posledního snímku)
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text   (jas = 90. percentil v rámečku – bílé písmo)
+  MRIZKA <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> sloupců <tab> řádků
+      -> OK <tab> šířka <tab> výška <tab> jasy oddělené mezerou (řádek po řádku, 0–255; z každého řádku mřížky
+         vodorovný řez jeho středem, bod = průměr přes šířku políčka – jako PhoneGate.sample v core)
+  TELEFON <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> natočení <tab> vzorky jasu (čárky, jako PhoneScreen.samples) <tab> text
+  PREDMETY <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole      (pokyny u předmětů – zlomky posledního snímku)
+      -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků v celém snímku:
+         vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> výřez vlevo od textu „x0,y0,š,v,jasy…“ <tab> text
+         (výřez = kde WorldPrompts.iconLeft hledá ikonu tlačítka: 3,8 výšky řádku doleva, 0,6 nad a pod)
+  PROFIL <tab> vlevo <tab> nahoře <tab> vpravo <tab> dole
+      -> OK <tab> sloupce (jasy čárkou) <tab> řádky (jasy čárkou)   jasový profil jako PhoneMotion.profile v core
+         (nejvýš 160 × 120 vzorků) – sledování telefonu ve hře mezi čteními
   MENU
       -> OK <tab> N <tab> šířka <tab> výška <tab> ms  a za tím N řádků:
          vlevo <tab> nahoře <tab> vpravo <tab> dole <tab> jas <tab> text
@@ -38,6 +54,7 @@ Text se z něj nečte (čtení by zdržovalo titulky) – přečte se až potom 
 
 Zdroj obrazu:
   --okno NAZEV    okno, jehož titulek obsahuje NAZEV (např. chiaki, kde běží obraz z PlayStationu)
+  --okno sdilene:SOUBOR   obraz z vestavěného spojení s PS5 (pc/chiaki, knihovna ho zapisuje do souboru v paměti)
   (bez --okno)    ukázka: text ze čtečky se nakreslí na umělý „herní“ obrázek
 
 Windows: snímek okna přes PrintWindow (třída Okno). Mac: Quartz / ScreenCaptureKit přes pyobjc (třída
@@ -329,7 +346,47 @@ class OknoMac:
         return obraz[orez:], None
 
 
+class SdilenyObraz:
+    """Obraz z vestavěného spojení s PS5 (pc/chiaki/rp_pc.c): soubor mapovaný do paměti – hlavička 32 bajtů
+    (RCP1, šířka, výška, rezerva, seq, čas) a za ní obraz BGR. Liché seq = knihovna právě zapisuje."""
+
+    def __init__(self, cesta):
+        self.cesta = cesta
+        self.mapa = None
+        self.minule_seq = -1
+        self.minule_cas = time.time()
+
+    def snimek(self):
+        import mmap
+        import struct
+        if self.mapa is None:
+            try:
+                with open(self.cesta, "r+b") as f:
+                    self.mapa = mmap.mmap(f.fileno(), 0)
+            except OSError:
+                return None, "obraz z PS5 zatím není"
+        for _ in range(5):
+            magic, w, h, _r, seq, _cas = struct.unpack_from("<4sIIIQQ", self.mapa, 0)
+            if magic != b"RCP1" or w == 0 or h == 0:
+                return None, "obraz z PS5 zatím není"
+            if seq % 2:
+                time.sleep(0.003)
+                continue
+            data = bytes(self.mapa[32:32 + w * h * 3])
+            if struct.unpack_from("<Q", self.mapa, 16)[0] != seq:
+                continue
+            if seq != self.minule_seq:
+                self.minule_seq = seq
+                self.minule_cas = time.time()
+            elif time.time() - self.minule_cas > 5:
+                return None, "obraz z PS5 nechodí"
+            return np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3), None
+        return None, "obraz z PS5 se právě mění"
+
+
 def okno_hry(nazev):
+    if nazev.startswith("sdilene:"):
+        return SdilenyObraz(nazev[len("sdilene:"):])
     return OknoMac(nazev) if sys.platform == "darwin" else Okno(nazev)
 
 
@@ -451,6 +508,65 @@ class Prekladac:
         return self.detok.detokenize(slova)
 
 
+def jas(obraz):
+    """Jas bodů (0–255) z BGR – jako jasová rovina na Androidu."""
+    return (obraz[:, :, 0] * 0.114 + obraz[:, :, 1] * 0.587 + obraz[:, :, 2] * 0.299).astype(np.int32)
+
+
+def mrizka(sedy, l, t, r, b, cols, rows):
+    """Mřížka jasu jako PhoneGate.sample v core: z každého řádku řez jeho středem, bod = průměr přes šířku políčka."""
+    h, w = sedy.shape
+    x0 = min(max(int(l * w), 0), w - 1); x1 = min(max(int(r * w), x0 + 1), w)
+    y0 = min(max(int(t * h), 0), h - 1); y1 = min(max(int(b * h), y0 + 1), h)
+    out = []
+    for ri in range(rows):
+        y = min(y0 + (y1 - y0) * (2 * ri + 1) // (2 * rows), h - 1)
+        radek = sedy[y]
+        for c in range(cols):
+            a = x0 + (x1 - x0) * c // cols
+            bb = max(a + 1, x0 + (x1 - x0) * (c + 1) // cols)
+            out.append(int(radek[a:min(bb, w)].mean()) if a < w else 0)
+    return out
+
+
+def vzorky(sedy, l, t, r, b):
+    """Jasy bodů v obdélníku, nejvýš 48 × 10 vzorků – jako PhoneScreen.samples v core."""
+    h, w = sedy.shape
+    x0 = min(max(l, 0), w - 1); x1 = min(max(r, x0 + 1), w)
+    y0 = min(max(t, 0), h - 1); y1 = min(max(b, y0 + 1), h)
+    sx = max(1, (x1 - x0) // 48); sy = max(1, (y1 - y0) // 10)
+    return [int(v) for v in sedy[y0:y1:sy, x0:x1:sx].ravel()]
+
+
+def textovy_pas(sedy):
+    """Pás s textem jako TextBand.find v core: řádky se světlými body (> 150) s ostrou hranou (o 45 světlejší než soused
+    o 2 sloupce vedle), okraj 12 bodů / 60 % výšky textu; větší než 80 % výřezu nebo nic = None (čte se celý výřez)."""
+    h, w = sedy.shape
+    if w < 8 or h < 4:
+        return None
+    stred = sedy[:, 2:w - 2:2]
+    vlevo = sedy[:, 0:w - 4:2]
+    vpravo = sedy[:, 4:w:2]
+    n = min(stred.shape[1], vlevo.shape[1], vpravo.shape[1])
+    stred, vlevo, vpravo = stred[:, :n], vlevo[:, :n], vpravo[:, :n]
+    ostre = (stred > 150) & (((stred - vlevo) >= 45) | ((stred - vpravo) >= 45))
+    potreba = max(3, w // 400)
+    radky = np.where(ostre.sum(axis=1) >= potreba)[0]
+    if radky.size == 0:
+        return None
+    sloupce = np.where(ostre[radky].any(axis=0))[0]
+    if sloupce.size == 0:
+        return None
+    prvni, posledni = int(radky[0]), int(radky[-1])
+    minx, maxx = 2 + int(sloupce[0]) * 2, 2 + int(sloupce[-1]) * 2
+    okraj = max(12, (posledni - prvni + 1) * 3 // 5)
+    l, t = max(0, minx - okraj), max(0, prvni - okraj)
+    r, b = min(w, maxx + okraj + 1), min(h, posledni + okraj + 1)
+    if (r - l) * (b - t) > w * h * 0.8:
+        return None
+    return l, t, r, b
+
+
 def velka(text):
     """Řádek psaný velkými písmeny čtečka občas vrátí s pár malými („We HAVe TO GET Out“).
     Když velká písmena jasně převažují, bere se celý jako velký; o zbytek se postará čtečka."""
@@ -550,6 +666,8 @@ def main():
     p.add_argument("--okno", default="", help="část titulku okna s obrazem hry; bez toho běží ukázka")
     p.add_argument("--zaznam", default="", help="složka pro snímky hry (ladění); bez toho se nic neukládá")
     p.add_argument("--zaznam-s", type=float, default=2.0, help="nejkratší odstup snímků záznamu v sekundách")
+    p.add_argument("--rychle", action="store_true", help="Rychlejší čtení: číst jen pás s textem (TextBand v core)")
+    p.add_argument("--oblast-od", type=float, default=OBLAST_OD, help="odkud se čte (zlomek výšky; výchozí spodní třetina)")
     a = p.parse_args()
     if a.okna:
         import Quartz
@@ -611,6 +729,108 @@ def main():
                 ven("OK", len(radky), w // krok, h // krok, int((time.time() - t0) * 1000))
                 for r in radky:
                     ven(*r)
+            elif cast[0] == "MRIZKA":
+                if posledni is None:
+                    ven("CHYBA", "žádný snímek")
+                    continue
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                cols, rows = int(cast[5]), int(cast[6])
+                ven("OK", w, h, " ".join(str(v) for v in mrizka(jas(posledni), l, t, r, b, cols, rows)))
+            elif cast[0] == "TELEFON":
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0 = max(0, int(w * l)), max(0, int(h * t))
+                x1, y1 = min(w, max(x0 + 8, int(w * r))), min(h, max(y0 + 8, int(h * b)))
+                vyrez = posledni[y0:y1, x0:x1]
+                sedy = jas(vyrez)
+                vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+                    dx = ctyruhelnik[1][0] - ctyruhelnik[0][0]
+                    uhel = (ctyruhelnik[1][1] - ctyruhelnik[0][1]) / dx if dx > 8 else 0.0
+                    vz = vzorky(sedy, rl, rt, rr, rb)
+                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, "%.4f" % uhel, ",".join(str(v) for v in vz),
+                                  text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
+            elif cast[0] == "PREDMETY":
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0 = max(0, int(w * l)), max(0, int(h * t))
+                x1, y1 = min(w, max(x0 + 8, int(w * r))), min(h, max(y0 + 8, int(h * b)))
+                cely = jas(posledni)
+                vysledek, _ = ocr(np.ascontiguousarray(posledni[y0:y1, x0:x1]), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)) + x0, int(min(ys)) + y0, int(max(xs)) + x0, int(max(ys)) + y0
+                    kus = cely[rt:max(rt + 1, rb), rl:max(rl + 1, rr)]
+                    jas90 = int(np.percentile(kus, 90)) if kus.size else 0
+                    lh = rb - rt
+                    vx = max(0, int(rl - lh * 3.8)); vy = max(0, int(rt - lh * 0.6)); vy2 = min(h, int(rb + lh * 0.6))
+                    vyrez = cely[vy:vy2, vx:max(vx + 1, rl)]
+                    popis = "%d,%d,%d,%d," % (vx, vy, vyrez.shape[1], vyrez.shape[0]) + ",".join(str(int(v)) for v in vyrez.ravel())
+                    radky.append((rl, rt, rr, rb, jas90, popis, text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
+            elif cast[0] == "PROFIL":
+                if posledni is None:
+                    ven("CHYBA", "žádný snímek")
+                    continue
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0 = min(max(int(l * w), 0), w - 1); x1 = min(max(int(r * w), x0 + 1), w)
+                y0 = min(max(int(t * h), 0), h - 1); y1 = min(max(int(b * h), y0 + 1), h)
+                bw, bh = x1 - x0, y1 - y0
+                nc, nr = min(160, bw), min(120, bh)
+                xs = x0 + (np.arange(nc) * bw) // nc
+                ys = y0 + (np.arange(nr) * bh) // nr
+                vz = jas(posledni[np.ix_(ys, xs)])
+                ven("OK", ",".join(str(int(v)) for v in vz.mean(axis=0)), ",".join(str(int(v)) for v in vz.mean(axis=1)))
+            elif cast[0] == "OBLAST":
+                # výřez obrazu (tipy hry vlevo nahoře, telefon ve hře…) – řádky v souřadnicích celého snímku
+                if posledni is None:
+                    ven("OK", 0, 0, 0, 0)
+                    continue
+                t0 = time.time()
+                h, w = posledni.shape[:2]
+                l, t, r, b = [float(c) for c in cast[1:5]]
+                x0, y0, x1, y1 = int(w * l), int(h * t), max(int(w * l) + 8, int(w * r)), max(int(h * t) + 8, int(h * b))
+                vyrez = posledni[y0:y1, x0:x1]
+                sedy = vyrez.mean(axis=2)
+                vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
+                radky = []
+                for ctyruhelnik, text, jistota in (vysledek or []):
+                    if jistota < 0.5:
+                        continue
+                    xs = [bb[0] for bb in ctyruhelnik]
+                    ys = [bb[1] for bb in ctyruhelnik]
+                    rl, rt, rr, rb = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+                    kus = sedy[max(0, rt):max(rt + 1, rb), max(0, rl):max(rl + 1, rr)]
+                    jas = int(np.percentile(kus, 90)) if kus.size else 0
+                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, jas, text.replace("\t", " ").replace("\n", " ")))
+                ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
+                for rr_ in radky:
+                    ven(*rr_)
             elif cast[0] == "PRELOZ":
                 ven("OK", prekladac.preloz(cast[1] if len(cast) > 1 else "").replace("\t", " ").replace("\n", " "))
             elif cast[0] == "CTI":
@@ -627,7 +847,7 @@ def main():
                 if zaznamnik:
                     zaznamnik.mozna(obraz)
                 h, w = obraz.shape[:2]
-                y0 = int(h * OBLAST_OD)
+                y0 = int(h * a.oblast_od)
                 vyrez = obraz[y0:h]
                 # hrubý otisk výřezu: když se od minula nezměnil, číst znovu netřeba
                 # (průměr jasu po čtverečcích 8×8; stačí jediný změněný čtvereček – i jednoslovný
@@ -640,6 +860,14 @@ def main():
                     ven("STEJNE")
                     continue
                 t0 = time.time()
+                # Rychlejší čtení (jako na Androidu, core/TextBand): jen pás se světlým ostrým písmem; nenalezeno = celý výřez
+                bx = 0
+                if a.rychle:
+                    pas = textovy_pas(jas(vyrez))
+                    if pas:
+                        bl, bt, br, bb = pas
+                        vyrez = vyrez[bt:bb, bl:br]
+                        bx, y0 = bl, y0 + bt
                 vysledek, _ = ocr(np.ascontiguousarray(vyrez), use_cls=False)
                 ms = int((time.time() - t0) * 1000)
                 radky = []
@@ -649,7 +877,7 @@ def main():
                     xs = [b[0] for b in ctyruhelnik]
                     ys = [b[1] for b in ctyruhelnik]
                     radky.append((int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys)), velka(text.replace("\t", " ").replace("\n", " "))))
-                ven("OK", len(radky), w, h, 0, y0, ms)
+                ven("OK", len(radky), w, h, bx, y0, ms)
                 for r in radky:
                     ven(*r)
             else:

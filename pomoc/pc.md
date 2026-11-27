@@ -13,7 +13,7 @@ Mac: verze pro Mac se připravuje, zatím ke stažení není ([co bude potřeba]
 1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
    (asi 250 MB).
 2. ZIP rozbalit (pravé tlačítko → **Extrahovat vše**) třeba do Dokumentů a ve složce spustit **ReCaption.exe**.
-   Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze = stáhnout a rozbalit znovu, nastavení zůstává.
+   Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze: Domů ukáže „ReCaption · nová …“ s tlačítkem **Stáhnout** – rozbalit znovu, nastavení zůstává.
 3. Aplikace není podepsaná, Windows proto může ukázat „Systém Windows ochránil váš počítač“ –
    **Další informace → Přesto spustit**.
 
@@ -49,11 +49,23 @@ Na stránce **Domů**:
 6. Počítač nesmí usnout: na napájení a v ReCaptionu **⚙ → Použití → Nezhasínat PC při překladu · Ano** (dokud běží překlad,
    PC neusne a displej nezhasne; po Zastavit platí zase nastavení Windows).
 
+**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** – ReCaption se k PS5 připojí sám jako telefon,
+obraz se na PC neukazuje, jen se z něj čtou titulky. Když PS5 chce kód účtu (4 číslice), zeptá se okno ReCaptionu.
+
+Na Domů: **❚❚ Pozastavit** (překlad stojí, spojení s PS5 a TV zůstává) a **≡ Titulky ke čtení** (všechny repliky v pořadí).
+
 <a id="hrani"></a>
 ## 5. Hraní přímo na počítači
 
 **⚙ → Použití → Hraji na PC** a tlačítko **Hrát**: hra běží v okně chiaki-ng na počítači 🟢 herním účtem
 a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na PC, TV, nebo obojí).
+
+**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** → Hrát. Hra běží v okně ReCaptionu se zvukem
+(⚙ → Hlasitost hry). Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace), nebo klávesnice: WASD levá páčka, šipky
+směrový kříž, IJKL pravá páčka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. F11 nebo dvojklik = celá obrazovka.
+
+Co dalšího umí okno (stejně jako aplikace v telefonu): Nápověda, Titulky → Hra (menu, tipy, telefon ve hře, menu vpravo dole,
+pokyny u předmětů), vlastní slovník, ⚙ → O aplikaci → Jazyk aplikace.
 
 ---
 
@@ -75,6 +87,12 @@ Obě použití mají vlastní spárování a vlastní účet – přepnutí v �
   a Sony se pak na heslo nezeptá a vezme ten. Proto se přihlásit v anonymním okně nebo telefonem. (Herní účet, kterým
   už bylo spárováno Hraji na PC / na Macu, ReCaption pozná sám: „Účet · herní účet“.)
 - Ve hře na PS5 (Čtečka pro TV) se hraje dál 🟢 herním účtem. Spárovaný 🔵 účet se k PS5 připojuje sám po Spustit.
+
+<a id="hlaseni"></a>
+### Když něco nejde
+
+**⚙ → O aplikaci → Poslat vývojáři**: krátce napsat, co se stalo, a Poslat. ReCaption pošle hlášení o stavu
+(bez hesel, klíčů a čísel účtu) a ukáže kód, třeba `K7M2-QX9P` – ten poslat vývojáři.
 
 <a id="rozdily"></a>
 ### Windows a Mac

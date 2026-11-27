@@ -253,6 +253,52 @@ internal object MacPruh {
     private const val CHOVANI = (1L shl 0) or (1L shl 4) or (1L shl 6) or (1L shl 8)
 }
 
+/**
+ * Hra přes celou obrazovku na Macu (okno hry [HraOkno] bez rámečku přes celou obrazovku): horní lišta a Dock by
+ * jinak zůstaly nad obrazem. Po dobu celé obrazovky je aplikace schová (NSApplication.presentationOptions), po návratu
+ * a při zavření okna hry je vrátí. Pruh s překladem (úroveň NSStatusWindowLevel) zůstává nad hrou. AppKit jen z hlavního
+ * vlákna (`dispatch_async_f`). Na Windows nic nedělá.
+ */
+internal object MacCelaObrazovka {
+    private interface Prace : Callback { fun invoke(kontext: Pointer?) }
+    private interface Dispatch : Library { fun dispatch_async_f(fronta: Pointer, kontext: Pointer?, prace: Prace) }
+    private val cekajici = java.util.Collections.synchronizedSet(HashSet<Prace>())
+
+    /** NSApplicationPresentationHideDock | HideMenuBar (lišta jde schovat jen se schovaným Dockem). */
+    private const val SKRYT = (1L shl 1) or (1L shl 3)
+
+    /** Jak dopadlo poslední přepnutí (jen pro zkoušku): „skryto“ / „vráceno“ / chyba. */
+    @Volatile var stav = ""
+        private set
+
+    fun prepni(cela: Boolean) {
+        if (!Os.mac) return
+        runCatching {
+            val objc = NativeLibrary.getInstance("objc")
+            val posli: Function = objc.getFunction("objc_msgSend")
+            val trida: Function = objc.getFunction("objc_getClass")
+            val sel: Function = objc.getFunction("sel_registerName")
+            fun s(n: String) = sel.invokePointer(arrayOf<Any?>(n))
+            val fronta = NativeLibrary.getInstance("System").getGlobalVariableAddress("_dispatch_main_q")
+            val dispatch = Native.load("System", Dispatch::class.java)
+            lateinit var prace: Prace
+            prace = object : Prace {
+                override fun invoke(kontext: Pointer?) {
+                    try {
+                        val app = posli.invokePointer(arrayOf<Any?>(trida.invokePointer(arrayOf<Any?>("NSApplication")), s("sharedApplication")))
+                        posli.invokeLong(arrayOf<Any?>(app, s("setPresentationOptions:"), if (cela) SKRYT else 0L))
+                        stav = if (cela) "skryto" else "vráceno"
+                    } catch (e: Throwable) {
+                        stav = e.toString()
+                    } finally { cekajici.remove(prace) }
+                }
+            }
+            cekajici.add(prace)
+            dispatch.dispatch_async_f(fronta, null, prace)
+        }.onFailure { stav = it.toString() }
+    }
+}
+
 // ---- předvolby macOS (nastavení chiaki-ng) ----
 
 /**
@@ -367,4 +413,19 @@ internal object MacDmg {
             bod.delete()
         }
     }
+}
+
+/** Texty, které se na Macu liší víc než slovem PC (ovládání, zkratky). */
+internal object MacTexty {
+    /** Popis vestavěného spojení (⚙ → Spojení s PS5): ovladače přes SDL2 a celá obrazovka ⌃⌘F. */
+    fun vestavene(s: String) = if (!Os.mac) s else s
+        .replace("ovladač Xbox (XInput)", "ovladač DualSense, DualShock 4 nebo Xbox")
+        .replace("F11 nebo dvojklik", "⌃⌘F nebo dvojklik").replace("F11 or double-click", "⌃⌘F or double-click")
+        .replace("F11 alebo dvojklik", "⌃⌘F alebo dvojklik")
+
+    /** Kapitoly Nápovědy (NapovedaPc): slovo PC → Mac, zkratka celé obrazovky, místo brány firewall dotaz na místní síť. */
+    fun napoveda(s: String) = if (!Os.mac) s else Os.text(s)
+        .replace("F11 / dvojklik", "⌃⌘F / dvojklik").replace("F11 / double-click", "⌃⌘F / double-click")
+        .replace("Windows se zeptá na bránu firewall – <b>Povolit přístup</b>", "macOS se zeptá na přístup k zařízením v místní síti – <b>Povolit</b>")
+        .replace("Windows asks about the firewall – <b>Allow access</b>", "macOS asks about access to devices on the local network – <b>Allow</b>")
 }

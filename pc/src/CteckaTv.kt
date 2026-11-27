@@ -15,14 +15,28 @@ import java.io.File
  * režimu, chiaki-ng skončí a znovu se nepřipojuje, dokud PS5 není zase zapnutá (jako Android od 0.97.37).
  * Opakované krátké spojení (4× pod minutu) zastaví pokusy – opakované připojování ruší ovladače u konzole.
  */
-class CteckaTv(
-    private val exe: File,
+internal class CteckaTv(
+    /** chiaki-ng; null = vestavěné spojení ([RemotePlay], zkušební) – obraz jde rovnou do čtení, bez okna. */
+    private val exe: File?,
     private val konzole: Chiaki.Konzole,
     /** Čtení obrazu (po změně nastavení se spouští znovu) – dostane okno chiaki-ng po každém připojení. */
     private val ctecka: () -> Ctecka?,
     private val log: (String) -> Unit,
     private val zmena: () -> Unit,
+    /** Klíče spárované konzole pro vestavěné spojení (rp_regist_key, rp_key). */
+    private val klice: Pair<ByteArray, ByteArray>? = null,
+    /** Kód účtu na PS5 pro vestavěné spojení (uložený, nebo dotaz v okně). */
+    private val kodUctu: (Boolean) -> String? = { null },
+    /** Probouzet PS5 z klidového režimu (volba, výchozí vypnuto). */
+    private val probouzet: () -> Boolean = { false },
 ) {
+    private var probuzenoAt = 0L
+    /** Vestavěné spojení právě připojené (jen bez chiaki-ng) – pro stav a počet snímků. */
+    @Volatile var spojeni: RemotePlay.Spojeni? = null
+        private set
+    /** Proč skončilo poslední vestavěné spojení (popis z knihovny) – Domů ho ukáže při hledání. */
+    @Volatile var posledniKonec: String? = null
+        private set
     enum class Faze { HLEDANI, NENALEZENA, KLID, PRIPOJOVANI, BEZI, CHYBA }
 
     @Volatile var faze = Faze.HLEDANI
@@ -41,6 +55,30 @@ class CteckaTv(
     fun zastav() {
         konec = true
         proces?.destroy()
+        spojeni?.let { s -> Thread { s.zastav() }.start() }
+    }
+
+    /**
+     * Vestavěné spojení (bez chiaki-ng): připojí se jako čtečka na Androidu, obraz knihovna dekóduje do sdílené paměti
+     * a čtení ho bere jako zdroj `sdilene:` ([RemotePlay.Obraz]). Vrací, až spojení skončí (nebo [zastav]).
+     */
+    private fun vestavene(n: Chiaki.Nalez) {
+        val k = klice ?: run { chyba = "spárování · klíče nenalezeny"; faze = Faze.CHYBA; konec = true; return }
+        val s = RemotePlay.Spojeni(n.adresa, k.first, k.second, { t -> log("PS5 · $t") }, log, sObrazem = true, kodUctu = kodUctu)
+        spojeni = s
+        log("Vestavěné spojení: ${konzole.jmeno} (${n.adresa}) · účet pro ReCaption")
+        if (!s.spust()) { spojeni = null; return }
+        // připojeno do 30 s, jinak konec pokusu
+        for (i in 1..150) { if (s.pripojeno || s.konec != null || konec) break; Thread.sleep(200) }
+        if (s.pripojeno && !konec) {
+            oknoNazev = RemotePlay.Obraz.zdroj
+            ctecka()?.okno(oknoNazev)
+            faze = Faze.BEZI
+            while (!konec && s.konec == null) Thread.sleep(300)
+        }
+        s.zastav()
+        posledniKonec = s.konec
+        spojeni = null
     }
 
     private fun cekej(ms: Long) {
@@ -64,7 +102,13 @@ class CteckaTv(
                 when {
                     n == null -> { faze = Faze.NENALEZENA; cekej(4000); continue }
                     !n.pripravena -> {
-                        if (faze != Faze.KLID) log("PS5 · ${konzole.jmeno} · klidový režim · čeká se na zapnutí ovladačem")
+                        // s volbou Probouzet PlayStation (jako na Androidu, výchozí vypnuto) se PS5 probudí – zapne se na účtu pro ReCaption
+                        val cislo = konzole.probuzeni
+                        if (probouzet() && cislo != null && System.currentTimeMillis() - probuzenoAt > 60_000) {
+                            probuzenoAt = System.currentTimeMillis()
+                            log("PS5 · ${konzole.jmeno} · probouzení")
+                            runCatching { Chiaki.probud(n.adresa, cislo) }
+                        } else if (faze != Faze.KLID) log("PS5 · ${konzole.jmeno} · klidový režim · čeká se na zapnutí ovladačem")
                         faze = Faze.KLID; cekej(4000); continue
                     }
                 }
@@ -76,6 +120,26 @@ class CteckaTv(
                 }
                 if (konec) break
                 faze = Faze.PRIPOJOVANI
+                if (exe == null) {
+                    val zacatek = System.currentTimeMillis()
+                    vestavene(n!!)
+                    oknoNazev = CEKA_NA_OKNO
+                    ctecka()?.okno(CEKA_NA_OKNO)
+                    if (konec) break
+                    val s = (System.currentTimeMillis() - zacatek) / 1000
+                    log("Vestavěné spojení skončilo po $s s")
+                    if (s < 60) kratkych++ else kratkych = 0
+                    if (kratkych >= 4) {
+                        chyba = "spojení s PS5 se nepovedlo"
+                        faze = Faze.CHYBA
+                        log("Spojení s PS5 4× za sebou skončilo do minuty · další pokusy zastaveny")
+                        return
+                    }
+                    poSpojeni = true
+                    faze = Faze.HLEDANI
+                    cekej(15_000)
+                    continue
+                }
                 val puvodni = Chiaki.aktualniProfil()
                 runCatching { Chiaki.pripravProfil() }.onFailure { log("chiaki-ng: profil čtečky – ${it.message}") }
                 val p = Chiaki.hraj(exe, konzole.jmeno, n!!.adresa, Chiaki.PROFIL_CTECKY, celaObrazovka = false)

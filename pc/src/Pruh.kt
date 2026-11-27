@@ -192,7 +192,7 @@ data class Misto(val stredX: Float, val nahore: Float, val dole: Float, val rade
  */
 enum class Poloha(val nazev: String, val tv: ScreenLayout.Position) {
     PRES("Přes titulky", ScreenLayout.Position.OVER),
-    NAD("Nad titulky", ScreenLayout.Position.ABOVE_TEXT),
+    NAD("Těsně nad titulkem", ScreenLayout.Position.ABOVE_TEXT),
     NAHORE("Nahoře", ScreenLayout.Position.TOP),
     DOLE("Dole", ScreenLayout.Position.CUSTOM);
 
@@ -222,10 +222,16 @@ data class Vzhled(
     val original: Boolean = false,
     /** Pokyny pro hráče se ukazují jen s volbou Pokyny pod titulky. */
     val pokyny: Boolean = true,
+    /** Jména mluvčích barevně (`Prefs.coloredNames` na Androidu, výchozí zapnuto). */
+    val jmena: Boolean = true,
+    /** Velikost originálu 12–48; 0 = 78 % písma překladu (pruh na PC) / 62 % (TV). */
+    val origPismo: Int = 0,
+    /** Odkud se čtou titulky (zlomek výšky obrazu) – pro TV (oblast čtení v `TvLook`). */
+    val oblastOd: Float = 2f / 3f,
 ) {
     /** Rozložení pro TV ([cz.recaption.core.TvLook]): čte se spodní třetina, „Dole“ = pevné místo dole. */
     fun layout(): ScreenLayout {
-        val l = ScreenLayout(read = Zone(0.05f, 2f / 3f, 0.95f, 1f))
+        val l = ScreenLayout(read = Zone(0.05f, oblastOd, 0.95f, 1f))
         return if (poloha == Poloha.DOLE) l.copy(cover = false, hug = false, barCenterY = 0.92f) else l.withPosition(poloha.tv)
     }
 
@@ -340,12 +346,14 @@ class Pruh(private val naMiste: Boolean = false, private val oblast: () -> Obdel
             else (if (m.radek > 0f) m.radek * r.h * 0.7f else r.h * 0.035f).coerceIn(max(16f, r.h * 0.025f), r.h * 0.05f)
         val hlavni = Font(Os.PISMO, if (v.tucne) Font.BOLD else Font.PLAIN, px.roundToInt())
         val male = Font(Os.PISMO, Font.PLAIN, (px * 0.78f).roundToInt())
+        // originál vlastní velikostí (Titulky → Velikost originálu), jinak menším písmem jako pokyny
+        val maleOrig = if (v.origPismo > 0 && v.pismo > 0) Font(Os.PISMO, Font.PLAIN, (px * v.origPismo.toFloat() / v.pismo).roundToInt()) else male
         plocha.pozadi = Color(0, 0, 0, (255 * v.pozadi / 100).coerceIn(0, 255))
         plocha.obrys = v.pozadi < 40
         val bokem = (px * 0.6f).roundToInt()
         val nahoreDole = (px * Vzhled.OKRAJE[v.okraj.coerceIn(0, 3)]).roundToInt().coerceAtLeast(2)
         val maxSirka = (r.w * (if (o.box != null) 0.6f else 0.9f)).roundToInt() - 2 * bokem
-        val radky = zalom(o, hlavni, male, maxSirka, v)
+        val radky = zalom(o, hlavni, male, maxSirka, v, maleOrig)
         if (radky.isEmpty()) { okno.isVisible = false; return }
         plocha.radky = radky
         plocha.bokem = bokem
@@ -397,7 +405,7 @@ class Pruh(private val naMiste: Boolean = false, private val oblast: () -> Obdel
      * Rozdělí části titulku do řádků, které se vejdou do [max] bodů. Každá část začíná novým řádkem;
      * pokyn pro hráče a originál menším šedým písmem.
      */
-    private fun zalom(o: Obsah, hlavni: Font, male: Font, max: Int, v: Vzhled): List<Radka> {
+    private fun zalom(o: Obsah, hlavni: Font, male: Font, max: Int, v: Vzhled, maleOrig: Font = male): List<Radka> {
         val radky = ArrayList<Radka>()
         fun pridej(slova: List<Kus>, pismo: Font) {
             val fm = plocha.getFontMetrics(pismo)
@@ -423,7 +431,7 @@ class Pruh(private val naMiste: Boolean = false, private val oblast: () -> Obdel
             }
             if (c.prompt) pridej(slova(c.body, SEDA), male) else pridej(zacatek + slova(c.body, v.barva), hlavni)
         }
-        if (v.original && !naMiste) o.original?.let { pridej(slova(it, SEDA), male) }
+        if (v.original && !naMiste) o.original?.let { pridej(slova(it, SEDA), maleOrig) }
         // mezera na konci řádku se do šířky nepočítá
         return radky.map { r -> Radka(r.kusy.dropLast(1) + Kus(r.kusy.last().text.trimEnd(), r.kusy.last().barva), r.pismo) }
     }

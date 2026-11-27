@@ -59,6 +59,9 @@ Na stránce **Domů**:
 **⚙ → Použití → Hraji na Macu** a tlačítko **Hrát**: hra běží v okně chiaki-ng na Macu 🟢 herním účtem
 a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na Macu, TV, nebo obojí).
 
+**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** – čtečka i hraní přímo v ReCaptionu,
+stejně jako ve Windows ([podrobnosti](pc.md#hrani)).
+
 ---
 
 ## Společné pro Windows i Mac
