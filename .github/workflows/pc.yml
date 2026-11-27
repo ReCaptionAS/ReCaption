@@ -76,6 +76,8 @@ jobs:
         continue-on-error: true
         shell: msys2 {0}
         run: |
+          # checkout na Windows dává konce řádků CRLF – bash je v skriptu nesnese
+          sed -i 's/\r$//' pc/chiaki/sestav.sh
           PYTHON="$(command -v python)" bash pc/chiaki/sestav.sh
           cp pc/chiaki/build/recaption_rp.dll pc/build/install/recaption-pc/lib/
 
