@@ -2,7 +2,7 @@ package cz.recaption.core
 
 /**
  * Pojistka proti zahlcení schránky ručními hlášeními (od 1.4-rc22, přání majitele – tlačítko „Poslat hlášení“ na Domů):
- * nejvýš [MAX_PER_DAY] odeslání za 24 h a aspoň [MIN_GAP_MS] mezi nimi. Odeslání nad limit se navenek tváří jako
+ * nejvýš [MAX_PER_DAY] odeslání bez snímků za 24 h (dávka snímků bez limitu) a aspoň [MIN_GAP_MS] mezi nimi. Odeslání nad limit se navenek tváří jako
  * odeslané (průběh, pak kód naposledy skutečně odeslaného hlášení), ale na server nic nejde – ať testeři opakovaným
  * mačkáním nezahltí schránku ani bezplatný plán. Automatická hlášení mají vlastní odstup ([AutoReport]).
  * Historie = časy odeslání (ms) oddělené čárkou, uložené v aplikaci.

@@ -336,7 +336,8 @@ class ReportSender private constructor(
         // pojistka proti zahlcení (od 1.4-rc22): nad limit se jen tváří odeslaně – kód naposledy odeslaného hlášení
         val sp = ctx.getSharedPreferences(THROTTLE_PREFS, Context.MODE_PRIVATE)
         val lastCode = sp.getString("posledni_kod", null)
-        if (lastCode != null && !cz.recaption.core.ReportThrottle.allowed(sp.getString("historie", null), System.currentTimeMillis())) {
+        // dávka snímků bez limitu (přání majitele 27. 11. 2026) – brzdí se jen hlášení bez snímků
+        if (b == null && lastCode != null && !cz.recaption.core.ReportThrottle.allowed(sp.getString("historie", null), System.currentTimeMillis())) {
             log("omezeno – nic se neposlalo")
             main.postDelayed({
                 if (alive && !cancel.get()) done(ReportUpload.Answer(lastCode, ReportUpload.DEFAULT_DAYS, null),
@@ -353,7 +354,7 @@ class ReportSender private constructor(
             try { packed.file.delete() } catch (_: Throwable) {}
             if (cancel.get()) return@Thread
             log(if (ans.ok) "ok ${packed.kind} $size B · snímky ${packed.sent}/${packed.total}" else "chyba ${ans.error}")
-            if (ans.ok) sp.edit().putString("historie", cz.recaption.core.ReportThrottle.record(sp.getString("historie", null),
+            if (ans.ok && b == null) sp.edit().putString("historie", cz.recaption.core.ReportThrottle.record(sp.getString("historie", null),
                 System.currentTimeMillis())).putString("posledni_kod", ans.code).apply()
             // odeslaná dávka v telefonu zůstávat nemá (přání majitele 22. 11. 2026) – vývojář ji má ve schránce
             val deleted = ans.ok && packed.kind == ReportUpload.KIND_SNAPS && b != null &&

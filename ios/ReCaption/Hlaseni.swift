@@ -103,7 +103,9 @@ final class HlaseniModel: ObservableObject {
         // pojistka proti zahlcení (ReportThrottle, od 1.4-rc22): nad limit se jen tváří odeslaně – kód naposledy odeslaného
         let ud = UserDefaults.standard
         let ted = Int64(Date().timeIntervalSince1970 * 1000)
-        if let posledni = ud.string(forKey: "hl_posledni_kod"),
+        // dávka snímků bez limitu (přání majitele 27. 11. 2026) – brzdí se jen hlášení bez snímků
+        let sDavkouTed = sDavkou && !ZaznamSnimku.shared.nahrava && ZaznamSnimku.shared.davky.first != nil
+        if !sDavkouTed, let posledni = ud.string(forKey: "hl_posledni_kod"),
            !HlaseniIos.shared.smiRucne(historie: ud.string(forKey: "hl_historie") ?? "", nyni: ted) {
             Zaznam.pis("SEND|omezeno – nic se neposlalo")
             Task { @MainActor [weak self] in
@@ -138,8 +140,8 @@ final class HlaseniModel: ObservableObject {
             if vysledek.hasPrefix("!") { self.chyba = Texty.t(String(vysledek.dropFirst())) } else {
                 self.kod = vysledek; self.popis = ""
                 let u = UserDefaults.standard
-                u.set(HlaseniIos.shared.zapsatRucne(historie: u.string(forKey: "hl_historie") ?? "",
-                                                    nyni: Int64(Date().timeIntervalSince1970 * 1000)), forKey: "hl_historie")
+                if davka == nil { u.set(HlaseniIos.shared.zapsatRucne(historie: u.string(forKey: "hl_historie") ?? "",
+                                                    nyni: Int64(Date().timeIntervalSince1970 * 1000)), forKey: "hl_historie") }
                 u.set(vysledek, forKey: "hl_posledni_kod")
                 if let davka { ZaznamSnimku.shared.smazat(davka) }
             }
