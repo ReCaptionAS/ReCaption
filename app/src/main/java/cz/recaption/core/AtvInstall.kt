@@ -172,7 +172,7 @@ object AtvInstall {
 
     /** Model televize z `getprop` (výrobce + model), krátce a bez zvláštních znaků; null = nic rozumného. */
     fun model(manufacturer: String, model: String): String? {
-        fun clean(s: String) = s.replace(Regex("[^\\p{L}\\p{N} ._\\-+()]"), "").trim().take(40)
+        fun clean(s: String) = s.replace(Regex("[^\\p{L}0-9 ._\\-+()]"), "").trim().take(40)
         val m = clean(manufacturer); val d = clean(model)
         val text = when {
             d.isEmpty() -> m

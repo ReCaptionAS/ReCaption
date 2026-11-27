@@ -22,7 +22,7 @@ for f in glob.glob('ios/jadro/src/nahrady/java/*.kt'):
     for radek in open(f, encoding='utf-8'):
         m = re.match(r'package (java\.\w+)', radek)
         if m: balik = m.group(1)
-        m = re.match(r'\s*(?:open |abstract )?(?:class|object|typealias|interface)\s+(\w+)', radek)
+        m = re.match(r'\s*(?:internal |private |public |open |abstract )*(?:class|object|typealias|interface)\s+(\w+)', radek)
         if m and balik: nahrady.add(balik + '.' + m.group(1))
 
 JAVA = re.compile(r'\b(?:java|javax)\.[a-z]+(?:\.[a-z]+)*\.[A-Z]\w*')
