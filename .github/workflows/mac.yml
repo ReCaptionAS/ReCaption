@@ -69,7 +69,10 @@ jobs:
 
       - name: Aplikace ReCaption.app (Java uvnitř)
         run: |
-          VERZE=$(sed -n 's/.*versionName = "\([0-9.]*\).*/\1/p' app/build.gradle.kts | head -1)
+          # vlastní řada verzí PC / Mac (pc/src/Verze.kt); pc-verze.txt ve vydání „mac“ čte aplikace (nová verze na Domů)
+          VERZE=$(sed -n 's/.*NAZEV = "\([0-9.]*\)".*/\1/p' pc/src/Verze.kt | head -1)
+          KOD=$(sed -n 's/.*KOD = \([0-9]*\).*/\1/p' pc/src/Verze.kt | head -1)
+          printf '%s\n%s\n' "$KOD" "$VERZE" > pc-verze.txt
           echo "VERZE=$VERZE" >> "$GITHUB_ENV"
           # macOS nedovolí číslo verze začínající nulou – jpackage dostane zbytek (97.68) a celé číslo se doplní níž
           jpackage --type app-image --name ReCaption --dest out \
@@ -205,7 +208,7 @@ jobs:
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then ZNACKA=mac; NAZEV="ReCaption pro Mac (zkušební) $VERZE"
           else ZNACKA=mac-zkusebni; NAZEV="ReCaption pro Mac – zkušební z větve ${GITHUB_REF_NAME} ($VERZE)"; fi
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
-          gh release create "$ZNACKA" ReCaption-Mac.dmg --target "$GITHUB_SHA" --prerelease --latest=false \
+          gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "$NAZEV" \
             --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři."
 
