@@ -156,7 +156,7 @@ a.karta .dal{display:inline-block;margin-top:14px;color:var(--zluta);font-weight
 .volba-tv button[disabled]{opacity:.4;cursor:not-allowed}
 .otazka{font-size:18px;margin:6px 0 10px}
 .pozn-tv{color:var(--slaby);font-size:14px;margin:-8px 0 16px}
-.pozn-tv[hidden],.volba-tv[hidden],.otazka[hidden]{display:none}
+.pozn-tv[hidden],.volba-tv[hidden],.otazka[hidden],.volba-tv button[hidden]{display:none}
 #zacit{margin-top:4px}
 .vybrano{background:var(--bg);border:1px solid var(--cara);border-radius:20px;padding:22px}
 @media (max-width:560px){.vybrano{padding:14px}}
@@ -285,12 +285,14 @@ footer a{color:var(--slaby)}
     </div>
     <h3 class="otazka" id="q-na" data-i="q_na">2. Čím nastavovat?</h3>
     <div class="volba-tv tri" id="v-na">
-      <button data-v="telefon" class="on" data-i="na_tel"><span class="ikona">📱</span><b>Pomocník v telefonu</b><small>doporučeno, nepovinné – aplikace v telefonu s Androidem provede vším, číslo z PS5 přečte kamerou</small></button>
-      <button data-v="ovladac" data-i="na_ovl"><span class="ikona">📺</span><b>Jen ovladač TV</b><small>bez aplikace – průvodce přímo v TV</small></button>
-      <button data-v="jine" data-i="na_web"><span class="ikona">🌐</span><b>Web v prohlížeči</b><small>telefon, iPhone nebo počítač – čtvereček z TV, nic se neinstaluje</small></button>
+      <button data-v="telefon" data-tv="atv" class="on" data-i="na_tel"><span class="ikona">📱</span><b>Pomocník v telefonu</b><small>doporučeno, nepovinné – aplikace v telefonu s Androidem provede vším, číslo z PS5 přečte kamerou</small></button>
+      <button data-v="ovladac" data-tv="atv" data-i="na_ovl"><span class="ikona">📺</span><b>Jen ovladač TV</b><small>bez aplikace – průvodce přímo v TV</small></button>
+      <button data-v="jine" data-tv="atv" data-i="na_web"><span class="ikona">🌐</span><b>Web v prohlížeči</b><small>telefon, iPhone nebo počítač – čtvereček z TV, nic se neinstaluje</small></button>
+      <button data-v="telefon" data-tv="lgs" data-i="na_tel_lgs" hidden><span class="ikona">📱</span><b>Telefon s Androidem</b><small>doporučeno – telefon čte titulky pro TV a provede nastavením (stačí i starší, Android 8+)</small></button>
+      <button data-v="iphone" data-tv="lgs" data-i="na_iph" hidden><span class="ikona">📱</span><b>iPhone (zkušební)</b><small>iPhone čte titulky pro TV – nahrání z počítače programem Sideloadly, platí 7 dní</small></button>
     </div>
     <p class="pozn-tv" id="pozn-atv" data-i="pozn_atv">Android TV čte titulky sama, telefon nepotřebuje – pomocník v telefonu jen zjednoduší nastavení.</p>
-    <p class="pozn-tv" id="pozn-tv" data-i="pozn_tv" hidden>TV LG a Samsung si obraz hry samy nepřečtou – nastavuje a čte telefon s Androidem (stačí i starší, Android 8+).</p>
+    <p class="pozn-tv" id="pozn-tv" data-i="pozn_tv" hidden>TV LG a Samsung si obraz hry samy nepřečtou – čte a nastavuje telefon s Androidem, zkušebně i iPhone.</p>
     <a class="tl hlavni" id="zacit" href="pruvodce.html#tv=atv&amp;na=telefon&amp;k=0&amp;p=1" data-i="zacit">Začít průvodce →</a>
   </div>
 </section>
@@ -318,8 +320,8 @@ footer a{color:var(--slaby)}
     <details data-i="faq_2"><summary>Zpomalí to hru nebo obraz?</summary><p>Ne. Hra jde do TV kabelem jako dřív, ReCaption si jen bere kopii obrazu po síti a přes ni kreslí pruh.</p></details>
     <details data-i="faq_3"><summary>Funguje to s každou hrou?</summary><p>S každou hrou, která má anglické titulky (nebo titulky v jiném jazyce latinkou). Některé hry ReCaption zná lépe – jména postav, úkoly, menu.</p></details>
     <details data-i="faq_4"><summary>Musím mít internet?</summary><p>Jen na stažení aplikace a jazyka. Překlad pak běží offline; DeepL (nepovinný) online.</p></details>
-    <details data-i="faq_5"><summary>Mám iPhone – můžu ho použít?</summary><p>K přihlášení a nastavení ano. Titulky ale musí číst Android TV, telefon s Androidem nebo počítač.</p></details>
-    <details data-i="faq_6"><summary>Něco nefunguje</summary><p>V aplikaci ⚙ Nastavení → Experimentální → Ladění a hlášení → Poslat vývojáři. Přijde kód, podle kterého se problém dohledá.</p></details>
+    <details data-i="faq_5"><summary>Mám iPhone – můžu ho použít?</summary><p>K přihlášení a nastavení ano. U TV LG a Samsung zkušebně i jako čtečka titulků místo telefonu s Androidem – v průvodci zvolit <b>iPhone (zkušební)</b>; do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní.</p></details>
+    <details data-i="faq_6"><summary>Něco nefunguje</summary><p>V aplikaci dole na Domů → Poslat vývojáři. Přijde kód, podle kterého se problém dohledá.</p></details>
   </div>
 </section>
 
@@ -386,7 +388,9 @@ footer a{color:var(--slaby)}
     na_ovl: '<span class="ikona">📺</span><b>TV remote only</b><small>no app – the guide right on the TV</small>',
     na_web: '<span class="ikona">🌐</span><b>Web in a browser</b><small>a phone, iPhone or computer – QR code from the TV, nothing to install</small>',
     pozn_atv: 'Android TV reads subtitles by itself and needs no phone – the phone helper only makes setup easier.',
-    pozn_tv: 'LG and Samsung TVs cannot read the game picture themselves – an Android phone (Android 8+) sets up and reads.',
+    na_tel_lgs: '<span class="ikona">📱</span><b>Android phone</b><small>recommended – the phone reads the subtitles for the TV and guides the setup (an older one is fine, Android 8+)</small>',
+    na_iph: '<span class="ikona">📱</span><b>iPhone (experimental)</b><small>the iPhone reads the subtitles for the TV – installed from a computer with Sideloadly, valid for 7 days</small>',
+    pozn_tv: 'LG and Samsung TVs cannot read the game picture themselves – an Android phone reads and sets up, experimentally an iPhone too.',
     qr_tel: 'scan with the phone',
     zacit: 'Start the guide →',
     umi_h: 'What ReCaption can do',
@@ -401,8 +405,8 @@ footer a{color:var(--slaby)}
     faq_2: '<summary>Does it slow down the game or the picture?</summary><p>No. The game goes to the TV over the cable as before; ReCaption only takes a copy of the picture over the network and draws the bar over it.</p>',
     faq_3: '<summary>Does it work with every game?</summary><p>With every game that has English subtitles (or subtitles in another language in Latin script). ReCaption knows some games better – character names, objectives, menus.</p>',
     faq_4: '<summary>Do I need internet?</summary><p>Only to download the app and the language. Translation then runs offline; DeepL (optional) online.</p>',
-    faq_5: '<summary>I have an iPhone – can I use it?</summary><p>For signing in and setup, yes. But the subtitles have to be read by an Android TV, an Android phone or a computer.</p>',
-    faq_6: '<summary>Something doesn\'t work</summary><p>In the app ⚙ Settings → Experimental → Debugging and reports → Send to developer. You get a code the problem can be looked up by.</p>',
+    faq_5: '<summary>I have an iPhone – can I use it?</summary><p>For signing in and setup, yes. With an LG or Samsung TV, experimentally also as the subtitle reader instead of an Android phone – choose <b>iPhone (experimental)</b> in the guide; it is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.</p>',
+    faq_6: '<summary>Something doesn\'t work</summary><p>In the app at the bottom of Home → Send to developer. You get a code the problem can be looked up by.</p>',
     vyzva_h: 'Try it tonight',
     vyzva_p: 'Download, go through the guide and play. Setup takes a few minutes.',
     vyzva_android: '⬇ ReCaption for phones', vyzva_tv: '⬇ ReCaption for Android TV',
@@ -474,11 +478,17 @@ footer a{color:var(--slaby)}
       tl[i].className = tl[i].getAttribute('data-v') === st[sk] ? 'on' : '';
     }
     var atv = st.tv === 'atv';
-    document.getElementById('q-na').hidden = !atv;
-    document.getElementById('v-na').hidden = !atv;
+    // Android TV: pomocník / ovladač / web; LG a Samsung: telefon s Androidem nebo iPhone (zkušební) – jako krok 0 průvodce
+    if (atv && st.na === 'iphone') st.na = 'telefon';
+    if (!atv && st.na !== 'iphone') st.na = 'telefon';
+    var na = document.querySelectorAll('#v-na button');
+    for (var n = 0; n < na.length; n++) {
+      na[n].hidden = na[n].getAttribute('data-tv') !== (atv ? 'atv' : 'lgs');
+      na[n].className = na[n].getAttribute('data-v') === st.na ? 'on' : '';
+    }
     document.getElementById('pozn-atv').hidden = !atv;
     document.getElementById('pozn-tv').hidden = atv;
-    document.getElementById('zacit').href = 'pruvodce.html#tv=' + st.tv + '&na=' + (atv ? st.na : 'telefon') + '&k=0&p=1';
+    document.getElementById('zacit').href = 'pruvodce.html#tv=' + st.tv + '&na=' + st.na + '&k=0&p=1';
   }
   var tl = document.querySelectorAll('#v-tv button, #v-na button');
   for (var i = 0; i < tl.length; i++) tl[i].addEventListener('click', function () {
