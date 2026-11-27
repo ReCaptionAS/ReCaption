@@ -421,6 +421,14 @@ object Prefs {
     /** Kdy appka poslala poslední automatické hlášení s tímhle důvodem. */
     fun autoReportLastReason(c: Context, reason: String): Long = own(c).getLong("auto_hlaseni_$reason", 0L)
     fun setAutoReportLastReason(c: Context, reason: String, t: Long) = own(c).edit().putLong("auto_hlaseni_$reason", t).apply()
+
+    /** Odeslaná hlášení závažných chyb za posledních 24 h („čas|otisk,…“, [cz.recaption.core.AutoReport.addSerious]). */
+    fun autoReportSerious(c: Context): String = own(c).getString("auto_hlaseni_vazne", "") ?: ""
+    fun setAutoReportSerious(c: Context, v: String) = own(c).edit().putString("auto_hlaseni_vazne", v).apply()
+
+    /** Do kdy (ms) už se prošla hlášení systému o ukončení aplikace ([cz.recaption.ExitReasons]); 0 = ještě nikdy. */
+    fun autoReportExitSeen(c: Context): Long = own(c).getLong("auto_hlaseni_konec", 0L)
+    fun setAutoReportExitSeen(c: Context, t: Long) = own(c).edit().putLong("auto_hlaseni_konec", t).apply()
     fun ps5Wake(c: Context): Boolean = bool(c, "ps5_wake2", false)
     fun setPs5Wake(c: Context, v: Boolean) = setBool(c, "ps5_wake2", v)
     /** Stav (konzole, překlad, hra) vlevo nahoře přes hru na Android TV – výchozí vypnuto (od 0.97.40), stav je na Domů. */

@@ -31,6 +31,8 @@ struct ReCaptionApp: App {
                 let m = model
                 Ps5Model.shared.naTv = { [weak m] text, original in m?.posliTitulek(text, original: original) }
                 Ps5Model.shared.naTvUkol = { [weak m] zprava in m?.posliZpravu(zprava) }
+                // pády a zamrznutí z minulých spuštění (MetricKit) → automatické hlášení, jen technický otisk
+                PadyIos.spustit()
             }
         }
         .onChange(of: faze) { f in
