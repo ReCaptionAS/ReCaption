@@ -731,6 +731,7 @@ private class Aplikace {
 
     /** Je okno hry otevřené? Hlídá se i před Spustit, ať Domů hned ukáže, jestli ho aplikace vidí. */
     private fun hlidejOkno() {
+        rpTik()
         oknoNalezeno = !nast.ctecka && nast.zdroj == "okno" && hra.oblast() != null
         // u chiaki-ng: spárované konzole hned, PS5 v síti každých 10 s (jen když se nehraje / čtečka nehledá sama)
         if ((nast.ctecka || nast.zdroj == "chiaki") && tiku++ % 10 == 0 && chiaki?.isAlive != true && krok == null && !cteckaBezi()) hledatPs5()
@@ -763,6 +764,59 @@ private class Aplikace {
 
     /** Profil chiaki-ng: čtečka pro TV má vlastní (spárování účtem pro ReCaption), hraní na PC výchozí. */
     private fun profilChiaki() = if (nast.ctecka) Chiaki.PROFIL_CTECKY else null
+
+    // ---- vestavěné spojení s PS5 (pokus, krok 1: spojení bez obrazu, jen čtečka pro TV) ----
+
+    @Volatile private var rp: RemotePlay.Spojeni? = null
+    @Volatile private var rpStav = "vypnuto"
+    private var rpSnimku = 0L
+    private var rpFps = 0L
+    private var rpRadek: Radek? = null
+
+    /** Každou sekundu: snímků za sekundu a obnova řádku v Nastavení. */
+    private fun rpTik() {
+        val s = rp ?: return
+        rpFps = s.snimku - rpSnimku
+        rpSnimku = s.snimku
+        rpRadek?.obnov()
+    }
+
+    private fun rpPopis(): String {
+        val s = rp ?: return rpStav
+        return if (s.pripojeno) "připojeno · $rpFps snímků/s" else rpStav
+    }
+
+    /** Spustí / zastaví vestavěné spojení s PS5 účtem pro ReCaption (stejně jako čtečka na Androidu, bez obrazu). */
+    private fun rpPrepni() {
+        rp?.let { s ->
+            rp = null; rpStav = "vypnuto"; rpRadek?.obnov()
+            thread(isDaemon = true) { s.zastav(); zapis("Vestavěné spojení ukončeno.") }
+            return
+        }
+        if (!nast.ctecka) {
+            javax.swing.JOptionPane.showMessageDialog(okno, "<html>Zatím jen pro <b>Čtečku pro TV</b> (⚙ → Použití).<br>" +
+                "Herním účtem by spojení PS5 vzalo ovladač.</html>", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+            return
+        }
+        val k = vybranaKonzole() ?: run { sparovat(); return }
+        val klice = Chiaki.klice(k.jmeno, profilChiaki()) ?: run { rpStav = "spárování · klíče nenalezeny"; rpRadek?.obnov(); return }
+        // jen jedno spojení s PS5 naráz – čtečka přes chiaki-ng se zastaví
+        if (cteckaBezi() || chiaki?.isAlive == true) zastavit()
+        rpStav = "hledání PS5"; rpRadek?.obnov()
+        thread(isDaemon = true, name = "rp-start") {
+            val nalez = najdiPs5(k)
+            if (nalez == null || nalez.klid) {
+                rpStav = if (nalez == null) "PS5 · nenalezena" else "PS5 · v klidovém režimu"
+                SwingUtilities.invokeLater { rpRadek?.obnov() }
+                return@thread
+            }
+            val s = RemotePlay.Spojeni(nalez.adresa, klice.first, klice.second,
+                { t -> rpStav = t; SwingUtilities.invokeLater { rpRadek?.obnov() } }, ::zapis)
+            rp = s; rpSnimku = 0
+            if (!s.spust()) rp = null
+            SwingUtilities.invokeLater { rpRadek?.obnov() }
+        }
+    }
 
     private fun najdiPs5(k: Chiaki.Konzole): Chiaki.Nalez? {
         val nalezene = Chiaki.hledej()
@@ -1214,6 +1268,8 @@ private class Aplikace {
         zaznamKarta.add(volba("Záznam hry do složky", listOf("Ne", "Ano"), { if (nast.zaznamHry) 1 else 0 }) {
             nast.zaznamHry = it == 1; restart()
         })
+        // vestavěné spojení s PS5 bez chiaki-ng (pokus, krok 1 – jen spojení, obraz zatím ne)
+        zaznamKarta.add(Radek("Vestavěné spojení s PS5", { rpPopis() }) { rpPrepni() }.also { rpRadek = it; radky += it })
         zaznamKarta.add(Radek("Složka záznamů", { "" }) {
             val f = Nastroje.zaznamy().apply { mkdirs() }
             runCatching { java.awt.Desktop.getDesktop().open(f) }
@@ -1350,6 +1406,7 @@ private class Aplikace {
         ctecka?.zastav()
         chiaki?.destroy()
         cteckaTv?.zastav()
+        rp?.zastav()
         priprava?.destroy()
         okno.isVisible = false
         thread {

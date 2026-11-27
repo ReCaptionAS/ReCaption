@@ -46,6 +46,45 @@ jobs:
         shell: pwsh
         run: .\gradlew.bat -p pc installDist --console=plain
 
+      # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
+      # Když se knihovnu sestavit nepodaří, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“).
+      - name: Spojení s PS5 – zdroje chiaki-ng
+        id: rpzdroje
+        continue-on-error: true
+        shell: bash
+        run: |
+          git submodule update --init --depth 1 third_party/chiaki-ng
+          git -C third_party/chiaki-ng submodule update --init --depth 1 third-party/nanopb third-party/jerasure third-party/gf-complete third-party/curl
+
+      - uses: msys2/setup-msys2@v2
+        if: steps.rpzdroje.outcome == 'success'
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-protobuf
+            mingw-w64-ucrt-x86_64-protobuf
+
+      - name: Spojení s PS5 – knihovna
+        id: rpknihovna
+        if: steps.rpzdroje.outcome == 'success'
+        continue-on-error: true
+        shell: msys2 {0}
+        run: |
+          PYTHON="$(command -v python)" bash pc/chiaki/sestav.sh
+          cp pc/chiaki/build/recaption_rp.dll pc/build/install/recaption-pc/lib/
+
+      - name: Spojení s PS5 – zkouška knihovny
+        if: steps.rpknihovna.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: java -Drecaption.pc=pc/build/install/recaption-pc/lib -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
+
       - name: Okno aplikace se vším (Java uvnitř)
         shell: pwsh
         run: |
