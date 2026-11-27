@@ -41,12 +41,15 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
             val w = (o.width * sk).toInt(); val h = (o.height * sk).toInt()
             (g as Graphics2D).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
             g.drawImage(o, (width - w) / 2, (height - h) / 2, w, h, null)
+            kresleno = java.awt.Rectangle((width - w) / 2, (height - h) / 2, w, h)
         }
     }
     private val obnova = Timer(8) { nactiSnimek() }
     @Volatile private var bezi = true
     private var celaObrazovka = false
     private var predtim: java.awt.Rectangle? = null
+    /** Kde v plátně leží obraz hry (bez černých okrajů) – podle toho se klade pruh s překladem. */
+    @Volatile private var kresleno: java.awt.Rectangle? = null
     /** Stisknuté klávesy v okně hry (ovládání bez ovladače) – před init, čte je vlákno ovladače spuštěné v init. */
     private val stisknute: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
@@ -133,6 +136,18 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
         obraz = o
         platno.repaint()
     }
+
+    /**
+     * Obraz hry na obrazovce v bodech obrazovky (jako `OknoHry.oblast`, i se zvětšením Windows) – pruh s překladem se položí
+     * přes obraz, ne přes černé okraje okna. null = okno není vidět.
+     */
+    fun obraz(): Obdelnik? = runCatching {
+        val k = kresleno ?: return null
+        if (!platno.isShowing) return null
+        val p = platno.locationOnScreen
+        val m = meritko()
+        Obdelnik(((p.x + k.x) * m).toInt(), ((p.y + k.y) * m).toInt(), (k.width * m).toInt(), (k.height * m).toInt())
+    }.getOrNull()
 
     fun zastav() {
         bezi = false

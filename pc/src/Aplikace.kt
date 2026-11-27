@@ -285,7 +285,8 @@ private class Aplikace {
 
     // čtení
     private var hra = OknoHry(nast.okno)
-    private val pruh = Pruh { if (nast.ukazka) celaObrazovka() else hra.oblast() }
+    // u hraní na PC bez chiaki-ng přes obraz v okně ReCaptionu (bez černých okrajů), jinak přes okno hry
+    private val pruh = Pruh { if (nast.ukazka) celaObrazovka() else hraOkno?.obraz() ?: hra.oblast() }
     /** Zkušební pruh, když okno hry není otevřené – přes celou obrazovku (dřív se pak neukázalo nic, 23. 11. 2026). */
     private val pruhBezHry by lazy { Pruh { celaObrazovka() } }
 
@@ -296,7 +297,7 @@ private class Aplikace {
         pruhBezHry.zkouska()
     }
     /** Pruh s přeloženým úkolem pod titulky – přes anglický úkol. */
-    private val pruhUkolu = Pruh(naMiste = true) { if (nast.ukazka) celaObrazovka() else hra.oblast() }
+    private val pruhUkolu = Pruh(naMiste = true) { if (nast.ukazka) celaObrazovka() else hraOkno?.obraz() ?: hra.oblast() }
 
     /** Vzhled z Nastavení do obou pruhů (titulky i úkol). */
     private fun novyVzhled() { nast.vzhled().let { pruh.vzhled = it; pruhUkolu.vzhled = it } }
