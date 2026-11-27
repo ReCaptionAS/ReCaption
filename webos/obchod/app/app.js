@@ -215,7 +215,28 @@
     zaznamCelkem++;
   }
 
+  // Časté řádky (každý titulek, skrytí, úkol): po připojení prvních CASTO_PODROBNE podrobně, pak jen souhrn
+  // za minutu – jinak 300 řádků záznamu stačilo na ~10 min hraní a start a spojení z dřívějška vypadly.
+  var CASTO_PODROBNE = 20;
+  var castoPodrobne = CASTO_PODROBNE;
+  var casto = { ukaz: 0, skryj: 0, ukol: 0, znaku: 0, od: 0 };
+  function zapisCasto(druh, text, znaku) {
+    if (castoPodrobne > 0) { castoPodrobne--; zapis(text); return; }
+    if (!casto.od) { casto.od = Date.now(); }
+    casto[druh]++;
+    if (druh === 'ukaz') { casto.znaku += znaku || 0; }
+    if (Date.now() - casto.od >= 60000) { zapisSouhrn(); }
+  }
+  function zapisSouhrn() {
+    var t = casto;
+    if (!t.od) { return; }
+    casto = { ukaz: 0, skryj: 0, ukol: 0, znaku: 0, od: 0 };
+    zapis('za ' + Math.round((Date.now() - t.od) / 1000) + ' s: titulků ' + t.ukaz +
+      (t.ukaz ? ' (průměr ' + Math.round(t.znaku / t.ukaz) + ' znaků)' : '') + ', skrytí ' + t.skryj + ', úkolů ' + t.ukol);
+  }
+
   function zapis(text) {
+    if (casto.od) { zapisSouhrn(); }
     text = String(text).replace(/[\r\n]+/g, ' ').substring(0, 200);
     if (zaznamPosledni.indexOf(text) >= 0) { zaznamOpakovani++; return; }
     if (zaznamOpakovani) { pridejRadek('(předchozí řádky se ' + zaznamOpakovani + '× opakovaly)'); zaznamOpakovani = 0; }
@@ -697,7 +718,7 @@
     var text = String(z.text || '').substring(0, UKOL_MAX);
     var casti = z.casti, i, c, kus, zbyva, barva, m, cx, cy, maxW, w, h, pozadi, podpis;
     if (!/\S/.test(text)) {
-      if (ukolPodpis) { zapis('úkol skryt'); }
+      if (ukolPodpis) { zapisCasto('ukol', 'úkol skryt'); }
       ukolSkryj();
       return;
     }
@@ -751,7 +772,7 @@
     // jen délka a počet kusů, ne text úkolu (zásada soukromí záznamu)
     podpis = (z.id !== undefined ? '#' + String(z.id).substring(0, 20) + ': ' : '') + text.length + ' znaků' +
       (casti ? ', ' + casti.length + ' částí' : '');
-    if (podpis !== ukolPodpis) { zapis('úkol ' + podpis); ukolPodpis = podpis; }
+    if (podpis !== ukolPodpis) { zapisCasto('ukol', 'úkol ' + podpis); ukolPodpis = podpis; }
   }
 
   // ---- Menu vpravo dole (od 1.5.19) ------------------------------------
@@ -1755,6 +1776,7 @@
     if (!zivyCasovac) { zivyCasovac = setInterval(zivyKontrola, 3000); }
     zAndroidu = false;
     zapis('připojeno k ' + adresa);
+    castoPodrobne = CASTO_PODROBNE;
     if (!pevna) { pamet('titulky', adresa); }
     if (strana === 'hra') {
       if (panelRadek < 0) { pruh(null); }
@@ -1853,12 +1875,13 @@
         pruhCasti(z.casti, String(z.text || ''), panelRadek >= 0 ? nahled(false) : z.vzhled);
         oznamTitulek();
         // jen délka a počet řádků, ne text titulku
-        zapis('ukaž #' + z.id + ': ' + String(z.text || '').length + ' znaků' +
-          (z.casti && z.casti.length ? ', ' + z.casti.length + ' částí' : '') + (z.vzhled ? ', vzhled ' + String(z.vzhled.poloha || '?') + ' ' + String(z.vzhled.pozadi) + ' %' : ''));
+        zapisCasto('ukaz', 'ukaž #' + z.id + ': ' + String(z.text || '').length + ' znaků' +
+          (z.casti && z.casti.length ? ', ' + z.casti.length + ' částí' : '') + (z.vzhled ? ', vzhled ' + String(z.vzhled.poloha || '?') + ' ' + String(z.vzhled.pozadi) + ' %' : ''),
+          String(z.text || '').length);
       } else if (z.typ === 'skryj') {
         posledni = null;
         if (panelRadek >= 0) { ukazkaVidet = true; pruhCasti(ukazkaCasti(), T.pn_ukazka, nahled(true)); } else { pruh(null); }
-        zapis('skryj #' + z.id);
+        zapisCasto('skryj', 'skryj #' + z.id);
       } else {
         return;
       }
