@@ -575,7 +575,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "rs_page_title" to "ReCaption · TV की सेटिंग",
     "rs_perm_tv" to "सबटाइटल दिखाना सीधे TV पर रिमोट से चालू किया जाता है।",
     "rs_qr_text" to "उसी Wi-Fi पर मौजूद फ़ोन से QR कोड स्कैन करें। फ़ोन (Android) के ReCaption में पूरा ऐप सेट किया जाता है; हर बदलाव तुरंत TV पर दिखता है।",
-    "rs_row" to "फ़ोन से सेट करें",
+    "rs_row" to "फ़ोन / टैबलेट से सेट करें",
     "rs_st_bad" to "TV ने बदलाव अस्वीकार किया",
     "rs_st_deepl" to "TV ने DeepL कुंजी अस्वीकार की",
     "rs_st_off" to "TV उपलब्ध नहीं",

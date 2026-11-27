@@ -147,7 +147,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
         { n: 'Play', kde: 'PS5', t: 'On the TV start ReCaption and choose the PS5’s HDMI input, on the phone press Start on Home; keep the phone on the charger.' }
       ] },
     { tv: ['lg', 'samsung'], na: ['iphone'], nazev: 'LG / Samsung + <!--f:na_iphone-->📱 iPhone (experimental)<!--/f-->',
-      popis: 'The iPhone reads the subtitles for the TV instead of an Android phone (PlayStation 5 only). It is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.',
+      popis: 'The iPhone reads the subtitles for the TV instead of an Android phone (PlayStation 5 and Xbox). It is installed on the iPhone from a computer with Sideloadly and is valid for 7 days.',
       kroky: [
         { n: 'Guide for the iPhone', kde: 'computer + iPhone', t: 'All the steps in the <a href="../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0">setup guide</a> – at the top choose the TV and <b><!--f:na_iphone-->📱 iPhone (experimental)<!--/f--></b>.' }
       ],
@@ -268,7 +268,7 @@ Creating it and turning on Remote Play under it: [PS5 guide](ps5.md#ucet) (about
 
 ## More TVs or PlayStations
 
-- **Two Android TVs:** install ReCaption on each one separately – each has its own settings and its own **Set up from phone** QR code
+- **Two Android TVs:** install ReCaption on each one separately – each has its own settings and its own **Set up from phone / tablet** QR code
   (⚙ Settings → General, or the Console page).
 - **Two LG / Samsung TVs, one phone:** the phone remembers the subtitle look for each TV separately.
 - **Two PlayStations:** in ReCaption on the Console page **Pair another PS5**, switch with the **Active PS5** line.

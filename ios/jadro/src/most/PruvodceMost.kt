@@ -1,5 +1,5 @@
 // Průvodce prvním spuštěním na iPhonu ze společné šablony (core/Pruvodce.kt) – stejné kroky, podkroky, texty a klipy
-// jako web a Android, ať se nerozjíždějí. iPhone = čtečka (na = iphone), konzole vždy PS5, běží v aplikaci (beh = telefon).
+// jako web a Android, ať se nerozjíždějí. iPhone = čtečka (na = iphone), PS5 nebo Xbox, běží v aplikaci (beh = telefon).
 package cz.recaption.ios
 
 import cz.recaption.core.Lang
@@ -16,7 +16,7 @@ class IphonePodkrok(val id: String, val nazev: String, val kde: String, val radk
 class IphoneKrok(val id: String, val nazev: String, val podkroky: List<IphonePodkrok>)
 
 object PruvodceIphone {
-    private fun stav(tv: String, deepl: Boolean) = Pruvodce.appStav(tv, "iphone", "ps5", deepl, "telefon")
+    private fun stav(tv: String, deepl: Boolean, xbox: Boolean = false) = Pruvodce.appStav(tv, "iphone", if (xbox) "xbox" else "ps5", deepl, "telefon")
 
     private fun text(html: String, s: Pruvodce.Stav, lang: String): String =
         Pruvodce.plain(html).replace("{tv}", Pruvodce.UI["tv_" + s.tv]?.get(lang) ?: "TV")
@@ -27,10 +27,11 @@ object PruvodceIphone {
 
     /**
      * Hlavní kroky pro iPhone v pořadí šablony (Jazyky, Zařízení a TV, Konzole, Překlad, Připojení, Hotovo – Začínáme
-     * je jen na webu, Zobrazení titulků jen u Android TV). [tv] = lg / samsung / atv_display, [deepl] = chce i DeepL.
+     * je jen na webu, Zobrazení titulků jen u Android TV, Připojení jen u PS5). [tv] = lg / samsung / atv_display,
+     * [deepl] = chce i DeepL, [xbox] = konzole Xbox (jinak PS5).
      */
-    fun kroky(tv: String, deepl: Boolean, lang: String): List<IphoneKrok> {
-        val s = stav(tv, deepl)
+    fun kroky(tv: String, deepl: Boolean, xbox: Boolean, lang: String): List<IphoneKrok> {
+        val s = stav(tv, deepl, xbox)
         return Pruvodce.kroky(s).map { kr ->
             IphoneKrok(kr.id, text(kr.nazev.get(lang), s, lang), Pruvodce.podkroky(kr, s).map { pk ->
                 val radky = mutableListOf<IphoneRadek>()
@@ -44,7 +45,7 @@ object PruvodceIphone {
                     }
                 }
                 val klip = pk.klip?.takeIf { it.kdy?.plati(s) ?: true }
-                val klipy = if (klip == null) emptyList() else VideoSteps.candidates(kr.id, tvKlipu(tv), "ps", klip.pod)
+                val klipy = if (klip == null) emptyList() else VideoSteps.candidates(kr.id, tvKlipu(tv), if (xbox) "xbox" else "ps", klip.pod)
                 IphonePodkrok(pk.id, text(pk.nazev.pro(s)?.get(lang) ?: "", s, lang), text(pk.kde?.pro(s)?.get(lang) ?: "", s, lang), radky, klipy)
             })
         }

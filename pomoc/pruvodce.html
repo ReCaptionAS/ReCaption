@@ -215,11 +215,10 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function znacka() { return st.tv === 'lg' ? 'LG' : 'Samsung'; }
   // výchozí cesta do Android TV podle pomocníka: s aplikací v telefonu z telefonu, jinak Downloader
   function vychoziIn() { return st.na === 'telefon' ? 'telefon' : 'downloader'; }
-  // stejně jako Pruvodce.Stav.normal: iPhone u LG / Samsungu a u Android TV jako displeje (vždy s PS5; ReCaption TV
-  // pak do TV Downloaderem nebo flash diskem); u Android TV s celou appkou = web v prohlížeči
+  // stejně jako Pruvodce.Stav.normal: iPhone u LG / Samsungu a u Android TV jako displeje (PS5 i Xbox; ReCaption TV
+  // do TV z iPhonu, Downloaderem nebo flash diskem); u Android TV s celou appkou = web v prohlížeči
   function normal() {
-    if (st.na === 'iphone' && (st.tv === 'lg' || st.tv === 'samsung')) st.ko = 'ps5';
-    else if (st.na === 'iphone' && st.tv === 'atv_display') { st.ko = 'ps5'; if (st.in !== 'usb') st.in = 'downloader'; }
+    if (st.na === 'iphone' && (st.tv === 'lg' || st.tv === 'samsung' || st.tv === 'atv_display')) return;
     else if (st.tv === 'atv_display') { st.na = 'telefon'; st.in = 'telefon'; }
     else if (st.tv !== 'atv') st.na = 'telefon';
     else if (st.na === 'iphone') st.na = 'jine';

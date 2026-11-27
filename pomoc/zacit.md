@@ -143,7 +143,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
         { n: 'Hrát', kde: 'PS5', t: 'V TV spustit ReCaption a vybrat HDMI s PS5, v telefonu na Domů Spustit; telefon na nabíječce.' }
       ] },
     { tv: ['lg', 'samsung'], na: ['iphone'], nazev: 'LG / Samsung + <!--f:na_iphone-->📱 iPhone (zkušební)<!--/f-->',
-      popis: 'iPhone čte titulky pro TV místo telefonu s Androidem (jen PlayStation 5). Do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní.',
+      popis: 'iPhone čte titulky pro TV místo telefonu s Androidem (PlayStation 5 i Xbox). Do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní.',
       kroky: [
         { n: 'Průvodce pro iPhone', kde: 'počítač + iPhone', t: 'Celý postup krok za krokem v <a href="pruvodce.html#tv=lg&na=iphone&k=0&p=0">průvodci</a> – nahoře zvolit TV a <b><!--f:na_iphone-->📱 iPhone (zkušební)<!--/f--></b>.' }
       ],
@@ -264,7 +264,7 @@ Založit ho a zapnout pod ním Remote Play: [návod k PS5](ps5.md#ucet) (asi 5 m
 
 ## Víc TV nebo PlayStationů
 
-- **Dvě Android TV:** ReCaption do každé zvlášť – každá má vlastní nastavení i čtvereček **Nastavit z telefonu**
+- **Dvě Android TV:** ReCaption do každé zvlášť – každá má vlastní nastavení i čtvereček **Nastavit z telefonu / tabletu**
   (⚙ Nastavení → Obecné, nebo stránka Konzole).
 - **Dvě TV LG / Samsung, jeden telefon:** telefon si pamatuje vzhled titulků pro každou TV zvlášť.
 - **Dva PlayStationy:** v ReCaptionu na stránce Konzole **Spárovat další PS5**, přepínání řádkem **Aktivní PS5**.

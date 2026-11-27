@@ -5,7 +5,7 @@ package cz.recaption.core
  * řádek v ⚙ a čtvereček v TV, stránka z TV pro telefon. REMOTE_S = čeština a slovenština, REMOTE_X = ostatní.
  */
 internal val REMOTE_S: Map<String, Pair<String, String>> = mapOf(
-    "rs_row" to ("Nastavit z telefonu" to "Nastaviť z telefónu"),
+    "rs_row" to ("Nastavit z telefonu / tabletu" to "Nastaviť z telefónu / tabletu"),
     "rs_qr_text" to ("Naskenovat čtvereček telefonem ve stejné Wi-Fi. V ReCaptionu v telefonu (Android) se nastaví celá aplikace, každá změna se hned projeví v TV." to
         "Naskenovať štvorček telefónom v rovnakej Wi-Fi. V ReCaptione v telefóne (Android) sa nastaví celá aplikácia, každá zmena sa hneď prejaví v TV."),
     "rs_nolan" to ("Stránku pro telefon se nepodařilo vystavit. Je TV v domácí síti?" to "Stránku pre telefón sa nepodarilo vystaviť. Je TV v domácej sieti?"),
@@ -34,7 +34,7 @@ internal val REMOTE_S: Map<String, Pair<String, String>> = mapOf(
 
 internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
     Lang.EN to mapOf(
-        "rs_row" to "Set up from phone",
+        "rs_row" to "Set up from phone / tablet",
         "rs_qr_text" to "Scan the QR code with a phone on the same Wi-Fi. In ReCaption on the phone (Android) you set up the whole app; every change shows on the TV right away.",
         "rs_nolan" to "The page for the phone could not be opened. Is the TV on the home network?",
         "rs_page_title" to "ReCaption · TV settings",
@@ -58,7 +58,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "DeepL key is stored on the TV",
     ),
     Lang.PL to mapOf(
-        "rs_row" to "Ustawić z telefonu",
+        "rs_row" to "Ustawić z telefonu / tabletu",
         "rs_qr_text" to "Zeskanować kod telefonem w tej samej sieci Wi-Fi. W ReCaptionie w telefonie (Android) ustawia się całą aplikację, każda zmiana od razu pojawi się na TV.",
         "rs_nolan" to "Nie udało się udostępnić strony dla telefonu. Czy TV jest w sieci domowej?",
         "rs_page_title" to "ReCaption · ustawienia TV",
@@ -82,7 +82,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "Klucz DeepL jest zapisany na TV",
     ),
     Lang.DE to mapOf(
-        "rs_row" to "Vom Handy einrichten",
+        "rs_row" to "Vom Handy / Tablet einrichten",
         "rs_qr_text" to "Den Code mit einem Handy im selben WLAN scannen. In ReCaption auf dem Handy (Android) lässt sich die ganze App einrichten; jede Änderung erscheint sofort auf dem TV.",
         "rs_nolan" to "Die Seite für das Handy konnte nicht geöffnet werden. Ist der TV im Heimnetz?",
         "rs_page_title" to "ReCaption · TV-Einstellungen",
@@ -106,7 +106,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "DeepL-Schlüssel ist auf dem TV gespeichert",
     ),
     Lang.HU to mapOf(
-        "rs_row" to "Beállítás telefonról",
+        "rs_row" to "Beállítás telefonról / tabletről",
         "rs_qr_text" to "A kód beolvasása egy ugyanazon a Wi-Fi-n lévő telefonnal. A telefonos ReCaptionban (Android) az egész alkalmazás beállítható, minden változás azonnal megjelenik a TV-n.",
         "rs_nolan" to "Nem sikerült megnyitni az oldalt a telefonnak. A TV az otthoni hálózaton van?",
         "rs_page_title" to "ReCaption · TV-beállítások",
@@ -130,7 +130,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "A DeepL-kulcs a TV-n van tárolva",
     ),
     Lang.UK to mapOf(
-        "rs_row" to "Налаштувати з телефона",
+        "rs_row" to "Налаштувати з телефона / планшета",
         "rs_qr_text" to "Відсканувати код телефоном у тій самій мережі Wi-Fi. У ReCaption на телефоні (Android) налаштовується весь застосунок, кожна зміна одразу з’явиться на TV.",
         "rs_nolan" to "Не вдалося відкрити сторінку для телефона. TV у домашній мережі?",
         "rs_page_title" to "ReCaption · налаштування TV",
@@ -154,7 +154,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "Ключ DeepL збережено на TV",
     ),
     Lang.ES to mapOf(
-        "rs_row" to "Configurar desde el móvil",
+        "rs_row" to "Configurar desde el móvil / la tableta",
         "rs_qr_text" to "Escanear el código con un móvil en la misma red Wi-Fi. En ReCaption en el móvil (Android) se configura toda la app; cada cambio aparece al momento en la TV.",
         "rs_nolan" to "No se pudo abrir la página para el móvil. ¿Está la TV en la red de casa?",
         "rs_page_title" to "ReCaption · ajustes de la TV",
@@ -178,7 +178,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "La clave de DeepL está guardada en la TV",
     ),
     Lang.FR to mapOf(
-        "rs_row" to "Configurer depuis le téléphone",
+        "rs_row" to "Configurer depuis le téléphone / la tablette",
         "rs_qr_text" to "Scanner le code avec un téléphone sur le même Wi-Fi. Dans ReCaption sur le téléphone (Android), toute l'appli se configure ; chaque changement apparaît aussitôt sur la TV.",
         "rs_nolan" to "Impossible d'ouvrir la page pour le téléphone. La TV est-elle sur le réseau de la maison ?",
         "rs_page_title" to "ReCaption · réglages de la TV",
@@ -202,7 +202,7 @@ internal val REMOTE_X: Map<Lang, Map<String, String>> = mapOf(
         "rs_dl_tv" to "Clé DeepL enregistrée sur la TV",
     ),
     Lang.IT to mapOf(
-        "rs_row" to "Configurare dal telefono",
+        "rs_row" to "Configurare dal telefono / tablet",
         "rs_qr_text" to "Scansionare il codice con un telefono sulla stessa rete Wi-Fi. In ReCaption sul telefono (Android) si configura tutta l'app; ogni modifica compare subito sulla TV.",
         "rs_nolan" to "Impossibile aprire la pagina per il telefono. La TV è nella rete di casa?",
         "rs_page_title" to "ReCaption · impostazioni TV",

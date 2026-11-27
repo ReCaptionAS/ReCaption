@@ -59,6 +59,6 @@ With an Android TV the iPhone works as a helper (no ReCaption needed on it):
 - **Links from the app** (LG, PS5…) open in Safari.
 
 **Reader for an LG / Samsung TV (experimental):** ReCaption for iPhone reads the subtitles and sends them to the TV
-instead of an Android phone (PlayStation 5 only). It is installed on the iPhone from a computer with Sideloadly and is
+instead of an Android phone (PlayStation 5 and Xbox). It is installed on the iPhone from a computer with Sideloadly and is
 valid for 7 days – steps in the [guide](../pruvodce.html?lang=en#tv=lg&na=iphone&k=0&p=0) (choose **<!--f:na_iphone_t-->iPhone (experimental)<!--/f-->**).
 Otherwise an Android phone or box reads, or a [Windows](pc.md) computer.

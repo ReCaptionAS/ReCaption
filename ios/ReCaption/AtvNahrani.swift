@@ -487,6 +487,9 @@ struct AtvNahraniScreen: View {
     @StateObject private var model = AtvNahraniModel()
     var zobrazovac: Bool? = nil
 
+    // výslovně: se soukromými vlastnostmi (model, kroky…) by automatický init s parametrem byl soukromý (průvodce ho volá)
+    init(zobrazovac: Bool? = nil) { self.zobrazovac = zobrazovac }
+
     private let kroky = AtvTv.shared.kroky()
     private let pomocnici = ["find_tv": "at_s_find", "debug": "at_s_debug", "confirm": "at_s_confirm"]
     private let poradi = ["find_tv", "debug", "confirm"]

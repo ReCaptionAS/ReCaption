@@ -74,6 +74,8 @@ struct Pruvodce: View {
     @AppStorage("pruvodce_tv") private var tvVolba = ""
     /// Chce i DeepL („ano“ / „ne“); prázdné = podle toho, jestli je uložený klíč.
     @AppStorage("pruvodce_deepl") private var deeplVolba = ""
+    /// Konzole jako na stránce Konzole (KonzoleVolba): „ps“ / „xbox“ – podle ní šablona ukáže kroky PS5 nebo Xboxu.
+    @AppStorage(Konzole.klic) private var konzole = "ps"
     @State private var offline: OfflinePreklad.Stav?
     @State private var video: Klip?
 
@@ -92,7 +94,7 @@ struct Pruvodce: View {
 
     private var deepl: Bool { deeplVolba == "ano" || (deeplVolba.isEmpty && !ps5.deeplKlic.isEmpty) }
 
-    private var kroky: [IphoneKrok] { PruvodceIphone.shared.kroky(tv: tv, deepl: deepl, lang: jazyk) }
+    private var kroky: [IphoneKrok] { PruvodceIphone.shared.kroky(tv: tv, deepl: deepl, xbox: konzole == "xbox", lang: jazyk) }
 
     var body: some View {
         let vse = kroky
@@ -161,6 +163,7 @@ struct Pruvodce: View {
         switch id {
         case "jazyky": jazyky
         case "zarizeni": zarizeni
+        case "konzole": konzoleVolba
         case "preklad": preklad
         case "pripojeni": PruvodceParovani(ps5: ps5)
         case "hotovo": souhrn
@@ -215,6 +218,24 @@ struct Pruvodce: View {
                     Text(Texty.t("lg_open") + " ›").foregroundColor(zluta)
                 }
             }
+            // Android TV jako zobrazovač: ReCaption TV z iPhonu po síti (AtvNahrani.swift), spustí se jako zobrazovač
+            if tv == "atv_display" {
+                NavigationLink(destination: AtvNahraniScreen(zobrazovac: true)) {
+                    Text(Texty.t("at_open") + " ›").foregroundColor(zluta)
+                }
+            }
+        }
+    }
+
+    /// Konzole: PS5 / Xbox jako na stránce Konzole; Xbox se přihlašuje tady (krok Připojení má jen PS5 – šablona).
+    private var konzoleVolba: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            KonzoleVolba()
+            if konzole == "xbox" {
+                NavigationLink(destination: XboxScreen(appModel: model)) {
+                    Text(Texty.t("c_xbox") + " ›").foregroundColor(zluta)
+                }
+            }
         }
     }
 
@@ -255,10 +276,12 @@ struct Pruvodce: View {
             } else {
                 Bod(barva: oranzova, text: "TV · " + Texty.t("tv_st_off"))
             }
-            if let host = ps5.host {
-                Bod(barva: zelena, text: Texty.t("home_ps5_paired", host.nazev.isEmpty ? "PS5" : host.nazev))
-            } else {
-                Bod(barva: oranzova, text: Texty.t("home_ps5_none"))
+            if konzole != "xbox" {
+                if let host = ps5.host {
+                    Bod(barva: zelena, text: Texty.t("home_ps5_paired", host.nazev.isEmpty ? "PS5" : host.nazev))
+                } else {
+                    Bod(barva: oranzova, text: Texty.t("home_ps5_none"))
+                }
             }
             offlineStav
         }

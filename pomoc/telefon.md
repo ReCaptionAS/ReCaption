@@ -56,7 +56,7 @@ U Android TV slouží iPhone jako pomocník (ReCaption do něj není potřeba):
 - **Odkazy z aplikace** (LG, PS5…) se otevřou v Safari.
 
 **Čtečka pro TV LG / Samsung (zkušební):** ReCaption pro iPhone čte titulky a posílá je do TV místo telefonu
-s Androidem (jen PlayStation 5). Do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní – postup
+s Androidem (PlayStation 5 i Xbox). Do iPhonu se nahrává z počítače programem Sideloadly a platí 7 dní – postup
 v [průvodci](pruvodce.html#tv=lg&na=iphone&k=0&p=0) (zvolit **<!--f:na_iphone_t-->iPhone (zkušební)<!--/f-->**). Jinak čte telefon nebo box
 s Androidem, nebo počítač s [Windows](pc.md).
 
