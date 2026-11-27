@@ -64,7 +64,7 @@ internal object TextyPc {
         "Menu vpravo dole" to "Bottom-right menu", "Nad seznamem" to "Above the list", "Přes text" to "Over the text",
         "Pokyny u předmětů" to "Item prompts",
         "Vlastní slovník" to "Own dictionary", "prázdný" to "empty",
-        "❚❚ Pozastavit" to "❚❚ Pause", "▶ Pokračovat" to "▶ Resume",
+        "❚❚ Pozastavit" to "❚❚ Pause", "▶ Pokračovat" to "▶ Resume", "Návod na webu" to "Guide on the web",
         "≡ Titulky ke čtení" to "≡ Subtitles to read", "▲ Starší titulky" to "▲ Older subtitles", "Návod na webu" to "Guide on the web",
         "chybí" to "missing", "připraveno" to "ready", "připravený" to "ready", "stahování" to "downloading", "nespárováno" to "not paired",
         "spárováno" to "paired", "zapnutá" to "on", "v klidovém režimu" to "in rest mode", "nenalezena" to "not found",

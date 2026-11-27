@@ -53,9 +53,48 @@ internal object NapovedaPc {
         )
     }
 
+    /** Angličtina pro jazyky okna kromě češtiny a slovenštiny (slovenština čte češtinu – jako průvodce v aplikaci). */
+    private fun kapitolyEn(): List<Kapitola> {
+        val web = HelpLinks.BASE + "en/" + (if (Os.mac) "mac.html" else "pc.html")
+        val pc = Os.POCITAC
+        return listOf(
+            Kapitola("1. What ReCaption on $pc does",
+                "Reads English subtitles from the game picture, translates them offline and shows them in a bar over the game on $pc " +
+                    "or sends them to the ReCaption app on an LG / Samsung TV.<br><b>TV reader</b> – you play on the PS5 on the TV, the $pc only reads (like a phone).<br>" +
+                    "<b>Playing on $pc</b> – the game runs in a window on the $pc (chiaki-ng, or experimentally inside ReCaption).", web),
+            Kapitola("2. Setup (first time only)",
+                "Home → <b>Translation · missing → Prepare</b> downloads the translation model (about a minute).<br>" +
+                    "<b>chiaki-ng · missing → Download</b> – the program that connects to the PS5 (not needed with the built-in connection).<br>" +
+                    "Windows asks about the firewall – <b>Allow access</b> (the PS5 and TV are found on the home network).", "$web#priprava"),
+            Kapitola("3. Which PlayStation account",
+                "${Parovani.MODRA} <b>TV reader</b>: a second user on the PS5 (account for ReCaption) – with the gaming account the PS5 would turn off the controller.<br>" +
+                    "${Parovani.ZELENA} <b>Playing on $pc</b>: the gaming account you play on.<br>" +
+                    "The password is typed only on Sony's page (on a phone via the QR code, or in this computer's browser).", "$web#ucet"),
+            Kapitola("4. Pairing with the PS5",
+                "Home → <b>PS5 · not paired → Pair</b>. The PS5 must be on (not in rest mode).<br>" +
+                    "On the PS5: Settings → System → Remote Play → <b>Pair Device</b> and type the eight-digit number into ReCaption.", web),
+            Kapitola("5. ReCaption on the TV",
+                "The ReCaption app must be on the TV – it is installed once, most easily with an Android phone.<br>" +
+                    "Start ReCaption on the TV and choose the PS5's HDMI – the TV finds the $pc on the network by itself.", "$web#ctecka"),
+            Kapitola("6. Playing and subtitles",
+                "<b>Start</b> (TV reader) or <b>Play</b> (on $pc). The TV reader does not wake the PS5 – it connects once you turn it on with the controller.<br>" +
+                    "Game: Subtitles → Game (game profile: names, character gender, menus, phone, tips). Bar look: Subtitles → Translation bar.<br>" +
+                    "≡ <b>Subtitles to read</b> on Home – all lines in order, even after playing.", "$web#hrani"),
+            Kapitola("7. Playing on $pc without chiaki-ng (experimental)",
+                "⚙ → Use → Playing on $pc and <b>PS5 connection · Built-in</b>. The game in a ReCaption window with sound.<br>" +
+                    "Xbox controller, DualSense or DualShock 4 (with rumble), or keyboard: WASD left stick, arrows d-pad, IJKL right stick, " +
+                    "Enter ×, Backspace ○, Q □, E △, Tab touchpad, P PS button.<br>F11 / double-click = full screen.", null),
+            Kapitola("8. DeepL (better translation)",
+                "Optional: ⚙ → DeepL – a free key from the DeepL website (1,000,000 characters). Without a key the $pc translates offline.", HelpLinks.BASE + "en/deepl.html"),
+            Kapitola("9. When something doesn't work",
+                "⚙ → About → <b>Send to developer</b>: briefly describe what happened and send. Send the code (e.g. K7M2-QX9P) to the developer.<br>" +
+                    "App crashes and repeated connection drops are sent automatically (⚙ → About, can be turned off).", "$web#hlaseni"),
+        )
+    }
+
     fun stranka(): List<Component> {
         val karta = Karta()
-        for (k in kapitoly()) {
+        for (k in (if (TextyPc.jazyk == "cs" || TextyPc.jazyk == "sk") kapitoly() else kapitolyEn())) {
             val text = JEditorPane("text/html", "<html><body style='font-family:${Os.PISMO};font-size:13pt;color:#C8D0D8'>${k.text}</body></html>").apply {
                 isEditable = false; isOpaque = false; border = EmptyBorder(0, 14, 10, 14)
                 alignmentX = Component.LEFT_ALIGNMENT; isVisible = false
