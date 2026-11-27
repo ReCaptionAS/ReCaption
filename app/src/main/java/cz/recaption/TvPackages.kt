@@ -81,7 +81,9 @@ object TvPackages {
      * nahrání (častěji). [onNew] se zavolá mimo hlavní vlákno, jen když přibyl novější balíček.
      */
     fun refresh(c: Context, type: TvType, page: Boolean, onNew: () -> Unit = {}) {
-        if (!type.sends || running) return
+        // jen TV LG / Samsung mají balíček ke stažení; Android TV jako displej (sends = true) ne – jinak by zbytečně
+        // posunula čas poslední kontroly a LG / Samsung by po přepnutí typu TV čekaly
+        if (assetDir(type) == null || running) return
         val app = c.applicationContext
         val now = System.currentTimeMillis()
         val p = prefs(app)
