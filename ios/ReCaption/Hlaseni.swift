@@ -55,6 +55,19 @@ final class HlaseniModel: ObservableObject {
     func poslat(appModel: Model) {
         guard !posila else { return }
         posila = true; kod = nil; chyba = nil
+        // pojistka proti zahlcení (ReportThrottle, od 1.4-rc22): nad limit se jen tváří odeslaně – kód naposledy odeslaného
+        let ud = UserDefaults.standard
+        let ted = Int64(Date().timeIntervalSince1970 * 1000)
+        if let posledni = ud.string(forKey: "hl_posledni_kod"),
+           !HlaseniIos.shared.smiRucne(historie: ud.string(forKey: "hl_historie") ?? "", nyni: ted) {
+            Zaznam.pis("SEND|omezeno – nic se neposlalo")
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                guard let self else { return }
+                self.posila = false; self.kod = posledni; self.popis = ""
+            }
+            return
+        }
         let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
         let popis = HlaseniIos.shared.popis(text: self.popis, tajne: tajne)
         let text = HlaseniIos.shared.ocistit(text: HlaseniIos.shared.text(popis: popis, zaklad: Self.stav(appModel)), tajne: tajne)
@@ -79,6 +92,10 @@ final class HlaseniModel: ObservableObject {
             self.posila = false
             if vysledek.hasPrefix("!") { self.chyba = Texty.t(String(vysledek.dropFirst())) } else {
                 self.kod = vysledek; self.popis = ""
+                let u = UserDefaults.standard
+                u.set(HlaseniIos.shared.zapsatRucne(historie: u.string(forKey: "hl_historie") ?? "",
+                                                    nyni: Int64(Date().timeIntervalSince1970 * 1000)), forKey: "hl_historie")
+                u.set(vysledek, forKey: "hl_posledni_kod")
                 if let davka { ZaznamSnimku.shared.smazat(davka) }
             }
             Zaznam.pis("SEND|" + (vysledek.hasPrefix("!") ? vysledek : "ok"))

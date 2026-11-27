@@ -135,6 +135,9 @@ struct Domu: View {
                 MenuRadek(nazev: ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "m_look"), destination: TitulkyScreen())
                 MenuRadek(nazev: Texty.t("ps5_nadpis"), destination: Ps5Screen(appModel: model))
                 MenuRadek(nazev: ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "m_help"), destination: NapovedaScreen())
+                // Poslat vývojáři i z Domů (dočasně, od 1.4-rc22 – testeři iPhonu; opakované odesílání brzdí ReportThrottle)
+                MenuRadek(nazev: Texty.t("hl_sekce"), destination: Form { HlaseniSekce(appModel: model) }
+                    .navigationTitle(Texty.t("hl_sekce")))
 
                 // Podpořit ReCaption ☕ – šedý řádek dole jako na Androidu (stránka v Safari)
                 if let url = Podpora.adresa {

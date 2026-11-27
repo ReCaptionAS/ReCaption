@@ -59,6 +59,8 @@ class ReportSender private constructor(
     companion object {
         /** Jak dlouho smí odesílání stát bez jediného odeslaného bajtu, než se vzdá (chyba sítě, Zkusit znovu). */
         private const val STALL_MS = 45_000L
+        /** Historie ručních odeslání a kód naposledy odeslaného ([cz.recaption.core.ReportThrottle]). */
+        private const val THROTTLE_PREFS = "odesilani"
 
         /** Právě otevřený dialog – druhý se neotevře (jeden soubor ZIP, jedno odesílání). */
         @Volatile private var open: ReportSender? = null
@@ -298,6 +300,17 @@ class ReportSender private constructor(
         lastBar = -1
         progress("snd_packing", if (b == null) null else 0f)
         val ctx = a.applicationContext
+        // pojistka proti zahlcení (od 1.4-rc22): nad limit se jen tváří odeslaně – kód naposledy odeslaného hlášení
+        val sp = ctx.getSharedPreferences(THROTTLE_PREFS, Context.MODE_PRIVATE)
+        val lastCode = sp.getString("posledni_kod", null)
+        if (lastCode != null && !cz.recaption.core.ReportThrottle.allowed(sp.getString("historie", null), System.currentTimeMillis())) {
+            log("omezeno – nic se neposlalo")
+            main.postDelayed({
+                if (alive && !cancel.get()) done(ReportUpload.Answer(lastCode, ReportUpload.DEFAULT_DAYS, null),
+                    Packed(File(""), ReportUpload.KIND_REPORT, 0, 0, false))
+            }, 2500)
+            return
+        }
         Thread({
             val packed = try { pack(ctx, c, b) } catch (_: Throwable) { null }
             if (cancel.get()) { packed?.file?.delete(); return@Thread }
@@ -307,6 +320,8 @@ class ReportSender private constructor(
             try { packed.file.delete() } catch (_: Throwable) {}
             if (cancel.get()) return@Thread
             log(if (ans.ok) "ok ${packed.kind} $size B · snímky ${packed.sent}/${packed.total}" else "chyba ${ans.error}")
+            if (ans.ok) sp.edit().putString("historie", cz.recaption.core.ReportThrottle.record(sp.getString("historie", null),
+                System.currentTimeMillis())).putString("posledni_kod", ans.code).apply()
             // odeslaná dávka v telefonu zůstávat nemá (přání majitele 22. 11. 2026) – vývojář ji má ve schránce
             val deleted = ans.ok && packed.kind == ReportUpload.KIND_SNAPS && b != null &&
                 (try { SnapRecorder.delete(ctx, b.n) } catch (_: Throwable) { 0 }) > 0

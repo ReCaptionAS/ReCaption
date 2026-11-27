@@ -29,6 +29,10 @@ object HlaseniIos {
     val hlavickaAuto: String get() = ReportUpload.HEADER_AUTO
     val hlavickaDuvod: String get() = ReportUpload.HEADER_REASON
     val duvodVypadky: String get() = cz.recaption.core.AutoReport.REASON_FLAPPING
+    /** Ruční hlášení: smí se teď skutečně odeslat (ReportThrottle – jinak se jen tváří odeslaně)? [historie] = časy ms čárkou. */
+    fun smiRucne(historie: String, nyni: Long): Boolean = cz.recaption.core.ReportThrottle.allowed(historie, nyni)
+    /** Historie ručních hlášení po skutečném odeslání. */
+    fun zapsatRucne(historie: String, nyni: Long): String = cz.recaption.core.ReportThrottle.record(historie, nyni)
     /** Smí se teď poslat automatické hlášení? (nejvýš 1× denně, se stejným důvodem 1× týdně; časy v ms, 0 = nikdy) */
     fun smiAutomaticky(nyni: Long, posledniCokoli: Long, posledniDuvod: Long): Boolean =
         cz.recaption.core.AutoReport.allowed(nyni, posledniCokoli, posledniDuvod)
