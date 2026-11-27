@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
  */
 fun main(args: Array<String>) {
     // nezachycená chyba → pady.txt (po dalším spuštění okna automatické hlášení)
-    Thread.setDefaultUncaughtExceptionHandler { t, e -> HlaseniPc.zapisPad(e, t.name) }
+    Thread.setDefaultUncaughtExceptionHandler { t, e -> e.printStackTrace(); HlaseniPc.zapisPad(e, t.name) }
     fun arg(name: String, default: String = ""): String {
         val i = args.indexOf(name)
         return if (i >= 0 && i + 1 < args.size) args[i + 1] else default

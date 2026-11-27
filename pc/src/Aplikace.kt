@@ -638,8 +638,8 @@ private class Aplikace {
         val nazevVystupu = Nastaveni.VYSTUPY.firstOrNull { it.first == nast.vystup }?.second ?: Os.text("Pruh na PC")
         when {
             nast.vystup == "pc" -> rVystup.nastav(B.OK, "Výstup · $nazevVystupu")
+            (tv?.connected ?: 0) > 0 || (bezi && s.televize > 0) -> rVystup.nastav(B.OK, "TV · připojeno")
             !bezi -> rVystup.nastav(B.MUTED, "Výstup · $nazevVystupu")
-            s.televize > 0 -> rVystup.nastav(B.OK, "TV · připojeno")
             else -> rVystup.nastav(B.WARN, "TV · nepřipojeno")
         }
 
@@ -789,11 +789,10 @@ private class Aplikace {
         obnovPreklad(s, pripravuje, pripraveno)
 
         // TV LG / Samsung podle ohlášení aplikace v TV
-        val tv = nast.tvNazev.ifEmpty { "TV LG / Samsung" }
+        val tvJmeno = nast.tvNazev.ifEmpty { "TV LG / Samsung" }
         when {
-            bezi && s.televize > 0 -> rVystup.nastav(B.OK, "$tv · připojeno")
-            bezi -> rVystup.nastav(B.WARN, "$tv · nepřipojeno")
-            else -> rVystup.nastav(B.MUTED, "$tv · nepřipojeno")
+            (tv?.connected ?: 0) > 0 || (bezi && s.televize > 0) -> rVystup.nastav(B.OK, "$tvJmeno · připojeno")
+            else -> rVystup.nastav(B.WARN, "$tvJmeno · nepřipojeno")
         }
 
         obnovCteni(s, bezi && spojeno, chybaTv)
@@ -801,8 +800,41 @@ private class Aplikace {
     }
 
     /** Je okno hry otevřené? Hlídá se i před Spustit, ať Domů hned ukáže, jestli ho aplikace vidí. */
+    // ---- spojení s TV i mimo čtení (jako TvIdle na Androidu) ----
+
+    /** TV LG / Samsung zůstane připojená k PC, dokud je ReCaption otevřený – i před Spustit a po Zastavit. */
+    private var tv: TvSender? = null
+    private var tvStavAt = 0L
+
+    /** Spojení s TV (otevře port, když ještě není); null = port obsazený (běží jiná čtečka). */
+    private fun tvSpojeni(): TvSender? {
+        tv?.let { return it }
+        val s = TvSender { zapis("televize: $it") }
+        if (!s.start(TvSender.PORT, retry = true)) return null
+        tv = s
+        return s
+    }
+
+    /** Každou sekundu: bez čtení posílá TV stav (PC · překlad neběží) a volby vzhledu, s čtením to dělá čtení samo. */
+    private fun tvTik() {
+        val chceTv = nast.ctecka || nast.vystup != "pc"
+        if (!chceTv) { tv?.let { it.stop(); tv = null }; return }
+        if (System.getProperty("recaption.snimek") != null) return
+        val s = tvSpojeni() ?: return
+        if (vlakno?.isAlive == true) return
+        s.onChange = { ch -> zmenaZTv(ch) }
+        val ted = System.currentTimeMillis()
+        if (ted - tvStavAt < 2000) return
+        tvStavAt = ted
+        val v = nast.vzhled()
+        s.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
+            pad = v.okraj, coloredNames = v.jmena, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
+        s.sendStatus(TvSender.statusMessage(stavProTv()))
+    }
+
     private fun hlidejOkno() {
         rpTik()
+        tvTik()
         // anonymní počítadlo (ne při snímcích pro ladění ani v ukázce)
         if (System.getProperty("recaption.snimek") == null)
             PingPc.tik(nast, vlakno?.isAlive == true && !nast.ukazka && stav.faze == Stav.Faze.BEZI, deeplZapnuty())
@@ -845,7 +877,8 @@ private class Aplikace {
     // ---- vestavěné spojení s PS5 (pokus, krok 1: spojení bez obrazu, jen čtečka pro TV) ----
 
     @Volatile private var rp: RemotePlay.Spojeni? = null
-    @Volatile private var rpStav = "vypnuto"
+    // může být null: řádek v Nastavení se vytváří v init dřív, než se tahle vlastnost nastaví (pořadí v třídě)
+    @Volatile private var rpStav: String? = "vypnuto"
     private var rpSnimku = 0L
     private var rpFps = 0L
     private var rpRadek: Radek? = null
@@ -865,8 +898,8 @@ private class Aplikace {
     }
 
     private fun rpPopis(): String {
-        val s = rp ?: return rpStav
-        return if (s.pripojeno) "připojeno · $rpFps snímků/s" else rpStav
+        val s = rp ?: return rpStav ?: "vypnuto"
+        return if (s.pripojeno) "připojeno · $rpFps snímků/s" else rpStav ?: ""
     }
 
     /** Spustí / zastaví vestavěné spojení s PS5 účtem pro ReCaption (stejně jako čtečka na Androidu, bez obrazu). */
@@ -1074,6 +1107,7 @@ private class Aplikace {
             nechatDele = { nast.nechatDele.toLong() },
             tipy = nast.tipy,
             sber = { druh, mluvci, text -> if (!nast.ukazka) SberPc.pridej(nast, nast.hra, mluvci, text, druh) },
+            sdilenyTv = if (vystup != "pc") tvSpojeni() else null,
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1235,6 +1269,9 @@ private class Aplikace {
     /** Stav pro TV vlevo nahoře – stejné body jako Domů (konzole, překlad, hra). */
     private fun stavProTv(): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
+        // první řádek jako telefon (tvs_dev_phone · tvs_run / tvs_off): běží překlad na PC?
+        val prekladBezi = vlakno?.isAlive == true
+        out += (if (prekladBezi) "ok" else "pozor") to Os.text("PC · ") + I18n.t(Lang.CS, if (prekladBezi) "tvs_run" else "tvs_off")
         if (nast.ctecka) vybranaKonzole()?.let { k ->
             val t = cteckaTv
             out += when (t?.faze) {
@@ -1551,6 +1588,8 @@ private class Aplikace {
         cteckaTv?.zastav()
         rp?.zastav()
         priprava?.destroy()
+        tv?.stop()
+        SberPc.uloz()
         okno.isVisible = false
         thread {
             vlakno?.join(3000)
@@ -1561,7 +1600,7 @@ private class Aplikace {
 }
 
 fun main() {
-    Thread.setDefaultUncaughtExceptionHandler { t, e -> HlaseniPc.zapisPad(e, t.name) }
+    Thread.setDefaultUncaughtExceptionHandler { t, e -> e.printStackTrace(); HlaseniPc.zapisPad(e, t.name) }
     // příkazy z příkazové řádky i z hotové aplikace (ReCaption.app nemá vlastní java):
     // JAVA_TOOL_OPTIONS=-Drecaption.prikaz=--zkouska-mac,--nechat (slova dělí čárka nebo mezera) … viz Main.kt
     System.getProperty("recaption.prikaz")?.let { main(it.split(' ', ',').filter { c -> c.isNotEmpty() }.toTypedArray()); return }

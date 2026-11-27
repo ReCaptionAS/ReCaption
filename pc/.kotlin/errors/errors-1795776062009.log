@@ -1,0 +1,301 @@
+kotlin version: 2.0.21
+error message: org.jetbrains.kotlin.codegen.CompilationException: Back-end (JVM) Internal error: Couldn't transform method node:
+hledej$lambda$42 (Lcz/recaption/pc/Parovani;)Lkotlin/Unit;:
+    // annotable parameter count: 1 (visible)
+    // annotable parameter count: 1 (invisible)
+    TRYCATCHBLOCK L0 L1 L2 java/lang/Throwable
+   L3
+    LINENUMBER 310 L3
+    ALOAD 0
+    ASTORE 2
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.beforeInlineCall ()V
+    NOP
+   L4
+    INVOKESTATIC kotlin/jvm/internal/$PseudoInsn.SAVE_STACK_BEFORE_TRY ()V
+   L0
+    NOP
+    INVOKESTATIC kotlin/jvm/internal/$PseudoInsn.RESTORE_STACK_IN_TRY_CATCH ()V
+    GETSTATIC kotlin/Result.Companion : Lkotlin/Result$Companion;
+    POP
+    ALOAD 2
+    CHECKCAST cz/recaption/pc/Parovani
+    ASTORE 3
+   L5
+    LINENUMBER 530 L5
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.beforeInlineCall ()V
+   L6
+    ICONST_0
+    ISTORE 4
+   L7
+    LINENUMBER 310 L7
+    GETSTATIC cz/recaption/pc/Chiaki.INSTANCE : Lcz/recaption/pc/Chiaki;
+    SIPUSH 1500
+    INVOKEVIRTUAL cz/recaption/pc/Chiaki.hledej (I)Ljava/util/List;
+    NOP
+    GOTO L8
+   L8
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.afterInlineCall ()V
+   L9
+    LINENUMBER 310 L9
+    INVOKESTATIC kotlin/Result.constructor-impl (Ljava/lang/Object;)Ljava/lang/Object;
+    ASTORE 3
+   L1
+    GOTO L10
+   L2
+    ASTORE 4
+    INVOKESTATIC kotlin/jvm/internal/$PseudoInsn.RESTORE_STACK_IN_TRY_CATCH ()V
+    GETSTATIC kotlin/Result.Companion : Lkotlin/Result$Companion;
+    POP
+    ALOAD 4
+    INVOKESTATIC kotlin/ResultKt.createFailure (Ljava/lang/Throwable;)Ljava/lang/Object;
+    INVOKESTATIC kotlin/Result.constructor-impl (Ljava/lang/Object;)Ljava/lang/Object;
+    ASTORE 3
+   L10
+    ALOAD 3
+    NOP
+    GOTO L11
+   L11
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.afterInlineCall ()V
+    ASTORE 2
+   L12
+    LINENUMBER 310 L12
+    INVOKESTATIC kotlin/collections/CollectionsKt.emptyList ()Ljava/util/List;
+    ASTORE 3
+    NOP
+   L13
+    ALOAD 2
+    INVOKESTATIC kotlin/Result.isFailure-impl (Ljava/lang/Object;)Z
+    IFEQ L14
+    ALOAD 3
+    NOP
+    GOTO L15
+   L14
+    ALOAD 2
+    NOP
+    GOTO L15
+   L15
+    LINENUMBER 310 L15
+    CHECKCAST java/util/List
+    ASTORE 1
+   L16
+    LINENUMBER 311 L16
+    ALOAD 0
+    INVOKESPECIAL cz/recaption/pc/Parovani.getPs5 ()Lcz/recaption/pc/Chiaki$Nalez;
+    ASTORE 3
+   L17
+    ALOAD 3
+    IFNULL L18
+    ALOAD 3
+    INVOKEVIRTUAL cz/recaption/pc/Chiaki$Nalez.getAdresa ()Ljava/lang/String;
+    GOTO L19
+   L18
+    NOP
+    ACONST_NULL
+   L19
+    ASTORE 2
+   L20
+    LINENUMBER 312 L20
+    ALOAD 0
+    ALOAD 1
+    CHECKCAST java/lang/Iterable
+    ASTORE 3
+    NOP
+   L21
+    ICONST_0
+    ISTORE 4
+   L22
+    LINENUMBER 533 L22
+    ALOAD 3
+    NEW cz/recaption/pc/Parovani$hledej$lambda$42$$inlined$sortedByDescending$1
+    DUP
+    INVOKESPECIAL cz/recaption/pc/Parovani$hledej$lambda$42$$inlined$sortedByDescending$1.<init> ()V
+    CHECKCAST java/util/Comparator
+   L23
+    LINENUMBER 533 L23
+    INVOKESTATIC kotlin/collections/CollectionsKt.sortedWith (Ljava/lang/Iterable;Ljava/util/Comparator;)Ljava/util/List;
+    NOP
+    GOTO L24
+   L24
+    LINENUMBER 312 L24
+    PUTFIELD cz/recaption/pc/Parovani.nalezene : Ljava/util/List;
+   L25
+    LINENUMBER 313 L25
+    ALOAD 0
+    ALOAD 0
+    GETFIELD cz/recaption/pc/Parovani.nalezene : Ljava/util/List;
+    ASTORE 3
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.beforeInlineCall ()V
+    NOP
+   L26
+    ICONST_0
+    ISTORE 4
+   L27
+    LINENUMBER 534 L27
+    ICONST_0
+    ISTORE 5
+   L28
+    LINENUMBER 535 L28
+    ALOAD 3
+    INVOKEINTERFACE java/util/List.iterator ()Ljava/util/Iterator; (itf)
+    ASTORE 6
+   L29
+    ALOAD 6
+    INVOKEINTERFACE java/util/Iterator.hasNext ()Z (itf)
+    IFEQ L30
+    ALOAD 6
+    INVOKEINTERFACE java/util/Iterator.next ()Ljava/lang/Object; (itf)
+    ASTORE 7
+   L31
+    LINENUMBER 536 L31
+    ALOAD 7
+    CHECKCAST cz/recaption/pc/Chiaki$Nalez
+    ASTORE 8
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.beforeInlineCall ()V
+   L32
+    ICONST_0
+    ISTORE 9
+   L33
+    LINENUMBER 313 L33
+    ALOAD 8
+    INVOKEVIRTUAL cz/recaption/pc/Chiaki$Nalez.getAdresa ()Ljava/lang/String;
+    ALOAD 2
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.areEqual (Ljava/lang/Object;Ljava/lang/Object;)Z
+    NOP
+    GOTO L34
+   L34
+    INVOKESTATIC java/lang/Boolean.valueOf (Z)Ljava/lang/Boolean;
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.afterInlineCall ()V
+   L35
+    LINENUMBER 536 L35
+    CHECKCAST java/lang/Boolean
+    INVOKEVIRTUAL java/lang/Boolean.booleanValue ()Z
+    IFEQ L36
+   L37
+    LINENUMBER 537 L37
+    ILOAD 5
+    NOP
+    GOTO L38
+   L36
+    LINENUMBER 538 L36
+    IINC 5 1
+   L39
+    GOTO L29
+   L30
+    LINENUMBER 540 L30
+    ICONST_M1
+    NOP
+    GOTO L38
+   L38
+    INVOKESTATIC kotlin/jvm/internal/InlineMarker.afterInlineCall ()V
+   L40
+    LINENUMBER 313 L40
+    ICONST_0
+    INVOKESTATIC kotlin/ranges/RangesKt.coerceAtLeast (II)I
+    PUTFIELD cz/recaption/pc/Parovani.vybrana : I
+   L41
+    LINENUMBER 314 L41
+    ALOAD 0
+    NOP
+    ICONST_1
+    PUTFIELD cz/recaption/pc/Parovani.hledano : Z
+   L42
+    LINENUMBER 315 L42
+    ALOAD 0
+    NOP
+    ICONST_0
+    PUTFIELD cz/recaption/pc/Parovani.hledani : Z
+   L43
+    LINENUMBER 316 L43
+    ALOAD 0
+    INVOKEDYNAMIC run(Lcz/recaption/pc/Parovani;)Ljava/lang/Runnable; [
+      // handle kind 0x6 : INVOKESTATIC
+      java/lang/invoke/LambdaMetafactory.metafactory(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
+      // arguments:
+      ()V, 
+      // handle kind 0x6 : INVOKESTATIC
+      cz/recaption/pc/Parovani.hledej$lambda$42$lambda$41(Lcz/recaption/pc/Parovani;)V, 
+      ()V
+    ]
+    INVOKESTATIC javax/swing/SwingUtilities.invokeLater (Ljava/lang/Runnable;)V
+   L44
+    LINENUMBER 317 L44
+    NOP
+    GETSTATIC kotlin/Unit.INSTANCE : Lkotlin/Unit;
+    ARETURN
+   L45
+    LOCALVARIABLE $i$a$-runCatching-Parovani$hledej$1$nove$1 I L7 L8 4
+    LOCALVARIABLE $this$hledej_u24lambda_u2442_u24lambda_u2438 Lcz/recaption/pc/Parovani; L6 L8 3
+    LOCALVARIABLE $i$f$sortedByDescending I L22 L24 4
+    LOCALVARIABLE $this$sortedByDescending$iv Ljava/lang/Iterable; L21 L24 3
+    LOCALVARIABLE $i$a$-indexOfFirst-Parovani$hledej$1$2 I L33 L34 9
+    LOCALVARIABLE it Lcz/recaption/pc/Chiaki$Nalez; L32 L34 8
+    LOCALVARIABLE item$iv Ljava/lang/Object; L31 L39 7
+    LOCALVARIABLE $i$f$indexOfFirst I L27 L38 4
+    LOCALVARIABLE index$iv I L28 L38 5
+    LOCALVARIABLE $this$indexOfFirst$iv Ljava/util/List; L26 L38 3
+    LOCALVARIABLE nove Ljava/util/List; L16 L45 1
+    LOCALVARIABLE predtim Ljava/lang/String; L20 L45 2
+    LOCALVARIABLE this$0 Lcz/recaption/pc/Parovani; L3 L45 0
+    MAXSTACK = 4
+    MAXLOCALS = 10
+
+File is unknown
+The root cause java.lang.OutOfMemoryError was thrown at: unknown
+	at org.jetbrains.kotlin.codegen.TransformationMethodVisitor.visitEnd(TransformationMethodVisitor.kt:89)
+	at org.jetbrains.org.objectweb.asm.MethodVisitor.visitEnd(MethodVisitor.java:783)
+	at org.jetbrains.org.objectweb.asm.tree.MethodNode.accept(MethodNode.java:772)
+	at org.jetbrains.kotlin.backend.jvm.codegen.ClassCodegen.generateMethod(ClassCodegen.kt:453)
+	at org.jetbrains.kotlin.backend.jvm.codegen.ClassCodegen.generate(ClassCodegen.kt:168)
+	at org.jetbrains.kotlin.backend.jvm.FileCodegen.lower(JvmPhases.kt:39)
+	at org.jetbrains.kotlin.backend.common.phaser.PhaseFactoriesKt.createFilePhase$lambda$4(PhaseFactories.kt:71)
+	at org.jetbrains.kotlin.backend.common.phaser.PhaseBuildersKt$createSimpleNamedCompilerPhase$1.phaseBody(PhaseBuilders.kt:69)
+	at org.jetbrains.kotlin.backend.common.phaser.SimpleNamedCompilerPhase.phaseBody(CompilerPhase.kt:226)
+	at org.jetbrains.kotlin.backend.common.phaser.AbstractNamedCompilerPhase.invoke(CompilerPhase.kt:113)
+	at org.jetbrains.kotlin.backend.common.phaser.PerformByIrFilePhase.invokeSequential(performByIrFile.kt:62)
+	at org.jetbrains.kotlin.backend.common.phaser.PerformByIrFilePhase.invoke(performByIrFile.kt:52)
+	at org.jetbrains.kotlin.backend.common.phaser.PerformByIrFilePhase.invoke(performByIrFile.kt:38)
+	at org.jetbrains.kotlin.backend.common.phaser.NamedCompilerPhase.phaseBody(CompilerPhase.kt:166)
+	at org.jetbrains.kotlin.backend.common.phaser.AbstractNamedCompilerPhase.invoke(CompilerPhase.kt:113)
+	at org.jetbrains.kotlin.backend.common.phaser.CompositePhase.invoke(PhaseBuilders.kt:27)
+	at org.jetbrains.kotlin.backend.common.phaser.CompositePhase.invoke(PhaseBuilders.kt:14)
+	at org.jetbrains.kotlin.backend.common.phaser.NamedCompilerPhase.phaseBody(CompilerPhase.kt:166)
+	at org.jetbrains.kotlin.backend.common.phaser.AbstractNamedCompilerPhase.invoke(CompilerPhase.kt:113)
+	at org.jetbrains.kotlin.backend.common.phaser.CompilerPhaseKt.invokeToplevel(CompilerPhase.kt:62)
+	at org.jetbrains.kotlin.backend.jvm.JvmIrCodegenFactory.invokeCodegen(JvmIrCodegenFactory.kt:371)
+	at org.jetbrains.kotlin.codegen.CodegenFactory.generateModule(CodegenFactory.kt:47)
+	at org.jetbrains.kotlin.backend.jvm.JvmIrCodegenFactory.generateModuleInFrontendIRMode(JvmIrCodegenFactory.kt:433)
+	at org.jetbrains.kotlin.cli.jvm.compiler.pipeline.JvmCompilerPipelineKt.generateCodeFromIr(jvmCompilerPipeline.kt:246)
+	at org.jetbrains.kotlin.cli.jvm.compiler.pipeline.JvmCompilerPipelineKt.compileModulesUsingFrontendIrAndLightTree(jvmCompilerPipeline.kt:142)
+	at org.jetbrains.kotlin.cli.jvm.K2JVMCompiler.doExecute(K2JVMCompiler.kt:148)
+	at org.jetbrains.kotlin.cli.jvm.K2JVMCompiler.doExecute(K2JVMCompiler.kt:43)
+	at org.jetbrains.kotlin.cli.common.CLICompiler.execImpl(CLICompiler.kt:103)
+	at org.jetbrains.kotlin.cli.common.CLICompiler.execImpl(CLICompiler.kt:49)
+	at org.jetbrains.kotlin.cli.common.CLITool.exec(CLITool.kt:101)
+	at org.jetbrains.kotlin.incremental.IncrementalJvmCompilerRunner.runCompiler(IncrementalJvmCompilerRunner.kt:464)
+	at org.jetbrains.kotlin.incremental.IncrementalJvmCompilerRunner.runCompiler(IncrementalJvmCompilerRunner.kt:73)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.doCompile(IncrementalCompilerRunner.kt:506)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compileImpl(IncrementalCompilerRunner.kt:423)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compileNonIncrementally(IncrementalCompilerRunner.kt:301)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compile(IncrementalCompilerRunner.kt:129)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.execIncrementalCompiler(CompileServiceImpl.kt:675)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.access$execIncrementalCompiler(CompileServiceImpl.kt:92)
+	at org.jetbrains.kotlin.daemon.CompileServiceImpl.compile(CompileServiceImpl.kt:1660)
+	at jdk.internal.reflect.GeneratedMethodAccessor12.invoke(Unknown Source)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.rmi/sun.rmi.server.UnicastServerRef.dispatch(UnicastServerRef.java:360)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:200)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:197)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:712)
+	at java.rmi/sun.rmi.transport.Transport.serviceCall(Transport.java:196)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport.handleMessages(TCPTransport.java:587)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run0(TCPTransport.java:828)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.lambda$run$0(TCPTransport.java:705)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:399)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run(TCPTransport.java:704)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.OutOfMemoryError: GC overhead limit exceeded
+
+

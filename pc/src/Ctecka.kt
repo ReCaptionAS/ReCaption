@@ -257,6 +257,8 @@ class Ctecka(
     private val tipy: Boolean = false,
     /** Sbírání textů ze hry (druh z `LineBank.KINDS`, mluvčí, anglický text) – jako `collectLines` na Androidu. */
     private val sber: (String, String?, String) -> Unit = { _, _, _ -> },
+    /** Spojení s TV, které drží okno aplikace i mimo čtení (jako `TvIdle` na Androidu); null = vlastní po dobu čtení. */
+    private val sdilenyTv: TvSender? = null,
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -292,10 +294,10 @@ class Ctecka(
             zmena(stav)
             val model = Nastroje.model(jazyk) ?: error("chybí překladový model pro jazyk $jazyk")
             if (vystup != "pc") {
-                sender = TvSender { log("televize: $it") }
+                sender = sdilenyTv ?: TvSender { log("televize: $it") }
                 // vzhled změněný ovladačem TV (OK při hře): uložit jako z okna PC, nové volby se pošlou zpět
                 sender.onChange = { ch -> hlas("TV: změna vzhledu ${ch.javaClass.simpleName}"); zmenaZTv(ch) }
-                if (!sender.start(port)) error("port pro televizi je obsazený – neběží už jiná čtečka?")
+                if (sdilenyTv == null && !sender.start(port)) error("port pro televizi je obsazený – neběží už jiná čtečka?")
             }
             nactiPamet()
             val slozka = zaznamy?.let { File(it, "pc-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))) }
@@ -321,7 +323,7 @@ class Ctecka(
         } finally {
             pruh?.schovej()
             pruhUkolu?.schovej()
-            sender?.hide(); sender?.stop()
+            sender?.hide(); if (sdilenyTv == null) sender?.stop()
             helper?.stop()
             ulozPamet()
             runCatching { zapisovac?.close() }
