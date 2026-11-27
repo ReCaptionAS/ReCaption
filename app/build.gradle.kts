@@ -16,8 +16,8 @@ android {
         applicationId = "cz.recaption"
         minSdk = 26          // Android 8 a novější (prakticky všechny Android TV a boxy)
         targetSdk = 36
-        versionCode = 363
-        versionName = "1.4-rc18"
+        versionCode = 364
+        versionName = "1.4-rc19"
 
         // kanál APK (od 1.00-rc7, přání majitele – zkušební verze jen pro testery): „zkusebni“ = testerské APK z větví
         // (build.yml -Pkanal=zkusebni), jinak „latest“ (main, zaloha-…, místní sestavení). Čte Tester.kt z manifestu.
