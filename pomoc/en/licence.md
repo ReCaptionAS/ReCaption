@@ -22,7 +22,7 @@ ReCaption would not exist without open projects by other authors. Thank you:
   **[ZXing](https://github.com/zxing/zxing)** (Apache-2.0), on iPhone **[Citadel](https://github.com/orlandos-nl/Citadel)** (MIT)
   and **SwiftNIO** (Apache-2.0), **Google ML Kit** and the **Noto** fonts (SIL Open Font License).
 
-Some parts are based on ideas and approaches from other open-source projects, among them Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
+Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
 
 The full list is in the [NOTICE](https://github.com/ReCaptionAS/ReCaption/blob/main/NOTICE) file.
 

@@ -25,8 +25,8 @@ Použité projekty a převzatý kód / Projects and code used
 - Google ML Kit (rozpoznání textu, offline překlad) – podmínky Google ML Kit.
 - Písma Noto Sans Hebrew / Thai / Devanagari (Google), SIL Open Font License 1.1 (webos/obchod/app/fonty/OFL.txt).
 
-Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
-Some parts are based on ideas and approaches from other open-source projects, among them Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
+Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
 
 Úplný přehled pro hráče / overview for players: https://recaption.pages.dev/licence.html
 

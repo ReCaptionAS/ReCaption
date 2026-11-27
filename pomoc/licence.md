@@ -19,7 +19,7 @@ ReCaption by nevznikl bez otevřených projektů jiných autorů. Děkujeme:
   **[ZXing](https://github.com/zxing/zxing)** (Apache-2.0), v iPhonu **[Citadel](https://github.com/orlandos-nl/Citadel)** (MIT)
   a **SwiftNIO** (Apache-2.0), **Google ML Kit** a písma **Noto** (SIL Open Font License).
 
-Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
 
 Podrobný seznam je v souboru [NOTICE](https://github.com/ReCaptionAS/ReCaption/blob/main/NOTICE).
 
