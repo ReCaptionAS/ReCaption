@@ -17,6 +17,10 @@ on:
 permissions:
   contents: write
 
+# gh bez checkoutu nezná repo – bez toho hlásil „vydání neexistuje“ (27. 11. 2026, první vydání v ReCaptionAS)
+env:
+  GH_REPO: ${{ github.repository }}
+
 jobs:
   vydat:
     concurrency:
