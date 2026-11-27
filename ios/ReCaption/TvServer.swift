@@ -34,6 +34,10 @@ final class TvServer {
     /// Ping všem připojeným jako `TvSender.PING_MS` na Androidu – ReCaption TV jako zobrazovač (`core/DisplayClient.kt`)
     /// podle něj pozná zmizelý iPhone (vybitý, mimo Wi‑Fi) a hledá znovu; TV LG / Samsung ho odbaví samy.
     private static let pingS = 15
+    /// Zpráva „žiji“ jako `TvSender.ZIVY_MS` na Androidu – aplikace v TV (od 1.6.7) po 15 s bez zpráv schová titulek,
+    /// takže po vypnutí iPhonu v TV nezůstane viset; starší aplikace v TV ji přeskočí.
+    private static let zivyS = 5
+    private var tik = 0
 
     func start() {
         fronta.async { self.otevri() }
@@ -131,8 +135,13 @@ final class TvServer {
         l.start(queue: fronta)
         if pingy == nil {
             let t = DispatchSource.makeTimerSource(queue: fronta)
-            t.schedule(deadline: .now() + .seconds(Self.pingS), repeating: .seconds(Self.pingS))
-            t.setEventHandler { [weak self] in self?.pingVsem() }
+            t.schedule(deadline: .now() + .seconds(Self.zivyS), repeating: .seconds(Self.zivyS))
+            t.setEventHandler { [weak self] in
+                guard let self else { return }
+                self.rozesli("{\"typ\":\"zivy\"}")
+                self.tik += 1
+                if self.tik % (Self.pingS / Self.zivyS) == 0 { self.pingVsem() }
+            }
             t.resume()
             pingy = t
         }

@@ -3402,7 +3402,7 @@ class MainActivity : Activity() {
 
     /**
      * Ukončit aplikaci úplně: zastaví server pro nastavení z telefonu, zavře okna a ukončí proces (jinak ho na Samsungu
-     * drží záznam v síti nebo jiné vlákno a „Zavřít vše“ ho nechá běžet). Při běžícím překladu se neukazuje.
+     * drží záznam v síti nebo jiné vlákno a „Zavřít vše“ ho nechá běžet). Běžící překlad i zobrazovač napřed zastaví.
      */
     private fun quitApp() {
         // běžící překlad (a zobrazovač) zastavit – služby by jinak držely proces a notifikaci
