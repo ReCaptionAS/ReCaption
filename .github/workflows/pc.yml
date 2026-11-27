@@ -73,6 +73,13 @@ jobs:
             mingw-w64-ucrt-x86_64-python-protobuf
             mingw-w64-ucrt-x86_64-protobuf
 
+      # FFmpeg (jen dekodér H.264/H.265) se sestavuje pár minut – mezipaměť podle sestav.sh (verze FFmpeg je v něm)
+      - uses: actions/cache@v4
+        if: steps.rpzdroje.outcome == 'success'
+        with:
+          path: pc/chiaki/build/ffmpeg
+          key: rp-ffmpeg-${{ runner.os }}-${{ hashFiles('pc/chiaki/sestav.sh') }}
+
       - name: Spojení s PS5 – knihovna
         id: rpknihovna
         if: steps.rpzdroje.outcome == 'success'
