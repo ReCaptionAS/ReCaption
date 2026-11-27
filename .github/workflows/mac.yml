@@ -53,7 +53,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       - name: Sestavit ReCaption pro počítač
-        run: ./gradlew -p pc installDist --console=plain
+        run: ./gradlew -p pc installDist --console=plain --no-daemon
 
       # vestavěné spojení s PS5 (zkušební, pc/chiaki – jako v pc.yml pro Windows) jako librecaption_rp.dylib vedle jarů;
       # když se nepovede, balíček vznikne i tak (aplikace pak vestavěné spojení nenabídne). Zvuk při hraní na Macu zatím ne.

@@ -19,7 +19,7 @@ import javax.swing.border.EmptyBorder
  * plní ho čtení). Obnova jen při změně `ReadFeed.version`, nahoře „Starší titulky“ ze souboru.
  */
 internal class CteniOkno(private val original: () -> Boolean) {
-    private val okno = JFrame("ReCaption · titulky ke čtení")
+    private val okno = JFrame("ReCaption · titulky ke čtení").also { Ikona.nastav(it) }
     private val text = JEditorPane("text/html", "").apply {
         isEditable = false; background = B.BG; border = EmptyBorder(14, 18, 14, 18)
         putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true)

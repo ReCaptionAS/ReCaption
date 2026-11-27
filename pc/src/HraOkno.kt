@@ -30,7 +30,7 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
                        private val poloha: String = "", private val ulozPolohu: (String) -> Unit = {}) {
     companion object { const val TITULEK = "ReCaption · hra na PC" }
 
-    private val okno = JFrame(TITULEK)
+    private val okno = JFrame(TITULEK).also { Ikona.nastav(it) }
     @Volatile private var obraz: BufferedImage? = null
     private var seq = -1L
     private val platno = object : JPanel() {

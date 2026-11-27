@@ -44,7 +44,7 @@ jobs:
 
       - name: Sestavit ReCaption pro PC
         shell: pwsh
-        run: .\gradlew.bat -p pc installDist --console=plain
+        run: .\gradlew.bat -p pc installDist --console=plain --no-daemon
 
       # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
       # Když se knihovnu sestavit nepodaří, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“).
@@ -108,7 +108,7 @@ jobs:
           jpackage --type app-image --name ReCaption --dest out `
             --input pc\build\install\recaption-pc\lib --main-jar recaption-pc.jar --main-class cz.recaption.pc.AplikaceKt `
             --java-options '-Drecaption.pc=$APPDIR' --java-options '-Dfile.encoding=UTF-8' `
-            --app-version $verze --vendor ReCaption --description "ReCaption pro PC"
+            --app-version $verze --vendor ReCaption --description "ReCaption pro PC" --icon pc/ReCaption.ico
           Copy-Item pc\cteni.py, pc\priprava.ps1 out\ReCaption\app\
 
       - name: Python s knihovnami pro čtení a překlad

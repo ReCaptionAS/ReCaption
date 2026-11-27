@@ -278,7 +278,7 @@ internal fun vyber(kde: Component, moznosti: List<String>, aktualni: Int, vybran
 
 private class Aplikace {
     private val nast = Nastaveni()
-    private val okno = JFrame("ReCaption")
+    private val okno = JFrame("ReCaption").also { Ikona.nastav(it) }
     private val obsah = JPanel(CardLayout()).apply { background = B.BG }
     private val polozkyMenu = ArrayList<Pair<String, JComponent>>()
     private var stranka = "Domů"
