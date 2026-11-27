@@ -839,7 +839,7 @@ private class Aplikace {
         tvStavAt = ted
         val v = nast.vzhled()
         s.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
-            pad = v.okraj, coloredNames = v.jmena, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
+            pad = v.okraj, coloredNames = v.jmena, origSp = v.origPismo, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
         s.sendStatus(TvSender.statusMessage(stavProTv()))
     }
 
@@ -1300,18 +1300,24 @@ private class Aplikace {
             nast.pismo = if (it == 0) 0 else Nastaveni.PISMA[it - 1]; zmenaVzhledu()
         })
         karta.add(volba("Barva textu", Nastaveni.BARVY.map { it.first }, { nast.barva }) { nast.barva = it; zmenaVzhledu() })
+        // velikost originálu jen se zapnutým originálem (jako na Androidu)
+        val rOrigVel = volba("Velikost originálu", listOf("Automaticky") + Nastaveni.PISMA.map { "$it" },
+            { if (nast.origPismo == 0) 0 else Nastaveni.PISMA.indexOf(nast.origPismo) + 1 }) {
+            nast.origPismo = if (it == 0) 0 else Nastaveni.PISMA[it - 1]; zmenaVzhledu()
+        }.also { it.isVisible = nast.original; karta.add(it) }
         karta.add(volba("Barevná jména", listOf("Ano", "Ne"), { if (nast.jmena) 0 else 1 }) { nast.jmena = it == 0; zmenaVzhledu() })
         karta.add(volba("Tučné písmo", listOf("Ano", "Ne"), { if (nast.tucne) 0 else 1 }) { nast.tucne = it == 0; zmenaVzhledu() })
         karta.add(volba("Neprůhlednost pozadí", Nastaveni.POZADI.map { "$it %" },
             { Nastaveni.POZADI.indexOf(nast.pozadi).coerceAtLeast(0) }) { nast.pozadi = Nastaveni.POZADI[it]; zmenaVzhledu() })
         karta.add(volba("Okraj pruhu", (0..3).map { "$it" }, { nast.okraj }) { nast.okraj = it; zmenaVzhledu() })
         karta.add(volba("Poloha", Poloha.values().map { it.nazev }, { nast.poloha.ordinal }) { nast.poloha = Poloha.values()[it]; zmenaVzhledu() })
-        karta.add(volba("Originál pod překladem", listOf("Ne", "Ano"), { if (nast.original) 1 else 0 }) { nast.original = it == 1; zmenaVzhledu() })
+        karta.add(volba("Originál pod překladem", listOf("Ne", "Ano"), { if (nast.original) 1 else 0 }) { nast.original = it == 1; rOrigVel.isVisible = nast.original; karta.revalidate(); zmenaVzhledu() })
         karta.add(volba("Nejkratší doba titulku", Nastaveni.MIN_DOBY.map { if (it == 0) "Vypnuto" else (if (it % 1000 == 0) "${it / 1000} s" else "${it / 1000},5 s") },
             { Nastaveni.MIN_DOBY.indexOf(nast.minDoba).coerceAtLeast(0) }) { nast.minDoba = Nastaveni.MIN_DOBY[it] })
         karta.add(volba("Nechat déle", Nastaveni.NECHAT_DELE.map { if (it == 0) "Ne" else "+${it / 1000} s" },
             { Nastaveni.NECHAT_DELE.indexOf(nast.nechatDele).coerceAtLeast(0) }) { nast.nechatDele = Nastaveni.NECHAT_DELE[it] })
         karta.add(Radek("Zkušební pruh", { "" }) { zkusebniPruh() }.also { radky += it })
+        karta.add(Radek("Obnovit výchozí vzhled", { "" }) { nast.obnovVzhled(); zmenaVzhledu() }.also { radky += it })
         return stranka(
             popisek("Hra", 15, B.MUTED, true).vlevo(), Box.createVerticalStrut(8), hra,
             Box.createVerticalStrut(20),
@@ -1331,8 +1337,7 @@ private class Aplikace {
             is TvSettings.Change.Pad -> nast.okraj = ch.pad
             is TvSettings.Change.TextColor -> nast.barva = ch.index
             is TvSettings.Change.Names -> nast.jmena = ch.colored
-            // velikost originálu PC zatím nemá (originál je vždy menším písmem)
-            is TvSettings.Change.OrigSize -> return@invokeLater
+            is TvSettings.Change.OrigSize -> nast.origPismo = if (ch.sp == 0 || ch.sp in Nastaveni.PISMA) ch.sp else 0
         }
         novyVzhled()
         radky.forEach { it.obnov() }

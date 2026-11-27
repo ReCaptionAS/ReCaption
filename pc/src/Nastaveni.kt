@@ -81,13 +81,17 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     var ucetJmeno: String get() = text("ucetJmeno", ""); set(v) = nastav("ucetJmeno", v)
 
     /** Velikost písma v pruhu jako na Androidu (12–48, jednotky jako sp na TV); 0 = podle titulků ve hře. */
-    var pismo: Int get() = cislo("pismo", 0).let { if (it == 0 || it in PISMA) it else 0 }; set(v) = nastav("pismo", v)
+    // výchozí hodnoty jako nová instalace na Androidu od 1.00 (přání majitele 24. 11. 2026): písmo 14, pozadí 60 %, těsně nad
+    // titulkem – jen pro ty, kdo volbu nikdy neměnili (uložené hodnoty platí dál)
+    var pismo: Int get() = cislo("pismo", 14).let { if (it == 0 || it in PISMA) it else 14 }; set(v) = nastav("pismo", v)
+    /** Velikost originálu pod překladem: 0 = automaticky (62 % překladu), jinak 12–48 jako překlad (`Prefs.origSp`). */
+    var origPismo: Int get() = cislo("origPismo", 0).let { if (it == 0 || it in PISMA) it else 0 }; set(v) = nastav("origPismo", v)
     /** Neprůhlednost pozadí pruhu v % (0 = jen písmo se stínem). */
-    var pozadi: Int get() = cislo("pozadi", 90).let { v -> POZADI.minByOrNull { Math.abs(it - v) } ?: 90 }; set(v) = nastav("pozadi", v)
+    var pozadi: Int get() = cislo("pozadi", 60).let { v -> POZADI.minByOrNull { Math.abs(it - v) } ?: 60 }; set(v) = nastav("pozadi", v)
     var barva: Int get() = cislo("barva", 0).coerceIn(0, BARVY.size - 1); set(v) = nastav("barva", v)
     var tucne: Boolean get() = text("tucne", "true") == "true"; set(v) = nastav("tucne", v)
     var poloha: Poloha
-        get() = runCatching { Poloha.valueOf(text("poloha", "PRES")) }.getOrDefault(Poloha.PRES)
+        get() = runCatching { Poloha.valueOf(text("poloha", "NAD")) }.getOrDefault(Poloha.NAD)
         set(v) = nastav("poloha", v.name)
     /** Okraj pruhu nad a pod textem 0–3 (jako na Androidu). */
     var okraj: Int get() = cislo("okraj", 1).coerceIn(0, 3); set(v) = nastav("okraj", v)
@@ -162,7 +166,13 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
-    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena)
+    fun vzhled() = Vzhled(pismo, pozadi, Color(BARVY[barva].second), tucne, poloha, okraj, original, pokyny, jmena, origPismo)
+
+    /** Obnovit výchozí vzhled (Titulky → dole, jako na Androidu): klíče vzhledu pryč, platí výchozí hodnoty. */
+    fun obnovVzhled() {
+        listOf("pismo", "origPismo", "pozadi", "barva", "tucne", "poloha", "okraj", "original", "jmena").forEach { p.remove(it) }
+        uloz()
+    }
 
     companion object {
         /** Mac je hlavně čtečka pro TV (hra běží na PS5 v TV) – tam je výchozí; ve Windows zůstává hraní na PC. */

@@ -526,6 +526,8 @@ class Ctecka(
             return TvLook.json(
                 v.layout(), v.pozadi, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, matched), v.barva.rgb, v.tucne,
                 spot.nahore, spot.dole, spotLR.first, spotLR.second, tvOriginal, v.okraj, box,
+                // velikost originálu v % písma překladu (TV ji omezí na 30–100) – jen když ji hráč nastavil
+                origPercent = if (v.origPismo > 0 && v.pismo > 0) (v.origPismo * 100 / v.pismo).coerceIn(30, 100) else 62,
             )
         }
 
@@ -742,7 +744,7 @@ class Ctecka(
                 // volby vzhledu pro nabídku OK v TV (posílá se jen změna) a stav vlevo nahoře každé 2 s
                 val v = vzhled()
                 sender.sendSettings(TvSettings.message(v.pozadi, if (v.pismo > 0) v.pismo else 22, v.pismo == 0, v.poloha.tv, v.original,
-                    pad = v.okraj, coloredNames = v.jmena, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
+                    pad = v.okraj, coloredNames = v.jmena, origSp = v.origPismo, colorIndex = Nastaveni.BARVY.indexOfFirst { it.second == (v.barva.rgb and 0xFFFFFF) }.coerceAtLeast(0)))
                 if (now - statusAt > 2000) { statusAt = now; sender.sendStatus(TvSender.statusMessage(stavTv())) }
             }
             val demoText = if (demo) DemoGame.subtitleAt(now - start) else null
