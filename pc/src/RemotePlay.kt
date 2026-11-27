@@ -10,7 +10,7 @@ import java.io.File
 /**
  * Spojení s PS5 přímo z ReCaptionu (bez chiaki-ng) – zkušební, větev `pc-remoteplay`, krok 1: spojení bez obrazu.
  * Nativní knihovna `pc/chiaki` (chiaki-ng + vrstva `ios/chiaki/plchiaki.c`, stejná jako v iPhonu) přes JNA.
- * Spojení se chová jako na Androidu a iPhonu (čtečka 🔵 účtem: video 720p30 H.264, nic navíc se konzoli neposílá).
+ * Spojení se chová jako na Androidu a iPhonu (čtečka 🔵 účtem: video H.264 30 snímků/s – s obrazem 1080p jako silnější zařízení na Androidu (`Perf`), jinak 720p; nic navíc se konzoli neposílá).
  * Spárovací údaje bere z místa, kam je ukládá spárování ReCaptionu (`Chiaki.klice`, registr / předvolby chiaki-ng).
  */
 internal object RemotePlay {
@@ -177,14 +177,14 @@ internal object RemotePlay {
             runCatching { if (zaznam.isFile) zaznam.copyTo(File(Nastroje.slozka, "rp-spojeni-predchozi.txt"), overwrite = true) }
             val err = IntByReference()
             stav("připojování")
-            log("RP|připojování k $adresa (720p30 H.264)")
+            log("RP|připojování k $adresa (${if (sObrazem) "1080p" else "720p"}30 H.264)")
             val fn = videoFunkce
             val cil = if (sObrazem) Obraz.ukazatel() else null
             val d = if (sObrazem && fn != null && cil != null) k.rp_dekoder_novy(0, cil, Obraz.VELIKOST, 80) else null
             if (sObrazem && d == null) log("RP|dekodér obrazu nejde vytvořit – jen spojení")
             dekoder = d
             val s = if (d != null && fn != null) k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
-                3, 30, 0, zaznam.path, false, udalost, fn, d, err)
+                4, 30, 0, zaznam.path, false, udalost, fn, d, err)
             else k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
                 3, 30, 0, zaznam.path, false, udalost, video, null, err)
             if (s == null) {
