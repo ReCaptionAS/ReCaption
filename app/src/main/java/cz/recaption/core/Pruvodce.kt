@@ -495,12 +495,18 @@ object Pruvodce {
             ul(i("<b>Z počítače</b>: Apps2Samsung pro Windows / Mac – <a href=\"https://recaption.pages.dev/samsung.html#pocitac\">návod</a> (Host PC IP = adresa počítače).", "<b>From a computer</b>: Apps2Samsung for Windows / Mac – <a href=\"https://recaption.pages.dev/samsung.html#pocitac\">guide</a> (Host PC IP = the computer's address)."),
                 i("<b>Z telefonu s Androidem</b> (stačí půjčený): $APK nainstalovat a další kroky udělat v něm.", "<b>From an Android phone</b> (a borrowed one is fine): install $APK and do the next steps on it.")),
         ), kdy = k(tv = "samsung", na = "iphone")),
-        // TV Samsung: vývojářský režim, Apps2Samsung
+        // TV Samsung: pomocník v telefonu (SamsungInstallActivity – řádek Host PC IP s adresou telefonu), vývojářský režim s tou
+        // adresou, Apps2Samsung, přidat zdroj, nainstalovat. Pomocník je první, ať hráč adresu vidí tam, kde ji zadává
+        // (27. 11. 2026 – dřív krok Vývojářský režim odkazoval na řádek, který se otevřel až o dva podkroky dál).
+        Podkrok("pomocnik", tx("Pomocník pro TV Samsung", "Samsung TV helper"), kde(TEL), listOf(
+            ol(i("V telefonu v kroku Televize zvolit <b>Samsung</b> → <b>Nahrát ReCaption do TV Samsung</b>.", "On the phone, in the TV step, choose <b>Samsung</b> → <b>Install ReCaption on Samsung TV</b>."),
+                i("Pomocník ukáže adresu telefonu v řádku <b>Host PC IP</b> – nechat ho otevřený.", "The helper shows the phone's address in the <b>Host PC IP</b> row – keep it open.")),
+        ), kdy = k(tv = "samsung")),
         Podkrok("dev", tx("Vývojářský režim v TV", "Developer mode on the TV"), kde(TV), listOf(
             ol(i("V TV: <b>Domů</b> → <b>Aplikace</b> → na ovladači zadat <b>1 2 3 4 5</b>.", "On the TV: <b>Home</b> → <b>Apps</b> → enter <b>1 2 3 4 5</b> on the remote."),
                 i("<b>Developer mode</b> → <b>On</b>.", "<b>Developer mode</b> → <b>On</b>."),
-                i("Do <b>Host PC IP</b> napsat adresu telefonu (ReCaption v telefonu ji ukazuje v řádku <b>Host PC IP</b>) → <b>OK</b>.",
-                    "In <b>Host PC IP</b> enter the phone's address (ReCaption on the phone shows it in the <b>Host PC IP</b> row) → <b>OK</b>.", NE_IPH),
+                i("Do <b>Host PC IP</b> napsat adresu z řádku <b>Host PC IP</b> v pomocníkovi → <b>OK</b>.",
+                    "In <b>Host PC IP</b> enter the address from the <b>Host PC IP</b> row in the helper → <b>OK</b>.", NE_IPH),
                 // s iPhonem se nahrává z Androidu nebo z počítače (podkrok „android“) – adresa toho zařízení, ne iPhonu
                 i("Do <b>Host PC IP</b> napsat adresu telefonu s Androidem, ze kterého se nahrává (z počítače adresu počítače) → <b>OK</b>.",
                     "In <b>Host PC IP</b> enter the address of the Android phone used for installing (from a computer: the computer's address) → <b>OK</b>.", IPH),
@@ -513,8 +519,7 @@ object Pruvodce {
                 i("Nainstalovat stejně jako ReCaption.", "Install it the same way as ReCaption.")),
         ), kdy = k(tv = "samsung"), klip = Klip("apps")),
         Podkrok("nahrat", tx("Nahrát ReCaption do TV Samsung", "Install ReCaption on the Samsung TV"), kde(TEL), listOf(
-            ol(i("V telefonu v kroku Televize zvolit <b>Samsung</b> → <b>Nahrát ReCaption do TV Samsung</b>.", "On the phone, in the TV step, choose <b>Samsung</b> → <b>Install ReCaption on Samsung TV</b>."),
-                i("Zmáčknout <b>Přidat ReCaption do Apps2Samsungu</b> → v Apps2Samsungu potvrdit.", "Press <b>Add ReCaption to Apps2Samsung</b> → confirm in Apps2Samsung.")),
+            ol(i("V pomocníkovi zmáčknout <b>Přidat ReCaption do Apps2Samsungu</b> → v Apps2Samsungu potvrdit.", "In the helper press <b>Add ReCaption to Apps2Samsung</b> → confirm in Apps2Samsung.")),
         ), kdy = k(tv = "samsung"), klip = Klip(null)),
         Podkrok("instalace", tx("Nainstalovat v Apps2Samsungu", "Install in Apps2Samsung"), kde(TEL_TV), listOf(
             ol(i("V Apps2Samsungu vybrat TV → u ReCaptionu <b>Install</b>.", "In Apps2Samsung pick the TV → <b>Install</b> next to ReCaption."),
