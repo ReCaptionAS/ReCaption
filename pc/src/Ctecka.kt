@@ -319,6 +319,8 @@ class Ctecka(
     private val sdilenyTv: TvSender? = null,
     /** Pruh pro tip hry na PC (hraní na PC – na Androidu okno popisu menu); null = tipy jen do TV. */
     private val pruhTipu: Pruh? = null,
+    /** Pruh pro menu vpravo dole a pokyny u předmětů na PC (hraní na PC); null = jen do TV. */
+    private val pruhVedle: Pruh? = null,
     /** Každý ukázaný anglický titulek (odhad hry). */
     private val naTitulek: (String) -> Unit = {},
     /** Překlad telefonu ve hře (jen u profilu s rohem ovládání a polohami telefonu, jako `Prefs.phonePanel`). */
@@ -401,6 +403,7 @@ class Ctecka(
             pruh?.schovej()
             pruhUkolu?.schovej()
             pruhTipu?.schovej()
+            pruhVedle?.schovej()
             sender?.hide(); if (sdilenyTv == null) sender?.stop()
             helper?.stop()
             ulozPamet()
@@ -663,9 +666,9 @@ class Ctecka(
         // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
         val tipyZapnute = tipy && profil.cornerSpec != null
         // menu vpravo dole (Android od 0.97.88, `startCorner` / `checkCorner`): jen do TV, nejvýš 1× za 1 s (s ukázaným 0,5 s)
-        val rohSpec = if (roh > 0 && sender != null) profil.cornerSpec else null
+        val rohSpec = if (roh > 0 && (sender != null || pruhVedle != null)) profil.cornerSpec else null
         // pokyny u předmětů (Android od 0.97.88, `startWorld` / `checkWorld`): jen do TV, ne při titulku v pruhu (čtení titulků má přednost)
-        val predmetyZap = predmety && profil.cornerSpec != null && sender != null
+        val predmetyZap = predmety && profil.cornerSpec != null && (sender != null || pruhVedle != null)
         val worldTracker = cz.recaption.core.WorldTracker()
         val worldSlova = HashMap<String, String>()
         var worldAt = 0L
@@ -678,7 +681,7 @@ class Ctecka(
             val ikony = helper.predmetyIkony
             val (pokyny, zmena) = worldTracker.update(W.read(m.lines, m.w, m.h) { l -> ikony[l] == true })
             if (!zmena) return
-            if (pokyny.isEmpty()) { sender?.sendWorld(TvSender.worldMessage(emptyList())); zapis("WORLD|off"); return }
+            if (pokyny.isEmpty()) { sender?.sendWorld(TvSender.worldMessage(emptyList())); pruhVedle?.schovej(); zapis("WORLD|off"); return }
             val polozky = pokyny.map { p ->
                 val tr = worldSlova.getOrPut(p.text) {
                     translateSegments(cz.recaption.core.CornerPrompts.titleCase(p.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: p.text
@@ -688,6 +691,8 @@ class Ctecka(
             }
             val pismo = pokyny.map { w -> (if (w.lineH > 0f) w.lineH else w.bottom - w.top) * 0.68f }.average().toFloat()
             sender?.sendWorld(TvSender.worldMessage(polozky, Math.round(pismo * TvLook.SCREEN_H), maxOf(vzhled().pozadi, 85), "#FFFFFF"))
+            // na PC u prvního pokynu (přes anglický text)
+            pruhVedle?.ukazMenu(polozky.map { it.first }, polozky.first().second[0] to polozky.first().second[1])
             pokyny.forEach { sber(cz.recaption.core.LineBank.PREDMET, null, it.text) }
             zapis("WORLD|show|" + pokyny.joinToString(",") { it.text })
         }
@@ -703,7 +708,7 @@ class Ctecka(
             val m = helper.oblast(C.ZONE_LEFT, C.ZONE_TOP, 1f, 1f) ?: return
             val (view, zmena) = rohTracker.update(C.read(m.lines, m.w, m.h, spec), spec.layout)
             if (!zmena) return
-            if (view == null) { sender?.sendCorner(TvSender.cornerMessage()); zapis("CORNER|off"); return }
+            if (view == null) { sender?.sendCorner(TvSender.cornerMessage()); pruhVedle?.schovej(); zapis("CORNER|off"); return }
             val texty = view.items.map { item ->
                 val tr = spec.word(lang, item.text) ?: rohSlova.getOrPut(item.text) {
                     translateSegments(C.titleCase(item.text))?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: item.text
@@ -715,6 +720,8 @@ class Ctecka(
             val v = vzhled()
             sender?.sendCorner(TvSender.cornerMessage(roh, texty, boxes, Math.round(C.textHeight(view) * TvLook.SCREEN_H),
                 maxOf(v.pozadi, if (roh == 1) 60 else 85), GameMenu.TINT_HEX, C.icons(view, roh)))
+            // na PC jako řádky u seznamu vpravo dole
+            pruhVedle?.ukazMenu(texty.map { it.first }, boxes.first()[0] to boxes.first()[1])
             view.items.forEach { sber(cz.recaption.core.LineBank.ROH, null, it.text) }
             zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
         }

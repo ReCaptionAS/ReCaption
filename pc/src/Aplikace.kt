@@ -299,10 +299,12 @@ private class Aplikace {
     /** Pruh s přeloženým úkolem pod titulky – přes anglický úkol. */
     /** Pruh s přeloženým tipem hry (GTA VI vlevo nahoře) – při hraní na PC. */
     private val pruhTipu = Pruh(naMiste = true) { if (nast.ukazka) celaObrazovka() else hraOkno?.obraz() ?: hra.oblast() }
+    /** Pruh s menu vpravo dole a pokyny u předmětů – při hraní na PC. */
+    private val pruhVedle = Pruh(naMiste = true) { if (nast.ukazka) celaObrazovka() else hraOkno?.obraz() ?: hra.oblast() }
     private val pruhUkolu = Pruh(naMiste = true) { if (nast.ukazka) celaObrazovka() else hraOkno?.obraz() ?: hra.oblast() }
 
     /** Vzhled z Nastavení do obou pruhů (titulky i úkol). */
-    private fun novyVzhled() { nast.vzhled().let { pruh.vzhled = it; pruhUkolu.vzhled = it; pruhTipu.vzhled = it } }
+    private fun novyVzhled() { nast.vzhled().let { pruh.vzhled = it; pruhUkolu.vzhled = it; pruhTipu.vzhled = it; pruhVedle.vzhled = it } }
     private var ctecka: Ctecka? = null
     private var vlakno: Thread? = null
     @Volatile private var stav = Stav(Stav.Faze.STOJI)
@@ -1200,6 +1202,7 @@ private class Aplikace {
             sber = { druh, mluvci, text -> if (!nast.ukazka) SberPc.pridej(nast, nast.hra, mluvci, text, druh) },
             sdilenyTv = if (vystup != "pc") tvSpojeni() else null,
             pruhTipu = if (vystup == "tv") null else pruhTipu,
+            pruhVedle = if (vystup == "tv") null else pruhVedle,
             naTitulek = ::odhadZTitulku,
             telefon = nast.telefon,
             roh = nast.roh,
