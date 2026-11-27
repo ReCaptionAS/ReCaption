@@ -9,8 +9,8 @@ import java.net.URL
  * ([NAZEV] taky). `pc.yml` obojí přečte odsud a do vydání „pc“ přiloží `pc-verze.txt` (řádek kód, řádek název).
  */
 object VerzePc {
-    const val KOD = 2
-    const val NAZEV = "0.2"
+    const val KOD = 3
+    const val NAZEV = "0.3"
 
     /** Adresa ke stažení balíčku pro tento počítač (přes Cloudflare, ne GitHub – přání majitele). */
     val STAHNOUT = if (Os.mac) "https://recaption.pages.dev/stahnout/mac" else "https://recaption.pages.dev/stahnout/pc"
