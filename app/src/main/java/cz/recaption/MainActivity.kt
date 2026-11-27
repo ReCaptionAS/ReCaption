@@ -1858,9 +1858,6 @@ class MainActivity : Activity() {
         if (!remote && Prefs.snapHome(this)) snapHomeRow(card, running) { c, text, tag -> row(c, text, tag) }
         // Podpořit ReCaption ☕ (od ReCaptionu 1.00, přání majitele): úplně dole nenápadný šedý řádek; telefon = prohlížeč, TV = čtvereček
         card.addView(View(this).apply { setBackgroundColor(Theme.SIDEBAR) }, ui.lp(h = ui.dp(1), top = 6))
-        // Poslat vývojáři i z Domů (od 1.4-rc22, přání majitele – testeři hlášení hledali v Nastavení; dočasně, opakované
-        // odesílání brzdí ReportThrottle)
-        if (!remote) row(Theme.MUTED, t("snd_btn"), "hsend", onClick = { ReportSender.open(this, ui) })
         row(Theme.MUTED, t("sup_row"), "hsupport", onClick = { openSupport() })
         // ReCaption na Facebooku (od 1.0.7, přání majitele): telefon = prohlížeč / aplikace Facebook, TV = čtvereček
         row(Theme.MUTED, t("fb_row"), "hfacebook", onClick = { openLink(cz.recaption.core.HelpLinks.FACEBOOK, t("fb_row")) })
