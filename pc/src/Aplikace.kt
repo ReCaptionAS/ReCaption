@@ -940,7 +940,9 @@ private class Aplikace {
     private fun hratVestavene(k: Chiaki.Konzole, n: Chiaki.Nalez) {
         val klice = Chiaki.klice(k.jmeno, null) ?: return selhalo("spárování · klíče nenalezeny")
         val konecHry = java.util.concurrent.CountDownLatch(1)
-        SwingUtilities.invokeAndWait { hraOkno = HraOkno({ st -> hraSpoj?.ovladac(st) }) { konecHry.countDown() } }
+        SwingUtilities.invokeAndWait {
+            hraOkno = HraOkno({ st -> hraSpoj?.ovladac(st) }, { konecHry.countDown() }, nast.hraOkno, { nast.hraOkno = it })
+        }
         val s = RemotePlay.Spojeni(n.adresa, klice.first, klice.second, { t -> zapis("PS5 · $t"); SwingUtilities.invokeLater { obnovDomu() } },
             ::zapis, sObrazem = true, kodUctu = ::kodUctuPs5, hrani = true)
         s.hlasitost = nast.hlasitost

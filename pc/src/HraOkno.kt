@@ -25,7 +25,9 @@ import kotlin.concurrent.thread
  * čte i čtení titulků) a ovladač Xbox / kompatibilní přes XInput (Windows). F11 nebo dvojklik = celá obrazovka, Esc = z ní ven.
  * Titulek okna [TITULEK] hledá pruh s překladem ([OknoHry]) – musí zůstat jedinečný.
  */
-internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val zavreno: () -> Unit) {
+internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val zavreno: () -> Unit,
+                       /** Uložená poloha okna „x,y,š,v,cela“ (prázdné = výchozí) a uložení při zavření. */
+                       private val poloha: String = "", private val ulozPolohu: (String) -> Unit = {}) {
     companion object { const val TITULEK = "ReCaption · hra na PC" }
 
     private val okno = JFrame(TITULEK)
@@ -59,7 +61,14 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
         platno.preferredSize = Dimension(1280, 720)
         okno.pack()
         okno.setLocationRelativeTo(null)
+        // minulá velikost a poloha (jen když je ještě na některé obrazovce)
+        poloha.split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size >= 4 }?.let { p ->
+            val r = java.awt.Rectangle(p[0], p[1], p[2], p[3])
+            val vidi = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any { it.defaultConfiguration.bounds.intersects(r) }
+            if (vidi && p[2] >= 320 && p[3] >= 180) okno.bounds = r
+        }
         okno.addWindowListener(object : WindowAdapter() {
+            override fun windowClosing(e: WindowEvent) = ulozit()
             override fun windowClosed(e: WindowEvent) { zastav(); zavreno() }
         })
         val klavesy = object : KeyAdapter() {
@@ -81,6 +90,7 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
             override fun mouseClicked(e: java.awt.event.MouseEvent) { if (e.clickCount == 2) prepniCelou() }
         })
         okno.isVisible = true
+        if (poloha.endsWith(",1")) SwingUtilities.invokeLater { prepniCelou() }
         obnova.start()
         // ovladač ~250× za sekundu, do PS5 jen změna
         thread(isDaemon = true, name = "pc-ovladac") {
@@ -149,7 +159,15 @@ internal class HraOkno(private val ovladac: (Ovladac.Stav) -> Unit, private val 
         Obdelnik(((p.x + k.x) * m).toInt(), ((p.y + k.y) * m).toInt(), (k.width * m).toInt(), (k.height * m).toInt())
     }.getOrNull()
 
+    /** Velikost, poloha a celá obrazovka pro příště. */
+    private fun ulozit() {
+        if (!okno.isDisplayable) return
+        val b = if (celaObrazovka) predtim ?: okno.bounds else okno.bounds
+        ulozPolohu("${b.x},${b.y},${b.width},${b.height},${if (celaObrazovka) 1 else 0}")
+    }
+
     fun zastav() {
+        SwingUtilities.invokeLater { ulozit() }
         bezi = false
         obnova.stop()
         SwingUtilities.invokeLater { if (okno.isDisplayable) okno.dispose() }

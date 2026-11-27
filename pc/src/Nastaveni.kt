@@ -181,6 +181,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Rychlejší čtení – jen pás s textem (jako na Androidu od 1.00 výchozí zapnuto). */
     var rychle: Boolean get() = text("rychle", "true") == "true"; set(v) = nastav("rychle", v)
 
+    /** Poloha okna hry na PC (vestavěné spojení): „x,y,š,v,cela“. */
+    var hraOkno: String get() = text("hraOkno", ""); set(v) = nastav("hraOkno", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
