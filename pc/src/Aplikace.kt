@@ -820,7 +820,7 @@ private class Aplikace {
                 CteckaTv.Faze.KLID -> rPs5.nastav(B.WARN, "PS5 · ${konzole.jmeno} · v klidovém režimu")
                 CteckaTv.Faze.NENALEZENA -> rPs5.nastav(B.WARN, "PS5 · ${konzole.jmeno} · nenalezena")
                 CteckaTv.Faze.PRIPOJOVANI -> rPs5.nastav(B.MUTED, "PS5 · ${konzole.jmeno} · připojování")
-                else -> rPs5.nastav(B.MUTED, "PS5 · ${konzole.jmeno} · hledání")
+                else -> rPs5.nastav(B.MUTED, "PS5 · ${konzole.jmeno} · hledání" + (t?.posledniKonec?.let { " · minule: $it" } ?: ""))
             }
             n?.pripravena == true -> rPs5.nastav(B.OK, "PS5 · ${konzole.jmeno} · zapnutá")
             n?.klid == true -> rPs5.nastav(B.MUTED, "PS5 · ${konzole.jmeno} · v klidovém režimu")

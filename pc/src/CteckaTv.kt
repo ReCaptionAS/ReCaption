@@ -34,6 +34,9 @@ internal class CteckaTv(
     /** Vestavěné spojení právě připojené (jen bez chiaki-ng) – pro stav a počet snímků. */
     @Volatile var spojeni: RemotePlay.Spojeni? = null
         private set
+    /** Proč skončilo poslední vestavěné spojení (popis z knihovny) – Domů ho ukáže při hledání. */
+    @Volatile var posledniKonec: String? = null
+        private set
     enum class Faze { HLEDANI, NENALEZENA, KLID, PRIPOJOVANI, BEZI, CHYBA }
 
     @Volatile var faze = Faze.HLEDANI
@@ -74,6 +77,7 @@ internal class CteckaTv(
             while (!konec && s.konec == null) Thread.sleep(300)
         }
         s.zastav()
+        posledniKonec = s.konec
         spojeni = null
     }
 
