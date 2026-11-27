@@ -443,7 +443,7 @@ class CornerTracker {
             shown = merged
             return Result(merged, true)
         }
-        // jen jiná šedost týchž položek („WAINK IT“ přeblikává šedá / bílá – hlášení EXTQ-NRC2): až po dvou stejných čteních
+        // jen jiná šedost týchž položek (položka přeblikává šedá / bílá – hlášení EXTQ-NRC2): až po dvou stejných čteních
         if (s != null && read.key != pending && s.items.map { it.text + "|" + it.suffix } == read.items.map { it.text + "|" + it.suffix }) {
             pending = read.key; return Result(s, false)
         }

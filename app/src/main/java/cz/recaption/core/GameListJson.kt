@@ -98,11 +98,13 @@ object GameListJson {
         // přibližné polohy telefonu ve hře (od 1.00-rc21); starší aplikace pole přeskočí
         // a barvy bublin překladu telefonu (vlastní / příchozí, „#RRGGBB“)
         val phoneColors = listOf("vlastni" to g.phoneOwn, "prichozi" to g.phoneIn).filter { it.second != 0 }
-        if (g.phoneSpots.isNotEmpty() || phoneColors.isNotEmpty()) f += "\"telefon\":{\"polohy\":[" + g.phoneSpots.joinToString(",") { sp ->
+        if (g.phoneSpots.isNotEmpty() || phoneColors.isNotEmpty() || g.phoneApps.isNotEmpty()) f += "\"telefon\":{\"polohy\":[" + g.phoneSpots.joinToString(",") { sp ->
             "{\"nazev\":" + str(sp.name) + ",\"misto\":[" + sp.box.joinToString(",") { num(it) } + "]" +
                 (if (sp.tilt != 0f) ",\"sklon\":" + num(sp.tilt) else "") + "}"
         } + "]" + (if (phoneColors.isEmpty()) "" else ",\"barvy\":" + phoneColors.joinToString(",", "{", "}") { (k, c) ->
-            "\"" + k + "\":\"#" + String.format(java.util.Locale.ROOT, "%06X", c and 0xFFFFFF) + "\"" }) + "}"
+            "\"" + k + "\":\"#" + String.format(java.util.Locale.ROOT, "%06X", c and 0xFFFFFF) + "\"" }) +
+            // značky aplikací v telefonu (od 1.4); starší aplikace pole přeskočí (mají je v kódu)
+            (if (g.phoneApps.isEmpty()) "" else ",\"aplikace\":" + arr(g.phoneApps)) + "}"
         g.hint?.let { f += "\"rada\":" + str(it) }
         return "{" + f.joinToString(",\n ") + "}"
     }
@@ -248,7 +250,8 @@ object GameListJson {
         return GameProfile(id, title, names, chars, langMap(o["pojmy"]), texts(o["napisy"]), texts(o["menu"]), skip,
             prompts = o["pokyny"] == true, colors = colors, menuSpec = menuSpec, cornerSpec = cornerSpec, hint = hint,
             common = texts(o["bezne"]).filter { it in names }, phoneSpots = spots(o["telefon"]),
-            phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"))
+            phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"),
+            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60))
     }
 
     /** Slovníky překladu; neplatná položka se vynechá, chybějící pole = prázdné. */

@@ -6,7 +6,7 @@ package cz.recaption.core
  *
  * Klíč je zjednodušený anglický text ([TextLogic.simplify] – bez velkých písmen a interpunkce), takže „Go to the car.“
  * a „Go to the car“ jsou jeden úkol. Čtení s drobnou chybou ve stejném úkolu („Destroy the ambulanoe“) vezme překlad
- * uloženého úkolu, jen když se liší jediné slovo, to slovo má aspoň 6 písmen a liší se o 1 písmeno (od 9 písmen o 2) –
+ * uloženého úkolu, jen když se liší jediné stejně dlouhé slovo, to slovo má aspoň 6 písmen a liší se o 1 písmeno (od 9 písmen o 2) –
  * „go to the car“ / „go to the bar“ jsou dva úkoly. Víc podobných uložených úkolů = nic (zeptá se DeepL).
  */
 class ObjectiveMemory(private val maxSize: Int = 400) {
@@ -37,8 +37,9 @@ class ObjectiveMemory(private val maxSize: Int = 400) {
         for (i in a.indices) {
             if (a[i] == b[i]) continue
             if (++diff > 1) return false
-            val n = minOf(a[i].length, b[i].length)
-            if (n < 6 || TextLogic.levenshtein(a[i], b[i]) > (if (n >= 9) 2 else 1)) return false
+            // stejně dlouhé slovo (chyba čtení písmeno zaměňuje) – „package“ / „packages“ jsou dva úkoly
+            val n = a[i].length
+            if (n != b[i].length || n < 6 || TextLogic.levenshtein(a[i], b[i]) > (if (n >= 9) 2 else 1)) return false
         }
         return diff == 1
     }

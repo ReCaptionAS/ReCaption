@@ -7,7 +7,7 @@ package cz.recaption.core
  */
 internal val DEEPL_S: Map<String, Pair<String, String>> = mapOf(
     "wz_tr" to ("Kvalita překladu" to "Kvalita prekladu"),
-    "t_game_deepl" to ("Platí i pro DeepL: bez toho by třeba Vice City přeložil jako „Město neřesti“." to "Platí aj pre DeepL: bez toho by napríklad Vice City preložil ako „Mesto nerestí“."),
+    "t_game_deepl" to ("Platí i pro DeepL: bez toho by třeba Silver Bay přeložil jako „Stříbrná zátoka“." to "Platí aj pre DeepL: bez toho by napríklad Silver Bay preložil ako „Strieborná zátoka“."),
     "dl_mode_on" to ("DeepL online + offline" to "DeepL online + offline"),
     "dl_mode_idle" to ("DeepL · chybí klíč" to "DeepL · chýba kľúč"),
     "dl_section" to ("Experimentální" to "Experimentálne"),
@@ -60,7 +60,7 @@ internal val DEEPL_S: Map<String, Pair<String, String>> = mapOf(
 internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     Lang.EN to mapOf(
         "wz_tr" to "Translation quality",
-        "t_game_deepl" to "This applies to DeepL too: otherwise a name like “Vice City” could get translated.",
+        "t_game_deepl" to "This applies to DeepL too: otherwise a name like “Silver Bay” could get translated.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · key missing",
         "dl_change" to "Change key",
@@ -111,7 +111,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.PL to mapOf(
         "wz_tr" to "Jakość tłumaczenia",
-        "t_game_deepl" to "Dotyczy też DeepL: bez tego np. „Vice City” mogłoby zostać przetłumaczone.",
+        "t_game_deepl" to "Dotyczy też DeepL: bez tego np. „Silver Bay” mogłoby zostać przetłumaczone.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · brak klucza",
         "dl_change" to "Zmienić klucz",
@@ -162,7 +162,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.DE to mapOf(
         "wz_tr" to "Übersetzungsqualität",
-        "t_game_deepl" to "Gilt auch für DeepL: sonst würde z. B. „Vice City“ übersetzt.",
+        "t_game_deepl" to "Gilt auch für DeepL: sonst würde z. B. „Silver Bay“ übersetzt.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · Schlüssel fehlt",
         "dl_change" to "Schlüssel ändern",
@@ -213,7 +213,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.HU to mapOf(
         "wz_tr" to "Fordítás minősége",
-        "t_game_deepl" to "A DeepL-re is érvényes: enélkül például a „Vice City” is lefordulhatna.",
+        "t_game_deepl" to "A DeepL-re is érvényes: enélkül például a „Silver Bay” is lefordulhatna.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · nincs kulcs",
         "dl_change" to "Kulcs módosítása",
@@ -264,7 +264,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.UK to mapOf(
         "wz_tr" to "Якість перекладу",
-        "t_game_deepl" to "Діє й для DeepL: інакше, наприклад, «Vice City» могло б перекластися.",
+        "t_game_deepl" to "Діє й для DeepL: інакше, наприклад, «Silver Bay» могло б перекластися.",
         "dl_mode_on" to "DeepL онлайн + офлайн",
         "dl_mode_idle" to "DeepL · немає ключа",
         "dl_change" to "Змінити ключ",
@@ -315,7 +315,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.ES to mapOf(
         "wz_tr" to "Calidad de la traducción",
-        "t_game_deepl" to "También vale para DeepL: si no, por ejemplo «Vice City» podría traducirse.",
+        "t_game_deepl" to "También vale para DeepL: si no, por ejemplo «Silver Bay» podría traducirse.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · falta la clave",
         "dl_change" to "Cambiar clave",
@@ -366,7 +366,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.FR to mapOf(
         "wz_tr" to "Qualité de la traduction",
-        "t_game_deepl" to "Cela vaut aussi pour DeepL : sinon « Vice City », par exemple, pourrait être traduit.",
+        "t_game_deepl" to "Cela vaut aussi pour DeepL : sinon « Silver Bay », par exemple, pourrait être traduit.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · clé manquante",
         "dl_change" to "Changer la clé",
@@ -417,7 +417,7 @@ internal val DEEPL_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.IT to mapOf(
         "wz_tr" to "Qualità della traduzione",
-        "t_game_deepl" to "Vale anche per DeepL: altrimenti, ad esempio, «Vice City» potrebbe essere tradotto.",
+        "t_game_deepl" to "Vale anche per DeepL: altrimenti, ad esempio, «Silver Bay» potrebbe essere tradotto.",
         "dl_mode_on" to "DeepL online + offline",
         "dl_mode_idle" to "DeepL · manca la chiave",
         "dl_change" to "Cambiare chiave",

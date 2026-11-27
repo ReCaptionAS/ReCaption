@@ -11,8 +11,6 @@ package cz.recaption.core
 object PhoneCard {
     private val COUNT = Regex("^(\\d{1,3})\\s*notif\\w*\\.?$", RegexOption.IGNORE_CASE)
     private val TITLE = Regex("^[A-Za-z][A-Za-z'&.\\- ]{2,23}$")
-    /** Značky aplikací ve hře – zůstávají anglicky (jako na telefonu ve hře). */
-    private val BRANDS = setOf("whatup", "buckme", "waink", "rydeme", "ifruit", "lifeinvader", "eyefind")
 
     /** Řádek „N Notifications“ → N, jinak null. */
     fun count(text: String): Int? = COUNT.matchEntire(text.trim())?.groupValues?.get(1)?.toIntOrNull()
@@ -130,7 +128,8 @@ object PhoneCard {
                 else -> null
             }
         }
-        if (t.lowercase().replace(" ", "") in BRANDS) return t
+        // značky aplikací ve hře zůstávají anglicky (data her, [PhoneScreen.apps])
+        if (t.lowercase().replace(" ", "") in PhoneScreen.apps) return t
         // účet v sociální síti (@jméno) zůstává; nadpis seznamu „Název (N)“ = pevný překlad názvu a počet
         if (PhoneScreen.handle(t) != null && ' ' !in t) return t
         header(t)?.let { (name, n) -> return spec?.word(lang, name)?.let { "$it ($n)" } }
