@@ -88,7 +88,7 @@ jobs:
         if: steps.rpknihovna.outcome == 'success'
         continue-on-error: true
         shell: pwsh
-        run: java -Drecaption.pc=pc/build/install/recaption-pc/lib -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
+        run: java "-Drecaption.pc=pc/build/install/recaption-pc/lib" -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
 
       - name: Okno aplikace se vším (Java uvnitř)
         shell: pwsh
