@@ -51,8 +51,8 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # TV se připojuje k iPhonu v domácí síti – iOS se jednou zeptá
-        NSLocalNetworkUsageDescription: "ReCaption posílá přeložené titulky do aplikace ReCaption v TV v domácí síti."
+        # PS5 (spojení, spárování, hledání) i TV jsou v domácí síti – iOS se jednou zeptá; bez povolení nejde ani spojení s PS5
+        NSLocalNetworkUsageDescription: "ReCaption se v domácí síti spojí s PlayStationem (obraz kvůli titulkům) a posílá přeložené titulky do aplikace ReCaption v TV."
         # Uložit snímky do telefonu → Fotky (UlozitSnimky.swift, jen přidání)
         NSPhotoLibraryAddUsageDescription: "ReCaption ukládá snímky ze hry do Fotek, jen když se o to požádá."
         # kamera jen po stisku „Načíst kamerou“ (kód a adresa PS5, adresa a Passphrase TV LG) – nic se nefotí ani neukládá

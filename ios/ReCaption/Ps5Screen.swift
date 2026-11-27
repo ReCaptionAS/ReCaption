@@ -381,6 +381,10 @@ final class Ps5Model: ObservableObject {
         guard case .pripojeno = spojeniStav, let od = pripojenoOd else { return }
         let ted = Date()
         if snimku != posledniSnimky { posledniSnimky = snimku; zmenaDat = ted }
+        // první obraz z dekodéru po spojení – v hlášení je pak vidět, že obraz šel a za jak dlouho (s parametry obrazu)
+        if posledniDekodovane == 0, dekodovanychSnimku > 0, let p = s as? Ps5Connection {
+            Zaznam.pis("PS5|první obraz po \(Int(ted.timeIntervalSince(od) * 1000)) ms · " + p.poctyObrazu)
+        }
         if dekodovanychSnimku != posledniDekodovane { posledniDekodovane = dekodovanychSnimku; zmenaObrazu = ted }
         func ms(_ d: Date) -> Int64 { Int64(ted.timeIntervalSince(d) * 1000) }
         // krátké výpadky dat (každý pod 45 s) v řadě: spojení se nikdy úplně nezhroutí, jen „škytá“ – 3 za 90 s = obnovit
