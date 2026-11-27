@@ -99,6 +99,14 @@ object NetInfo {
 
     @Volatile private var builtInTv: Boolean? = null
 
+    /** Emulátor (zkoušky na GitHubu) – nepočítá se do uživatelů a neposílá automatická hlášení. */
+    val isEmulator: Boolean by lazy {
+        val f = android.os.Build.FINGERPRINT ?: ""; val h = android.os.Build.HARDWARE ?: ""
+        val p = android.os.Build.PRODUCT ?: ""; val m = android.os.Build.MODEL ?: ""
+        f.startsWith("generic") || f.contains("emulator") || h == "goldfish" || h == "ranchu" ||
+            p.startsWith("sdk_") || p.contains("_sdk_") || m.contains("AOSP", ignoreCase = true) && m.contains("x86")
+    }
+
     /** Android TV / box (leanback, televizní režim) – na rozdíl od telefonu a tabletu. */
     fun isTvDevice(ctx: Context): Boolean = try {
         val pm = ctx.packageManager
