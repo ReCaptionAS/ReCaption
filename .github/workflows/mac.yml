@@ -50,7 +50,7 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
 
       - name: Sestavit ReCaption pro počítač
         run: ./gradlew -p pc installDist --console=plain --no-daemon
@@ -164,7 +164,7 @@ jobs:
           wait $APP_PID
           ls -la snimky
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: snimky-mac
@@ -185,7 +185,7 @@ jobs:
           codesign --verify --verbose=2 bod/ReCaption.app
           hdiutil detach "$PWD/bod"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ReCaption-Mac
           path: ReCaption-Mac.dmg
@@ -225,7 +225,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ReCaption-Mac
 
@@ -271,7 +271,7 @@ jobs:
           wait $APP_PID
           ls -la snimky
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: snimky-${{ matrix.os }}
