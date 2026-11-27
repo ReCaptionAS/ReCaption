@@ -30,7 +30,7 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
     fun vypis(): String = p.stringPropertyNames().sorted()
-        .filterNot { it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" }
+        .filterNot { it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" }
         .joinToString("\n") { "$it = ${p.getProperty(it)}" }
 
     /** Časy ručně odeslaných hlášení za poslední den (`ReportThrottle`). */
@@ -131,6 +131,11 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Čtečka pro TV přes vestavěné spojení s PS5 místo chiaki-ng (zkušební, výchozí vypnuto). */
     var vestavene: Boolean get() = text("vestavene", "false") == "true"; set(v) = nastav("vestavene", v)
+
+    /** Anonymní počítadlo uživatelů (`PingPc`): náhodné id a časy posledních pokusů. */
+    var pingId: String get() = text("pingId", ""); set(v) = nastav("pingId", v)
+    var pingPosledni: Long get() = text("pingPosledni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingPosledni", v)
+    var pingOtevreni: Long get() = text("pingOtevreni", "0").toLongOrNull() ?: 0L; set(v) = nastav("pingOtevreni", v)
 
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)

@@ -803,6 +803,9 @@ private class Aplikace {
     /** Je okno hry otevřené? Hlídá se i před Spustit, ať Domů hned ukáže, jestli ho aplikace vidí. */
     private fun hlidejOkno() {
         rpTik()
+        // anonymní počítadlo (ne při snímcích pro ladění ani v ukázce)
+        if (System.getProperty("recaption.snimek") == null)
+            PingPc.tik(nast, vlakno?.isAlive == true && !nast.ukazka && stav.faze == Stav.Faze.BEZI, deeplZapnuty())
         oknoNalezeno = !nast.ctecka && nast.zdroj == "okno" && hra.oblast() != null
         // u chiaki-ng: spárované konzole hned, PS5 v síti každých 10 s (jen když se nehraje / čtečka nehledá sama)
         if ((nast.ctecka || nast.zdroj == "chiaki") && tiku++ % 10 == 0 && chiaki?.isAlive != true && krok == null && !cteckaBezi()) hledatPs5()
