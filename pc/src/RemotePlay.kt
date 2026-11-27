@@ -32,6 +32,17 @@ internal object RemotePlay {
         fun pl_session_free(s: Pointer)
         fun pl_session_request_idr(s: Pointer): Int
         fun pl_session_set_login_pin(s: Pointer, pin: String)
+        /** Totéž s nativním video callbackem (rp_video_cb z knihovny – snímky nejdou přes Javu). */
+        fun pl_session_create(
+            ps5: Boolean, host: String, registKey: ByteArray, registKeyLen: Long, morning: ByteArray, morningLen: Long,
+            resolution: Int, fps: Int, codec: Int, logFile: String?, logVerbose: Boolean,
+            eventCb: Udalost, videoCb: Pointer, ctx: Pointer?, err: IntByReference,
+        ): Pointer?
+        fun rp_dekoder_novy(codec: Int, cil: Pointer, velikost: Long, odstupMs: Int): Pointer?
+        fun rp_dekoder_snimku(d: Pointer): Long
+        fun rp_dekoder_dekodovano(d: Pointer): Long
+        fun rp_dekoder_chyb(d: Pointer): Long
+        fun rp_dekoder_free(d: Pointer)
     }
 
     interface Udalost : Callback { fun invoke(typ: Int, hodnota: Int, text: String?, ctx: Pointer?) }
@@ -48,6 +59,8 @@ internal object RemotePlay {
     }
 
     @Volatile private var nactena: Knihovna? = null
+    /** Ukazatel na rp_video_cb v knihovně (předává se knihovně jako video callback). */
+    @Volatile private var videoFunkce: Pointer? = null
     /** Proč se knihovna nenačetla (pro Záznam a stav). */
     @Volatile var chyba: String? = null
         private set
@@ -58,6 +71,7 @@ internal object RemotePlay {
         val f = soubor() ?: run { chyba = "knihovna chybí"; return null }
         return try {
             val k = Native.load(f.absolutePath, Knihovna::class.java)
+            videoFunkce = com.sun.jna.NativeLibrary.getInstance(f.absolutePath).getFunction("rp_video_cb")
             val e = k.pl_lib_init()
             if (e != 0) { chyba = "init: ${k.pl_error_string(e)}"; return null }
             chyba = null
@@ -77,6 +91,30 @@ internal object RemotePlay {
     }
 
     /**
+     * Sdílená paměť pro snímky z PS5 (soubor `ps5-obraz.raw` ve složce nástrojů, mapovaný do paměti): knihovna do ní
+     * zapisuje dekódovaný obraz (hlavička 32 bajtů + BGR), pomocník `cteni.py` ji čte jako zdroj `sdilene:<soubor>`.
+     */
+    object Obraz {
+        val soubor = File(Nastroje.slozka, "ps5-obraz.raw")
+        const val VELIKOST = 32L + 1920L * 1080L * 3L
+        private var mapa: java.nio.MappedByteBuffer? = null
+
+        /** Zdroj pro čtení titulků (`Ctecka.okno`, `cteni.py`). */
+        val zdroj: String get() = "sdilene:" + soubor.absolutePath
+
+        @Synchronized fun ukazatel(): Pointer? = runCatching {
+            val m = mapa ?: run {
+                soubor.parentFile?.mkdirs()
+                java.io.RandomAccessFile(soubor, "rw").use { f ->
+                    f.setLength(VELIKOST)
+                    f.channel.map(java.nio.channels.FileChannel.MapMode.READ_WRITE, 0, VELIKOST)
+                }.also { mapa = it }
+            }
+            Native.getDirectBufferPointer(m)
+        }.getOrNull()
+    }
+
+    /**
      * Jedno spojení. [stav] dostává krátké stavové texty („připojování“, „připojeno“, „ukončeno · důvod“) z vláken
      * knihovny; [snimky] počítá přijaté snímky videa (krok 1 je jen počítá – obraz se zatím nedekóduje).
      */
@@ -86,9 +124,14 @@ internal object RemotePlay {
         private val morning: ByteArray,
         private val stav: (String) -> Unit,
         private val log: (String) -> Unit,
+        /** Dekódovat obraz do sdílené paměti ([Obraz]) pro čtení titulků; false = jen spojení a počet snímků. */
+        private val sObrazem: Boolean = false,
     ) {
-        @Volatile var snimku = 0L
-            private set
+        @Volatile private var dekoder: Pointer? = null
+        /** Snímků dekódovaných do obrazu (jen s [sObrazem]). */
+        val dekodovano: Long get() = dekoder?.let { nactena?.rp_dekoder_dekodovano(it) } ?: 0L
+        @Volatile private var snimkuJava = 0L
+        val snimku: Long get() = dekoder?.let { nactena?.rp_dekoder_snimku(it) } ?: snimkuJava
         @Volatile var bajtu = 0L
             private set
         @Volatile var pripojeno = false
@@ -115,7 +158,7 @@ internal object RemotePlay {
         }
         private val video = object : Video {
             override fun invoke(buf: Pointer?, len: Long, ztraceno: Int, obnoveno: Boolean, ctx: Pointer?): Boolean {
-                snimku++
+                snimkuJava++
                 bajtu += len
                 return true
             }
@@ -129,11 +172,20 @@ internal object RemotePlay {
             val err = IntByReference()
             stav("připojování")
             log("RP|připojování k $adresa (720p30 H.264)")
-            val s = k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
+            val fn = videoFunkce
+            val cil = if (sObrazem) Obraz.ukazatel() else null
+            val d = if (sObrazem && fn != null && cil != null) k.rp_dekoder_novy(0, cil, Obraz.VELIKOST, 80) else null
+            if (sObrazem && d == null) log("RP|dekodér obrazu nejde vytvořit – jen spojení")
+            dekoder = d
+            val s = if (d != null && fn != null) k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
+                3, 30, 0, zaznam.path, false, udalost, fn, d, err)
+            else k.pl_session_create(true, adresa, registKey, registKey.size.toLong(), morning, morning.size.toLong(),
                 3, 30, 0, zaznam.path, false, udalost, video, null, err)
             if (s == null) {
                 val popis = k.pl_error_string(err.value)
-                stav("nespojeno · $popis"); log("RP|create selhal: $popis"); return false
+                stav("nespojeno · $popis"); log("RP|create selhal: $popis")
+                dekoder?.let { k.rp_dekoder_free(it) }; dekoder = null
+                return false
             }
             relace = s
             val e = k.pl_session_start(s)
@@ -156,6 +208,8 @@ internal object RemotePlay {
             val k = nactena ?: return
             k.pl_session_join(s)
             k.pl_session_free(s)
+            dekoder?.let { k.rp_dekoder_free(it) }
+            dekoder = null
         }
     }
 }

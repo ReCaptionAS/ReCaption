@@ -63,6 +63,9 @@ jobs:
           update: false
           install: >-
             git
+            make
+            diffutils
+            mingw-w64-ucrt-x86_64-nasm
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja

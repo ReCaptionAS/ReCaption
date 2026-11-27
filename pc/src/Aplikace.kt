@@ -321,6 +321,8 @@ private class Aplikace {
     private val nezhasinat = Nezhasinat(::zapis)
     /** Řádky Nastavení jen pro hraní na PC (schovávají se ve čtečce). */
     private val jenPc = ArrayList<JComponent>()
+    /** Řádky Nastavení jen pro čtečku pro TV. */
+    private val jenCtecka = ArrayList<JComponent>()
     private val zaznam = JTextArea().apply {
         isEditable = false; background = B.CARD; foreground = B.MUTED
         font = Font(Os.PISMO_ZAZNAM, Font.PLAIN, 13); border = EmptyBorder(10, 12, 10, 12); lineWrap = true
@@ -713,7 +715,9 @@ private class Aplikace {
         val faze = t?.faze
         val pripravuje = priprava?.isAlive == true
         val pripraveno = Nastroje.pripraveno(nast.jazyk)
-        val exe = Chiaki.exe()
+        val vest = vestaveneSpojeni()
+        // s vestavěným spojením chiaki-ng potřeba není
+        val exe = if (vest) java.io.File(".") else Chiaki.exe()
         val konzole = vybranaKonzole()
         val chybaTv = t?.takeIf { it.faze == CteckaTv.Faze.CHYBA }?.chyba?.ifEmpty { null }
         velkyStav.text = when {
@@ -744,6 +748,12 @@ private class Aplikace {
         // chiaki-ng: okno smí být za jinými, ne minimalizované
         val spojeno = tBezi && faze == CteckaTv.Faze.BEZI
         when {
+            vest -> {
+                val sp = t?.spojeni
+                if (spojeno && sp != null) rOkno.nastav(if (rpObrazFps > 0) B.OK else B.WARN,
+                    if (rpObrazFps > 0) "Obraz z PS5 · $rpObrazFps snímků/s" else "Obraz z PS5 · nechodí")
+                else rOkno.nastav(B.MUTED, "Vestavěné spojení s PS5 · bez chiaki-ng")
+            }
             stahovani != null -> rOkno.nastav(B.MUTED, "chiaki-ng · stahování ${stahovani} %")
             exe == null -> rOkno.nastav(B.WARN, "chiaki-ng · chybí", "Stáhnout") { stahnoutChiaki() }
             spojeno && chiakiMinim -> rOkno.nastav(B.WARN, "chiaki-ng · minimalizované", "Obnovit okno") {
@@ -826,6 +836,9 @@ private class Aplikace {
     /** Profil chiaki-ng: čtečka pro TV má vlastní (spárování účtem pro ReCaption), hraní na PC výchozí. */
     private fun profilChiaki() = if (nast.ctecka) Chiaki.PROFIL_CTECKY else null
 
+    /** Čtečka pro TV jede přes vestavěné spojení (volba + knihovna je v balíčku). */
+    private fun vestaveneSpojeni() = nast.ctecka && nast.vestavene && RemotePlay.soubor() != null
+
     // ---- vestavěné spojení s PS5 (pokus, krok 1: spojení bez obrazu, jen čtečka pro TV) ----
 
     @Volatile private var rp: RemotePlay.Spojeni? = null
@@ -835,7 +848,13 @@ private class Aplikace {
     private var rpRadek: Radek? = null
 
     /** Každou sekundu: snímků za sekundu a obnova řádku v Nastavení. */
+    /** Dekódované snímky za sekundu ve čtečce s vestavěným spojením (Domů). */
+    private var rpObrazFps = 0L
+    private var rpObrazMinule = 0L
+
     private fun rpTik() {
+        cteckaTv?.spojeni?.let { sp -> val d = sp.dekodovano; rpObrazFps = (d - rpObrazMinule).coerceAtLeast(0); rpObrazMinule = d }
+            ?: run { rpObrazFps = 0; rpObrazMinule = 0 }
         val s = rp ?: return
         rpFps = s.snimku - rpSnimku
         rpSnimku = s.snimku
@@ -991,14 +1010,17 @@ private class Aplikace {
      * [CteckaTv] hlídá PS5, připojí se, až je zapnutá, a předá čtení okno.
      */
     private fun cistProTv() {
-        val exe = Chiaki.exe() ?: return
         val k = vybranaKonzole() ?: return
+        // vestavěné spojení (zkušební): bez chiaki-ng, obraz jde rovnou do čtení
+        val vestavene = vestaveneSpojeni()
+        val exe = if (vestavene) null else (Chiaki.exe() ?: return)
+        val klice = if (vestavene) Chiaki.klice(k.jmeno, Chiaki.PROFIL_CTECKY) else null
         if (cteckaBezi()) return
         spustit(CEKA_NA_OKNO)
         // okno chiaki-ng se otevře přes celou plochu – ReCaption zpět dopředu při každém (znovu)připojení,
         // ne jen 12 s po zapnutí čtečky: PS5 může být v klidovém režimu a připojit se mnohem později
         var bylBezi = false
-        val t = CteckaTv(exe, k, { ctecka }, ::zapis) {
+        val t = CteckaTv(exe, k, { ctecka }, ::zapis, klice = klice, zmena = {
             SwingUtilities.invokeLater {
                 obnovDomu()
                 val bezi = cteckaTv?.faze == CteckaTv.Faze.BEZI
@@ -1006,10 +1028,10 @@ private class Aplikace {
                 if (cteckaTv?.faze == CteckaTv.Faze.CHYBA) thread(isDaemon = true) {
                     HlaseniPc.automaticky(nast, cz.recaption.core.AutoReport.REASON_FLAPPING, ::obsahHlaseni, ::zapis)
                 }
-                if (bezi && !bylBezi) Timer(12_000) { if (cteckaTv?.faze == CteckaTv.Faze.BEZI) okno.toFront() }.apply { isRepeats = false; start() }
+                if (bezi && !bylBezi && !vestavene) Timer(12_000) { if (cteckaTv?.faze == CteckaTv.Faze.BEZI) okno.toFront() }.apply { isRepeats = false; start() }
                 bylBezi = bezi
             }
-        }
+        })
         cteckaTv = t
         cteckaVlakno = thread(name = "ctecka-tv", isDaemon = true) {
             t.bez()
@@ -1264,6 +1286,22 @@ private class Aplikace {
             add(volba("Použití", Nastaveni.POUZITI.map { it.second },
                 { Nastaveni.POUZITI.indexOfFirst { z -> z.first == nast.pouziti }.coerceAtLeast(0) }) { zmenPouziti(it) })
             // obě použití; popis v dialogu při zapnutí (jako confirmOn na Androidu)
+            // čtečka pro TV bez chiaki-ng (zkušební, výchozí vypnuto): spojení s PS5 přímo z ReCaptionu jako telefon
+            add(volba("Spojení s PS5", listOf("chiaki-ng", "Vestavěné (pokus)"), { if (nast.vestavene) 1 else 0 }) {
+                val nove = it == 1
+                if (nove && RemotePlay.soubor() == null) {
+                    javax.swing.JOptionPane.showMessageDialog(okno, "Tento balíček vestavěné spojení nemá.", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                    return@volba
+                }
+                if (cteckaBezi()) zastavit()
+                nast.vestavene = nove
+                if (nove) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(
+                    "<html><b>Vestavěné spojení s PS5</b> (zkušební)<br><br>" +
+                        "Čtečka pro TV se k PS5 připojí přímo z ReCaptionu – jako telefon, bez programu chiaki-ng.<br>" +
+                        "Obraz se na PC neukazuje, jen se z něj čtou titulky.<br>" +
+                        "Spárování zůstává stejné.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                obnovDomu()
+            }.also { jenCtecka += it })
             add(volba(Os.text("Nezhasínat PC při překladu"), listOf("Ne", "Ano"), { if (nast.nezhasinat) 1 else 0 }) {
                 nast.nezhasinat = it == 1
                 if (nast.nezhasinat) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(
@@ -1297,6 +1335,7 @@ private class Aplikace {
             add(oknoRadek.also { jenPc += it })
         }
         jenPc.forEach { it.isVisible = !nast.ctecka }
+        jenCtecka.forEach { it.isVisible = nast.ctecka }
         val preklad = Karta().apply {
             // jen jazyky s texty aplikace: offline modely Argos (priprava.ps1/.sh) pro jazyky jen pro překlad
             // (Lang.ui = false) zatím nikdo neověřil – chorvatštinu, srbštinu ani makedonštinu Argos nejspíš nemá
@@ -1412,6 +1451,7 @@ private class Aplikace {
         ps5Hledano = false
         cteckaTv = null
         jenPc.forEach { it.isVisible = !nast.ctecka }
+        jenCtecka.forEach { it.isVisible = nast.ctecka }
         hledatPs5()
         radky.forEach { it.obnov() }
         obnovDomu()

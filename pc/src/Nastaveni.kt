@@ -129,6 +129,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Velikost `pady.txt`, která už byla nahlášena (nový pád = soubor narostl). */
     var padyNahlaseno: Long get() = text("padyNahlaseno", "0").toLongOrNull() ?: 0L; set(v) = nastav("padyNahlaseno", v)
 
+    /** Čtečka pro TV přes vestavěné spojení s PS5 místo chiaki-ng (zkušební, výchozí vypnuto). */
+    var vestavene: Boolean get() = text("vestavene", "false") == "true"; set(v) = nastav("vestavene", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

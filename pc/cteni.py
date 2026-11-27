@@ -38,6 +38,7 @@ Text se z něj nečte (čtení by zdržovalo titulky) – přečte se až potom 
 
 Zdroj obrazu:
   --okno NAZEV    okno, jehož titulek obsahuje NAZEV (např. chiaki, kde běží obraz z PlayStationu)
+  --okno sdilene:SOUBOR   obraz z vestavěného spojení s PS5 (pc/chiaki, knihovna ho zapisuje do souboru v paměti)
   (bez --okno)    ukázka: text ze čtečky se nakreslí na umělý „herní“ obrázek
 
 Windows: snímek okna přes PrintWindow (třída Okno). Mac: Quartz / ScreenCaptureKit přes pyobjc (třída
@@ -329,7 +330,47 @@ class OknoMac:
         return obraz[orez:], None
 
 
+class SdilenyObraz:
+    """Obraz z vestavěného spojení s PS5 (pc/chiaki/rp_pc.c): soubor mapovaný do paměti – hlavička 32 bajtů
+    (RCP1, šířka, výška, rezerva, seq, čas) a za ní obraz BGR. Liché seq = knihovna právě zapisuje."""
+
+    def __init__(self, cesta):
+        self.cesta = cesta
+        self.mapa = None
+        self.minule_seq = -1
+        self.minule_cas = time.time()
+
+    def snimek(self):
+        import mmap
+        import struct
+        if self.mapa is None:
+            try:
+                with open(self.cesta, "r+b") as f:
+                    self.mapa = mmap.mmap(f.fileno(), 0)
+            except OSError:
+                return None, "obraz z PS5 zatím není"
+        for _ in range(5):
+            magic, w, h, _r, seq, _cas = struct.unpack_from("<4sIIIQQ", self.mapa, 0)
+            if magic != b"RCP1" or w == 0 or h == 0:
+                return None, "obraz z PS5 zatím není"
+            if seq % 2:
+                time.sleep(0.003)
+                continue
+            data = bytes(self.mapa[32:32 + w * h * 3])
+            if struct.unpack_from("<Q", self.mapa, 16)[0] != seq:
+                continue
+            if seq != self.minule_seq:
+                self.minule_seq = seq
+                self.minule_cas = time.time()
+            elif time.time() - self.minule_cas > 5:
+                return None, "obraz z PS5 nechodí"
+            return np.frombuffer(data, dtype=np.uint8).reshape(h, w, 3), None
+        return None, "obraz z PS5 se právě mění"
+
+
 def okno_hry(nazev):
+    if nazev.startswith("sdilene:"):
+        return SdilenyObraz(nazev[len("sdilene:"):])
     return OknoMac(nazev) if sys.platform == "darwin" else Okno(nazev)
 
 
