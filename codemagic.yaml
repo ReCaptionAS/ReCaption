@@ -116,8 +116,9 @@ workflows:
     max_build_duration: 60
     environment:
       java: 17
-      # groups:
-      #   - github
+      # skupina „github“ s GITHUB_TOKEN → .dmg i do vydání mac-zkusebni / mac (bez ní jen artefakty)
+      groups:
+        - github
       vars:
         PYTHONPYCACHEPREFIX: /tmp/recaption-pyc
         KNIHOVNY: >-
