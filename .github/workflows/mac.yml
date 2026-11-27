@@ -55,9 +55,17 @@ jobs:
       - name: Sestavit ReCaption pro počítač
         run: ./gradlew -p pc installDist --console=plain --no-daemon
 
-      # vestavěné spojení s PS5 (zkušební, pc/chiaki – jako v pc.yml pro Windows) jako librecaption_rp.dylib vedle jarů;
-      # když se nepovede, balíček vznikne i tak (aplikace pak vestavěné spojení nenabídne). Zvuk při hraní na Macu zatím ne.
+      # FFmpeg (jen dekodér H.264/H.265) se sestavuje pár minut – mezipaměť podle sestav.sh (verze FFmpeg je v něm)
+      - uses: actions/cache@v6
+        with:
+          path: pc/chiaki/build/ffmpeg
+          key: rp-ffmpeg-${{ runner.os }}-arm64-${{ hashFiles('pc/chiaki/sestav.sh') }}
+
+      # vestavěné spojení s PS5 (pc/chiaki – jako v pc.yml pro Windows: spojení, obraz, zvuk AudioQueue, ovladač SDL2)
+      # jako librecaption_rp.dylib vedle jarů; když se nepovede, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“
+      # a zůstane cesta přes chiaki-ng).
       - name: Spojení s PS5 – knihovna
+        id: rpknihovna
         continue-on-error: true
         run: |
           git submodule update --init --depth 1 third_party/chiaki-ng
@@ -65,7 +73,16 @@ jobs:
           brew install ninja protobuf > /dev/null || true
           python3 -m venv /tmp/rp-venv && /tmp/rp-venv/bin/pip -q install protobuf
           PYTHON=/tmp/rp-venv/bin/python bash pc/chiaki/sestav.sh
+          # jen systémové knihovny a frameworky (nic z Homebrew), Apple Silicon, macOS 12+
+          otool -L pc/chiaki/build/librecaption_rp.dylib
+          if otool -L pc/chiaki/build/librecaption_rp.dylib | grep -E "/opt/homebrew|/usr/local"; then echo "knihovna závisí na Homebrew"; exit 1; fi
+          lipo -info pc/chiaki/build/librecaption_rp.dylib
+          vtool -show-build pc/chiaki/build/librecaption_rp.dylib | grep -i minos || otool -l pc/chiaki/build/librecaption_rp.dylib | grep -A3 LC_BUILD_VERSION
           cp pc/chiaki/build/librecaption_rp.dylib pc/build/install/recaption-pc/lib/
+
+      - name: Spojení s PS5 – zkouška knihovny
+        if: steps.rpknihovna.outcome == 'success'
+        run: java "-Drecaption.pc=pc/build/install/recaption-pc/lib" -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
 
       - name: Aplikace ReCaption.app (Java uvnitř)
         run: |
