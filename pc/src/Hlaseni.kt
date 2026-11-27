@@ -49,6 +49,8 @@ object HlaseniPc {
         appendLine("systém: ${System.getProperty("os.name")} ${System.getProperty("os.version")} · ${System.getProperty("os.arch")}")
         appendLine("Java: ${System.getProperty("java.version")}")
         appendLine("přibalený Python: ${if (Nastroje.pribaleny.exists()) "ano" else "ne"} · chiaki-ng: ${Chiaki.exe()?.path ?: "chybí"}")
+        appendLine("vestavěné spojení s PS5: " + (RemotePlay.soubor()?.let { f -> "knihovna ${f.name} (${f.length() / 1024} kB)" +
+            (RemotePlay.chyba?.let { " · chyba: $it" } ?: "") } ?: "knihovna chybí") + " · jazyk okna: ${TextyPc.jazyk}")
         val r = Runtime.getRuntime()
         appendLine("paměť: ${(r.totalMemory() - r.freeMemory()) / 1_048_576} / ${r.maxMemory() / 1_048_576} MB")
         appendLine("čas: ${java.time.LocalDateTime.now().withNano(0)}")
