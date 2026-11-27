@@ -35,7 +35,8 @@ internal object NapovedaPc {
                     "Na PS5: Nastavení → Systém → Remote Play → <b>Spárovat zařízení</b> a osmimístné číslo opsat do ReCaptionu.", web),
             Kapitola("5. ReCaption v TV",
                 "V TV musí být aplikace ReCaption – nahraje se jednou, nejsnáz telefonem s Androidem.<br>" +
-                    "V TV spustit ReCaption a vybrat HDMI s PS5 – TV najde PC v síti sama a ukáže „PC · překlad neběží / běží“.",
+                    "V TV spustit ReCaption a vybrat HDMI s PS5 – TV najde PC v síti sama a ukáže „PC · překlad neběží / běží“.<br>" +
+                    "Funguje i Android TV s aplikací ReCaption TV v režimu <b>Jen zobrazovat</b>.",
                 "$web#ctecka"),
             Kapitola("6. Hraní a titulky",
                 "<b>Spustit</b> (čtečka) nebo <b>Hrát</b> (na PC). PS5 se u čtečky nebudí – připojí se, až ji zapnete ovladačem.<br>" +
@@ -75,7 +76,8 @@ internal object NapovedaPc {
                     "On the PS5: Settings → System → Remote Play → <b>Pair Device</b> and type the eight-digit number into ReCaption.", web),
             Kapitola("5. ReCaption on the TV",
                 "The ReCaption app must be on the TV – it is installed once, most easily with an Android phone.<br>" +
-                    "Start ReCaption on the TV and choose the PS5's HDMI – the TV finds the $pc on the network by itself.", "$web#ctecka"),
+                    "Start ReCaption on the TV and choose the PS5's HDMI – the TV finds the $pc on the network by itself.<br>" +
+                    "An Android TV with ReCaption TV in <b>Display only</b> mode works too.", "$web#ctecka"),
             Kapitola("6. Playing and subtitles",
                 "<b>Start</b> (TV reader) or <b>Play</b> (on $pc). The TV reader does not wake the PS5 – it connects once you turn it on with the controller.<br>" +
                     "Game: Subtitles → Game (game profile: names, character gender, menus, phone, tips). Bar look: Subtitles → Translation bar.<br>" +

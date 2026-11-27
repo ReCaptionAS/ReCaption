@@ -748,7 +748,8 @@ private class Aplikace {
 
     /** „LG OLED55B7“ / „Samsung …“ z ohlášení aplikace v TV. */
     private fun nazevTv(a: TvAnnounce): String {
-        val znacka = when (a.platform) { TvAnnounce.WEBOS -> "LG"; TvAnnounce.TIZEN -> "Samsung"; else -> "TV" }
+        // Android TV v režimu „Jen zobrazovat“ se ohlašuje stejně jako aplikace v TV LG / Samsung (TvAnnounce.RECAPTION_DISPLAY)
+        val znacka = when (a.platform) { TvAnnounce.WEBOS -> "LG"; TvAnnounce.TIZEN -> "Samsung"; TvAnnounce.RECAPTION_DISPLAY -> "Android TV"; else -> "TV" }
         return znacka + (a.model?.let { " $it" } ?: "")
     }
 

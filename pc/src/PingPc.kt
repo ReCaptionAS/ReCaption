@@ -25,6 +25,7 @@ internal object PingPc {
     private fun tv(): String? = when (TvSender.lastSeen?.announce?.platform) {
         "webos" -> UsageCount.TARGET_LG
         "tizen" -> UsageCount.TARGET_SAMSUNG
+        cz.recaption.core.TvAnnounce.RECAPTION_DISPLAY -> UsageCount.TARGET_ATV
         else -> null
     }
 
