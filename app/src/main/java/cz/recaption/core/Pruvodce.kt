@@ -687,7 +687,7 @@ object Pruvodce {
             p(vs(v(LGS, "Vzhled titulků při hře: <b>OK</b> na ovladači TV.", "Subtitle look while playing: <b>OK</b> on the TV remote."),
                 v(null, "Vzhled titulků: stránka <b>Titulky</b> v ReCaptionu.", "Subtitle look: the <b>Subtitles</b> page in ReCaption."))),
             pozn(vs(v(IPH, "Něco nejde? V iPhonu na Domů → <b>Poslat vývojáři</b>.", "Something not working? On the iPhone, on Home → <b>Send to developer</b>."),
-                v(null, "Něco nejde? Dole na Domů → <b>Poslat vývojáři</b>.", "Something not working? At the bottom of Home → <b>Send to developer</b>."))),
+                v(null, "Něco nejde? ⚙ Nastavení → Experimentální → Ladění a hlášení → <b>Poslat vývojáři</b>.", "Something not working? ⚙ Settings → Experimental → Debugging and reports → <b>Send to developer</b>."))),
             // 1.4: dvě appky – v TV omylem appka pro telefon (nebo naopak) → na Domů varování s tlačítkem Opravit (Updater.switchVariant)
             pozn("Domů hlásí <b>Tahle appka je pro jiný typ zařízení</b>? Zmáčknout <b>Opravit</b> – správná appka se stáhne a nainstaluje sama.",
                 "Home says <b>This app is for a different device type</b>? Press <b>Fix</b> – the right app downloads and installs by itself.", kdy = k(na = "telefon,ovladac,jine", beh = "web")),
