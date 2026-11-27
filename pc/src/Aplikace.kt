@@ -909,6 +909,7 @@ private class Aplikace {
         SwingUtilities.invokeAndWait { hraOkno = HraOkno({ st -> hraSpoj?.ovladac(st) }) { konecHry.countDown() } }
         val s = RemotePlay.Spojeni(n.adresa, klice.first, klice.second, { t -> zapis("PS5 · $t"); SwingUtilities.invokeLater { obnovDomu() } },
             ::zapis, sObrazem = true, kodUctu = ::kodUctuPs5, hrani = true)
+        s.hlasitost = nast.hlasitost
         hraSpoj = s
         if (!s.spust()) { hraSpoj = null; hraOkno?.zastav(); hraOkno = null; return selhalo("spojení s PS5 se nepovedlo") }
         for (i in 1..150) { if (s.pripojeno || s.konec != null || hraSpoj == null) break; Thread.sleep(200) }
@@ -1426,6 +1427,11 @@ private class Aplikace {
                         "F11 nebo dvojklik = celá obrazovka · Back = touchpad (mapa) · Back + Start = tlačítko PS.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 obnovDomu()
             })
+            // hlasitost zvuku z PS5 – jen hraní na PC s vestavěným spojením (čtečka zvuk nepouští)
+            add(volba("Hlasitost hry", listOf(0, 25, 50, 75, 100).map { if (it == 0) "Ztlumeno" else "$it %" },
+                { listOf(0, 25, 50, 75, 100).indexOf(nast.hlasitost).let { if (it < 0) 4 else it } }) {
+                nast.hlasitost = listOf(0, 25, 50, 75, 100)[it]; hraSpoj?.hlasitost = nast.hlasitost
+            }.also { jenPc += it })
             add(volba(Os.text("Nezhasínat PC při překladu"), listOf("Ne", "Ano"), { if (nast.nezhasinat) 1 else 0 }) {
                 nast.nezhasinat = it == 1
                 if (nast.nezhasinat) javax.swing.JOptionPane.showMessageDialog(okno, Os.text(

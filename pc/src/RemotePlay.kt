@@ -46,6 +46,7 @@ internal object RemotePlay {
         fun rp_ovladac(s: Pointer, tlacitka: Int, l2: Byte, r2: Byte, lx: Short, ly: Short, rx: Short, ry: Short): Int
         fun rp_zvuk_pripoj(s: Pointer, hlasitost: Int): Pointer?
         fun rp_zvuk_free(z: Pointer)
+        fun rp_zvuk_hlasitost(z: Pointer, hlasitost: Int)
         fun rp_pad_start(): Int
         fun rp_vibrace_pripoj(s: Pointer): Pointer?
         fun rp_vibrace_free(v: Pointer)
@@ -147,6 +148,10 @@ internal object RemotePlay {
         @Volatile private var zvuk: Pointer? = null
         @Volatile private var vibrace: Pointer? = null
 
+        /** Hlasitost zvuku z PS5 0–100 (jen [hrani]). */
+        @Volatile var hlasitost = 100
+            set(v) { field = v.coerceIn(0, 100); zvuk?.let { nactena?.rp_zvuk_hlasitost(it, field) } }
+
         /** Stav ovladače do PS5 (jen [hrani]). */
         fun ovladac(s: Ovladac.Stav) {
             val r = relace ?: return
@@ -217,7 +222,7 @@ internal object RemotePlay {
                 return false
             }
             relace = s
-            if (hrani) { zvuk = k.rp_zvuk_pripoj(s, 100); vibrace = k.rp_vibrace_pripoj(s) }
+            if (hrani) { zvuk = k.rp_zvuk_pripoj(s, hlasitost); vibrace = k.rp_vibrace_pripoj(s) }
             val e = k.pl_session_start(s)
             if (e != 0) { stav("nespojeno · ${k.pl_error_string(e)}"); log("RP|start selhal: ${k.pl_error_string(e)}"); uvolni(); return false }
             return true

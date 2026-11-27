@@ -163,6 +163,9 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Pokyny u předmětů (výchozí vypnuto jako na Androidu). */
     var predmety: Boolean get() = text("predmety", "false") == "true"; set(v) = nastav("predmety", v)
 
+    /** Hlasitost zvuku z PS5 při hraní na PC s vestavěným spojením (0–100 %). */
+    var hlasitost: Int get() = cislo("hlasitost", 100).coerceIn(0, 100); set(v) = nastav("hlasitost", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 
