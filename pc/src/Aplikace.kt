@@ -1073,6 +1073,7 @@ private class Aplikace {
             minDoba = { nast.minDoba.toLong() },
             nechatDele = { nast.nechatDele.toLong() },
             tipy = nast.tipy,
+            sber = { druh, mluvci, text -> if (!nast.ukazka) SberPc.pridej(nast, nast.hra, mluvci, text, druh) },
         )
         ctecka = c
         vlakno = thread(name = "ctecka", isDaemon = true) {
@@ -1085,6 +1086,7 @@ private class Aplikace {
     }
 
     private fun zastavit() {
+        SberPc.uloz()
         krok = null
         ctecka?.zastav()
         chiaki?.destroy()
@@ -1396,6 +1398,7 @@ private class Aplikace {
             add(Radek("Průvodce nastavením", { "" }) { otevriPruvodce() }.also { radky += it })
             add(Radek("Verze", { VerzePc.NAZEV }) { }.also { radky += it })
             add(Radek(I18n.t(Lang.CS, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
+            add(Radek(I18n.t(Lang.CS, "ln_row"), { if (nast.sber) "zapnuto" else "vypnuto" }) { r -> sberDialog(r) }.also { radky += it })
             add(volba(I18n.t(Lang.CS, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
             add(Radek(I18n.t(Lang.CS, "lic_row"), { "" }) { licence() }.also { radky += it })
         }
@@ -1429,6 +1432,22 @@ private class Aplikace {
                 if (doTv) "tv" else null, nast.tvNazev.takeIf { doTv && it.isNotBlank() })
             return obsah
         }
+    }
+
+    /** Sbírání textů ze hry: popis (`ln_help`), stav, Odeslat teď / Vypnout a smazat, nebo Zapnout. */
+    private fun sberDialog(r: Radek) {
+        val (n, p) = SberPc.souhrn()
+        val text = "<html><body style='width:440px'>" + I18n.t(Lang.CS, "ln_help") + (if (nast.sber) "<br><br>" +
+            I18n.t(Lang.CS, "ln_status").replace("%n", "$n").replace("%p", "$p") else "") + "</body></html>"
+        val volby = if (nast.sber) arrayOf(I18n.t(Lang.CS, "ln_send"), I18n.t(Lang.CS, "ln_off"), "Zavřít") else arrayOf("Zapnout", "Zavřít")
+        val i = javax.swing.JOptionPane.showOptionDialog(okno, text, I18n.t(Lang.CS, "ln_row"), javax.swing.JOptionPane.DEFAULT_OPTION,
+            javax.swing.JOptionPane.PLAIN_MESSAGE, null, volby, volby.last())
+        when {
+            !nast.sber && i == 0 -> nast.sber = true
+            nast.sber && i == 0 -> SberPc.odesliTed(nast) { e -> zapis(if (e == null) I18n.t(Lang.CS, "ln_sent") else "Texty ze hry: " + I18n.t(Lang.CS, e)) }
+            nast.sber && i == 1 -> SberPc.vypni(nast)
+        }
+        r.obnov()
     }
 
     /** Licence a zdrojový kód (AGPL-3.0): text jako na Androidu (`lic_text`), tlačítka otevřou zdrojový kód a stránku licencí. */

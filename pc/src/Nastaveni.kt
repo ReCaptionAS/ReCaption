@@ -140,6 +140,10 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Tipy hry vlevo nahoře (jen hry s profilem, který je zná – u GTA VI jako na Androidu výchozí zapnuto). */
     var tipy: Boolean get() = text("tipy", "true") == "true"; set(v) = nastav("tipy", v)
 
+    /** Sbírání textů ze hry (jako `Prefs.collectLines` – výchozí zapnuto; vypnutím se nasbírané smaže). */
+    var sber: Boolean get() = text("sber", "true") == "true"; set(v) = nastav("sber", v)
+    var sberOdeslano: Long get() = text("sberOdeslano", "0").toLongOrNull() ?: 0L; set(v) = nastav("sberOdeslano", v)
+
     /** Barevná jména mluvčích (výchozí zapnuto jako na Androidu). */
     var jmena: Boolean get() = text("jmena", "true") == "true"; set(v) = nastav("jmena", v)
 

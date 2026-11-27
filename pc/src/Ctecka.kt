@@ -255,6 +255,8 @@ class Ctecka(
     private val nechatDele: () -> Long = { HOLD_MS },
     /** Tipy hry vlevo nahoře (jen u profilu s rohem ovládání, jako na Androidu `Prefs.gameTips`). */
     private val tipy: Boolean = false,
+    /** Sbírání textů ze hry (druh z `LineBank.KINDS`, mluvčí, anglický text) – jako `collectLines` na Androidu. */
+    private val sber: (String, String?, String) -> Unit = { _, _, _ -> },
 ) {
     /** Titulek připravený k ukázání (do pruhu i do TV) – čeká ve frontě, dokud předchozí nebyl vidět nejkratší dobu. */
     private class Ukazka(val segs: List<Segment>, val colors: Map<String, Int>, val text: String, val look: String,
@@ -471,6 +473,9 @@ class Ctecka(
             lastSegs = u.segs
             sender?.show(u.text, TvSender.partsJson(u.segs, u.colors), u.look)
             pruh?.ukaz(u.segs, u.colors, u.spot, u.orig)
+            TextLogic.segments(u.en).let { if (profil.prompts) TextLogic.markPrompt(it) else it }.forEach { s ->
+                sber(if (s.prompt) cz.recaption.core.LineBank.POKYN else cz.recaption.core.LineBank.REPLIKA, s.speaker, s.body)
+            }
             stav = stav.copy(original = u.orig, preklad = u.text.replace('\n', ' '))
         }
 
@@ -499,6 +504,7 @@ class Ctecka(
                         val px = TvLook.textPx(if (v.pismo > 0) v.pismo else 22, if (v.pismo == 0) MatchSize.textPx(vyska, TvLook.SCREEN_H) else 0)
                         sender.sendObjective(TvSender.objectiveMessage(text, box, px, v.pozadi, SpeakerColors.hex(v.barva.rgb)))
                     }
+                    sber(cz.recaption.core.LineBank.UKOL, null, ch.text)
                     hlas("úkol: ${ch.text}  →  $text")
                 }
                 ObjectiveTracker.Change.Hide -> { schovejUkol(); zapis("úkol schován") }
@@ -555,6 +561,7 @@ class Ctecka(
                 val radky = text.split('\n')
                 pruh?.ukazMenu(radky, view.box)
                 sender?.show(text, TvSender.partsJson(radky.map { Segment(null, it) }), look(null, view.box))
+                (view.items + listOfNotNull(view.title, view.description)).forEach { sber(cz.recaption.core.LineBank.MENU, null, it) }
                 hlas("menu ${view.kind}: ${view.items.joinToString(", ")} · vybraná ${view.selected} (${m.ms} ms)")
             }
             // titulky se během menu nečtou – po zavření menu začne čtení od začátku; úkol se v menu schová
@@ -584,6 +591,7 @@ class Ctecka(
             val v = vzhled()
             val px = Math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).coerceIn(22, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, 0).coerceAtLeast(22))
             sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
+            sber(cz.recaption.core.LineBank.TIP, null, t.text)
             hlas("tip: ${t.text}  →  $pr (${m.ms} ms)")
         }
 
