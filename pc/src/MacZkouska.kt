@@ -135,6 +135,12 @@ object MacZkouska {
             Thread.sleep(2500)
             (MacPruh.stav == "nastaveno" && pruh.obdelnik() != null) to "${MacPruh.stav} · ${pruh.obdelnik()}"
         }
+        zkus("celá obrazovka: horní lišta a Dock se schovají a vrátí") {
+            MacCelaObrazovka.prepni(true); Thread.sleep(800)
+            val skryto = MacCelaObrazovka.stav
+            MacCelaObrazovka.prepni(false); Thread.sleep(800)
+            (skryto == "skryto" && MacCelaObrazovka.stav == "vráceno") to "$skryto · ${MacCelaObrazovka.stav}"
+        }
         SwingUtilities.invokeAndWait { okno?.dispose() }
     }
 
