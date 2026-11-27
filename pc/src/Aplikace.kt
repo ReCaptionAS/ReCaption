@@ -994,8 +994,9 @@ private class Aplikace {
             return
         }
         if (!nast.ctecka) {
-            javax.swing.JOptionPane.showMessageDialog(okno, "<html>Zatím jen pro <b>Čtečku pro TV</b> (⚙ → Použití).<br>" +
-                "Herním účtem by spojení PS5 vzalo ovladač.</html>", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+            javax.swing.JOptionPane.showMessageDialog(okno, TextyPc.dlg("<html>Zatím jen pro <b>Čtečku pro TV</b> (⚙ → Použití).<br>" +
+                "Herním účtem by spojení PS5 vzalo ovladač.</html>", "<html>For now only for the <b>TV reader</b> (⚙ → Use).<br>" +
+                "With the gaming account the connection would take the PS5 controller.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
             return
         }
         val k = vybranaKonzole() ?: run { sparovat(); return }
@@ -1454,7 +1455,11 @@ private class Aplikace {
                         "ReCaption se k PS5 připojí sám, bez programu chiaki-ng. Spárování zůstává stejné.<br><br>" +
                         "Čtečka pro TV: jako telefon – obraz se na PC neukazuje, jen se z něj čtou titulky.<br>" +
                         "Hraji na PC: hra v okně ReCaptionu se zvukem, ovladač Xbox (XInput).<br>" +
-                        "F11 nebo dvojklik = celá obrazovka · Back = touchpad (mapa) · Back + Start = tlačítko PS.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                        "F11 nebo dvojklik = celá obrazovka · Back = touchpad (mapa) · Back + Start = tlačítko PS.</html>").let { cs -> TextyPc.dlg(cs, Os.text(
+                    "<html><b>Built-in PS5 connection</b> (experimental)<br><br>ReCaption connects to the PS5 by itself, without chiaki-ng. " +
+                        "Pairing stays the same.<br><br>TV reader: like a phone – the picture is not shown on the PC, subtitles are only read from it.<br>" +
+                        "Playing on PC: the game in a ReCaption window with sound; Xbox controller, DualSense or DualShock 4.<br>" +
+                        "F11 or double-click = full screen · Back = touchpad (map) · Back + Start = PS button.</html>")) }, "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 obnovDomu()
             })
             // hlasitost zvuku z PS5 – jen hraní na PC s vestavěným spojením (čtečka zvuk nepouští)
@@ -1464,9 +1469,11 @@ private class Aplikace {
             }.also { jenPc += it })
             add(volba("Probouzet PlayStation", listOf("Ne", "Ano"), { if (nast.probouzet) 1 else 0 }) {
                 nast.probouzet = it == 1
-                if (nast.probouzet) javax.swing.JOptionPane.showMessageDialog(okno, "<html><b>Probouzet PlayStation</b><br><br>" +
+                if (nast.probouzet) javax.swing.JOptionPane.showMessageDialog(okno, TextyPc.dlg("<html><b>Probouzet PlayStation</b><br><br>" +
                     "Čtečka PS5 z klidového režimu probudí sama. PS5 se pak zapne na účtu pro ReCaption –<br>" +
-                    "pro hraní je potřeba přepnout na herní účet. Bez volby se čeká na zapnutí ovladačem.</html>", "ReCaption",
+                    "pro hraní je potřeba přepnout na herní účet. Bez volby se čeká na zapnutí ovladačem.</html>",
+                    "<html><b>Wake the PlayStation</b><br><br>The reader wakes the PS5 from rest mode by itself. The PS5 then turns on with the " +
+                    "account for ReCaption –<br>switch to the gaming account to play. Without this option it waits for the controller.</html>"), "ReCaption",
                     javax.swing.JOptionPane.PLAIN_MESSAGE)
             }.also { jenCtecka += it })
             add(volba(Os.text("Nezhasínat PC při překladu"), listOf("Ne", "Ano"), { if (nast.nezhasinat) 1 else 0 }) {
@@ -1475,7 +1482,10 @@ private class Aplikace {
                     "<html><b>Nezhasínat PC při překladu</b><br><br>" +
                         "Dokud běží překlad, PC neusne a displej nezhasne ani se nezamkne.<br>" +
                         "Jinak se čtení okna chiaki-ng zastaví nebo zpomalí.<br>" +
-                        "Po zastavení překladu nebo zavření ReCaptionu platí zase nastavení systému.</html>"),
+                        "Po zastavení překladu nebo zavření ReCaptionu platí zase nastavení systému.</html>").let { cs -> TextyPc.dlg(cs, Os.text(
+                    "<html><b>Keep PC awake while translating</b><br><br>While translating, the PC does not sleep and the screen does not turn off or lock.<br>" +
+                        "Otherwise reading the chiaki-ng window stops or slows down.<br>" +
+                        "After stopping or closing ReCaption the system settings apply again.</html>")) },
                     "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 hlidejSpanek()
             })
@@ -1522,9 +1532,11 @@ private class Aplikace {
             }.also { radky += it })
             add(volba("Rychlejší čtení", listOf("Ano", "Ne"), { if (nast.rychle) 0 else 1 }) {
                 nast.rychle = it == 0
-                if (nast.rychle) javax.swing.JOptionPane.showMessageDialog(okno, "<html><b>Rychlejší čtení</b><br><br>" +
+                if (nast.rychle) javax.swing.JOptionPane.showMessageDialog(okno, TextyPc.dlg("<html><b>Rychlejší čtení</b><br><br>" +
                     "Čte se jen pás s textem místo celé spodní třetiny obrazu – čtení je rychlejší,<br>" +
-                    "ale může být chybovější a u delších řádků občas vynechá překlad.</html>", "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
+                    "ale může být chybovější a u delších řádků občas vynechá překlad.</html>", "<html><b>Faster reading</b><br><br>" +
+                    "Only the band with text is read instead of the whole bottom third – reading is faster,<br>" +
+                    "but it can make more mistakes and with longer lines sometimes skip a translation.</html>"), "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
                 restart()
             })
             add(Radek("Vlastní slovník", { Glossary.parseUser(nast.slovnik(nast.jazyk)).size.let { if (it == 0) "prázdný" else "$it" } }) { r ->
@@ -1721,7 +1733,12 @@ private class Aplikace {
                 "a překlad pošle do aplikace ReCaption v TV.<br><br>" +
                 "PS5 se pro čtečku páruje zvlášť tímto druhým účtem · spárování pro hraní na PC zůstává.<br>" +
                 "PS5 se nebudí · připojení až po zapnutí ovladačem.<br>" +
-                "Okno chiaki-ng smí být za jinými okny, ne minimalizované · zvuk z PC vypnutý.</html>"),
+                "Okno chiaki-ng smí být za jinými okny, ne minimalizované · zvuk z PC vypnutý.</html>").let { cs -> TextyPc.dlg(cs, Os.text(
+            "<html><b>TV reader for LG / Samsung</b><br><br>The game goes from the PS5 to the TV and you keep playing on the " +
+                "${Parovani.ZELENA} gaming account.<br>The PC connects via Remote Play with the ${Parovani.MODRA} account for ReCaption " +
+                "(second user on the PS5)<br>and sends the translation to the ReCaption app on the TV.<br><br>" +
+                "The PS5 is paired separately for the reader with this second account · pairing for playing on PC stays.<br>" +
+                "The PS5 is not woken · it connects after you turn it on with the controller.</html>")) },
             "ReCaption", javax.swing.JOptionPane.PLAIN_MESSAGE)
     }
 

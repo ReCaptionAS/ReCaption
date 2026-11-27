@@ -14,6 +14,9 @@ internal object TextyPc {
     /** Jazyk okna jako [cz.recaption.core.Lang] – pro texty ze společného jádra (`I18n.t`), které mají všech 11 jazyků. */
     val lang: cz.recaption.core.Lang get() = cz.recaption.core.Lang.values().firstOrNull { it.code == jazyk } ?: cz.recaption.core.Lang.EN
 
+    /** Delší text (dialog): česky pro češtinu a slovenštinu, jinak anglicky. */
+    fun dlg(cs: String, en: String): String = if (jazyk == "cs" || jazyk == "sk") cs else en
+
     /** „Krok 3 z 6“ v jazyce okna (záhlaví průvodce). */
     fun krok(i: Int, n: Int): String = when (jazyk) {
         "cs", "sk" -> "Krok $i z $n"; "de" -> "Schritt $i von $n"; "pl" -> "Krok $i z $n"; "hu" -> "$i. lépés / $n"
