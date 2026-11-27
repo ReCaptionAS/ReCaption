@@ -143,7 +143,11 @@ workflows:
           brew install ninja protobuf > /dev/null || true
           python3 -m venv /tmp/rp-venv && /tmp/rp-venv/bin/pip -q install protobuf
           PYTHON=/tmp/rp-venv/bin/python bash pc/chiaki/sestav.sh
+          # jen systémové knihovny a frameworky (nic z Homebrew) – jako v mac.yml
+          otool -L pc/chiaki/build/librecaption_rp.dylib
+          if otool -L pc/chiaki/build/librecaption_rp.dylib | grep -E "/opt/homebrew|/usr/local"; then echo "knihovna závisí na Homebrew"; exit 1; fi
           cp pc/chiaki/build/librecaption_rp.dylib pc/build/install/recaption-pc/lib/
+          java "-Drecaption.pc=pc/build/install/recaption-pc/lib" -cp "pc/build/install/recaption-pc/lib/*" cz.recaption.pc.MainKt --rp-zkouska
 
       - name: Aplikace ReCaption.app (Java uvnitř)
         script: |
@@ -179,6 +183,7 @@ workflows:
           PLIST=out/ReCaption.app/Contents/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERZE" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'ReCaption hledá v domácí síti PlayStation a televizi, které posílá překlad titulků.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'ReCaption čte ovladač (DualSense, Xbox) při hraní na Macu.'" "$PLIST"
           # místní podpis („ad hoc“) – bez něj by aplikaci Mac s Apple Silicon nespustil
           codesign --force --deep --sign - out/ReCaption.app
           codesign --verify --verbose=2 out/ReCaption.app
@@ -219,6 +224,6 @@ workflows:
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
           gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$CM_COMMIT" --prerelease --latest=false \
             --title "$NAZEV" \
-            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři. Sestaveno v Codemagicu."
+            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program chiaki-ng, který si ReCaption stáhne samo. Obojí vychází z chiaki-ng (AGPL-3.0); zdrojový kód je v tomto repozitáři. Sestaveno v Codemagicu."
     artifacts:
       - ReCaption-Mac.dmg
