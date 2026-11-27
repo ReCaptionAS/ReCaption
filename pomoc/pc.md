@@ -49,11 +49,23 @@ Na stránce **Domů**:
 6. Počítač nesmí usnout: na napájení a v ReCaptionu **⚙ → Použití → Nezhasínat PC při překladu · Ano** (dokud běží překlad,
    PC neusne a displej nezhasne; po Zastavit platí zase nastavení Windows).
 
+**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** – ReCaption se k PS5 připojí sám jako telefon,
+obraz se na PC neukazuje, jen se z něj čtou titulky. Když PS5 chce kód účtu (4 číslice), zeptá se okno ReCaptionu.
+
+Na Domů: **❚❚ Pozastavit** (překlad stojí, spojení s PS5 a TV zůstává) a **≡ Titulky ke čtení** (všechny repliky v pořadí).
+
 <a id="hrani"></a>
 ## 5. Hraní přímo na počítači
 
 **⚙ → Použití → Hraji na PC** a tlačítko **Hrát**: hra běží v okně chiaki-ng na počítači 🟢 herním účtem
 a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na PC, TV, nebo obojí).
+
+**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** → Hrát. Hra běží v okně ReCaptionu se zvukem
+(⚙ → Hlasitost hry). Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace), nebo klávesnice: WASD levá páčka, šipky
+směrový kříž, IJKL pravá páčka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. F11 nebo dvojklik = celá obrazovka.
+
+Co dalšího umí okno (stejně jako aplikace v telefonu): Nápověda, Titulky → Hra (menu, tipy, telefon ve hře, menu vpravo dole,
+pokyny u předmětů), vlastní slovník, ⚙ → O aplikaci → Jazyk aplikace.
 
 ---
 
