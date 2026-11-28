@@ -3217,8 +3217,10 @@ class MainActivity : Activity() {
             }
         }, "barpad"), 6)
         val hold = Prefs.holdMs(this)
-        add(tagged(ui.settingRow(t("l_hold"), if (hold == 0) t("off") else "+${hold / 1000} s") {
-            choose(t("l_hold"), Prefs.HOLD_TIMES.map { if (it == 0) t("off") else "+${it / 1000} s" }, Prefs.HOLD_TIMES.indexOf(hold)) { i ->
+        // +0,5 s (od 1.4.2): desetinná čárka/tečka podle jazyka zařízení, stejně jako u Nejkratší doby titulku
+        fun holdText(ms: Int) = if (ms == 0) t("off") else "+" + (if (ms % 1000 == 0) "${ms / 1000}" else "%.1f".format(ms / 1000f)) + " s"
+        add(tagged(ui.settingRow(t("l_hold"), holdText(hold)) {
+            choose(t("l_hold"), Prefs.HOLD_TIMES.map { holdText(it) }, Prefs.HOLD_TIMES.indexOf(hold)) { i ->
                 Prefs.setHoldMs(this, Prefs.HOLD_TIMES[i]); applyToService(); render(true)
             }
         }, "hold"), 6)

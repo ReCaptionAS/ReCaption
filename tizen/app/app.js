@@ -1994,14 +1994,32 @@
   // Záznam (tester 24. 11. 2026, firmware 04.60.92: spořič naskočil i s touhle službou) – dřív úplně tiché
   // try/catch, takže ze záznamu nešlo poznat, jestli se appka vůbec přihlásila, nebo jestli žádost přišla
   // a odpověď se neposlala včas. Teď SPORIC|přihlášeno/chyba/žádost/odpověď/chyba-odpovědi pro obě služby zvlášť.
+  // Odpověď TV na přihlášení k odběru (tester LG OLED48C5, webOS 11.2: TV při hře přešla do úsporného režimu
+  // a v záznamu o žádosti spořiče nic nebylo) – SPORIC|<služba>|televize: přijala / odmítla (kód, text chyby).
+  function sporicPrijeti(sluzba, m) {
+    if (!m || m.returnValue === undefined) { return false; }
+    if (m.returnValue) { zapis('SPORIC|' + sluzba + '|televize: přijala'); }
+    else {
+      zapis('SPORIC|' + sluzba + '|televize: odmítla (kód ' + (m.errorCode !== undefined ? m.errorCode : '?') +
+        (m.errorText ? ': ' + String(m.errorText).substring(0, 80) : '') + ')');
+    }
+    return true;
+  }
   function blokujSporicLuna() {
     if (typeof WebOSServiceBridge !== 'function') { zapis('SPORIC|bez WebOSServiceBridge'); return; }
+    // stálé přihlášení z platforma.js (od 1.5.44) – jeho odpověď si platforma.js schová, tady se zapíše
+    setTimeout(function () {
+      var o = window.ReCaptionSporicOdpoved;
+      if (!sporicPrijeti('stale', o)) { zapis('SPORIC|stale|televize: bez odpovědi'); }
+    }, 6000);
     function pretrvej(sluzba) {
       try {
         var bridge = new WebOSServiceBridge();
+        var prijeti = false;
         bridge.onservicecallback = function (zprava) {
           try {
             var m = JSON.parse(zprava);
+            if (!prijeti && m) { prijeti = sporicPrijeti(sluzba, m); }
             if (m && m.state === 'Active' && m.timestamp) {
               zapis('SPORIC|' + sluzba + '|žádost (timestamp=' + m.timestamp + ')');
               var odpoved = new WebOSServiceBridge();

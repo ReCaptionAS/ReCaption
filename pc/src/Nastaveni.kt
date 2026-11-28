@@ -222,7 +222,7 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
             "hu" to "Magyar", "uk" to "Українська", "es" to "Español", "fr" to "Français", "it" to "Italiano", "hi" to "हिन्दी")
         /** Stejné hodnoty jako `Prefs.MIN_SHOW_TIMES` / `Prefs.HOLD_TIMES` na Androidu. */
         val MIN_DOBY = listOf(0, 500, 1000, 1500, 2000, 3000)
-        val NECHAT_DELE = listOf(0, 1000, 2000)
+        val NECHAT_DELE = listOf(0, 500, 1000, 2000)
         val POZADI = cz.recaption.core.TvSettings.OPACITIES
         /** Stejné barvy jako na Android TV (Prefs.TEXT_COLORS). */
         val BARVY = listOf("Bílá" to 0xFFFFFF, "Žlutá" to 0xFFE066, "Zelená" to 0xA8F0A8, "Modrá" to 0x9FD8FF)

@@ -925,7 +925,7 @@ object FrontaVolby {
     val MIN: List<Int> = listOf(0, 500, 1000, 1500, 2000, 3000)
     const val MIN_VYCHOZI = 1000
     /** Nechat déle (ms) a výchozí +1 s – Prefs.HOLD_TIMES. */
-    val DELE: List<Int> = listOf(0, 1000, 2000)
+    val DELE: List<Int> = listOf(0, 500, 1000, 2000)
     const val DELE_VYCHOZI = 1000
 }
 
