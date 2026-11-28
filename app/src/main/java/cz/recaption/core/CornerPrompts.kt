@@ -123,7 +123,13 @@ object CornerPrompts {
     /** Šířka ikony aplikace před položkou i s mezerou (zlomek šířky; u testované hry ~0,02). */
     const val ICON_LEFT = 0.026f
     /** Výška písma překladu jako podíl rozestupu řádků. */
-    const val TEXT_FRAC = 0.47f
+    // od 1.4.2 0,38 (hlášení EZ3A-7RGB, majitel: „zbytečně vysoký podklad u překladu i písmo, zmenši obojí, podklad víc“; dřív 0,47)
+    const val TEXT_FRAC = 0.38f
+    /**
+     * Polovina výšky podkladu překladu „nad položkami“ (vlevo vedle položky) jako podíl rozestupu řádků – podklad těsně
+     * kolem písma s malým okrajem (od 1.4.2; dřív 0,45 = skoro celý rozestup). „Přes položky“ dál 0,45, ať zakryje originál.
+     */
+    const val BOX_HALF = 0.31f
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
     val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
@@ -397,7 +403,7 @@ object CornerPrompts {
                 val r = (it.left - 0.012f - (if (icon) ICON_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
-                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), it.center - 0.45f * step, r, it.center + 0.45f * step)
+                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), it.center - BOX_HALF * step, r, it.center + BOX_HALF * step)
             }
         } else {
             val r = minOf(1f, v.right + 0.003f)
