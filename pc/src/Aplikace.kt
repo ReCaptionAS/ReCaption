@@ -713,6 +713,8 @@ private class Aplikace {
                 rPreklad.nastav(B.MUTED, "Překlad · ${jazyk().label} · DeepL nedostupný · offline")
             pripraveno -> rPreklad.nastav(B.OK, "Překlad · ${jazyk().label} · $rezim")
             pripravaChyba -> rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · chyba přípravy", "Zkusit znovu") { pripravit() }
+            Nastroje.modelNeuplny(nast.jazyk) ->
+                rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · neúplný", "Připravit") { pripravit() }
             else -> rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · chybí", "Připravit") { pripravit() }
         }
 
@@ -1278,6 +1280,12 @@ private class Aplikace {
         if (priprava?.isAlive == true) return
         pripravaChyba = false
         zapis("Příprava pro jazyk ${nast.jazyk}…")
+        // neúplný model (chybí soubor, přerušené stažení) smazat – příprava stáhne celý znovu
+        if (Nastroje.modelNeuplny(nast.jazyk)) {
+            val b = ModelArgos.balik(Nastroje.slozkaModelu(nast.jazyk))
+            zapis("Překladový model je neúplný (${b?.let { ModelArgos.chybi(it).joinToString() } ?: "prázdná složka"}) – stáhne se znovu.")
+            Nastroje.slozkaModelu(nast.jazyk).deleteRecursively()
+        }
         val p = runCatching {
             // balíček ke stažení má Python s knihovnami s sebou – příprava pak stáhne jen překladový model
             val pribaleny = Nastroje.pribaleny.exists()

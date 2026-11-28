@@ -40,8 +40,28 @@ if [ -z "${PYTHON}" ]; then
     "${PYTHON}" -m pip install -q ${KNIHOVNY}
 fi
 
+# Úplný model? Stejné soubory jako ModelArgos.kt (hlášení SYNE-GT35: chyběl bpe.model, čtení se nespustilo).
+model_uplny() {
+    BALIK=""
+    for D in "${1}"/*/; do
+        if [ -d "${D}" ]; then BALIK="${D%/}"; break; fi
+    done
+    [ -n "${BALIK}" ] || return 1
+    for S in bpe.model model/model.bin; do
+        [ -s "${BALIK}/${S}" ] || return 1
+    done
+    for F in "${BALIK}"/model/*vocabulary*; do
+        if [ -s "${F}" ]; then return 0; fi
+    done
+    return 1
+}
+
 MODEL="${SLOZKA}/modely/en_${JAZYK}"
-if [ ! -d "${MODEL}" ] || [ -z "$(ls -A "${MODEL}" 2>/dev/null)" ]; then
+if [ -e "${MODEL}" ] && ! model_uplny "${MODEL}"; then
+    echo "Překladový model je neúplný – stáhne se znovu."
+    rm -rf "${MODEL}"
+fi
+if [ ! -d "${MODEL}" ]; then
     DOCASNE="$(mktemp -d "${SLOZKA}/modely/stahovani.XXXXXX")"
     trap 'rm -rf "${DOCASNE}"' EXIT
     echo "Hledám překladový model pro jazyk ${JAZYK}…"
@@ -66,6 +86,10 @@ for b in json.load(open(sys.argv[1], encoding="utf-8")):
 import sys, zipfile
 zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])
 ' "${DOCASNE}/model.zip" "${DOCASNE}/model"
+    if ! model_uplny "${DOCASNE}/model"; then
+        echo "Stažený překladový model je neúplný."
+        exit 1
+    fi
     rm -rf "${MODEL}"
     mv "${DOCASNE}/model" "${MODEL}"
 fi
