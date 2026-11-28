@@ -87,7 +87,10 @@ class DiagActivity : Activity() {
         // celé hlášení (jako soubor) do schránky nebo přes Sdílet – záloha, když nejde záznam v síti
         // do telefonu přes čtvereček (stejná Wi-Fi) – hráč pak hlášení pošle autorovi chatem nebo e-mailem
         // na úložiště vývojáře s kódem (ReportSender, core/ReportUpload.kt) – i s dávkou snímků ze hry
-        buttons.addView(ui.button(tx("snd_btn")) { ReportSender.open(this, ui, report.full) }.apply { tag = "diagsend" }, gap())
+        buttons.addView(ui.button(tx("snd_btn")) { ReportSender.open(this, ui, report.full) }.apply {
+            tag = "diagsend"
+            ReportSender.holdImportant(this) { ReportSender.open(this@DiagActivity, ui, report.full, important = true) }   // skrytá hvězdička
+        }, gap())
         buttons.addView(ui.button(tx("zz_qr_btn")) { NetLogShare.showQr(this, ui) }.apply { tag = "diagqr" }, gap())
         buttons.addView(ui.button(tx("zz_copy")) { NetLogShare.copy(this, report.full) }.apply { tag = "diagcopy" }, gap())
         buttons.addView(ui.button(tx("zz_share")) { NetLogShare.share(this, report.full) }.apply { tag = "diagshare" }, gap())

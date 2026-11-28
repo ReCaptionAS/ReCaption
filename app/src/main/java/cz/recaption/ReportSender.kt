@@ -55,6 +55,8 @@ class ReportSender private constructor(
     private val direct: Boolean = false,
     /** Po zavření dialogu (hlavní vlákno) – Domů se překreslí (odeslaná dávka je pryč). */
     private val onClose: (() -> Unit)? = null,
+    /** Spuštěno podržením tlačítka ([holdImportant]) – odeslání s hvězdičkou. */
+    startImportant: Boolean = false,
 ) {
 
     companion object {
@@ -62,7 +64,30 @@ class ReportSender private constructor(
         private const val STALL_MS = 45_000L
         /** Historie ručních odeslání a kód naposledy odeslaného ([cz.recaption.core.ReportThrottle]). */
         private const val THROTTLE_PREFS = "odesilani"
-        const val IMPORTANT_HOLD_MS = 3000L
+        const val IMPORTANT_HOLD_MS = 2000L
+
+        /**
+         * Skrytá hvězdička (28. 11. 2026, přání majitele – dřív jen podržení Odeslat v dialogu): podržení tlačítka, kterým
+         * se odesílání spouští (Domů / ⚙ Odeslat, Poslat vývojáři, i Odeslat v dialogu), na [IMPORTANT_HOLD_MS] = krátké
+         * zavibrování a [go] (odeslání jako důležité); obyčejné klepnutí pak už neproběhne. Krátké klepnutí beze změny.
+         */
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        fun holdImportant(v: View, go: () -> Unit) {
+            val main = Handler(Looper.getMainLooper())
+            var held = false
+            val hold = Runnable { held = true; v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); go() }
+            v.setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> { held = false; main.postDelayed(hold, IMPORTANT_HOLD_MS) }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        main.removeCallbacks(hold)
+                        // po podržení klepnutí spolknout (jinak by se odeslání spustilo podruhé / otevřel dialog)
+                        if (held) { held = false; v.isPressed = false; return@setOnTouchListener true }
+                    }
+                }
+                false
+            }
+        }
 
         /** Právě otevřený dialog – druhý se neotevře (jeden soubor ZIP, jedno odesílání). */
         @Volatile private var open: ReportSender? = null
@@ -82,9 +107,9 @@ class ReportSender private constructor(
         /** Obrazovka zaniká: její dialog zavřít (jinak by po ní zůstalo viset okno). */
         fun closeFor(a: Activity) { open?.takeIf { it.a === a }?.let { it.close(); if (open === it) open = null } }
 
-        fun open(a: Activity, ui: Ui, reportText: String? = null) {
+        fun open(a: Activity, ui: Ui, reportText: String? = null, important: Boolean = false) {
             if (busy(a)) return
-            ReportSender(a, ui, reportText).also { open = it }.start()
+            ReportSender(a, ui, reportText, startImportant = important).also { open = it }.start()
         }
 
         /**
@@ -92,9 +117,9 @@ class ReportSender private constructor(
          * snímků s hlášením hned po zjištění serveru, bez volby a potvrzení; pak kód se Zkopírovat jako obvykle.
          * Bez hotové dávky jde jen hlášení. [onClose] = po zavření dialogu.
          */
-        fun sendLatest(a: Activity, ui: Ui, onClose: (() -> Unit)? = null) {
+        fun sendLatest(a: Activity, ui: Ui, important: Boolean = false, onClose: (() -> Unit)? = null) {
             if (busy(a)) return
-            ReportSender(a, ui, null, direct = true, onClose = onClose).also { open = it }.start()
+            ReportSender(a, ui, null, direct = true, onClose = onClose, startImportant = important).also { open = it }.start()
         }
 
     }
@@ -117,9 +142,9 @@ class ReportSender private constructor(
     @Volatile private var lastBar = -1
     /** Nepovinný popis od testera (⚙ → Poslat vývojáři), ať se nezapomene při Zkusit znovu. */
     private var descDraft = ""
-    /** Skrytá hvězdička (27. 11. 2026, přání majitele): podržení „Odeslat“ 3 s pošle hlášení rovnou jako důležité.
-     *  Nikde se nenabízí – ví o ní jen majitel. Takové odeslání nebrzdí ani pojistka proti zahlcení. */
-    private var important = false
+    /** Skrytá hvězdička (27. 11. 2026, přání majitele): podržení tlačítka odeslání 2 s ([holdImportant]) pošle hlášení
+     *  jako důležité. Nikde se nenabízí – ví o ní jen majitel. Takové odeslání nebrzdí ani pojistka proti zahlcení. */
+    private var important = startImportant.also { if (it) DiagLog.add("SEND|podrženo – s hvězdičkou") }
     /** Kategorie situace (multi-select, výchozí všechny), ať se nezapomenou při Zkusit znovu. */
     // výchozí nic (přání majitele 27. 11. 2026) – neoznačené = „-“; „Vše“ označí / odznačí všechny najednou
     private var categories: MutableSet<ReportUpload.Category> = mutableSetOf()
@@ -267,9 +292,8 @@ class ReportSender private constructor(
         val marks = HashMap<ReportUpload.Category, TextView>()
         val catRows = ReportUpload.Category.values().map { categoryRow(it, marks) }
         val allRow = allCategoriesRow(marks)
-        important = false
-        val send = ui.button(t("snd_send"), primary = true) { if (!important) { descDraft = desc.text.toString(); send(b) } }
-        holdToStar(send) { descDraft = desc.text.toString(); send(b) }
+        val send = ui.button(t("snd_send"), primary = true) { descDraft = desc.text.toString(); send(b) }
+        holdImportant(send) { if (!important) { important = true; log("podrženo – s hvězdičkou") }; descDraft = desc.text.toString(); send(b) }
         page(line(what), desc, line(t("snd_cat_h"), 14f, Theme.MUTED, top = 14),
             allRow, *catRows.toTypedArray(), line(t("snd_private"), 14f, Theme.MUTED, top = 8),
             buttons = listOf(send, cancelButton()), focus = desc)
@@ -373,24 +397,6 @@ class ReportSender private constructor(
                 }
             }
         }, "tp-odeslani").apply { isDaemon = true; start() }
-    }
-
-    /** Podržení tlačítka [IMPORTANT_HOLD_MS] = odeslat s hvězdičkou (krátké zavibrování, pak rovnou odeslání; klik se pak už nepočítá). */
-    @android.annotation.SuppressLint("ClickableViewAccessibility")
-    private fun holdToStar(v: View, go: () -> Unit) {
-        val hold = Runnable {
-            important = true
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            log("podrženo – s hvězdičkou")
-            go()
-        }
-        v.setOnTouchListener { _, e ->
-            when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> main.postDelayed(hold, IMPORTANT_HOLD_MS)
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> main.removeCallbacks(hold)
-            }
-            false
-        }
     }
 
     /** Zkusit znovu: ze zkratky rovnou odeslat, jinak zpět na potvrzení. */

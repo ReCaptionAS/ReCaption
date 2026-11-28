@@ -1894,7 +1894,11 @@ class MainActivity : Activity() {
             tagged(mediaButton(STOP, if (active) STOP_RED else null, t("sn_n_stop")) { if (active) toggle() }, "hsnap_stop"))
         items += if (ready) tagged(mediaButton(t("snd_home_send"), SEND_BLUE, t("snd_home_send")) {
             ReportSender.sendLatest(this, ui) { if (section == Section.HOME) render(keepFocus = true) }
-        }.apply { textSize = 17f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }, "hsnap_send")
+        }.apply {
+            textSize = 17f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            // skrytá hvězdička: podržení 2 s = odeslat jako důležité
+            ReportSender.holdImportant(this) { ReportSender.sendLatest(this@MainActivity, ui, important = true) { if (section == Section.HOME) render(keepFocus = true) } }
+        }, "hsnap_send")
             else mediaButton(t("snd_home_send"), null, t("snd_home_send")) {}.apply { textSize = 17f }
         card.addView(mediaRow(items), ui.lp(top = 10).apply { bottomMargin = ui.dp(4) })
     }
@@ -3488,7 +3492,11 @@ class MainActivity : Activity() {
             tagged(mediaButton(STOP, if (active) STOP_RED else null, t("sn_n_stop")) { if (active) toggle() }, "snimky_stop"))
         items += if (ready) tagged(mediaButton(t("snd_home_send"), SEND_BLUE, t("snd_home_send")) {
             ReportSender.sendLatest(this, ui) { if (section == Section.SETTINGS) render(keepFocus = true) }
-        }.apply { textSize = 17f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }, "snimky_send")
+        }.apply {
+            textSize = 17f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            // skrytá hvězdička: podržení 2 s = odeslat jako důležité
+            ReportSender.holdImportant(this) { ReportSender.sendLatest(this@MainActivity, ui, important = true) { if (section == Section.SETTINGS) render(keepFocus = true) } }
+        }, "snimky_send")
             else mediaButton(t("snd_home_send"), null, t("snd_home_send")) {}.apply { textSize = 17f }
         add(mediaRow(items), 10)
         if (saved != null && saved.first > 0) add(ui.text(t("sn_saved").replace("%b", saved.first.toString())
@@ -3597,7 +3605,8 @@ class MainActivity : Activity() {
         // pořadí od 27. 11. 2026: přepínače nahoře, pak lišta snímků, pak odkazy, mazání naposled
         snapRow()
         // hlášení vývojáři přes internet, výsledkem je kód (ReportSender; tester může přidat dávku snímků)
-        add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }, "rsend"), 12)
+        add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }
+            .also { v -> ReportSender.holdImportant(v) { ReportSender.open(this, ui, important = true) } }, "rsend"), 12)
         add(tagged(ui.settingRow(t("snap_row"), "›") { SnapSaver.open(this) }, "snapsave"), 8)
         // destruktivní akce úplně naposled v celé skupině (přání majitele 25. 11. 2026)
         snapDeleteRow()
