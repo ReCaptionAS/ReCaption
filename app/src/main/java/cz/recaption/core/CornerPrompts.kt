@@ -164,7 +164,9 @@ object CornerPrompts {
     /** Za příponou smí být jen zbytky ikon („SPEED1/2/3L2R2“ – dvě ikony slepené). */
     private val REST = Regex("^([lr][12li]|[o0x9c])*$")
     /** Zbytky ikony tlačítka za textem: „(9)“, „©“, „@“, „L2“, „R1“, „Ll“, „X“, „O“. */
-    private val JUNK = Regex("^(\\(.{0,3}\\)?|\\(|[©@®°•×△□○◯]+|[OoXx0]|[LR][12lI]|Ll|Rl)$")
+    private val JUNK = Regex("^(\\(.{0,3}\\)?|\\(|[©@®°•×△□○◯]+|[OoXx0]|[(\\[]?[LR][12lI][)\\]]?|Ll|Rl)$")
+    /** Ikona s číslicí přilepená k poslednímu slovu neznámé položky („EATR1“, „EATR1)“) – číslice ve slově nebývá. */
+    private val GLUED = Regex("^([A-Z]{2,})[(\\[]?([LR][12])[)\\]]?$")
     /** Totéž přilepené k poslednímu slovu (po [compact]): „TAUNTO“, „MARKERSR1“. */
     private val TAIL = Regex("^([o0x9c]|[lr][12li])$")
 
@@ -196,9 +198,22 @@ object CornerPrompts {
             if (gap in 0.040f..0.070f || gap in 0.085f..0.135f) { stack += c; prev = it }
             else if (gap > 0.135f) break
         }
-        // aspoň jedna známá položka; obecné (BACK, SELECT, EXIT – bývají skoro všude) stačí jen dvě
-        val known = stack.filter { it.first.known }.map { it.first.text }
-        if (known.isEmpty() || (known.all { it in GENERIC } && known.size < 2)) return null
+        // od 1.4.2 i bez položky ze slovníku hry (hlášení GPCS-W64C: u zvířat „PRAISE / SCOLD / STUDY / CAT“, v rozhovoru
+        // „QUESTION / THREATEN / ZACH“, sám „DROP“ – nic z toho profil neznal a ovládání se vůbec neukázalo): seznam aspoň
+        // dvou položek pod sebou (verzálky, společný pravý okraj, rozestup ovládání) stačí tvarem; jediná položka jen
+        // známá (ne obecná – BACK, SELECT, EXIT bývají skoro všude), nebo se zbytkem ikony tlačítka za textem
+        if (stack.size == 1) {
+            val (it, line) = stack[0]
+            val iconSeen = it.icon != null || compact(line.text).length > compact(it.text + it.suffix).length ||
+                zone.any { o -> o !== line && o.left >= it.right * w - w * 0.01f && o.left <= it.right * w + w * 0.05f &&
+                    kotlin.math.abs((o.top + o.bottom) / 2f - it.center * h) < (it.bottom - it.top) * h / 2f }
+            val ok = if (it.known) it.text !in GENERIC else iconSeen
+            if (!ok) return null
+        } else {
+            // „ZIPLINE / BACK“ (nápis nad obecnou položkou) ne: buď konkrétní známá položka, dvě obecné, nebo dvě neznámé
+            val generic = stack.count { it.first.known && it.first.text in GENERIC }
+            if (stack.none { it.first.known && it.first.text !in GENERIC } && generic < 2 && stack.size - generic < 2) return null
+        }
         // vodorovná lišta: vedle položky (vlevo od ní, v pravé části obrazu) jiný text na stejném řádku
         for ((it, line) in stack) {
             val lh = (it.bottom - it.top) * h
@@ -297,11 +312,14 @@ object CornerPrompts {
             ButtonIcons.shoulder(tokens.last())?.let { icons.add(0, it) }
             tokens.removeAt(tokens.size - 1)
         }
+        tokens.lastOrNull()?.let { t -> GLUED.matchEntire(t)?.let { m ->
+            icons.add(0, m.groupValues[2]); tokens[tokens.size - 1] = m.groupValues[1] } }
         base = tokens.joinToString(" ")
         val ls = base.filter { it.isLetter() }
         if (ls.length < 2 || tokens.size > 4 || base.length > 30) return null
         if (ls.count { it.isUpperCase() } < ls.length * 0.8f) return null
-        if (base.any { it in ":.?!" }) return null
+        // otazník / tři tečky na konci smí (volby v rozhovoru „SERIOUSLY?“, „OKAY...“ – hlášení GPCS-W64C), uvnitř ne
+        if (base.trimEnd('?', '!', '.', '…', ' ').any { it in ":.?!" }) return null
         // pravý okraj i s hodnotou v závorce („GALLERY (3/32)“ – závorka je vpravo), bez zbytků ikon
         val rightWords = if (suffix.startsWith("(")) l.words.filter { wd -> !JUNK.matches(wd.text.trim()) &&
             (letters(wd.text) >= 2 || wd.text.any { it.isDigit() }) } else words
