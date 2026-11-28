@@ -14,6 +14,37 @@ data class Notice(val app: String, val text: String, val left: Float, val top: F
                   val lineH: Float = 0f)
 
 object PhoneNotice {
+    /** Písmo panelu s překladem (zlomek výšky obrazu) – stejné jako panel telefonu ([SubtitleOverlay.showPhone]). */
+    const val PANEL_FONT = 0.021f
+    /** Nejmenší šířka panelu (zlomek šířky). */
+    const val PANEL_MIN_W = 0.2f
+    /** Mezera mezi náhledem ve hře a panelem s překladem (zlomek výšky / šířky). */
+    const val PANEL_GAP = 0.012f
+    /** Panel nad náhledem jen tehdy, když se celý vejde pod tuto výšku (nahoře bývají peníze a ukazatele). */
+    const val PANEL_TOP_MIN = 0.2f
+
+    /**
+     * Kam panel s překladem náhledu (od 1.4.2, přání majitele: „určitě ne přes něj – nad nebo nalevo, podle toho, kde bývá
+     * místo“; dřív jeden řádek přímo přes originál, v TV uříznutý po 40 znacích): [left, top, right, bottom] zlomky obrazu.
+     * Nad náhledem (zarovnaný k jeho pravému okraji), když tam nic není ([occupied] = položky ovládání vpravo dole ve hře)
+     * a vejde se; jinak vlevo vedle náhledu, dole zarovnaný s ním. Výška = odhad podle délky překladu [chars] – panel ji
+     * nepřeroste (písmo se případně zmenší), takže nepřekryje náhled ani ovládání.
+     */
+    fun panelBox(n: Notice, chars: Int, occupied: List<FloatArray>, aspect: Float = 16f / 9f): FloatArray {
+        val px = PANEL_FONT
+        val width = maxOf(n.right - n.left, PANEL_MIN_W)
+        // vnitřní šířka v jednotkách výšky obrazu (okraje panelu a bubliny ~2,4 písma), průměrný znak ~0,55 písma
+        val inner = width * aspect - px * 2.4f
+        val perLine = maxOf(8, (inner / (px * 0.55f)).toInt())
+        val lines = maxOf(1, (chars + perLine - 1) / perLine)
+        val h = px * (3.8f + lines * 1.3f)
+        val above = floatArrayOf(n.right - width, n.top - PANEL_GAP - h, n.right, n.top - PANEL_GAP)
+        val free = occupied.none { o -> o.size >= 4 && o[0] < above[2] && o[2] > above[0] && o[1] < above[3] && o[3] > above[1] }
+        if (above[1] >= PANEL_TOP_MIN && free) return above
+        val r = n.left - PANEL_GAP
+        return floatArrayOf((r - width).coerceAtLeast(0f), (n.bottom - h).coerceAtLeast(PANEL_TOP_MIN), r, n.bottom)
+    }
+
     const val ZONE_L = 0.74f
     // od 1.00-rc21 i upozornění na SMS – bublina je výš (dávka N6CU-NTGR: y 0,83–0,92, pod ní příjemce do 0,97)
     const val ZONE_T = 0.78f
