@@ -276,10 +276,11 @@ object CornerPrompts {
             if (ws.zipWithNext().any { (a, b) -> b.left - a.right > lineH * 1.5f }) return BAR
         }
         // okraj kolečka ikony přečtený jako závorky („EAT (R1)“, „( R1 )“, „[L2]“) – ikona, ne text (od 1.4.2)
-        val raw = ButtonIcons.bare(l.text.trim())
+        // (všechna tlačítka z [ButtonIcons.BUTTONS] – ikona se nekreslí, ale do textu položky a překladu nepatří)
+        val (raw, rimmed) = ButtonIcons.strip(l.text.trim())
         var base = raw
         var suffix = ""
-        val icons = ArrayList<String>()
+        val icons = ArrayList<String>(rimmed.filter { it in ButtonIcons.KNOWN })
         SUFFIX.find(raw)?.let { m ->
             val rest = compact(raw.substring(m.range.last + 1))
             if (m.value.any { it.isDigit() } && rest.length <= 6 && REST.matches(rest)) {

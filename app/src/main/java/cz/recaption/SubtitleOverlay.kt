@@ -539,7 +539,9 @@ class SubtitleOverlay(
                      titleBox: FloatArray? = null, titleLine: Float = 0f,
                      list: List<String> = emptyList(), listBox: FloatArray? = null, listStep: Float = 0f,
                      /** Pozadí 0–100 % (tipy hry plnější – [cz.recaption.core.GameMenu.TIP_BG], od 1.4-rc17). */
-                     bg: Int = cz.recaption.core.GameMenu.SETTINGS_BG) {
+                     bg: Int = cz.recaption.core.GameMenu.SETTINGS_BG,
+                     /** Barva podkladu 0xRRGGBB (tipy hry šedomodře jako ve hře – [cz.recaption.core.GameMenu.TIP_COLOR], od 1.4.2); 0 = černá. */
+                     bgColor: Int = 0) {
         val tvMax = TvLook.textPx(textSize, 0)
         val tvPx = if (lineHeight > 0f) Math.round(lineHeight * TvLook.SCREEN_H * 1.1f).coerceIn(22, tvMax.coerceAtLeast(22)) else tvMax
         // nadpis zvlášť nad anglickým nadpisem (od 0.97.102, přání majitele: nadpis nad nadpis, popis pod popis, jiná velikost)
@@ -547,7 +549,7 @@ class SubtitleOverlay(
         val tvTitlePx = if (titleLine > 0f) Math.round(titleLine * TvLook.SCREEN_H * 1.15f).coerceIn(tvPx + 4, maxOf(tvPx + 4, (tvMax * 1.3f).toInt())) else tvPx + 6
         // panel telefonu (od 0.97.95) bíle jako texty hry, ne barvou titulků (žlutá bez pozadí byla nečitelná)
         onMenuDesc?.invoke(TvSender.menuDescMessage(title, text, box, tvPx, bg, if (white) "#FFFFFF" else cz.recaption.core.GameMenu.TINT_HEX,
-            if (apart) titleBox else null, tvTitlePx, list, listBox, Math.round(listStep * TvLook.SCREEN_H)))
+            if (apart) titleBox else null, tvTitlePx, list, listBox, Math.round(listStep * TvLook.SCREEN_H), podklad = bgColor))
         showMenuTitle(if (apart) title else null, titleBox, titleLine, white)
         showMenuItems(list, listBox, listStep, white)
         val sb = SpannableStringBuilder()
@@ -563,7 +565,8 @@ class SubtitleOverlay(
             val px = if (lineHeight > 0f) (lineHeight * screenH * 1.1f).coerceIn(0.02f * screenH, maxOf(maxPx, 0.02f * screenH)) else maxPx
             v.setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
             v.setTextColor(if (white) Color.WHITE else cz.recaption.core.GameMenu.TINT)   // menu hry světle žlutě (od 1.0.1)
-            (v.background as? GradientDrawable)?.setColor(Color.argb((255 * bg / 100).coerceIn(0, 255), 0, 0, 0))
+            (v.background as? GradientDrawable)?.setColor(Color.argb((255 * bg / 100).coerceIn(0, 255),
+                (bgColor shr 16) and 0xFF, (bgColor shr 8) and 0xFF, bgColor and 0xFF))
             val em = v.textSize
             v.setPadding((em * 0.5f).toInt(), (em * 0.3f).toInt(), (em * 0.5f).toInt(), (em * 0.35f).toInt())
             v.text = sb

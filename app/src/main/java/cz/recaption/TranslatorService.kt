@@ -2061,7 +2061,8 @@ class TranslatorService : Service() {
         if (paused || gen != tipGen || menuShown) return
         tipShown = true
         // tipy světle žlutě jako překlad menu (od 1.0.1, přání majitele; dřív bíle)
-        ov.showMenuDesc(null, tr, H.place(tip), tip.lineH * 0.95f, bg = cz.recaption.core.GameMenu.TIP_BG)
+        ov.showMenuDesc(null, tr, H.place(tip), tip.lineH * 0.95f, bg = cz.recaption.core.GameMenu.TIP_BG,
+            bgColor = cz.recaption.core.GameMenu.TIP_COLOR)
         collectTexts(cz.recaption.core.LineBank.TIP, listOf(tip.text))
         tp("TIP|show|radku=${tip.lines}|ocr=${SystemClock.uptimeMillis() - t0}ms|" + tip.text.take(160))
     }

@@ -751,6 +751,11 @@ object GameMenu {
      */
     /** Pozadí překladu tipů hry (od 1.4-rc17, majitel: „ve hře mají plnější podklad“). */
     const val TIP_BG = 70
+    /**
+     * Barva podkladu překladu tipů (od 1.4.2, majitel: „originál má trochu světlejší, poloprůhledný podklad“ – černá
+     * na tmavé scéně splývala a panel nebyl vidět): šedomodrá jako podklad tipu ve hře.
+     */
+    const val TIP_COLOR = 0x46505F
     const val SETTINGS_BG = 40   // od 1.00-rc24 40 % (majitel: „průhlednost uber 10 %“)
 
     /**

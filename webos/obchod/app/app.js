@@ -458,6 +458,13 @@
     return /^#[0-9A-Fa-f]{6}$/.test(b) ? b : '';
   }
 
+  // "#RRGGBB" + neprůhlednost 0–100 → rgba(); neplatná barva = černá (od 1.6.10)
+  function podkladRgba(b, pozadi) {
+    var h = barvaJmena(b), r = 0, g = 0, m = 0;
+    if (h) { r = parseInt(h.substring(1, 3), 16); g = parseInt(h.substring(3, 5), 16); m = parseInt(h.substring(5, 7), 16); }
+    return 'rgba(' + r + ',' + g + ',' + m + ',' + (pozadi / 100) + ')';
+  }
+
   // ---- Směr textu (hebrejština, od přípravy jazyků 23. 11. 2026) -------
   // Řádek s písmem psaným zprava doleva dostane dir="rtl" – celý řádek zprava doleva i se jménem „LUCIA:“
   // na začátku a tečkou na správné straně (stejné pravidlo jako core/Bidi.kt a TEXT_DIRECTION_ANY_RTL na Androidu;
@@ -1286,7 +1293,8 @@
     smer(u, nadpis + text);
     barva = barvaJmena(z.barva);
     s.color = barva || '#FFFFFF';
-    s.background = 'rgba(0,0,0,' + (cislo(z.pozadi, 0, 100, 90) / 100) + ')';
+    // barva podkladu (od 1.6.10, tipy hry šedomodře jako ve hře – "podklad":"#RRGGBB"); bez ní černá
+    s.background = podkladRgba(z.podklad, cislo(z.pozadi, 0, 100, 90));
     s.fontSize = cislo(z.pismo, 16, 120, 32) + 'px';
     w = Math.max(200, Math.round((m[2] - m[0]) * W));
     s.width = w + 'px';
