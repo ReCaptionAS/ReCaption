@@ -51,6 +51,10 @@
       ss_cas: 'Čas',
       ss_zaznam: 'Záznam',
       ss_ovladani: 'OK / Zpět: zavřít',
+      ss_sluzba: 'Služba v TV',
+      ss_sl_ok: 'poslouchá',
+      ss_sl_chyba: 'nejde',
+      ss_zesite: 'Telefon se ohlásil z',
       kd_otazka: 'Ukončit ReCaption?',
       kd_ano: 'Ukončit',
       kd_ne: 'Zůstat',
@@ -125,6 +129,10 @@
       ss_cas: 'Time',
       ss_zaznam: 'Log',
       ss_ovladani: 'OK / Back: close',
+      ss_sluzba: 'TV service',
+      ss_sl_ok: 'listening',
+      ss_sl_chyba: 'not available',
+      ss_zesite: 'Phone announced from',
       kd_otazka: 'Exit ReCaption?',
       kd_ano: 'Exit',
       kd_ne: 'Stay',
@@ -2061,7 +2069,33 @@
   }
 
   // Údaje o síti televize pro přehled Stav spojení (vyplní je hledání).
-  var sitTv = { ip: '', maska: '', rozsah: '' };
+  var sitTv = { ip: '', maska: '', rozsah: '', sluzba: '', zeSite: '' };
+
+  // Služba na pozadí v TV LG (od 1.6.10): telefon, který TV ve své síti nenajde, pošle „tady je telefon“
+  // (core/TvHint.kt) a služba předá adresu odesílatele. Ta se zkusí hned, mimo běžné hledání.
+  var zeSiteZkousim = false, sluzbaChyba = false;
+  function zeSluzby(o) {
+    var a;
+    if (!o) { return; }
+    if (o.returnValue === false || o.chyba) {
+      sitTv.sluzba = 'chyba';
+      if (!sluzbaChyba) { sluzbaChyba = true; zapis('služba v TV: ' + String(o.errorText || o.chyba).substring(0, 80)); }
+      return;
+    }
+    if (o.posloucha) { sitTv.sluzba = 'ok'; zapis('služba v TV poslouchá'); }
+    a = o.adresa ? rucniAdresa(o.adresa) : null;
+    if (!a) { return; }
+    sitTv.zeSite = a;
+    if (spojeni || !sitBezi || pevna || zeSiteZkousim) { return; }
+    zapis('telefon se ohlásil z ' + a);
+    zeSiteZkousim = true;
+    zkus(a, 2000, function (ws) {
+      zeSiteZkousim = false;
+      // běžné hledání se tím zastaví (hledani++), stejně jako by telefon našlo samo
+      if (ws && !spojeni && sitBezi) { hledani++; prevezmi(ws, a); return; }
+      zavri(ws);
+    });
+  }
 
   // Rozsahy „a.b.c.“ k projití podle adresy a masky TV, vlastní první (od 1.6.10). Maska /24 a užší = jen vlastní,
   // /23 a /22 = všechny /24 v síti (nejvýš 4), širší (/21, /16…) = vlastní a sousední (c-1, c+1). Bez masky jen vlastní.
@@ -2141,6 +2175,10 @@
     radek(T.ss_rozsah, pevna ? pevna : (sitTv.rozsah || '–'));
     radek(T.ss_minula, String(pamet('titulky') || '–').replace(/^ws:\/\//, ''));
     radek(T.ss_rucni, String(pamet('rucni') || '–').replace(/^ws:\/\//, ''));
+    if (P.platforma === 'webos') {
+      radek(T.ss_sluzba, sitTv.sluzba === 'ok' ? T.ss_sl_ok : (sitTv.sluzba === 'chyba' ? T.ss_sl_chyba : '–'));
+      radek(T.ss_zesite, sitTv.zeSite ? sitTv.zeSite.replace(/^ws:\/\//, '') : '–');
+    }
     radek(T.ss_cas, dvojmistne(d.getHours()) + ':' + dvojmistne(d.getMinutes()) + ':' + dvojmistne(d.getSeconds()));
     o.textContent = '';
     r = document.createElement('div');
@@ -2450,6 +2488,7 @@
   // volby proti spořiči se spustí až s první zprávou nastaveni (viz blokujSporic výš).
   sitBezi = true;
   hledej();
+  if (P.telefonZeSite) { P.telefonZeSite(zeSluzby); }
 
   // Úvodní obrazovka jen poprvé (od 1.5.17): se zapamatovaným vstupem HDMI se jde rovnou do hry.
   if (znacka.indexOf('ukazka') >= 0) { spustUkazku(); }

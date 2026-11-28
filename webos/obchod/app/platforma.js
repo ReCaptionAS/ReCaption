@@ -122,6 +122,23 @@
       });
     },
 
+    // Služba na pozadí v TV (od 1.6.10, webos/obchod/sluzba): když telefon pošle „tady je telefon“ (core/TvHint.kt),
+    // dostane aplikace {adresa: "ws://…"}; dál {posloucha: true} nebo chybu. Odběr drží aplikace po celou dobu běhu.
+    telefonZeSite: function (fn) {
+      var Most = window.WebOSServiceBridge || window.PalmServiceBridge;
+      if (!Most) { return; }
+      try {
+        var most = new Most();
+        window.ReCaptionSluzba = most;   // odkaz drží odběr naživu
+        most.onservicecallback = function (zprava) {
+          var o;
+          try { o = JSON.parse(zprava); } catch (e) { return; }
+          fn(o);
+        };
+        most.call('luna://cz.recaption.tv.sluzba/poslouchej', JSON.stringify({ subscribe: true }));
+      } catch (e) { fn({ returnValue: false, errorText: String(e) }); }
+    },
+
     jeZpet: function (klavesa) { return klavesa === 461 || klavesa === 27 || klavesa === 8; },
 
     // Úplné ukončení. Samotné platformBack aplikaci jen schová do pozadí, kde by dál hledala

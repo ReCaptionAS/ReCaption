@@ -198,6 +198,9 @@
       });
     },
 
+    // Služba na pozadí s adresou telefonu je zatím jen v TV LG (webos/obchod/sluzba); Samsung hledá jen sám.
+    telefonZeSite: function () {},
+
     // 10009 = Return na ovladači Samsung; Esc a Backspace pro zkoušení v počítači
     jeZpet: function (klavesa) { return klavesa === 10009 || klavesa === 27 || klavesa === 8; },
 

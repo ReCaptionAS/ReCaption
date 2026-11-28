@@ -157,15 +157,27 @@ tasks.named("preBuild") { dependsOn(patchTakion) }
 // Po sestavení se přečte zpět a porovná se zdroji. Výsledek: assets lg/receiver.ipk
 // a lg/receiver-manifest.json (id, verze, velikost, sha256). Nic se necommituje.
 val lgAssets = layout.buildDirectory.dir("generated/lgAssets")
+// Služba na pozadí v TV LG (od aplikace v TV 1.6.11): webos/obchod/sluzba → usr/palm/services/cz.recaption.tv.sluzba.
+// Přijme od telefonu jeho adresu, když ho TV sama v síti nenajde (titulky dál chodí spojením aplikace s telefonem).
+fun lgSluzby(): Map<String, Map<String, ByteArray>> {
+    val dir = rootProject.file("webos/obchod/sluzba")
+    if (!dir.isDirectory) return emptyMap()
+    val files = dir.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }
+        .associate { it.relativeTo(dir).invariantSeparatorsPath to it.readBytes() }
+    return mapOf("cz.recaption.tv.sluzba" to files)
+}
+
 val lgBalicek by tasks.registering {
     val src = rootProject.file("webos/obchod/app")
     inputs.dir(src)
+    inputs.dir(rootProject.file("webos/obchod/sluzba"))
     outputs.dir(lgAssets)
     doLast {
         val files = src.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }
             .associate { it.relativeTo(src).invariantSeparatorsPath to it.readBytes() }
-        val ipk = cz.recaption.core.LgIpk.build(files)
-        val (id, version) = cz.recaption.core.LgIpk.verify(ipk, files)
+        val sluzby = lgSluzby()
+        val ipk = cz.recaption.core.LgIpk.build(files, sluzby)
+        val (id, version) = cz.recaption.core.LgIpk.verify(ipk, files, sluzby)
         require(id == cz.recaption.core.LgIpk.APP_ID) { "webos/obchod/app má jiné id: $id" }
         val out = lgAssets.get().dir("lg").asFile
         out.deleteRecursively(); out.mkdirs()
@@ -184,6 +196,7 @@ val lgObchod by tasks.registering {
     val src = rootProject.file("webos/obchod/app")
     val outFile = layout.buildDirectory.file("obchod/ReCaption-LG-obchod.ipk")
     inputs.dir(src)
+    inputs.dir(rootProject.file("webos/obchod/sluzba"))
     outputs.file(outFile)
     doLast {
         val files = src.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }
@@ -193,8 +206,9 @@ val lgObchod by tasks.registering {
             "webos/obchod/app/platforma.js musí mít právě jednou „obchod: false,“"
         }
         files["platforma.js"] = platforma.replace("obchod: false,", "obchod: true,").toByteArray()
-        val ipk = cz.recaption.core.LgIpk.build(files)
-        val (id, version) = cz.recaption.core.LgIpk.verify(ipk, files)
+        val sluzby = lgSluzby()
+        val ipk = cz.recaption.core.LgIpk.build(files, sluzby)
+        val (id, version) = cz.recaption.core.LgIpk.verify(ipk, files, sluzby)
         require(id == cz.recaption.core.LgIpk.APP_ID) { "webos/obchod/app má jiné id: $id" }
         val out = outFile.get().asFile
         out.parentFile.mkdirs()
