@@ -62,6 +62,7 @@ object ExitReasons {
             } catch (_: Throwable) { null }
             traces?.let { sb.append(AutoReport.mainThread(it)).append('\n') }
         }
-        AutoReportSender.maybeSend(ctx, if (native) AutoReport.REASON_NATIVE else AutoReport.REASON_ANR, sb.toString())
+        val clock = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(e.timestamp))
+        AutoReportSender.maybeSend(ctx, if (native) AutoReport.REASON_NATIVE else AutoReport.REASON_ANR, sb.toString(), clock)
     }
 }

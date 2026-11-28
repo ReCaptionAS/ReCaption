@@ -29,7 +29,8 @@ import java.util.zip.ZipOutputStream
  */
 object AutoReportSender {
     /** [crash] = výpis chyby (pád, zamrznutí), null = jen záznam událostí (výpadky spojení, zaseknuté čtení). */
-    fun maybeSend(c: Context, reason: String, crash: String? = null) {
+    /** [crashClock] = čas pádu „HH:mm:ss“ (od systému, [ExitReasons]) – hlášení pak má i záznam těsně před pádem. */
+    fun maybeSend(c: Context, reason: String, crash: String? = null, crashClock: String? = null) {
         val ctx = c.applicationContext
         // emulátor zkoušky na GitHubu (pád uvnitř ML Kit při stahování balíčku) by zaplnil seznam hlášení od testerů
         if (NetInfo.isEmulator || !Prefs.autoReport(ctx)) return
@@ -45,7 +46,7 @@ object AutoReportSender {
             Prefs.setAutoReportLastAny(ctx, now)
             Prefs.setAutoReportLastReason(ctx, reason, now)
         }
-        Thread({ send(ctx, reason, crash) }, "tp-auto-hlaseni").apply { isDaemon = true; start() }
+        Thread({ send(ctx, reason, crash, crashClock) }, "tp-auto-hlaseni").apply { isDaemon = true; start() }
     }
 
     /** Jména, která se v hlášení nesmí objevit (konzole, TV, účty) – navíc ke klíčům z [DiagReport.secrets]. */
@@ -62,24 +63,35 @@ object AutoReportSender {
     }
 
     /** Technický otisk chyby ([AutoReport.minimal]). */
-    private fun text(c: Context, reason: String, crash: String?): String = AutoReport.minimal(
-        reason,
-        listOf(
-            "Aplikace" to "ReCaption ${BuildInfo.VERSION.removePrefix("verze ")} (${BuildInfo.VERSION_CODE})",
-            "Systém" to "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
-            "Zařízení" to (Build.MANUFACTURER + " " + Build.MODEL),
-            "Typ TV" to Prefs.tvType(c).key,
-        ),
-        crash,
-        EventFile.tail(400).lines(),
-        names(c),
-    )
+    private fun text(c: Context, reason: String, crash: String?, crashClock: String?): String {
+        val events = EventFile.tail(1500).lines()
+        val names = names(c)
+        val before = crashClock?.let { AutoReport.beforeCrash(events, it, names) }.orEmpty()
+        // varianta a typ APK (hlášení z TV TCL: 32bitová „box“) a dekodér videa z posledního běhu
+        val running = (if (android.os.Process.is64Bit()) "64bit" else "32bit") + " · " + (System.getProperty("os.arch") ?: "?")
+        return AutoReport.minimal(
+            reason,
+            listOf(
+                "Aplikace" to "ReCaption ${BuildInfo.VERSION.removePrefix("verze ")} (${BuildInfo.VERSION_CODE})",
+                "Varianta" to BuildConfig.FLAVOR,
+                "Procesor" to (Build.SUPPORTED_ABIS?.joinToString("/") ?: "?"),
+                "Běží jako" to running,
+                "Dekodér" to (AutoReport.lastDecoder(before.ifEmpty { events }) ?: ""),
+                "Systém" to "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                "Zařízení" to (Build.MANUFACTURER + " " + Build.MODEL),
+                "Typ TV" to Prefs.tvType(c).key,
+            ),
+            crash,
+            events.takeLast(400),
+            names,
+        ) + AutoReport.beforeSection(before, crashClock.orEmpty())
+    }
 
-    private fun send(ctx: Context, reason: String, crash: String?) {
+    private fun send(ctx: Context, reason: String, crash: String?, crashClock: String?) {
         try {
             val cfgText = get(ReportUpload.CONFIG_URL)
             val cfg = ReportUpload.config(cfgText) ?: return
-            val text = text(ctx, reason, crash).toByteArray(Charsets.UTF_8)
+            val text = text(ctx, reason, crash, crashClock).toByteArray(Charsets.UTF_8)
             val info = info(ctx, reason).toByteArray(Charsets.UTF_8)
             val zip = pack(text, info)
             if (zip.size.toLong() > cfg.maxBytes) return

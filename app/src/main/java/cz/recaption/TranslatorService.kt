@@ -306,6 +306,33 @@ class TranslatorService : Service() {
      */
     private val OCR_TIMEOUT_MS = 8000L
     private var ocrHangs = 0
+    /**
+     * Zaseknuté rozpoznání, které po [OCR_TIMEOUT_MS] přeskočil limit, ale čtečka ML Kit na něm dál pracuje (hlášení
+     * 482G-2QC2, 2NK2-S9X5, TVFB-USFF z TV TCL: pád v nativní části do 40 s po OCRHANG). Odhad příčiny: souběžná práce
+     * čtečky na slabé TV a uvolněný obrázek, který čtečka ještě čte. Proto se další čtení (titulky i vedlejší) nespustí,
+     * dokud se zaseknuté nevrátí – nejvýš [OCR_HUNG_MAX_MS], pak se čte dál jako dřív.
+     */
+    @Volatile private var hungOcr: com.google.android.gms.tasks.Task<Text>? = null
+    private var hungSince = 0L
+    private var hungSkips = 0
+    private val OCR_HUNG_MAX_MS = 30_000L
+    /** Do kdy zapisovat řádky READ (bez textu) i do souboru záznamu – začátek běhu a minuta po zaseknutém čtení. */
+    @Volatile private var readFileUntil = 0L
+
+    /** Čeká se na zaseknuté čtení? Když se mezitím vrátilo nebo čekání trvá přes [OCR_HUNG_MAX_MS], uvolní se. */
+    private fun ocrStuck(now: Long): Boolean {
+        val t = hungOcr ?: return false
+        if (t.isComplete) {
+            tp("OCRHANG|zaseknuté čtení se vrátilo po ${now - hungSince} ms · přeskočeno $hungSkips")
+            hungOcr = null; return false
+        }
+        if (now - hungSince > OCR_HUNG_MAX_MS) {
+            tp("OCRHANG|zaseknuté čtení se nevrátilo do ${OCR_HUNG_MAX_MS / 1000} s · čtu dál · přeskočeno $hungSkips")
+            hungOcr = null; return false
+        }
+        hungSkips++
+        return true
+    }
     private var ticksLogged = 0
     private var lastLinkLogged: Ps5.Link? = null
     private var lastVideoLog = 0L
@@ -473,6 +500,7 @@ class TranslatorService : Service() {
         lastLicenseCheck = SystemClock.uptimeMillis()
         tp("A11Y|" + (TitulkyAccessibility.instance != null))
         tp("START|video=${perf.captureWidth}x${perf.captureHeight}|interval=${perf.intervalMs}|screen=${screenW}x${screenH}|eco=${perf.eco}|decoder=${reader?.decoderName}|lib=${Ps5Link.selfTest()}")
+        readFileUntil = SystemClock.uptimeMillis() + 90_000L
         lang = Prefs.lang(this)
         statsFor(this)
         loadCache()
@@ -2229,7 +2257,7 @@ class TranslatorService : Service() {
 
     /** Vedlejší čtení po titulcích; pořadí tady nerozhoduje – na řadu jde část, která čeká nejdéle. */
     private fun startSide(now: Long, ov: SubtitleOverlay) {
-        if (menuShown || paused) return
+        if (menuShown || paused || hungOcr != null) return
         startCorner(now, ov)
         startPhone(now, ov)
         startNotice(now, ov)
@@ -2249,6 +2277,8 @@ class TranslatorService : Service() {
         if (tracker.isSettled && !FrameSignature.changed(lastSig, sig, frame.cellPixels)) {
             return
         }
+        // dokud se zaseknuté čtení nevrátí, nečíst (snímek se nebere jako přečtený)
+        if (ocrStuck(SystemClock.uptimeMillis())) return
         lastSig = sig
         // výsledek čtení i překladu platí jen pro tento „začátek“ (viz SubtitleTracker.revision)
         val token = tracker.revision
@@ -2261,11 +2291,17 @@ class TranslatorService : Service() {
         val src = if (band != null) Bitmap.createBitmap(crop, band.left, band.top, band.width, band.height) else crop
         val input = if (k > 1f) Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
         // s limitem: zaseknuté rozpoznání (viz OCR_TIMEOUT_MS) kolo jen přeskočí, místo aby čtení titulků zastavilo navždy
-        val result = try { withTimeoutOrNull(OCR_TIMEOUT_MS) { recognizer.process(InputImage.fromBitmap(input, 0)).await() } } finally {
-            if (input !== crop && input !== src) input.recycle()
-            if (src !== crop) src.recycle()
+        val task = recognizer.process(InputImage.fromBitmap(input, 0))
+        val result = try { withTimeoutOrNull(OCR_TIMEOUT_MS) { task.await() } } finally {
+            // zaseknuté čtení obrázek dál čte – nerecyklovat ho (uvolní se sám), jinak by čtečka sahala do uvolněné paměti
+            if (task.isComplete) {
+                if (input !== crop && input !== src) input.recycle()
+                if (src !== crop) src.recycle()
+            }
         }
         if (result == null) {
+            if (!task.isComplete) { hungOcr = task; hungSince = SystemClock.uptimeMillis(); hungSkips = 0 }
+            readFileUntil = SystemClock.uptimeMillis() + 60_000L
             ocrHangs++
             ocrHangsTotal = ocrHangs
             if (ocrHangs % 5 == 1) tp("OCRHANG|${ocrHangs}×|limit=${OCR_TIMEOUT_MS}ms|fastRead=$fastRead|band=${band?.let { "${it.width}x${it.height}" } ?: "-"}")
@@ -2316,7 +2352,10 @@ class TranslatorService : Service() {
         }
         // záznam pro automatickou zkoušku (jen prvních pár set čtení)
         if (ticksLogged++ < 400) tp("READ|ocr=${lastOcrMs}ms|zone=${(z.height * 100).toInt()}%|" +
-            (if (lastTextBand.isNotEmpty()) "band=$lastTextBand|" else "") + picked.text.replace('\n', ' ').take(40))
+            (if (lastTextBand.isNotEmpty()) "band=$lastTextBand|" else "") + picked.text.replace('\n', ' ').take(40), file = false)
+        // do souboru (přežije pád) jen technicky, bez textu titulku – začátek běhu a minuta po zaseknutém čtení
+        if (SystemClock.uptimeMillis() < readFileUntil) EventFile.add("READ|ocr=${lastOcrMs}ms|zone=${(z.height * 100).toInt()}%|" +
+            (if (lastTextBand.isNotEmpty()) "band=$lastTextBand|" else "") + "scale=$k|${crop.width}x${crop.height}|znaku=${picked.text.length}")
 
         ocrMsSum += lastOcrMs
         readMs = if (readMs == 0L) lastOcrMs else (readMs * 4 + lastOcrMs) / 5

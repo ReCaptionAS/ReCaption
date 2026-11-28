@@ -28,6 +28,15 @@ class StreamReader(private val width: Int, private val height: Int) {
         private const val MIME = "video/avc"
         /** Jak dlouho po výměně dekodéru čekat na klíčový snímek (pak dekódovat dál jako dřív). */
         private const val KEY_WAIT_MS = 5000L
+        /** Jak dlouho čekat, než se starý dekodér zastaví (hlášení UEWM-EJXQ: MediaCodec.stop() se na TV Philips nevrátil). */
+        private const val CLOSE_WAIT_MS = 2000L
+        /**
+         * Zastavení a uvolnění dekodéru běží na vlastních vláknech: zaseknutý dekodér zůstane viset jen tam,
+         * aplikace (a další Spustit s novým dekodérem) na něj nečeká.
+         */
+        private val closer = java.util.concurrent.Executors.newCachedThreadPool { r ->
+            Thread(r, "tp-dekoder-konec").apply { isDaemon = true }
+        }
     }
 
     private val thread = HandlerThread("tp-video").apply {
@@ -301,11 +310,23 @@ class StreamReader(private val width: Int, private val height: Int) {
         throw last ?: IllegalStateException("žádný dekodér H.264")
     }
 
+    /**
+     * Zastaví a uvolní dekodér mimo volající vlákno a počká nejvýš [CLOSE_WAIT_MS]. Když se do té doby nevrátí,
+     * nechá ho být (dál visí jen na vlákně `tp-dekoder-konec`) a pokračuje se bez něj.
+     */
     private fun closeCodec() {
         val c = codec ?: return
         codec = null
-        try { c.stop() } catch (_: Exception) {}
-        try { c.release() } catch (_: Exception) {}
+        val done = java.util.concurrent.CountDownLatch(1)
+        try {
+            closer.execute {
+                try { c.stop() } catch (_: Throwable) {}
+                try { c.release() } catch (_: Throwable) {}
+                done.countDown()
+            }
+        } catch (_: Throwable) { return }
+        val ok = try { done.await(CLOSE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { false }
+        if (!ok) tp("DEC|dekodér se nezastavil do ${CLOSE_WAIT_MS / 1000} s · pokračuji bez něj")
     }
 
     /**
@@ -864,12 +885,23 @@ class StreamReader(private val width: Int, private val height: Int) {
         Crop(b, x0, y0, frameW, frameH, sig, maxOf(1, w * h / FrameSignature.SIZE))
     }
 
+    /**
+     * Zastavení čtečky. Volá se z hlavního vlákna (`TranslatorService.onDestroy`) – proto se samo zastavení dekodéru
+     * i čekání na zámek (dekódování snímku může zrovna viset v dekodéru) dělá na vlastním vlákně a hlavní vlákno
+     * se vrátí hned (hlášení UEWM-EJXQ: aplikace po Zastavit zamrzla v MediaCodec.stop()).
+     */
     fun stop() {
-        synchronized(codecLock) {
-            closeCodec()
-            try { reader?.close() } catch (_: Exception) {}
-            reader = null
+        try {
+            closer.execute {
+                synchronized(codecLock) {
+                    closeCodec()
+                    try { reader?.close() } catch (_: Throwable) {}
+                    reader = null
+                }
+                thread.quitSafely()
+            }
+        } catch (_: Throwable) {
+            thread.quitSafely()
         }
-        thread.quitSafely()
     }
 }

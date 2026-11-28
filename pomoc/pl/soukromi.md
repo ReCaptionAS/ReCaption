@@ -69,7 +69,7 @@ i zgłoszenia → Automatyczne zgłaszanie wybranych błędów.
 - *Co jest wysyłane (nic więcej):* rodzaj błędu i czas; wersja aplikacji; wersja systemu (Android / iOS); model urządzenia
   (np. „Pixel 8”, „iPhone15,2”); typ TV (Android TV / LG / Samsung, bez modelu TV); zapis błędu (miejsca w kodzie
   aplikacji, w których wystąpił błąd, i techniczny komunikat o błędzie); co najwyżej ostatnie 50 technicznych wierszy dziennika aplikacji
-  (połączenie z konsolą, sieć, szybkość czytania, pamięć).
+  (połączenie z konsolą, sieć, dekoder wideo, szybkość czytania, pamięć); wariant aplikacji (telefon / TV), typ procesora i używany dekoder wideo; po awarii dodatkowo co najwyżej 40 takich wierszy tuż przed awarią.
 - *Co nie jest wysyłane:* nazwa konsoli, TV ani konta, numery kont, adresy w sieci (IP, MAC), dane logowania i klucze,
   teksty z gry i napisy, gra, ustawienia, zrzuty ekranu ani żaden opis. Wiersze dziennika, które mogłyby zawierać takie dane,
   są pomijane w całości, pozostałe są przed wysłaniem jeszcze raz sprawdzane, a nazwy i adresy są w nich ukrywane.

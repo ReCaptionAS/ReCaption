@@ -69,7 +69,7 @@ und Berichte → Ausgewählte Fehler automatisch melden.
 - *Was gesendet wird (sonst nichts):* Art des Fehlers und Zeit; App-Version; Systemversion (Android / iOS); Gerätemodell
   (z. B. „Pixel 8“, „iPhone15,2“); TV-Typ (Android TV / LG / Samsung, ohne TV-Modell); Fehlerausgabe (die Stellen im Code
   der App, an denen der Fehler auftrat, und die technische Fehlermeldung); höchstens die letzten 50 technischen Zeilen des App-Protokolls
-  (Verbindung mit der Konsole, Netzwerk, Lesegeschwindigkeit, Speicher).
+  (Verbindung mit der Konsole, Netzwerk, Videodecoder, Lesegeschwindigkeit, Speicher); App-Variante (Telefon / TV), Prozessortyp und verwendeter Videodecoder; nach einem Absturz zusätzlich höchstens 40 solcher Zeilen kurz vor dem Absturz.
 - *Was nicht gesendet wird:* der Name von Konsole, TV oder Konto, Kontonummern, Netzwerkadressen (IP, MAC), Anmeldedaten und Schlüssel,
   Texte aus dem Spiel und Untertitel, das Spiel, Einstellungen, Bildschirmfotos und keinerlei Beschreibung. Protokollzeilen, die solche Angaben
   enthalten könnten, werden ganz weggelassen; die übrigen werden vor dem Senden nochmals geprüft und Namen und Adressen darin verborgen.
