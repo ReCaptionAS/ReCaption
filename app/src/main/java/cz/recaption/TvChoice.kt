@@ -319,6 +319,12 @@ object TvStatus {
                     else -> "tvs_slow"
                 })
         }
+        // výpadky obrazu s konkrétní příčinou (28. 11. 2026, core/NetTrouble) – stejně jako na Domů, jen informace v TV
+        if (running) for (cause in TranslatorService.netCauses(c)) out += "pozor" to c.tx(if (console == Console.XBOX) "nt_img_xbox" else "nt_img_ps") +
+            " · " + c.tx("nt_drops") + " (" + c.tx(when (cause) {
+                cz.recaption.core.NetTrouble.Cause.SCREEN_OFF -> "nt_screen"
+                cz.recaption.core.NetTrouble.Cause.WIFI_24 -> "nt_wifi24"
+            }) + ")"
         if (running) {
             val (b, st) = if (console == Console.PLAYSTATION && Ps5Link.asleep) "pozor" to c.tx("h_con_sleep") else when (TranslatorService.linkStatus().stage) {
                 cz.recaption.core.LinkStatus.Stage.IMAGE -> "ok" to c.tx("tv_st_on")
