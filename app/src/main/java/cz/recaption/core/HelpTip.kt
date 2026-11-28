@@ -38,8 +38,6 @@ object HelpTip {
     const val BELOW_LIMIT = 0.74f
     /** Překlad tipu začíná tolik řádků pod spodním okrajem anglického textu (pod jeho tmavým pozadím zůstane malá mezera). */
     const val GAP_BELOW = 1.6f
-    /** Výška písma překladu jako podíl výšky řádku originálu (od 1.4.2 menší – majitel: „zbytečně vysoké písmo“; dřív 0,95). */
-    const val FONT = 0.72f
 
     /** Mřížka jasu pro poznání změny (3 × 4 políčka přes pole) – beze změny se znovu nečte. */
     val GRID: List<FloatArray> = (0 until 4).flatMap { r -> (0 until 3).map { c ->
