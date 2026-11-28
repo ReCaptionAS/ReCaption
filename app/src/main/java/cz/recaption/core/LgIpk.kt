@@ -57,8 +57,24 @@ object LgIpk {
 
     fun fileName(id: String, version: String): String = "${id}_${version}_all.ipk"
 
-    fun packageInfo(id: String, version: String): String =
-        "{\n  \"id\": \"$id\",\n  \"version\": \"$version\",\n  \"app\": \"$id\"\n}\n"
+    /** packageinfo.json; se službou na pozadí (od aplikace v TV 1.6.11) navíc seznam "services" jako u ares-package. */
+    fun packageInfo(id: String, version: String, services: Collection<String> = emptyList()): String =
+        if (services.isEmpty()) "{\n  \"id\": \"$id\",\n  \"version\": \"$version\",\n  \"app\": \"$id\"\n}\n"
+        else "{\n  \"id\": \"$id\",\n  \"version\": \"$version\",\n  \"app\": \"$id\",\n  \"services\": [" +
+            services.sorted().joinToString(", ") { "\"$it\"" } + "]\n}\n"
+
+    /** Obsah balíčku (cesta → soubor): aplikace v usr/palm/applications, služby v usr/palm/services, packageinfo. */
+    private fun content(id: String, version: String, files: Map<String, ByteArray>, services: Map<String, Map<String, ByteArray>>): Map<String, ByteArray> {
+        val content = LinkedHashMap<String, ByteArray>()
+        for ((path, bytes) in files) content["usr/palm/applications/$id/$path"] = bytes
+        for ((service, sf) in services) {
+            // služba webOS musí mít jméno začínající id aplikace (jinak ji systém nepustí)
+            require(service.startsWith("$id.") && ID_RE.matches(service)) { "špatné jméno služby: $service" }
+            for ((path, bytes) in sf) { checkPath(path); content["usr/palm/services/$service/$path"] = bytes }
+        }
+        content["usr/palm/packages/$id/packageinfo.json"] = packageInfo(id, version, services.keys).toByteArray(Charsets.UTF_8)
+        return content
+    }
 
     fun control(id: String, version: String, installedSize: Long): String = buildString {
         append("Package: ").append(id).append('\n')
@@ -89,14 +105,12 @@ object LgIpk {
 
     // ---------- sestavení ----------
 
-    fun build(files: Map<String, ByteArray>): ByteArray {
+    fun build(files: Map<String, ByteArray>, services: Map<String, Map<String, ByteArray>> = emptyMap()): ByteArray {
         val info = requireNotNull(files["appinfo.json"]) { "chybí appinfo.json" }
         val (id, version) = appInfo(String(info, Charsets.UTF_8))
         files.keys.forEach(::checkPath)
 
-        val content = HashMap<String, ByteArray>()
-        for ((path, bytes) in files) content["usr/palm/applications/$id/$path"] = bytes
-        content["usr/palm/packages/$id/packageinfo.json"] = packageInfo(id, version).toByteArray(Charsets.UTF_8)
+        val content = content(id, version, files, services)
 
         val dirs = sortedSetOf<String>()
         for (path in content.keys) {
@@ -302,7 +316,7 @@ object LgIpk {
 
     // ---------- kontrola ----------
 
-    fun verify(ipk: ByteArray, files: Map<String, ByteArray>): Pair<String, String> {
+    fun verify(ipk: ByteArray, files: Map<String, ByteArray>, services: Map<String, Map<String, ByteArray>> = emptyMap()): Pair<String, String> {
         val (id, version) = appInfo(String(files.getValue("appinfo.json"), Charsets.UTF_8))
         val c = read(ipk)
         for (e in c.data + c.controlEntries) {
@@ -312,9 +326,7 @@ object LgIpk {
         val fileNames = c.data.filter { !it.dir }.map { it.name }
         require(fileNames.size == fileNames.toSet().size) { "soubor v balíčku dvakrát" }
 
-        val expected = LinkedHashMap<String, ByteArray>()
-        for ((path, bytes) in files) expected["usr/palm/applications/$id/$path"] = bytes
-        expected["usr/palm/packages/$id/packageinfo.json"] = packageInfo(id, version).toByteArray(Charsets.UTF_8)
+        val expected = content(id, version, files, services)
         require(fileNames.toSet() == expected.keys) { "jiné soubory v balíčku" }
         for ((name, bytes) in expected) require(c.file(name)!!.contentEquals(bytes)) { "jiný obsah: $name" }
 

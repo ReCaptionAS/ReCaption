@@ -449,7 +449,10 @@ class TvSender(private val log: (String) -> Unit = {}) {
                 // řídicí ping jako dřív jen každých PING_MS
                 try { Thread.sleep(ZIVY_MS) } catch (_: InterruptedException) { break }
                 tick++
-                if (s.isClosed || clients.isEmpty()) continue
+                if (s.isClosed) continue
+                // žádná TV připojená: „tady je telefon“ pro službu v TV LG (TvHint, od aplikace v TV 1.6.10) –
+                // TV, která telefon ve své síti nenajde, se pak připojí sama na adresu, ze které zpráva přišla
+                if (clients.isEmpty()) { TvHint.send(port); continue }
                 val ping = tick % (PING_MS / ZIVY_MS) == 0L
                 try { sendQueue?.execute { clients.forEach { write(it, ZIVY); if (ping) write(it, PING) } } } catch (_: Throwable) {}
             }
@@ -625,6 +628,7 @@ class TvSender(private val log: (String) -> Unit = {}) {
                 support?.let { m -> val b = frame(m); try { sendQueue?.execute { write(c, b) } } catch (_: Throwable) {} }
             }
             log("tv connected, now ${clients.size}")
+            from.hostAddress?.let { h -> try { TvHint.onTvHost?.invoke(h) } catch (_: Throwable) {} }
             // Od televize je zajímavé jen ohlášení (platforma a verze); čte se i proto, aby se
             // poznalo zavření spojení.
             while (true) {

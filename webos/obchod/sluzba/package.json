@@ -1,0 +1,7 @@
+{
+  "name": "cz.recaption.tv.sluzba",
+  "version": "1.6.10",
+  "description": "ReCaption: adresa telefonu v domácí síti pro aplikaci v TV",
+  "main": "service.js",
+  "license": "AGPL-3.0-or-later"
+}

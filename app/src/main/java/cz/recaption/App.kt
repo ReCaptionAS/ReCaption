@@ -28,6 +28,12 @@ class App : Application() {
         try { NetLogShare.resume(this) } catch (_: Throwable) {}
         // stažený seznam her (profily), když je novější než vestavěný – jinak zůstává vestavěný
         GameListUpdate.load(this)
+        // „tady je telefon“ pro službu v TV LG (TvHint): minulá připojená TV a TV LG z nahrávání; nová připojená TV se uloží
+        val app = this
+        cz.recaption.core.TvHint.knownHosts = {
+            listOfNotNull(Prefs.tvLastHost(app), try { LgVault(app).lastIp.takeIf { it.isNotEmpty() } } catch (_: Throwable) { null })
+        }
+        cz.recaption.core.TvHint.onTvHost = { h -> try { Prefs.setTvLastHost(app, h) } catch (_: Throwable) {} }
         // čtvereček „Podpořit ReCaption“ pro aplikaci v TV LG/Samsung (zpráva podpora) – jednou, na pozadí
         Thread({
             try {

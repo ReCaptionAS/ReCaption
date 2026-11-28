@@ -1,0 +1,13 @@
+{
+  "id": "cz.recaption.tv.sluzba",
+  "description": "ReCaption: adresa telefonu v domácí síti pro aplikaci v TV",
+  "services": [
+    {
+      "name": "cz.recaption.tv.sluzba",
+      "description": "Přijme od telefonu zprávu „tady je telefon“ a předá jeho adresu aplikaci v TV",
+      "commands": [
+        { "name": "poslouchej", "description": "Odběr adres telefonu (subscribe: true)", "public": true }
+      ]
+    }
+  ]
+}
