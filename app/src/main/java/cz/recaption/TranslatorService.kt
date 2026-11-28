@@ -550,7 +550,7 @@ class TranslatorService : Service() {
 
     /** Výpadek obrazu z konzole (data nechodí, obraz stojí, flapping) pro [netTrouble] – jen v okamžiku výpadku. */
     private fun noteOutage(flap: Boolean = false) {
-        try { netTrouble.event(SystemClock.uptimeMillis(), screenIsOff, NetInfo.kind(this), flap) } catch (_: Throwable) {}
+        try { netTrouble.event(SystemClock.uptimeMillis(), screenIsOff, NetInfo.kind(this), flap, wifiNow()?.second) } catch (_: Throwable) {}
     }
 
     private fun sampleReadSpeed() {

@@ -1762,6 +1762,9 @@ class MainActivity : Activity() {
             row(Theme.WARN, "$drops (" + t("nt_screen") + ")", "hntscreen", t("fix"), {
                 confirmOn(t("dm_row"), t("dm_desc")) { Prefs.setScreenDim(this, true); TranslatorService.applyScreenDim(this); render(true) }
             })
+        // slabý signál Wi-Fi zařízení, které čte (H9MH-VKKD) – přednost před pásmem, klikem do Nápovědy
+        val weak = cz.recaption.core.NetTrouble.Cause.WEAK_SIGNAL in causes
+        if (weak) row(Theme.WARN, "$drops (" + t("nt_weak") + ")", "hntweak", onClick = { helpWant = "hc7"; section = Section.HELP; render() })
         // síť tohoto zařízení – jinak jen věcně, bez varování (vysvětlení k výpadkům je v Nápovědě)
         when (NetInfo.kind(this)) {
             Ps5.Net.CABLE -> row(Theme.OK, t("h_net_cable"), "hnet")
@@ -3905,7 +3908,7 @@ class MainActivity : Activity() {
         // 7. když něco nejde
         chapters += Triple("hc7", null, {
             ui.card().apply {
-                val items = listOfNotNull("hc7_warn", "hc7_net", "hc7_qr", "hc7_ps5".takeIf { ps },
+                val items = listOfNotNull("hc7_warn", "hc7_net", "hc7_weak", "hc7_qr", "hc7_ps5".takeIf { ps },
                     "hc7_battery".takeIf { tv != TvType.ANDROID }, "hc7_screen".takeIf { tv != TvType.ANDROID }, "hc7_other".takeIf { ps }, "hc7_read")
                 items.forEachIndexed { i, k -> addView(ui.text("•  " + t(k), 16f, Theme.TEXT), ui.lp(top = if (i == 0) 0 else 10)) }
                 button(t("rep_btn"), "report") { makeReport() }
