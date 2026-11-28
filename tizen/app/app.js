@@ -1341,6 +1341,9 @@
     s.color = barva || '#FFFFFF';
     // barva podkladu (od 1.6.10, tipy hry šedomodře jako ve hře – "podklad":"#RRGGBB"); bez ní černá
     s.background = podkladRgba(z.podklad, cislo(z.pozadi, 0, 100, 90));
+    // těsný podklad kolem textu (od 1.6.10, tipy hry – "tesny":true): malé okraje a řádkování; jinak podle CSS
+    s.padding = z.tesny === true ? '0.1em 0.35em 0.12em' : '';
+    s.lineHeight = z.tesny === true ? '1.12' : '';
     s.fontSize = cislo(z.pismo, 16, 120, 32) + 'px';
     w = Math.max(200, Math.round((m[2] - m[0]) * W));
     s.width = w + 'px';

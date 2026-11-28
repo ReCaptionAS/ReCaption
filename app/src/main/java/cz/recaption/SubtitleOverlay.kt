@@ -86,6 +86,8 @@ class SubtitleOverlay(
     private val onMenuLabels: ((String) -> Unit)? = null,
 ) {
     companion object {
+        /** Řádkování těsného podkladu (tipy hry, [showMenuDesc] `tight`). */
+        private const val TIGHT_LINES = 1.0f
         private const val TAG = "TestPreklad"
         /** Posun telefonu, od kterého se překlad telefonu pošle do TV znovu (zlomky obrazu, ~5 bodů na 1280). */
         private const val TV_MOVE = 0.004f
@@ -541,7 +543,9 @@ class SubtitleOverlay(
                      /** Pozadí 0–100 % (tipy hry plnější – [cz.recaption.core.GameMenu.TIP_BG], od 1.4-rc17). */
                      bg: Int = cz.recaption.core.GameMenu.SETTINGS_BG,
                      /** Barva podkladu 0xRRGGBB (tipy hry šedomodře jako ve hře – [cz.recaption.core.GameMenu.TIP_COLOR], od 1.4.2); 0 = černá. */
-                     bgColor: Int = 0) {
+                     bgColor: Int = 0,
+                     /** Těsný podklad kolem textu (tipy hry, od 1.4.2 – majitel: „zbytečně vysoký podklad“): malé okraje, menší řádkování. */
+                     tight: Boolean = false) {
         val tvMax = TvLook.textPx(textSize, 0)
         val tvPx = if (lineHeight > 0f) Math.round(lineHeight * TvLook.SCREEN_H * 1.1f).coerceIn(22, tvMax.coerceAtLeast(22)) else tvMax
         // nadpis zvlášť nad anglickým nadpisem (od 0.97.102, přání majitele: nadpis nad nadpis, popis pod popis, jiná velikost)
@@ -549,7 +553,7 @@ class SubtitleOverlay(
         val tvTitlePx = if (titleLine > 0f) Math.round(titleLine * TvLook.SCREEN_H * 1.15f).coerceIn(tvPx + 4, maxOf(tvPx + 4, (tvMax * 1.3f).toInt())) else tvPx + 6
         // panel telefonu (od 0.97.95) bíle jako texty hry, ne barvou titulků (žlutá bez pozadí byla nečitelná)
         onMenuDesc?.invoke(TvSender.menuDescMessage(title, text, box, tvPx, bg, if (white) "#FFFFFF" else cz.recaption.core.GameMenu.TINT_HEX,
-            if (apart) titleBox else null, tvTitlePx, list, listBox, Math.round(listStep * TvLook.SCREEN_H), podklad = bgColor))
+            if (apart) titleBox else null, tvTitlePx, list, listBox, Math.round(listStep * TvLook.SCREEN_H), podklad = bgColor, tesny = tight))
         showMenuTitle(if (apart) title else null, titleBox, titleLine, white)
         showMenuItems(list, listBox, listStep, white)
         val sb = SpannableStringBuilder()
@@ -568,7 +572,9 @@ class SubtitleOverlay(
             (v.background as? GradientDrawable)?.setColor(Color.argb((255 * bg / 100).coerceIn(0, 255),
                 (bgColor shr 16) and 0xFF, (bgColor shr 8) and 0xFF, bgColor and 0xFF))
             val em = v.textSize
-            v.setPadding((em * 0.5f).toInt(), (em * 0.3f).toInt(), (em * 0.5f).toInt(), (em * 0.35f).toInt())
+            if (tight) v.setPadding((em * 0.35f).toInt(), (em * 0.1f).toInt(), (em * 0.35f).toInt(), (em * 0.12f).toInt())
+            else v.setPadding((em * 0.5f).toInt(), (em * 0.3f).toInt(), (em * 0.5f).toInt(), (em * 0.35f).toInt())
+            v.setLineSpacing(0f, if (tight) TIGHT_LINES else 1.1f)
             v.text = sb
             v.bidiFor(sb)
             val w = ((box[2] - box[0]) * screenW).toInt().coerceIn(dp(120), screenW)
