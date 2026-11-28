@@ -71,7 +71,11 @@ int pl_lib_init(void)
 	// Android (ART) má SIGPIPE od startu procesu vypnutý, iOS ne: když PS5 zavře spojení (TCP 9295, konec relace,
 	// „already in use“) a knihovna do něj ještě něco pošle, iOS by aplikaci bez varování ukončil. Knihovna to sama
 	// neřeší (chiaki-ng nikde SO_NOSIGPIPE / MSG_NOSIGNAL) – s vypnutým signálem send() jen vrátí chybu EPIPE jako na Androidu.
+	// Windows SIGPIPE nezná (sestavení recaption_rp.dll pro PC na tom padalo a balíček PC byl bez vestavěného spojení);
+	// tam send() vrací chybu sám, signál se neposílá.
+#ifdef SIGPIPE
 	signal(SIGPIPE, SIG_IGN);
+#endif
 	return (int)chiaki_lib_init();
 }
 const char *pl_error_string(int err) { return chiaki_error_string((ChiakiErrorCode)err); }
