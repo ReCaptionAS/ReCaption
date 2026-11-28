@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.6.9';
+  var VERZE = '1.6.10';
 
   var OBRAZOVKA = ['0px', '0px', '1920px', '1080px'];
   var ADRESA_IPV4 = /^\d+\.\d+\.\d+\.\d+$/;
@@ -54,6 +54,15 @@
     var text = String(ip);
     if (!ADRESA_IPV4.test(text) || text === '0.0.0.0') { return ''; }
     return ip;
+  }
+
+  // Maska sítě (od 1.6.10) ze Samsung Product API – systeminfo ji nedává; bez webapis prázdná (hledá se jen vlastní /24).
+  function maskaSite() {
+    try {
+      var w = window.webapis;
+      var m = w && w.network && w.network.getSubnetMask ? String(w.network.getSubnetMask() || '') : '';
+      return ADRESA_IPV4.test(m) ? m : '';
+    } catch (e) { return ''; }
   }
 
   function najdiVstup(seznam, cislo) {
@@ -180,11 +189,11 @@
       vlastnost('ETHERNET_NETWORK', function (kabel) {
         var ip = platnaAdresa(kabel);
         if (ip) {
-          hotovo(ip, true);
+          hotovo(ip, true, maskaSite());
           return;
         }
         vlastnost('WIFI_NETWORK', function (wifi) {
-          hotovo(platnaAdresa(wifi), !!(kabel || wifi));
+          hotovo(platnaAdresa(wifi), !!(kabel || wifi), maskaSite());
         });
       });
     },

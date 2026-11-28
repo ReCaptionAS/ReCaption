@@ -32,6 +32,25 @@
       tl_jazyk: 'Jazyk: čeština',
       tl_zpet: 'Zpět',
       tl_konec: 'Ukončit',
+      tl_adresa: 'Adresa telefonu',
+      tl_stav: 'Stav spojení',
+      pn_stav: 'Stav spojení',
+      ra_nadpis: 'Adresa telefonu',
+      ra_popis: 'Adresa je v ReCaptionu v telefonu na stránce Domů pod řádkem TV. Prázdné = hledat v síti samo.',
+      ra_ovladani: 'OK: použít · Zpět: zrušit',
+      ra_chyba: 'Neplatná adresa, např. 192.168.1.23',
+      ss_nadpis: 'Stav spojení',
+      ss_verze: 'ReCaption v TV',
+      ss_tv: 'Adresa TV',
+      ss_telefon: 'Telefon',
+      ss_pripojeno: 'připojeno',
+      ss_nepripojeno: 'nepřipojeno · hledá se',
+      ss_rozsah: 'Hledá se v',
+      ss_minula: 'Minulá adresa',
+      ss_rucni: 'Ruční adresa',
+      ss_cas: 'Čas',
+      ss_zaznam: 'Záznam',
+      ss_ovladani: 'OK / Zpět: zavřít',
       kd_otazka: 'Ukončit ReCaption?',
       kd_ano: 'Ukončit',
       kd_ne: 'Zůstat',
@@ -87,6 +106,25 @@
       tl_jazyk: 'Language: English',
       tl_zpet: 'Back',
       tl_konec: 'Exit',
+      tl_adresa: 'Phone address',
+      tl_stav: 'Connection status',
+      pn_stav: 'Connection status',
+      ra_nadpis: 'Phone address',
+      ra_popis: 'The address is in ReCaption on the phone, on the Home page under the TV line. Empty = search the network automatically.',
+      ra_ovladani: 'OK: use · Back: cancel',
+      ra_chyba: 'Invalid address, e.g. 192.168.1.23',
+      ss_nadpis: 'Connection status',
+      ss_verze: 'ReCaption on the TV',
+      ss_tv: 'TV address',
+      ss_telefon: 'Phone',
+      ss_pripojeno: 'connected',
+      ss_nepripojeno: 'not connected · searching',
+      ss_rozsah: 'Searching in',
+      ss_minula: 'Last address',
+      ss_rucni: 'Manual address',
+      ss_cas: 'Time',
+      ss_zaznam: 'Log',
+      ss_ovladani: 'OK / Back: close',
       kd_otazka: 'Exit ReCaption?',
       kd_ano: 'Exit',
       kd_ne: 'Stay',
@@ -1340,7 +1378,7 @@
   function panelRadky() {
     var r = ['pruhlednost', 'velikost', 'barvaPisma', 'okraj', 'poloha', 'original'];
     if (nastaveni && nastaveni.original) { r.push('velikostOrig'); }
-    r.push('jmena', 'vstup');
+    r.push('jmena', 'vstup', 'stav');
     return r;
   }
 
@@ -1439,7 +1477,7 @@
   }
 
   var PANEL_NAZVY = { pruhlednost: 'pn_pruhlednost', velikost: 'pn_velikost', barvaPisma: 'pn_barva', okraj: 'pn_okraj',
-    poloha: 'pn_poloha', original: 'pn_original', velikostOrig: 'pn_vel_orig', jmena: 'pn_jmena', vstup: 'pn_vstup' };
+    poloha: 'pn_poloha', original: 'pn_original', velikostOrig: 'pn_vel_orig', jmena: 'pn_jmena', vstup: 'pn_vstup', stav: 'pn_stav' };
 
   function panelHodnota(id) {
     var n = nastaveni;
@@ -1452,6 +1490,7 @@
     if (id === 'original') { return n.original ? T.pn_ano : T.pn_ne; }
     if (id === 'velikostOrig') { return n.velikostOrig > 0 ? String(n.velikostOrig) : T.pn_auto; }
     if (id === 'jmena') { return n.jmena ? T.pn_ano : T.pn_ne; }
+    if (id === 'stav') { return spojeni ? T.ss_pripojeno : T.st_hledam; }
     return 'HDMI ' + (prijem ? prijem.hdmi : '?');
   }
 
@@ -1473,7 +1512,7 @@
       popis.textContent = T[PANEL_NAZVY[radky[i]]];
       hodnota = document.createElement('span');
       hodnota.className = 'pn-hodnota';
-      hodnota.textContent = '◀ ' + panelHodnota(radky[i]) + ' ▶';
+      hodnota.textContent = radky[i] === 'stav' ? panelHodnota(radky[i]) + ' ›' : '◀ ' + panelHodnota(radky[i]) + ' ▶';
       radek.appendChild(popis);
       radek.appendChild(hodnota);
       p.appendChild(radek);
@@ -1561,6 +1600,8 @@
     var n = nastaveni, klic, hodnota, poslano = false, id;
     if (!n) { return; }
     id = panelRadky()[panelRadek];
+    // Stav spojení (od 1.6.10): přehled přes celou obrazovku, šipkou vlevo se nic neotevírá
+    if (id === 'stav') { if (krok > 0) { panelZavri(); stavSpojeniUkaz(); } return; }
     if (id === 'vstup') {
       // vstup HDMI (od 1.5.17): přepne se hned a zapamatuje; do Androidu nic nejde
       if (prijem) { zmenVstup(dalsi([1, 2, 3, 4], prijem.hdmi, krok)); }
@@ -1643,6 +1684,8 @@
     stavSkryj();
     panelZavri();
     dotazZavri();
+    if (stavSpojeniOtevreny) { stavSpojeniZavri(); }
+    if (rucniOtevreny) { rucniZavri(); }
     pruh(null);
     ukolSkryj();
     popisSkryj();
@@ -1769,8 +1812,10 @@
     sitPozdeji(hledej, 2000);
   }
 
+  var spojeniAdresa = '';
   function prevezmi(ws, adresa) {
     spojeni = ws;
+    spojeniAdresa = adresa;
     zivyNaposledy = Date.now();
     zivyHlidat = false;
     if (!zivyCasovac) { zivyCasovac = setInterval(zivyKontrola, 3000); }
@@ -2015,6 +2060,128 @@
     } catch (e) { zapis('SPORIC|video|chyba: ' + e); }
   }
 
+  // Údaje o síti televize pro přehled Stav spojení (vyplní je hledání).
+  var sitTv = { ip: '', maska: '', rozsah: '' };
+
+  // Rozsahy „a.b.c.“ k projití podle adresy a masky TV, vlastní první (od 1.6.10). Maska /24 a užší = jen vlastní,
+  // /23 a /22 = všechny /24 v síti (nejvýš 4), širší (/21, /16…) = vlastní a sousední (c-1, c+1). Bez masky jen vlastní.
+  function rozsahySite(ip, maska) {
+    var a = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip || ''), mm = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(maska || '');
+    var zaklad, c, m3, od, pocet, i, r = [];
+    if (!a) { return r; }
+    zaklad = a[1] + '.' + a[2] + '.';
+    c = Number(a[3]);
+    r.push(zaklad + c + '.');
+    if (!mm || Number(mm[1]) !== 255) { return r; }
+    m3 = Number(mm[2]) === 255 ? Number(mm[3]) : 0;
+    pocet = 256 - m3;
+    if (m3 > 255 || pocet <= 1) { return r; }
+    if (pocet > 4) {
+      if (c > 0) { r.push(zaklad + (c - 1) + '.'); }
+      if (c < 255) { r.push(zaklad + (c + 1) + '.'); }
+      return r;
+    }
+    od = c & m3;
+    for (i = od; i < od + pocet; i++) { if (i !== c) { r.push(zaklad + i + '.'); } }
+    return r;
+  }
+
+  // Adresa zadaná rukou: „192.168.1.23“, „192.168.1.23:8787“ i „ws://…“ → ws://ip:port, jinak null.
+  function rucniAdresa(text) {
+    var t = String(text || '').replace(/\s+/g, '').replace(/,/g, '.').replace(/^wss?:\/\//i, '').replace(/\/.*$/, '');
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::(\d{1,5}))?$/.exec(t), i;
+    if (!m) { return null; }
+    for (i = 1; i <= 4; i++) { if (Number(m[i]) > 255) { return null; } }
+    if (m[5] && (Number(m[5]) < 1 || Number(m[5]) > 65535)) { return null; }
+    return 'ws://' + Number(m[1]) + '.' + Number(m[2]) + '.' + Number(m[3]) + '.' + Number(m[4]) + ':' + (m[5] ? Number(m[5]) : PORT);
+  }
+
+  // ---- Adresa telefonu (od 1.6.10) ---------------------------------------
+  // Okno s políčkem: OK použije (prázdné = zase hledat jen samo), Zpět zruší. Nová adresa = nové hledání.
+  var rucniOtevreny = false;
+  function rucniUkaz() {
+    var pole = el('ra-pole');
+    rucniOtevreny = true;
+    el('ra-chyba').textContent = '';
+    pole.value = String(pamet('rucni') || '').replace(/^ws:\/\//, '').replace(':' + PORT, '');
+    el('rucni').style.display = 'flex';
+    if (pole.focus) { try { pole.focus(); } catch (e) { /* bez fokusu se jen nepíše hned */ } }
+    zapis('okno adresa telefonu');
+  }
+  function rucniZavri() {
+    var pole = el('ra-pole');
+    rucniOtevreny = false;
+    if (pole.blur) { try { pole.blur(); } catch (e) { /* nic */ } }
+    el('rucni').style.display = 'none';
+  }
+  function rucniPotvrd() {
+    var text = String(el('ra-pole').value || '').replace(/\s+/g, ''), adresa = null;
+    if (text) {
+      adresa = rucniAdresa(text);
+      if (!adresa) { el('ra-chyba').textContent = T.ra_chyba; return; }
+    }
+    pamet('rucni', adresa || '');
+    zapis(adresa ? 'ruční adresa ' + adresa : 'ruční adresa smazána');
+    rucniZavri();
+    // s jinou adresou se hledá znovu (spojení, které už běží, se nepřerušuje)
+    if (!spojeni && sitBezi) { hledej(); }
+  }
+
+  // ---- Stav spojení (od 1.6.10) ------------------------------------------
+  // Přehled přes celou obrazovku i bez spojení s telefonem: verze, adresa TV, spojení, kde se hledá,
+  // posledních 20 řádků záznamu (záznam nikdy neobsahuje text titulků). OK / Zpět zavře.
+  var stavSpojeniOtevreny = false, stavSpojeniCasovac = null;
+  function stavSpojeniKresli() {
+    var o = el('ss-obsah'), radky = [], i, d = new Date(), r, zac;
+    function radek(popis, hodnota) { radky.push([popis, hodnota]); }
+    if (!stavSpojeniOtevreny) { return; }
+    radek(T.ss_verze, P.verze + ' · ' + P.platforma + (udaje.model && udaje.model !== '?' ? ' · ' + udaje.model : ''));
+    radek(T.ss_tv, (sitTv.ip || '–') + (sitTv.maska ? ' / ' + sitTv.maska : ''));
+    radek(T.ss_telefon, spojeni ? T.ss_pripojeno + (spojeniAdresa ? ' · ' + spojeniAdresa.replace(/^ws:\/\//, '') : '') : T.ss_nepripojeno);
+    radek(T.ss_rozsah, pevna ? pevna : (sitTv.rozsah || '–'));
+    radek(T.ss_minula, String(pamet('titulky') || '–').replace(/^ws:\/\//, ''));
+    radek(T.ss_rucni, String(pamet('rucni') || '–').replace(/^ws:\/\//, ''));
+    radek(T.ss_cas, dvojmistne(d.getHours()) + ':' + dvojmistne(d.getMinutes()) + ':' + dvojmistne(d.getSeconds()));
+    o.textContent = '';
+    r = document.createElement('div');
+    r.className = 'ss-nadpis';
+    r.textContent = T.ss_nadpis;
+    o.appendChild(r);
+    for (i = 0; i < radky.length; i++) {
+      r = document.createElement('div');
+      r.className = 'ss-radek';
+      r.textContent = radky[i][0] + ' · ' + radky[i][1];
+      o.appendChild(r);
+    }
+    r = document.createElement('div');
+    r.className = 'ss-podnadpis';
+    r.textContent = T.ss_zaznam;
+    o.appendChild(r);
+    zac = Math.max(0, zaznam.length - 20);
+    for (i = zac; i < zaznam.length; i++) {
+      r = document.createElement('div');
+      r.className = 'ss-zaznam';
+      r.textContent = zaznam[i];
+      o.appendChild(r);
+    }
+    r = document.createElement('div');
+    r.className = 'ss-ovladani';
+    r.textContent = T.ss_ovladani;
+    o.appendChild(r);
+  }
+  function stavSpojeniUkaz() {
+    stavSpojeniOtevreny = true;
+    zapis('okno stav spojení');
+    el('spojstav').style.display = 'block';
+    stavSpojeniKresli();
+    if (!stavSpojeniCasovac) { stavSpojeniCasovac = setInterval(stavSpojeniKresli, 1000); }
+  }
+  function stavSpojeniZavri() {
+    stavSpojeniOtevreny = false;
+    if (stavSpojeniCasovac) { clearInterval(stavSpojeniCasovac); stavSpojeniCasovac = null; }
+    el('spojstav').style.display = 'none';
+  }
+
   function hledej() {
     if (!sitBezi || spojeni) { return; }
     var moje = ++hledani;
@@ -2028,22 +2195,30 @@
       });
     }
     function celaSit() {
-      P.adresaSite(function (ip, odpovedela) {
+      P.adresaSite(function (ip, odpovedela, maska) {
         if (!plati()) { return; }
         var m = /^(\d+\.\d+\.\d+\.)(\d+)$/.exec(ip || '');
+        sitTv.ip = ip || '';
+        sitTv.maska = maska || '';
         if (!m) {
           zapis('adresa televize neznámá (' + (ip || '-') + (odpovedela ? '' : ', systém neodpověděl') + ')');
           if (odpovedela) { stav.bezSite = true; stavKresli(false); }
           znovu();
           return;
         }
-        zapis('hledám v síti ' + m[1] + 'x (televize .' + m[2] + ', port ' + PORT + ')');
+        // Rozsah podle masky sítě (od 1.6.10): nejdřív vlastní /24, pak ostatní /24 v síti (/23, /22), u větší
+        // sítě (/16 apod.) jen sousední /24 – celá by trvala desítky minut. Bez masky jen vlastní /24 jako dřív.
+        var rozsahy = rozsahySite(ip, maska);
+        sitTv.rozsah = rozsahy.join('x, ') + 'x';
+        zapis('hledám v síti ' + sitTv.rozsah + ' (televize .' + m[2] + (maska ? ', maska ' + maska : '') + ', port ' + PORT + ')');
         var fronta = [];
         var bezi = 0;
         var nalezeno = false;
-        var n;
-        for (n = 1; n < 255; n++) {
-          if (String(n) !== m[2]) { fronta.push('ws://' + m[1] + n + ':' + PORT); }
+        var n, r;
+        for (r = 0; r < rozsahy.length; r++) {
+          for (n = 1; n < 255; n++) {
+            if (rozsahy[r] + n !== ip) { fronta.push('ws://' + rozsahy[r] + n + ':' + PORT); }
+          }
         }
         function spust(adresa) {
           bezi++;
@@ -2063,20 +2238,33 @@
       });
     }
     if (pevna) { zapis('zkouším ' + pevna); jedna(pevna, 3000, znovu); return; }
+    // Ruční adresa (od 1.6.10, úvodní obrazovka „Adresa telefonu“) má přednost před minulou: hráč ji zadal,
+    // protože TV telefon v síti sama nenašla (jiný rozsah adres – mesh, oddělené pásmo, kabel do jiného routeru).
+    var rucni = pamet('rucni');
     var minula = pamet('titulky');
-    if (minula) {
-      zapis('zkouším minulou adresu ' + minula);
-      jedna(minula, 2000, function () { zapis('minulá adresa neodpověděla'); celaSit(); hlidejMinulou(); });
-    } else { celaSit(); }
-    // Během hledání v celé síti (desítky sekund) se minulá adresa zkouší dál každé 3 s – telefon mívá stejnou adresu
+    var zname = [];
+    if (rucni) { zname.push(rucni); }
+    if (minula && minula !== rucni) { zname.push(minula); }
+    function znameZkus(i) {
+      if (i >= zname.length) { celaSit(); hlidejZname(0); return; }
+      zapis((zname[i] === rucni ? 'zkouším ruční adresu ' : 'zkouším minulou adresu ') + zname[i]);
+      jedna(zname[i], 2000, function () {
+        zapis((zname[i] === rucni ? 'ruční' : 'minulá') + ' adresa neodpověděla');
+        znameZkus(i + 1);
+      });
+    }
+    znameZkus(0);
+    // Během hledání v celé síti (desítky sekund) se ruční a minulá adresa zkouší dál každé 3 s – telefon mívá stejnou adresu
     // a po otevření aplikace se tak TV připojí hned, ne až po projití sítě (od 1.5.18, majitel: „TV zase nepřipojeno“).
-    function hlidejMinulou() {
+    function hlidejZname(i) {
+      if (!zname.length) { return; }
       sitPozdeji(function () {
         if (!plati()) { return; }
-        zkus(minula, 1500, function (ws) {
-          if (ws && plati()) { prevezmi(ws, minula); return; }
+        var adresa = zname[i % zname.length];
+        zkus(adresa, 1500, function (ws) {
+          if (ws && plati()) { prevezmi(ws, adresa); return; }
           zavri(ws);
-          hlidejMinulou();
+          hlidejZname(i + 1);
         });
       }, 3000);
     }
@@ -2105,6 +2293,8 @@
       pamet('jazyk', jazyk);
     }
     else if (akce === 'konec') { dotazUkaz(); }
+    else if (akce === 'adresa') { rucniUkaz(); }
+    else if (akce === 'stav') { stavSpojeniUkaz(); }
     else { prejdi('napoveda'); }
   }
 
@@ -2145,8 +2335,8 @@
     P.ukonci();
   }
 
-  // Domů jsou dvě řady: čtyři vstupy (0–3) a pod nimi (pod stavem) tři menší tlačítka – Nápověda (4),
-  // Jazyk (5), Ukončit (6). Šipka nahoru/dolů jde na nejbližší tlačítko druhé řady.
+  // Domů jsou dvě řady: čtyři vstupy (0–3) a pod nimi (pod stavem) menší tlačítka – Nápověda (4),
+  // Jazyk (5), od 1.6.10 Adresa telefonu (6) a Stav spojení (7), Ukončit (poslední). Šipka nahoru/dolů jde na nejbližší tlačítko druhé řady.
   function sipka(klavesa) {
     var v = vybrane, posledni2 = tlacitka.length - 1, dole = posledni2 - 4;
     if (klavesa === 37) { if (v !== 0 && v !== 4) { oznac(v - 1); } }
@@ -2158,6 +2348,16 @@
   document.addEventListener('keydown', function (udalost) {
     var klavesa = udalost.keyCode;
     var zpet = P.jeZpet(klavesa);
+    if (stavSpojeniOtevreny) {
+      if (zpet || klavesa === 13) { stavSpojeniZavri(); udalost.preventDefault(); }
+      return;
+    }
+    if (rucniOtevreny) {
+      // psaní do políčka nechat projít (číslice, tečka, šipky v textu), OK použije, Zpět zruší
+      if (zpet) { rucniZavri(); udalost.preventDefault(); }
+      else if (klavesa === 13) { rucniPotvrd(); udalost.preventDefault(); }
+      return;
+    }
     if (dotazVybrane >= 0) {
       // dotaz na ukončení: ◀ ▶ mezi Zůstat a Ukončit, OK potvrdí, Zpět = zůstat
       if (zpet) { dotazZavri(); }
@@ -2214,7 +2414,9 @@
     // na ovladači. Se zapnutým ukazovátkem Magic Remote posílá televize OK jako kliknutí, ne jako klávesu 13:
     // kliknutí při hře proto dělá totéž co OK (otevře nabídku vzhledu, v ní mění vybranou volbu). Od 1.5.6.
     document.addEventListener('click', function () {
-      if (strana !== 'hra') { return; }
+      // přehled Stav spojení zavře i kliknutí; okno Adresa telefonu kliknutí nechá políčku
+      if (stavSpojeniOtevreny) { stavSpojeniZavri(); return; }
+      if (rucniOtevreny || strana !== 'hra') { return; }
       panelKlavesa(13, false);
     });
   })();

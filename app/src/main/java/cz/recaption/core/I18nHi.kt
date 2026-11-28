@@ -227,6 +227,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "h_con_wait" to "कनेक्ट हो रहा है…",
     "h_empty" to "यहाँ अभी कुछ नहीं है। खेलते समय सबटाइटल यहाँ सहेजे जाते हैं।",
     "h_net_24" to "नेटवर्क: Wi-Fi 2.4 GHz",
+    "h_tv_addr" to "TV पर डालने के लिए पता · %s",
     "h_tv_wait_net" to "फ़ोन और TV एक ही Wi-Fi नेटवर्क पर होने चाहिए (और एक ही बैंड पर – 2.4 और 5 GHz अक्सर अलग नेटवर्क होते हैं)।",
     "h_net_5" to "नेटवर्क: Wi-Fi 5 GHz",
     "h_net_cable" to "नेटवर्क: केबल",
