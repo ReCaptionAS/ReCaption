@@ -109,6 +109,13 @@ class TranslatorService : Service() {
         /** Čtení obrazu hry je výrazně pomalejší než obvykle ([cz.recaption.core.ReadSlowdown]) – TV dostane oranžový řádek stavu. */
         @Volatile var readSlow = false
             private set
+        /** Výpadky obrazu z konzole a jejich příčina (Wi-Fi 2,4 GHz, zhasnutý displej) – oranžový řádek na Domů a v TV. */
+        val netTrouble = cz.recaption.core.NetTrouble()
+
+        /** Příčiny výpadků k ukázání ([cz.recaption.core.NetTrouble.causes]); prázdné = nic neukazovat. Levné (pár časů). */
+        fun netCauses(c: Context): List<cz.recaption.core.NetTrouble.Cause> =
+            if (!running || demo) emptyList()
+            else try { netTrouble.causes(SystemClock.uptimeMillis(), NetInfo.isHandheld(c), Prefs.screenDim(c)) } catch (_: Throwable) { emptyList() }
         /** Běží nad ukázkovým videem (ne nad PlayStationem)? */
         @Volatile var demo = false
             private set
@@ -515,6 +522,7 @@ class TranslatorService : Service() {
     /** Stav pro televizi (TvStatus) každé 2 s – posílá se jen změna, takže to televizi ani síť nezatěžuje. */
     private val tvStatusTick = object : Runnable {
         override fun run() {
+            logNetTrouble()
             val s = tv ?: return
             // port pro TV drží ještě obrazovka aplikace (TvIdle) → uvolnit, služba si ho pak sama otevře (TvSender.start(retry))
             if (!s.running) try { TvIdle.stop() } catch (_: Throwable) {}
@@ -530,6 +538,21 @@ class TranslatorService : Service() {
      * Počítá se jen, když se číst má (spojení s konzolí drží, není pauza, ukázka ani otevřené menu hry). Změna jde do záznamu.
      */
     private val readSlowdown = cz.recaption.core.ReadSlowdown()
+    /** Změna upozornění na výpadky do záznamu (`NETWARN|…`), ať je v hlášení vidět, co hráč viděl. */
+    private var lastNetCauses: List<cz.recaption.core.NetTrouble.Cause> = emptyList()
+    private fun logNetTrouble() {
+        val now = netCauses(this)
+        if (now != lastNetCauses) {
+            lastNetCauses = now
+            tp("NETWARN|" + (if (now.isEmpty()) "bez upozornění" else now.joinToString(",")) + "|displej nezhasínat=${Prefs.screenDim(this)}")
+        }
+    }
+
+    /** Výpadek obrazu z konzole (data nechodí, obraz stojí, flapping) pro [netTrouble] – jen v okamžiku výpadku. */
+    private fun noteOutage(flap: Boolean = false) {
+        try { netTrouble.event(SystemClock.uptimeMillis(), screenIsOff, NetInfo.kind(this), flap) } catch (_: Throwable) {}
+    }
+
     private fun sampleReadSpeed() {
         // i když obraz přestal chodit úplně (dekodér v pozadí padá) – jinak by upozornění s každým výpadkem zmizelo
         val active = running && !demo && !paused && !menuShown && linkStatus().stage in IMAGE_STAGES
@@ -554,6 +577,7 @@ class TranslatorService : Service() {
     }
     private fun startTvStatus() {
         readSlowdown.reset(); readSlow = false
+        netTrouble.reset(); lastNetCauses = emptyList()
         tvStatusHandler.removeCallbacks(tvStatusTick)
         tvStatusHandler.removeCallbacks(panelTick)
         tvStatusHandler.removeCallbacks(updateTick)
@@ -937,6 +961,7 @@ class TranslatorService : Service() {
         val img = linkStatus(now)
         if (img.stage != lastImageStage) {
             if (img.stage in IMAGE_STAGES || lastImageStage in IMAGE_STAGES) tp("IMAGE|${img.stage}|decoded=${r.decoded}")
+            if (img.stage == LinkStatus.Stage.STALLED && lastImageStage == LinkStatus.Stage.IMAGE) noteOutage()
             lastImageStage = img.stage
         }
         val l = link ?: return
@@ -951,7 +976,9 @@ class TranslatorService : Service() {
             tp("PS5|stall: z konzole nic nepřichází ${noInput / 1000} s, síť=${NetInfo.kind(this)}")
             stallTimes.addLast(now)
             while (stallTimes.isNotEmpty() && now - stallTimes.first() > Ps5.FLAP_WINDOW_MS) stallTimes.removeFirst()
-            if (Ps5.flapping(stallTimes.size)) {
+            val flap = Ps5.flapping(stallTimes.size)
+            noteOutage(flap)
+            if (flap) {
                 tp("PS5|flapping: ${stallTimes.size}× výpadek za ${Ps5.FLAP_WINDOW_MS / 1000} s, spojení se obnoví samo")
                 AutoReportSender.maybeSend(this, AutoReport.REASON_FLAPPING)
                 stallTimes.clear()
@@ -2888,6 +2915,8 @@ class TranslatorService : Service() {
 
     private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
     private var screenReceiver: android.content.BroadcastReceiver? = null
+    /** Displej tohoto zařízení je zhasnutý (podle SCREEN_OFF / SCREEN_ON) – jen pro [noteOutage]. */
+    @Volatile private var screenIsOff = false
 
     override fun onCreate() {
         super.onCreate()
@@ -2910,11 +2939,13 @@ class TranslatorService : Service() {
         try {
             val r = object : android.content.BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
+                    if (i.action == Intent.ACTION_SCREEN_OFF) screenIsOff = true else if (i.action == Intent.ACTION_SCREEN_ON) screenIsOff = false
                     tp("SCREEN|" + when (i.action) { Intent.ACTION_SCREEN_OFF -> if (NetInfo.isHandheld(this@TranslatorService)) "displej telefonu zhasl" else "obrazovka zhasla (televize se uspává)"; Intent.ACTION_SCREEN_ON -> "obrazovka rozsvícena"; else -> i.action })
                 }
             }
             registerReceiver(r, android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) })
             screenReceiver = r
+            screenIsOff = try { !getSystemService(android.os.PowerManager::class.java).isInteractive } catch (_: Throwable) { false }
         } catch (_: Throwable) {}
     }
 
@@ -2952,6 +2983,7 @@ class TranslatorService : Service() {
         if (running) tp("STOP|čtení=$ocrRuns|průměr=${if (ocrRuns > 0) ocrMsSum / ocrRuns else 0}ms|titulků=$shows|proč=${stopReason ?: "systém / jiné"}")
         stopReason = null
         readSlow = false
+        netTrouble.reset()
         running = false
         paused = false
         demo = false

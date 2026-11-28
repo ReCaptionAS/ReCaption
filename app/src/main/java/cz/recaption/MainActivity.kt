@@ -1753,11 +1753,21 @@ class MainActivity : Activity() {
                 if (System.currentTimeMillis() - tvWaitSince > 20_000) card.addView(ui.text(t("h_tv_wait_net"), 14f, Theme.MUTED), ui.lp(top = 4))
             } else tvWaitSince = 0L
         }
-        // síť tohoto zařízení – jen věcně, bez varování (vysvětlení k výpadkům je v Nápovědě)
+        // výpadky obrazu z konzole s konkrétní příčinou (28. 11. 2026, core/NetTrouble): jen při skutečných potížích,
+        // oranžově; zhasnutý displej s tlačítkem Opravit (Nezhasínat displej), Wi-Fi 2,4 GHz klikem do Nápovědy (rada je tam)
+        val causes = if (running) TranslatorService.netCauses(this) else emptyList()
+        val device = t(if (NetInfo.isHandheld(this)) "tvs_dev_phone" else "tvs_dev_box")
+        if (cz.recaption.core.NetTrouble.Cause.SCREEN_OFF in causes)
+            row(Theme.WARN, "$device · " + t("nt_screen") + " – " + t("nt_drops"), "hntscreen", t("fix"), {
+                confirmOn(t("dm_row"), t("dm_desc")) { Prefs.setScreenDim(this, true); TranslatorService.applyScreenDim(this); render(true) }
+            })
+        // síť tohoto zařízení – jinak jen věcně, bez varování (vysvětlení k výpadkům je v Nápovědě)
         when (NetInfo.kind(this)) {
             Ps5.Net.CABLE -> row(Theme.OK, t("h_net_cable"), "hnet")
             Ps5.Net.WIFI_5 -> row(Theme.OK, t("h_net_5"), "hnet")
-            Ps5.Net.WIFI_24 -> row(Theme.OK, t("h_net_24"), "hnet")
+            Ps5.Net.WIFI_24 -> if (cz.recaption.core.NetTrouble.Cause.WIFI_24 in causes)
+                row(Theme.WARN, "$device · " + t("nt_wifi24") + " – " + t("nt_drops"), "hnet", onClick = { helpWant = "hc7"; section = Section.HELP; render() })
+                else row(Theme.OK, t("h_net_24"), "hnet")
             Ps5.Net.UNKNOWN -> {}
         }
         // překlad: jazyk, offline / DeepL, chybějící balíček
@@ -3789,6 +3799,8 @@ class MainActivity : Activity() {
 
     /** Nápověda: otevřená kapitola (-1 = žádná) a televize, pro kterou se ukazuje (null = zvolená). */
     private var helpOpen = -1
+    /** Kapitola Nápovědy, která se má po otevření rozbalit (např. „hc7“ z řádku výpadků na Domů). */
+    private var helpWant: String? = null
     private var helpTv: TvType? = null
 
     /**
@@ -3892,7 +3904,7 @@ class MainActivity : Activity() {
         // 7. když něco nejde
         chapters += Triple("hc7", null, {
             ui.card().apply {
-                val items = listOfNotNull("hc7_qr", "hc7_ps5".takeIf { ps }, "hc7_net",
+                val items = listOfNotNull("hc7_warn", "hc7_qr", "hc7_ps5".takeIf { ps }, "hc7_net",
                     "hc7_battery".takeIf { tv != TvType.ANDROID }, "hc7_screen".takeIf { tv != TvType.ANDROID }, "hc7_other".takeIf { ps }, "hc7_read")
                 items.forEachIndexed { i, k -> addView(ui.text("•  " + t(k), 16f, Theme.TEXT), ui.lp(top = if (i == 0) 0 else 10)) }
                 button(t("rep_btn"), "report") { makeReport() }
@@ -3917,6 +3929,7 @@ class MainActivity : Activity() {
         // 9. víc TV nebo konzolí (od 1.00 – i z kroku Hotovo průvodce)
         chapters += Triple("hc9", null, { body("hc9_text") })
 
+        helpWant?.let { w -> chapters.indexOfFirst { it.first == w }.takeIf { it >= 0 }?.let { helpOpen = it }; helpWant = null }
         chapters.forEachIndexed { i, (key, done, make) ->
             val open = helpOpen == i
             val mark = when (done) { true -> "✔  "; false -> "○  "; null -> "" }

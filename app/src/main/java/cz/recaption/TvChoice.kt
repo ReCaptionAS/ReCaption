@@ -316,6 +316,11 @@ object TvStatus {
                     // telefon Samsung uspává aplikace na pozadí sám – krátce kde to vypnout (podrobně pomoc/telefon.md#pozadi)
                     (if (hidden && NetInfo.isSamsungPhone(c)) " · " + c.tx("tvs_slow_ss") else "")
         }
+        // výpadky obrazu s konkrétní příčinou (28. 11. 2026, core/NetTrouble) – stejně jako na Domů, jen informace v TV
+        if (running) for (cause in TranslatorService.netCauses(c)) out += "pozor" to "$device · " + c.tx(when (cause) {
+            cz.recaption.core.NetTrouble.Cause.SCREEN_OFF -> "nt_screen"
+            cz.recaption.core.NetTrouble.Cause.WIFI_24 -> "nt_wifi24"
+        }) + " – " + c.tx("nt_drops")
         if (running) {
             val (b, st) = if (console == Console.PLAYSTATION && Ps5Link.asleep) "pozor" to c.tx("h_con_sleep") else when (TranslatorService.linkStatus().stage) {
                 cz.recaption.core.LinkStatus.Stage.IMAGE -> "ok" to c.tx("tv_st_on")
