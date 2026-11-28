@@ -160,7 +160,9 @@ class TvSender(private val log: (String) -> Unit = {}) {
          */
         fun menuDescMessage(title: String?, text: String?, misto: FloatArray? = null, pismo: Int = 0, pozadi: Int = 100,
                             barva: String = "#FFFFFF", nadpisMisto: FloatArray? = null, pismoNadpis: Int = 0,
-                            seznam: List<String> = emptyList(), seznamMisto: FloatArray? = null, seznamKrok: Int = 0): String {
+                            seznam: List<String> = emptyList(), seznamMisto: FloatArray? = null, seznamKrok: Int = 0,
+                            /** Barva podkladu 0xRRGGBB (od 1.4.2, aplikace v TV 1.6.10 – tipy hry šedomodře); 0 = černá, pole se neposílá. */
+                            podklad: Int = 0): String {
             if ((text.isNullOrBlank() && title.isNullOrBlank() && seznam.isEmpty()) || misto == null || misto.size < 4) return "{\"typ\":\"menupopis\",\"text\":\"\"}"
             fun arr(a: FloatArray) = a.joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val n = if (nadpisMisto != null && nadpisMisto.size >= 4 && !title.isNullOrBlank())
@@ -169,7 +171,8 @@ class TvSender(private val log: (String) -> Unit = {}) {
             val l = if (seznam.isNotEmpty() && seznamMisto != null && seznamMisto.size >= 4)
                 ",\"seznam\":[${seznam.take(16).joinToString(",") { json(it) }}],\"seznamMisto\":[${arr(seznamMisto)}],\"seznamKrok\":${seznamKrok.coerceIn(12, 120)}" else ""
             return "{\"typ\":\"menupopis\",\"nadpis\":${json(title ?: "")},\"text\":${json(text ?: "")},\"misto\":[${arr(misto)}]," +
-                "\"pismo\":${pismo.coerceIn(16, 120)},\"pozadi\":${pozadi.coerceIn(0, 100)},\"barva\":\"$barva\"$n$l}"
+                "\"pismo\":${pismo.coerceIn(16, 120)},\"pozadi\":${pozadi.coerceIn(0, 100)},\"barva\":\"$barva\"$n$l" +
+                (if (podklad != 0) ",\"podklad\":\"" + String.format(java.util.Locale.ROOT, "#%06X", podklad and 0xFFFFFF) + "\"" else "") + "}"
         }
 
         /** Aplikace v TV, která umí překlad telefonu přímo přes text (`"rezim":"pres"`). */

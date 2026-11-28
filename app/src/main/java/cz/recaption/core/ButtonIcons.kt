@@ -62,27 +62,54 @@ object ButtonIcons {
         return m.groupValues[1].uppercase() + n
     }
 
-    /** Tlačítko jako slovo v textu (L1…R3, i se záměnou 1 → l / I; OPTIONS, TOUCHPAD, SHARE, CREATE). */
-    private const val BTN = "(?:[LR][123lI]|OPTIONS|TOUCHPAD|SHARE|CREATE)"
-    /** Tlačítko s okrajem kolečka kolem – z jedné strany stačí („(R1“, „R1)“, „( R1 )“, „[R1]“, „{R1}“, „|R1|“). */
-    private val WRAPPED_BTN = Regex("[(\\[{|]\\s*($BTN)(?![A-Za-z0-9])(?:\\s*[)\\]}|])?|(?<![A-Za-z0-9])($BTN)\\s*[)\\]}|]")
-    /** Kotouč se znakem v závorkách („(X)“, „( O )“, „[△]“) – jen se závorkou z obou stran (jinak je to běžné písmeno). */
-    private val WRAPPED_SYM = Regex("[(\\[{|]\\s*([Xx✕×Oo○◯△□])\\s*[)\\]}|]")
+    /**
+     * Jediný seznam tlačítek ovladačů, jak je hry píšou do textu (od 1.4.2, přání majitele – ikony v kolečku řešit všude
+     * stejně): PlayStation DualSense / DualShock (L1–L3, R1–R3, ✕ ○ △ □, OPTIONS, CREATE, SHARE, TOUCHPAD, PS, šipky)
+     * i Xbox (A B X Y, LB RB LT RT LS RS, VIEW, MENU). Kódy dvou znaků ([LR] + číslice / B T S) pozná [bare] i s okrajem
+     * kolečka jen z jedné strany, slova a jednotlivé znaky jen se závorkou z obou stran (jinak jsou to běžná slova a písmena).
+     */
+    val BUTTONS: List<String> = listOf("L1", "L2", "L3", "R1", "R2", "R3", "OPTIONS", "CREATE", "SHARE", "TOUCHPAD", "PS",
+        "LB", "RB", "LT", "RT", "LS", "RS", "VIEW", "MENU", "A", "B", "X", "Y", "O", "✕", "○", "△", "□", "←", "→", "↑", "↓")
+
+    /** Kód tlačítka o dvou znacích (i se záměnou 1 → l / I). */
+    private const val CODE = "(?:[LR][123lI]|[LR][BTS])"
+    /** Slova a znaky tlačítek ze [BUTTONS] (i čtení kotoučů: ✕ jako x / ×, ○ jako o / ◯, △ jako A, šipky i jako trojúhelníky). */
+    private val WORD = (BUTTONS.filter { it.length > 2 } + "PS").joinToString("|") + "|[XxOoAaBbYy✕×○◯△□←→↑↓▲▼◀▶]"
+    /**
+     * Okraj kolečka kolem tlačítka: kód z jedné strany stačí („(R1“, „R1)“, „( R1 )“, „[LB]“, „{R1}“, „|R1|“), u kódu
+     * s číslicí i okraj přečtený jako písmeno O („OR1O“, „OL2“, „R1O“); slovo a znak jen se závorkou z obou stran.
+     */
+    private val RIMMED = Regex(
+        "[(\\[{|]\\s*($CODE)(?![A-Za-z0-9])(?:\\s*[)\\]}|])?" +
+            "|(?<![A-Za-z0-9])($CODE)\\s*[)\\]}|]" +
+            "|(?<![A-Za-z0-9])O?([LR][123])O(?![A-Za-z0-9])|(?<![A-Za-z0-9])O([LR][123])(?![A-Za-z0-9])" +
+            "|[(\\[{|]\\s*($WORD)\\s*[)\\]}|]")
+    private val SPACES = Regex("  +")
+
+    /** Jednotný zápis tlačítka („Rl“ → „R1“, „×“ → „X“, „◯“ → „O“, „a“ → „A“, „▲“ → „↑“). */
+    fun canonical(k: String): String = shoulder(k) ?: when (k) {
+        "x", "X", "✕", "×" -> "X"; "o", "O", "○", "◯" -> "O"; "▲" -> "↑"; "▼" -> "↓"; "◀" -> "←"; "▶" -> "→"
+        else -> k.uppercase()
+    }
+
+    private fun rimKey(m: MatchResult): String = m.groupValues.drop(1).first { it.isNotEmpty() }
 
     /**
      * Text bez okraje kolečka kolem tlačítek (od 1.4.2, majitel: „R1 je ve hře v kolečku, čtečka z okraje udělá závorky a
      * překlad pak ukáže skutečnou závorku“): „Hold (R1) to aim“ → „Hold R1 to aim“, „Press [X] to jump“ → „Press X to
-     * jump“. Pouští se na text před překladem i na překlad (překladač závorku nepřidá ani nenechá). Ostatní závorky
+     * jump“, „(LB)“ → „LB“. Pouští se na text před překladem i na překlad (DeepL i offline). Ostatní závorky
      * („TACOS (1/2)“, „(laughs)“) zůstávají.
      */
     fun bare(text: String): String {
-        if (text.none { it in "([{|)]}" }) return text
-        val a = WRAPPED_BTN.replace(text) { m ->
-            val k = m.groupValues[1].ifEmpty { m.groupValues[2] }
-            shoulder(k) ?: k
-        }
-        return WRAPPED_SYM.replace(a) { m -> when (m.groupValues[1]) { "x", "X", "✕", "×" -> "X"; "o", "O", "○", "◯" -> "O"; else -> m.groupValues[1] } }
-            .replace(Regex("  +"), " ")
+        if (text.none { it in "([{|)]}" } && 'O' !in text) return text
+        return RIMMED.replace(text) { m -> canonical(rimKey(m)) }.replace(SPACES, " ")
+    }
+
+    /** Jako [bare], ale tlačítka s okrajem z textu vyjme a vrátí zvlášť (ovládání vpravo dole – ikona, ne text). */
+    fun strip(text: String): Pair<String, List<String>> {
+        val keys = ArrayList<String>()
+        val t = RIMMED.replace(text) { m -> keys += canonical(rimKey(m)); " " }.replace(SPACES, " ").trim()
+        return t to keys
     }
 
     /**
