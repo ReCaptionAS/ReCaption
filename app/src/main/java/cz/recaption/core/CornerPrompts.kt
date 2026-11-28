@@ -164,9 +164,9 @@ object CornerPrompts {
     /** Za příponou smí být jen zbytky ikon („SPEED1/2/3L2R2“ – dvě ikony slepené). */
     private val REST = Regex("^([lr][12li]|[o0x9c])*$")
     /** Zbytky ikony tlačítka za textem: „(9)“, „©“, „@“, „L2“, „R1“, „Ll“, „X“, „O“. */
-    private val JUNK = Regex("^(\\(.{0,3}\\)?|\\(|[©@®°•×△□○◯]+|[OoXx0]|[(\\[]?[LR][12lI][)\\]]?|Ll|Rl)$")
+    private val JUNK = Regex("^(\\(.{0,3}\\)?|\\(|[©@®°•×△□○◯]+|[OoXx0]|[(\\[{|]?[LR][123lI][)\\]}|]?|[)\\]}|\\[{]|Ll|Rl)$")
     /** Ikona s číslicí přilepená k poslednímu slovu neznámé položky („EATR1“, „EATR1)“) – číslice ve slově nebývá. */
-    private val GLUED = Regex("^([A-Z]{2,})[(\\[]?([LR][12])[)\\]]?$")
+    private val GLUED = Regex("^([A-Z]{2,})[(\\[{|]?([LR][123])[)\\]}|]?$")
     /** Totéž přilepené k poslednímu slovu (po [compact]): „TAUNTO“, „MARKERSR1“. */
     private val TAIL = Regex("^([o0x9c]|[lr][12li])$")
 
@@ -275,7 +275,8 @@ object CornerPrompts {
             // mezera mezi slovy přes 1,5 výšky řádku = položky vedle sebe (lišta v menu)
             if (ws.zipWithNext().any { (a, b) -> b.left - a.right > lineH * 1.5f }) return BAR
         }
-        val raw = l.text.trim()
+        // okraj kolečka ikony přečtený jako závorky („EAT (R1)“, „( R1 )“, „[L2]“) – ikona, ne text (od 1.4.2)
+        val raw = ButtonIcons.bare(l.text.trim())
         var base = raw
         var suffix = ""
         val icons = ArrayList<String>()

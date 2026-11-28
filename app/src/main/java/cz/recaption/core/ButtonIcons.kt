@@ -49,14 +49,40 @@ object ButtonIcons {
     /** Páčka (LS/RS) – kreslí se jako kotouč s písmenem a šipkami, ne jako obdélník tlačítka L1/R2. */
     fun stick(icon: String): Boolean = icon == LEFT_STICK || icon == RIGHT_STICK
 
-    private val SHOULDER = Regex("^([LlRr])([12lIi|])$")
+    private val SHOULDER = Regex("^([LlRr])([123lIi|])$")
+    /** Okraj kolečka ikony, který čtečka přečte jako závorku nebo svislou čáru. */
+    private val RIM = charArrayOf('(', ')', '[', ']', '{', '}', '|', '®', '©', ' ')
 
-    /** „L2“, „Rl“, „LI“ → „L2“, „R1“, „L1“; jinak null. */
+    /** „L2“, „Rl“, „LI“, „R3“ → „L2“, „R1“, „L1“, „R3“; jinak null. */
     fun shoulder(token: String): String? {
-        // i se zbytkem kroužku ikony kolem („(R1“, „R1)“, „[L2]“ – hlášení 9S7X-VQFN: „R1)“ zůstalo v překladu)
-        val m = SHOULDER.matchEntire(token.trim().trim('(', ')', '[', ']', '{', '}', '®', '©')) ?: return null
-        val n = if (m.groupValues[2] == "2") "2" else "1"
+        // i se zbytkem kroužku ikony kolem („(R1“, „R1)“, „( R1 )“, „[L2]“, „|R3|“ – hlášení 9S7X-VQFN: „R1)“ zůstalo v překladu)
+        val t = token.trim()
+        val m = SHOULDER.matchEntire(t) ?: SHOULDER.matchEntire(t.trim(*RIM)) ?: return null
+        val n = when (m.groupValues[2]) { "2" -> "2"; "3" -> "3"; else -> "1" }
         return m.groupValues[1].uppercase() + n
+    }
+
+    /** Tlačítko jako slovo v textu (L1…R3, i se záměnou 1 → l / I; OPTIONS, TOUCHPAD, SHARE, CREATE). */
+    private const val BTN = "(?:[LR][123lI]|OPTIONS|TOUCHPAD|SHARE|CREATE)"
+    /** Tlačítko s okrajem kolečka kolem – z jedné strany stačí („(R1“, „R1)“, „( R1 )“, „[R1]“, „{R1}“, „|R1|“). */
+    private val WRAPPED_BTN = Regex("[(\\[{|]\\s*($BTN)(?![A-Za-z0-9])(?:\\s*[)\\]}|])?|(?<![A-Za-z0-9])($BTN)\\s*[)\\]}|]")
+    /** Kotouč se znakem v závorkách („(X)“, „( O )“, „[△]“) – jen se závorkou z obou stran (jinak je to běžné písmeno). */
+    private val WRAPPED_SYM = Regex("[(\\[{|]\\s*([Xx✕×Oo○◯△□])\\s*[)\\]}|]")
+
+    /**
+     * Text bez okraje kolečka kolem tlačítek (od 1.4.2, majitel: „R1 je ve hře v kolečku, čtečka z okraje udělá závorky a
+     * překlad pak ukáže skutečnou závorku“): „Hold (R1) to aim“ → „Hold R1 to aim“, „Press [X] to jump“ → „Press X to
+     * jump“. Pouští se na text před překladem i na překlad (překladač závorku nepřidá ani nenechá). Ostatní závorky
+     * („TACOS (1/2)“, „(laughs)“) zůstávají.
+     */
+    fun bare(text: String): String {
+        if (text.none { it in "([{|)]}" }) return text
+        val a = WRAPPED_BTN.replace(text) { m ->
+            val k = m.groupValues[1].ifEmpty { m.groupValues[2] }
+            shoulder(k) ?: k
+        }
+        return WRAPPED_SYM.replace(a) { m -> when (m.groupValues[1]) { "x", "X", "✕", "×" -> "X"; "o", "O", "○", "◯" -> "O"; else -> m.groupValues[1] } }
+            .replace(Regex("  +"), " ")
     }
 
     /**
