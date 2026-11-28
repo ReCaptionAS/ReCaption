@@ -74,8 +74,13 @@ object Nastroje {
         // Mac: složka `pc` je uvnitř aplikace (ReCaption.app), kam se zapisovat nemá – záznamy jdou k nástrojům
         if (Os.mac) File(slozka, "zaznamy") else File(pc.absoluteFile.parentFile ?: pc.absoluteFile, "zaznamy")
 
-    fun model(jazyk: String): File? =
-        File(slozka, "modely/en_$jazyk").listFiles()?.firstOrNull { it.isDirectory }
+    fun slozkaModelu(jazyk: String) = File(slozka, "modely/en_$jazyk")
+
+    /** Úplný překladový model (neúplný = jako by nebyl, příprava ho stáhne znovu – [ModelArgos]). */
+    fun model(jazyk: String): File? = ModelArgos.balik(slozkaModelu(jazyk))?.takeIf { ModelArgos.uplny(it) }
+
+    /** Model je stažený jen zčásti (hlášení SYNE-GT35). */
+    fun modelNeuplny(jazyk: String) = ModelArgos.neuplny(slozkaModelu(jazyk))
 
     /** Je všechno připravené pro tento jazyk? */
     fun pripraveno(jazyk: String) = python.exists() && model(jazyk) != null && pomocnik.exists()
@@ -375,7 +380,9 @@ class Ctecka(
         var helper: Helper? = null
         try {
             zmena(stav)
-            val model = Nastroje.model(jazyk) ?: error("chybí překladový model pro jazyk $jazyk")
+            val model = Nastroje.model(jazyk) ?: error(
+                if (Nastroje.modelNeuplny(jazyk)) "překladový model pro jazyk $jazyk je neúplný – Připravit ho stáhne znovu"
+                else "chybí překladový model pro jazyk $jazyk")
             if (vystup != "pc") {
                 sender = sdilenyTv ?: TvSender { log("televize: $it") }
                 // vzhled změněný ovladačem TV (OK při hře): uložit jako z okna PC, nové volby se pošlou zpět

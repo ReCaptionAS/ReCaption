@@ -312,6 +312,8 @@ private class Aplikace {
     private val zpomaleni = cz.recaption.core.ReadSlowdown()
     @Volatile private var priprava: Process? = null
     private var pripravaChyba = false
+    /** Překladový model se nestáhl celý ani na druhý pokus (hlášení SYNE-GT35) – Domů to řekne oranžově. */
+    private var modelNestazen = false
     private var oknoNalezeno = false
 
     // chiaki-ng (zdroj „chiaki“): hra spuštěná ReCaptionem
@@ -386,7 +388,7 @@ private class Aplikace {
     /** Průvodce prvním spuštěním (`PruvodcePc`): stávající funkce okna, průvodce je jen spouští a ukazuje stav. */
     private val pruvodce by lazy {
         PruvodcePc(nast, PruvodcePc.Akce(
-            zmenJazyk = { nast.jazyk = it; pripravaChyba = false; restart(); obnovDomu(); radky.forEach { r -> r.obnov() } },
+            zmenJazyk = { nast.jazyk = it; pripravaChyba = false; modelNestazen = false; restart(); obnovDomu(); radky.forEach { r -> r.obnov() } },
             zmenPouziti = { id -> Nastaveni.POUZITI.indexOfFirst { it.first == id }.takeIf { it >= 0 }?.let { zmenPouziti(it, dialog = false) } },
             zmenVystup = { nast.vystup = it; restart(); obnovDomu(); radky.forEach { r -> r.obnov() } },
             pripraveno = { Nastroje.pripraveno(nast.jazyk) },
@@ -712,7 +714,11 @@ private class Aplikace {
             pripraveno && deeplZapnuty() && s.deeplChyba != null ->
                 rPreklad.nastav(B.MUTED, "Překlad · ${jazyk().label} · DeepL nedostupný · offline")
             pripraveno -> rPreklad.nastav(B.OK, "Překlad · ${jazyk().label} · $rezim")
+            pripravaChyba && modelNestazen ->
+                rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · model se nestáhl", "Zkusit znovu") { pripravit() }
             pripravaChyba -> rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · chyba přípravy", "Zkusit znovu") { pripravit() }
+            Nastroje.modelNeuplny(nast.jazyk) ->
+                rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · neúplný", "Připravit") { pripravit() }
             else -> rPreklad.nastav(B.WARN, "Překlad · ${jazyk().label} · chybí", "Připravit") { pripravit() }
         }
 
@@ -1274,10 +1280,18 @@ private class Aplikace {
 
     // ---- příprava (stažení knihoven a překladového modelu) ----
 
-    private fun pripravit() {
+    /** [pokus] 2 = druhý pokus sám po nepovedeném stažení modelu. */
+    private fun pripravit(pokus: Int = 1) {
         if (priprava?.isAlive == true) return
         pripravaChyba = false
-        zapis("Příprava pro jazyk ${nast.jazyk}…")
+        modelNestazen = false
+        zapis(if (pokus == 1) "Příprava pro jazyk ${nast.jazyk}…" else "Příprava pro jazyk ${nast.jazyk} · pokus $pokus…")
+        // neúplný model (chybí soubor, přerušené stažení) smazat – příprava stáhne celý znovu
+        if (Nastroje.modelNeuplny(nast.jazyk)) {
+            val b = ModelArgos.balik(Nastroje.slozkaModelu(nast.jazyk))
+            zapis("Překladový model je neúplný (${b?.let { ModelArgos.chybi(it).joinToString() } ?: "prázdná složka"}) – stáhne se znovu.")
+            Nastroje.slozkaModelu(nast.jazyk).deleteRecursively()
+        }
         val p = runCatching {
             // balíček ke stažení má Python s knihovnami s sebou – příprava pak stáhne jen překladový model
             val pribaleny = Nastroje.pribaleny.exists()
@@ -1296,8 +1310,22 @@ private class Aplikace {
         thread(isDaemon = true) {
             p.inputStream.bufferedReader().forEachLine { if (it.isNotBlank()) zapis(it) }
             val kod = p.waitFor()
-            pripravaChyba = kod != 0 || !Nastroje.pripraveno(nast.jazyk)
-            zapis(if (pripravaChyba) "Příprava skončila chybou ($kod)." else "Příprava hotová.")
+            val chyba = kod != 0 || !Nastroje.pripraveno(nast.jazyk)
+            // Python je, ale úplný model ne: stažení modelu se nepovedlo (přerušené, neúplný balík)
+            val model = chyba && Nastroje.python.exists() && Nastroje.model(nast.jazyk) == null
+            if (model && pokus == 1) {
+                zapis("Překladový model se nestáhl celý ($kod) – zkouší se znovu.")
+                SwingUtilities.invokeLater { pripravit(2) }
+                return@thread
+            }
+            pripravaChyba = chyba
+            modelNestazen = model
+            zapis(when {
+                model -> "PŘEKLADOVÝ MODEL SE NESTÁHL: jazyk ${nast.jazyk}, $pokus pokusy, kód $kod" +
+                    (ModelArgos.balik(Nastroje.slozkaModelu(nast.jazyk))?.let { " · chybí ${ModelArgos.chybi(it).joinToString()}" } ?: "")
+                chyba -> "Příprava skončila chybou ($kod)."
+                else -> "Příprava hotová."
+            })
             SwingUtilities.invokeLater { obnovDomu() }
         }
     }
@@ -1545,7 +1573,7 @@ private class Aplikace {
             // (Lang.ui = false) zatím nikdo neověřil – chorvatštinu, srbštinu ani makedonštinu Argos nejspíš nemá
             val jazyky = Lang.targets.filter { it.ui }
             add(volba("Jazyk překladu", jazyky.map { it.label }, { jazyky.indexOf(jazyk()).coerceAtLeast(0) }) {
-                nast.jazyk = jazyky[it].code; pripravaChyba = false; restart()
+                nast.jazyk = jazyky[it].code; pripravaChyba = false; modelNestazen = false; restart()
             })
             // čtečka pro TV posílá jen do TV (uložená volba pro hraní na PC se nemění)
             add(Radek("Výstup", {

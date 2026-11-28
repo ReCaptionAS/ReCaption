@@ -56,6 +56,8 @@ internal object TextyPcDalsi {
         "Originál pod překladem" to listOf("Original unter Übersetzung", "Oryginał pod tłumaczeniem", "Eredeti a fordítás alatt", "Оригінал під перекладом", "Original bajo la traducción", "Original sous la traduction", "Originale sotto la traduzione", "अनुवाद के नीचे मूल"),
         "≡ Titulky ke čtení" to listOf("≡ Untertitel zum Lesen", "≡ Napisy do czytania", "≡ Feliratok olvasásra", "≡ Субтитри для читання", "≡ Subtítulos para leer", "≡ Sous-titres à lire", "≡ Sottotitoli da leggere", "≡ पढ़ने के लिए उपशीर्षक"),
         "chybí" to listOf("fehlt", "brak", "hiányzik", "бракує", "falta", "manquant", "manca", "उपलब्ध नहीं"),
+        "model se nestáhl" to listOf("Modell nicht geladen", "model nie pobrany", "a modell nem töltődött le", "модель не завантажено", "modelo no descargado", "modèle non téléchargé", "modello non scaricato", "मॉडल डाउनलोड नहीं हुआ"),
+        "neúplný" to listOf("unvollständig", "niekompletny", "hiányos", "неповна", "incompleto", "incomplet", "incompleto", "अधूरा"),
         "připraveno" to listOf("bereit", "gotowe", "kész", "готово", "listo", "prêt", "pronto", "तैयार"),
         "nespárováno" to listOf("nicht gekoppelt", "niesparowano", "nincs párosítva", "не під'єднано", "sin emparejar", "non associé", "non associato", "जोड़ा नहीं गया"),
         "připojeno" to listOf("verbunden", "połączono", "csatlakozva", "під'єднано", "conectado", "connecté", "connesso", "कनेक्टेड"),
