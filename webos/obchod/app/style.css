@@ -610,6 +610,8 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 
 /* Úvodní obrazovka od 1.6.10: pět menších tlačítek (Nápověda, Jazyk, Adresa telefonu, Stav spojení, Ukončit) na šířku čtyř vstupů */
 .rada.pet .tl.mensi { width: 296px; font-size: 28px; }
+/* pět tlačítek a čtvereček Podpořit: 5 × 248 + 4 × 40 = 1400 px od 140 px, končí na 1540 px – čtvereček začíná na 1610 px */
+#domu.s-kafe .rada.pet .tl.mensi { width: 248px; font-size: 24px; }
 
 /* Adresa telefonu (od 1.6.10): okno s políčkem přes celou obrazovku */
 #rucni { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9;
