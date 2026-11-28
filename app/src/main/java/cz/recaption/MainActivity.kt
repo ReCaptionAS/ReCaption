@@ -86,6 +86,8 @@ class MainActivity : Activity() {
         /** Licence a platby v aplikaci: zatím skryté, odkryjí se při vydání (true). */
         private const val SHOW_LICENSE = false
         private const val W_TV = 2
+        /** Krok Televize: jak dlouho se čeká na ohlášení aplikace z TV LG / Samsung, než se nabídne nahrání. */
+        private const val TV_APP_WAIT_MS = 12_000L
         private const val W_LANG = 4
         /** Kvalita překladu: jen offline, nebo DeepL s vlastním klíčem (od 0.94). */
         private const val W_TRANSLATE = 5
@@ -202,6 +204,7 @@ class MainActivity : Activity() {
             // (nejvýš 1× za 10 s, dokud nic nenašlo) – samo se hledá jen, když na to krok čeká
             ps5Scan()
             if (wizard == W_TV && Prefs.readerDevice(this@MainActivity) && !remote) findTv()
+            if (wizard == W_TV && !remote && tvStepTick() && currentFocus !is EditText && !pairBusy) render(keepFocus = true)
             // zobrazovač: telefon v síti (jako aplikace v TV LG) – v kroku Připojení, dokud ho nenajde
             if (wizard == W_PAIR && displayMode()) findPhone()
             // Domů zobrazovače: stav spojení (hledá / připojeno) se mění bez zásahu – překreslit jen při změně
@@ -985,9 +988,20 @@ class MainActivity : Activity() {
                 if (type.sends) {
                     // Android TV jako zobrazovač stejně jako LG/Samsung (od 1.3.3): nahrát z telefonu, TV si telefon najde sama
                     add(ui.text(t(if (type == TvType.ANDROID_DISPLAY) "ds_phone_how" else "s_tv_desc"), 15f, Theme.MUTED), 14)
+                    // LG / Samsung: verze ReCaptionu v TV už v průvodci (přání majitele 28. 11. 2026 – hráči se starou aplikací
+                    // v TV to zjistili až po potížích). Ohlášená TV = zelená verze / oranžová stará verze s Aktualizovat;
+                    // neohlášená = chvíli se čeká na spojení (aplikace v TV bývá otevřená), teprve pak nabídka nahrání.
+                    // Pokračovat (wnext) zůstává hlavní – nic z toho krok neblokuje.
+                    val versionRow = if (type == TvType.LG || type == TvType.SAMSUNG) tvVersionView(type, "wtvver", wizard = true) else null
+                    val waiting = versionRow == null && (type == TvType.LG || type == TvType.SAMSUNG) && tvAppWaiting(type)
                     // v televizi už je aktuální ReCaption: nic nenabízet (nahrát / opravit jde v Instalaci, kapitola 3)
                     val current = TvChoice.upToDate(this, type)
-                    if (current != null) add(ui.text("✔ " + t("tv_current").replace("%s", current), 16f, Theme.OK, bold = true), 12)
+                    if (versionRow != null) add(versionRow, 12)
+                    else if (waiting) {
+                        add(tagged(ui.text(t("tv_ver_wait"), 16f, Theme.MUTED), "wtvwait"), 12)
+                        addWaiting(top = 6)
+                    }
+                    else if (current != null) add(ui.text("✔ " + t("tv_current").replace("%s", current), 16f, Theme.OK, bold = true), 12)
                     else {
                         add(tagged(ui.button(TvChoice.installLabel(this, type)) { TvChoice.openInstall(this, type, wizard = true) }, "wtvinstall"), 10)
                         add(ui.text(t("wz_tv_later"), 14f, Theme.MUTED), 8)
@@ -2632,6 +2646,70 @@ class MainActivity : Activity() {
     /** Pruh „hledá se TV“ je na obrazovce (po hledání bez výsledku se překreslí jen tehdy). */
     private var tvWaitShown = false
 
+    /**
+     * Krok Televize (LG / Samsung): do kdy se čeká na ohlášení aplikace z TV, než se nabídne nahrání ([tvAppWaiting]);
+     * pro který typ TV se čeká, a poslední ohlášení, se kterým se krok vykreslil (ticker překreslí jen při změně).
+     */
+    private var tvAppWaitUntil = 0L
+    private var tvAppWaitType: TvType? = null
+    private var tvAppWaitShown = false
+    private var tvWizSeen = 0L
+
+    /** Čeká se ještě na ohlášení aplikace z TV? První volba typu TV spustí čekání [TV_APP_WAIT_MS]. */
+    private fun tvAppWaiting(type: TvType): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (tvAppWaitType != type) { tvAppWaitType = type; tvAppWaitUntil = now + TV_APP_WAIT_MS }
+        tvAppWaitShown = now < tvAppWaitUntil
+        return tvAppWaitShown
+    }
+
+    /** Ticker v kroku Televize: ohlášení z TV, konec čekání nebo běžící aktualizace LG → překreslit. */
+    private fun tvStepTick(): Boolean {
+        val type = Prefs.tvType(this)
+        if (type != TvType.LG && type != TvType.SAMSUNG) return false
+        val seenAt = TvSender.lastSeen?.at ?: 0L
+        var redraw = seenAt != tvWizSeen
+        tvWizSeen = seenAt
+        if (tvAppWaitShown && android.os.SystemClock.elapsedRealtime() >= tvAppWaitUntil) redraw = true
+        if (type == TvType.LG && LgUpdate.running && ticks % 2 == 0) redraw = true
+        return redraw
+    }
+
+    /**
+     * Verze ReCaptionu v TV LG / Samsung, když se TV už někdy ohlásila: aktuální zeleně „✔ ReCaption v TV LG 1.6.0“,
+     * starší oranžově „ReCaption v TV · stará verze 1.5.60 → 1.6.0“ s tlačítkem Aktualizovat v TV (LG přímo přes
+     * [LgUpdate], jinak stránka nahrání; Samsung průvodce s krokem Update v Apps2Samsungu). Neohlášená TV = null.
+     * Krok Televize v průvodci a Instalace (kapitola 3).
+     */
+    private fun tvVersionView(type: TvType, tag: String, wizard: Boolean): View? {
+        val tvName = if (type == TvType.LG) "LG" else "Samsung"
+        val old = TvChoice.outdated(this, type)
+        if (old == null) {
+            val current = TvChoice.upToDate(this, type) ?: return null
+            return tagged(ui.text("✔ ReCaption " + t("h_ver_tv").replace("%s", "$tvName $current"), 16f, Theme.OK, bold = true), tag)
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            if (type == TvType.LG && LgUpdate.running) {
+                addView(tagged(ui.text("ReCaption " + t("h_ver_tv").replace("%s", tvName) + " · " +
+                    t("lg_p_" + (LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).name.lowercase()), 16f, Theme.WARN, bold = true), tag))
+                addView(ui.progress(((LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).ordinal + 1f) / cz.recaption.core.LgPhase.values().size),
+                    ui.lp(h = ui.dp(8), top = 6))
+                return@apply
+            }
+            // neznámá verze v TV (aplikace před 1.1.0) = bez čísla, ne „?“
+            val from = if (old.first == "?") "" else old.first
+            addView(tagged(ui.text(t("tv_ver_old").replace("%1", from).replace("%2", old.second).replace("  ", " "), 16f, Theme.WARN, bold = true), tag))
+            if (type == TvType.LG && !LgUpdate.running) LgUpdate.error?.let { e -> addView(ui.text(t("lg_e_" + e.name.lowercase()), 14f, Theme.BAD), ui.lp(top = 4)) }
+            addView(tagged(ui.smallButton(t("lg_update")) {
+                // appka pro TV (box) do TV nahrát neumí – openInstall ukáže hlášku „nahrát z telefonu nebo PC“
+                if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.error == null && LgUpdate.direct(this@MainActivity))
+                    LgUpdate.start(this@MainActivity) { runOnUiThread { if (!isFinishing) render(keepFocus = true) } }
+                else { LgUpdate.clearError(); TvChoice.openInstall(this@MainActivity, type, update = true, wizard = wizard) }
+            }, tag + "upd"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
+        }
+    }
+
     /** Zobrazovač v průvodci: telefon nalezený v síti ([DisplayFinder]), hledá se, kdy se hledalo naposledy. */
     private var phoneFound: String? = null
     @Volatile private var phoneFinding = false
@@ -3861,11 +3939,15 @@ class MainActivity : Activity() {
                     if (mine) button(t("fix"), "hfix3") { settingsTab = SettingsTab.GENERAL; section = Section.SETTINGS; render() }
                 }
                 TvType.LG -> body("hc3_lg").apply {
+                    // verze ReCaptionu v TV (stará = Aktualizovat v TV) – stejně jako krok Televize v průvodci
+                    if (mine) tvVersionView(tv, "hc3ver", wizard = false)?.let { addView(it, ui.lp(top = 10)) }
                     button(t("lg_open"), "lghelp") { startActivity(Intent(this@MainActivity, LgInstallActivity::class.java)) }
                     page(cz.recaption.core.HelpLinks.LG_ACCOUNT, "hpage3")
                     video("zarizeni")
                 }
                 TvType.SAMSUNG -> body("sa_help", "sa_tips").apply {   // sa_tips: rady k vývojářskému režimu, instalaci a Anynet+ (1.0.x)
+                    // verze ReCaptionu v TV (stará = Aktualizovat v TV) – stejně jako krok Televize v průvodci
+                    if (mine) tvVersionView(tv, "hc3ver", wizard = false)?.let { addView(it, ui.lp(top = 10)) }
                     button(t("ss_open"), "sshelp") { startActivity(Intent(this@MainActivity, SamsungInstallActivity::class.java)) }
                     page(cz.recaption.core.HelpLinks.SAMSUNG, "hpage3")
                     video("zarizeni")
