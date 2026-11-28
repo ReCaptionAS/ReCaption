@@ -234,6 +234,8 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "h_speed" to "सबटाइटल पठन: %d ms",
     "h_tv_app_none" to "TV %s में ReCaption · नहीं है",
     "h_ver_new" to "नया %s",
+    "tv_ver_old" to "TV में ReCaption · पुराना संस्करण %1 → %2",
+    "tv_ver_wait" to "TV में ReCaption · TV की प्रतीक्षा",
     "h_ver_tv" to "TV %s में",
     "hc1" to "1. ReCaption इंस्टॉल करना",
     "hc1_android" to "ReCaption उस Android TV या Android बॉक्स में इंस्टॉल होता है जो TV से जुड़ा है। ReCaption-TV.apk को Downloader ऐप से इंस्टॉल करें – उसमें बस कोड 7251949 डालें (विकल्प के तौर पर गाइड पेज वाला पता) या USB ड्राइव से फ़ाइल मैनेजर के ज़रिए। आगे के संस्करण होम पर अपने आप पेश किए जाते हैं।",
