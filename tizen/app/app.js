@@ -1512,6 +1512,8 @@
     var k = el('kafe'), img, text, pod;
     var kde = !kafeObrazek || (window.ReCaptionTv && window.ReCaptionTv.obchod) ? '' :
       (strana === 'domu' ? 'domu' : (strana === 'hra' && panelRadek >= 0 ? 'panel' : ''));
+    // se čtverečkem na úvodní obrazovce užší spodní tlačítka (style.css #domu.s-kafe), ať ho nepřekrývá
+    el('domu').className = 'strana' + (kde === 'domu' ? ' s-kafe' : '');
     if (!kde) { k.style.display = 'none'; return; }
     if (k.getAttribute('data-obrazek') !== kafeObrazek || k.getAttribute('data-jazyk') !== jazyk) {
       k.textContent = '';

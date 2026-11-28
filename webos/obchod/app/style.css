@@ -594,7 +594,10 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 #kafe .kafe-text { font-size: 22px; font-weight: bold; color: #F2C14E; line-height: 1.2; }
 #kafe .kafe-pod { font-size: 18px; color: #A8B0B8; line-height: 1.3; }
 #kafe.kafe-domu { right: 80px; bottom: 70px; }
-#kafe.kafe-panel { right: 714px; top: 40px; }
+/* vedle nabídky vzhledu: ta je i s okraji 694 px široká od 50 px zprava → čtvereček končí 20 px před ní (dřív ji překrýval) */
+#kafe.kafe-panel { right: 764px; top: 40px; }
+/* se čtverečkem na úvodní obrazovce jsou tři spodní tlačítka užší (3 × 440 + 2 × 40 = 1400 px), ať čtvereček nepřekrývá Ukončit */
+#domu.s-kafe .tl.mensi { width: 440px; }
 
 /* Dotaz „Ukončit ReCaption?“ (od 1.6.0): přes celou obrazovku, uprostřed okno se dvěma tlačítky */
 #dotaz { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9;
