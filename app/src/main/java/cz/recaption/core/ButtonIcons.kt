@@ -53,7 +53,8 @@ object ButtonIcons {
 
     /** „L2“, „Rl“, „LI“ → „L2“, „R1“, „L1“; jinak null. */
     fun shoulder(token: String): String? {
-        val m = SHOULDER.matchEntire(token.trim()) ?: return null
+        // i se zbytkem kroužku ikony kolem („(R1“, „R1)“, „[L2]“ – hlášení 9S7X-VQFN: „R1)“ zůstalo v překladu)
+        val m = SHOULDER.matchEntire(token.trim().trim('(', ')', '[', ']', '{', '}', '®', '©')) ?: return null
         val n = if (m.groupValues[2] == "2") "2" else "1"
         return m.groupValues[1].uppercase() + n
     }

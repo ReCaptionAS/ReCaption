@@ -463,6 +463,11 @@ object PhoneScreen {
         class Para(val text: StringBuilder, var left: Int, var right: Int, var lines: Int, val divider: Boolean = false,
                    val imgTop: Int = 0, val imgBottom: Int = 0, var top: Int = 0, var bottom: Int = 0, val first: String = "")
         val paras = ArrayList<Para>()
+        // rozestup řádků uvnitř odstavce (středy řádků, ne mezera mezi rámečky): u natočeného telefonu je mezera mezi
+        // rámečky velmi citlivá na to, jak těsně čtečka rámeček zakreslí – o pár bodů těsnější rámečky a jedna bublina SMS
+        // se rozpadla na kusy po řádcích, o pár bodů volnější a dvě bubliny se slily (dávka 9S7X-VQFN). Rozestup středů
+        // se s rámečky nemění: uvnitř bubliny ~1 řádek, mezi bublinami skoro dvojnásobek.
+        val pitch = rowPitch(col, lh)
         var prev: MenuLine? = null
         for (l in col) {
             val p = prev
@@ -471,9 +476,13 @@ object PhoneScreen {
             // bývá tučné a o pár bodů jinak vysoké než náhled zprávy pod ním, takže se stejná dvojice řádků jednou
             // slila a podruhé ne (dávka 845E-5DJ3: stejný nehybný seznam dával snímek od snímku jinak odstavců,
             // 4 skutečné zprávy se tak v překladu rozpadly na ~11 „bublin“ – jméno a náhled zůstaly dvěma kusy).
-            val newPara = p == null || l.top - p.bottom > lh * 0.8f || kotlin.math.abs(l.left - p.left) > lh * 1.2f
+            val gapSplit = p != null && l.top - p.bottom > lh * 0.8f
+            val step = if (p == null) 0f else (l.top + l.bottom - p.top - p.bottom) / 2f
+            val newPara = p == null || kotlin.math.abs(l.left - p.left) > lh * 1.2f ||
+                (if (pitch > 0f) (gapSplit && step > pitch * PITCH_SPLIT) || step > pitch * PITCH_SURE else gapSplit)
             // velká mezera (víc než 4 řádky) = obrázek (příspěvek v sociální síti, fotka v konverzaci) → čára (od 0.97.98)
-            if (p != null && l.top - p.bottom > h * 4) paras += Para(StringBuilder(), l.left, l.right, 0, divider = true,
+            // (i podle rozestupu středů – těsné rámečky natočeného telefonu dělaly „obrázky“ mezi běžnými bublinami)
+            if (p != null && l.top - p.bottom > h * 4 && (pitch <= 0f || step > pitch * PITCH_IMAGE)) paras += Para(StringBuilder(), l.left, l.right, 0, divider = true,
                 imgTop = p.bottom + h / 2, imgBottom = l.top - h / 2)
             if (newPara) paras += Para(StringBuilder(l.text.trim()), l.left, l.right, 1, top = l.top, bottom = l.bottom, first = l.text.trim())
             else paras.last().let { q -> q.text.append(' ').append(l.text.trim()); q.left = minOf(q.left, l.left); q.right = maxOf(q.right, l.right); q.lines++
@@ -638,6 +647,39 @@ object PhoneScreen {
      */
     const val BLANK_LIGHT_LIFT = 256
     const val MAX_CHARS = 700
+
+    /** Nový odstavec, když je mezera mezi rámečky velká a zároveň rozestup středů aspoň tolikrát větší než v odstavci. */
+    const val PITCH_SPLIT = 1.3f
+    /** Nový odstavec vždy, když je rozestup středů aspoň tolikrát větší než v odstavci (i když se rámečky skoro dotýkají). */
+    const val PITCH_SURE = 1.8f
+    /** Obrázek (čára) mezi odstavci jen při rozestupu středů aspoň tolikrát větším než v odstavci (a velké mezeře). */
+    const val PITCH_IMAGE = 4f
+
+    /**
+     * Typický rozestup středů sousedních řádků uvnitř odstavce (body; [col] seřazené shora): dolní čtvrtina rozestupů
+     * řádků se stejným levým okrajem. 0 = nejde určit (málo dvojic, nebo jsou skoro všechny řádky samostatné – seznam
+     * jednořádkových zpráv; pak platí jen mezera mezi rámečky jako dřív). Výška písma pro tu kontrolu se odhaduje
+     * ze šířky znaků ([fontHeight]), ne z výšky rámečků – ta je u natočeného telefonu právě nespolehlivá.
+     */
+    fun rowPitch(col: List<MenuLine>, lh: Int): Float {
+        val fh = fontHeight(col)
+        if (fh <= 0f) return 0f
+        val d = col.zipWithNext().filter { (a, b) -> kotlin.math.abs(b.left - a.left) <= lh * 1.2f }
+            .map { (a, b) -> (b.top + b.bottom - a.top - a.bottom) / 2f }.filter { it > fh * 0.5f }.sorted()
+        if (d.size < 3) return 0f
+        val p = d[d.size / 4]
+        return if (p > fh * PITCH_MAX) 0f else p
+    }
+
+    /** Rozestup řádků v odstavci nejvýš tolik výšek písma (víc = dolní čtvrtina jsou mezery mezi odstavci). */
+    const val PITCH_MAX = 1.8f
+
+    /** Odhad výšky písma (body) z průměrné šířky znaku delších řádků (aspoň 8 znaků); 0 = málo řádků. */
+    fun fontHeight(col: List<MenuLine>): Float {
+        val w = col.filter { it.text.trim().length >= 8 }.map { (it.right - it.left).toFloat() / it.text.trim().length }.sorted()
+        if (w.size < 2) return 0f
+        return w[w.size / 2] * 2.1f
+    }
 }
 
 /**
