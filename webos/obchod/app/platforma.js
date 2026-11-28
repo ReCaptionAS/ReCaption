@@ -112,12 +112,13 @@
     // Na LG stačí, že app.js vyprázdní obal s videem.
     skryjVstup: function () {},
 
-    // hotovo(adresa IPv4 nebo '', odpovedela) – odpovedela = televize odpověděla, jen nemá síť.
+    // hotovo(adresa IPv4 nebo '', odpovedela, maska nebo '') – odpovedela = televize odpověděla, jen nemá síť.
     // LG službu píše getStatus, televize z roku 2017 odpovídá na getstatus – zkusí se obojí.
     adresaSite: function (hotovo) {
       stavSite(function (o) {
-        var ip = o && ((o.wired && o.wired.ipAddress) || (o.wifi && o.wifi.ipAddress));
-        hotovo(ip || '', !!(o && o.returnValue));
+        // maska (od 1.6.10) ze stejného rozhraní jako adresa – podle ní se hledá i v sousedních rozsazích
+        var sit = o && ((o.wired && o.wired.ipAddress && o.wired) || (o.wifi && o.wifi.ipAddress && o.wifi));
+        hotovo((sit && sit.ipAddress) || '', !!(o && o.returnValue), (sit && sit.netmask) || '');
       });
     },
 

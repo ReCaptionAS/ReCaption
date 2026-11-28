@@ -607,3 +607,26 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 #dotaz .dz-text { margin-bottom: 50px; font-size: 52px; font-weight: bold; color: #E9E6DF; text-align: center; }
 #dotaz .tl.mensi { width: 360px; margin-right: 40px; }
 #dotaz .rada .tl:last-child { margin-right: 0; }
+
+/* Úvodní obrazovka od 1.6.10: pět menších tlačítek (Nápověda, Jazyk, Adresa telefonu, Stav spojení, Ukončit) na šířku čtyř vstupů */
+.rada.pet .tl.mensi { width: 296px; font-size: 28px; }
+
+/* Adresa telefonu (od 1.6.10): okno s políčkem přes celou obrazovku */
+#rucni { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9;
+  align-items: center; justify-content: center; background: rgba(14, 16, 20, 0.82); }
+#rucni .dz-okno { width: 1100px; padding-bottom: 50px; }
+#rucni .dz-text { margin-bottom: 24px; }
+#rucni .ra-popis { margin-bottom: 30px; font-size: 30px; color: #B9B5AC; line-height: 1.35; text-align: center; }
+#ra-pole { display: block; width: 100%; box-sizing: border-box; padding: 18px 24px; font-size: 52px; text-align: center;
+  color: #0E1014; background: #F2C14E; border: 0; border-radius: 14px; outline: none; }
+#ra-chyba { min-height: 40px; margin-top: 14px; font-size: 28px; color: #F59E0B; text-align: center; }
+#rucni .ra-ovladani { font-size: 26px; color: #6E6A63; text-align: center; }
+
+/* Stav spojení (od 1.6.10): přehled přes celou obrazovku */
+#spojstav { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 10;
+  box-sizing: border-box; padding: 60px 90px; background: #0E1014; color: #E9E6DF; overflow: hidden; }
+#spojstav .ss-nadpis { margin-bottom: 20px; font-size: 52px; font-weight: bold; color: #F2C14E; }
+#spojstav .ss-radek { font-size: 30px; line-height: 1.45; }
+#spojstav .ss-podnadpis { margin: 22px 0 8px 0; font-size: 28px; font-weight: bold; color: #B9B5AC; }
+#spojstav .ss-zaznam { font-family: monospace; font-size: 21px; line-height: 1.35; color: #A8B0B8; white-space: nowrap; overflow: hidden; }
+#spojstav .ss-ovladani { margin-top: 18px; font-size: 24px; color: #6E6A63; }

@@ -1764,7 +1764,12 @@ class MainActivity : Activity() {
                 if (tvWaitSince == 0L) tvWaitSince = System.currentTimeMillis()
                 // dlouho nepřipojeno (tester 24. 11. 2026: po resetu routeru skončily telefon a TV na jiném
                 // pásmu Wi‑Fi, 2,4 GHz / 5 GHz) – po 20 s rada, kam se podívat
-                if (System.currentTimeMillis() - tvWaitSince > 20_000) card.addView(ui.text(t("h_tv_wait_net"), 14f, Theme.MUTED), ui.lp(top = 4))
+                if (System.currentTimeMillis() - tvWaitSince > 20_000) {
+                    card.addView(ui.text(t("h_tv_wait_net"), 14f, Theme.MUTED), ui.lp(top = 4))
+                    // adresa telefonu k ručnímu zadání v aplikaci v TV (Adresa telefonu na úvodní obrazovce TV, od TV 1.6.10) –
+                    // když je TV v jiném rozsahu adres (mesh, oddělené pásmo, kabel do jiného routeru) a sama telefon nenajde
+                    NetInfo.homeAddress(this)?.let { card.addView(ui.text(t("h_tv_addr").replace("%s", it), 14f, Theme.MUTED), ui.lp(top = 4)) }
+                }
             } else tvWaitSince = 0L
         }
         // výpadky obrazu z konzole s konkrétní příčinou (28. 11. 2026, core/NetTrouble): jen při skutečných potížích,
