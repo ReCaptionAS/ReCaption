@@ -276,7 +276,7 @@ object TvIdle {
 object TvStatus {
     // řádek „čtení je pomalé“ jde do TV s příznakem samostatně (aplikace v TV 1.6.7 ho ukáže sám v průhledném panelu)
     fun message(c: android.content.Context): String {
-        val slow = setOf(c.tx("tvs_slow_bg"), c.tx("tvs_slow"))
+        val slow = setOf(c.tx("tvs_slow_bg"), c.tx("tvs_slow"), c.tx("tvs_slow_ss"))
         return TvSender.statusMessage(rows(c)) { t -> slow.any { t.contains(it) } }
     }
 
@@ -312,9 +312,12 @@ object TvStatus {
         if (running && Prefs.tvSend(c) && TranslatorService.readSlow) {
             val hidden = NetInfo.isHandheld(c) && !UiState.visible
             if (hidden || TranslatorService.linkStatus().stage == cz.recaption.core.LinkStatus.Stage.IMAGE)
-                out += "pozor" to "$device · " + c.tx(if (hidden) "tvs_slow_bg" else "tvs_slow") +
-                    // telefon Samsung uspává aplikace na pozadí sám – krátce kde to vypnout (podrobně pomoc/telefon.md#pozadi)
-                    (if (hidden && NetInfo.isSamsungPhone(c)) " · " + c.tx("tvs_slow_ss") else "")
+                // telefon Samsung uspává aplikace na pozadí sám – krátce, co vypnout (podrobně pomoc/telefon.md#pozadi)
+                out += "pozor" to "$device · " + c.tx(when {
+                    hidden && NetInfo.isSamsungPhone(c) -> "tvs_slow_ss"
+                    hidden -> "tvs_slow_bg"
+                    else -> "tvs_slow"
+                })
         }
         if (running) {
             val (b, st) = if (console == Console.PLAYSTATION && Ps5Link.asleep) "pozor" to c.tx("h_con_sleep") else when (TranslatorService.linkStatus().stage) {
