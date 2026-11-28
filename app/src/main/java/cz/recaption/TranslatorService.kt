@@ -1147,6 +1147,18 @@ class TranslatorService : Service() {
         menuJob = sideLaunch(cz.recaption.core.SideReads.MENU, now) { readMenu(now, ov, spec, tracker, false) }
     }
 
+    private var menuCropSize = ""
+    private var menuReads = 0
+    private var menuReadMs = 0L
+
+    /** Velikost výřezu menu a doba čtení do záznamu: při změně velikosti hned, jinak průměr po 20 čteních (od 1.4.2). */
+    private fun menuReadTime(crop: StreamReader.MenuCrop, ms: Long) {
+        val size = "${crop.w}x${crop.h}"
+        if (size != menuCropSize) { menuCropSize = size; menuReads = 0; menuReadMs = 0; tp("MENUREAD|vyrez=$size|ocr=${ms}ms"); return }
+        menuReads++; menuReadMs += ms
+        if (menuReads >= 20) { tp("MENUREAD|vyrez=$size|prumer=${menuReadMs / menuReads}ms"); menuReads = 0; menuReadMs = 0 }
+    }
+
     /** Přečte menu hry z obrazu a ukáže překlad; true = menu je vidět. Zavřené menu se čte ve vlastní úloze, otevřené v kole čtení. */
     private suspend fun readMenu(now: Long, ov: SubtitleOverlay, spec: cz.recaption.core.MenuSpec, tracker: cz.recaption.core.MenuTracker, gateHit: Boolean): Boolean {
         // v Nastavení i spodní část: u voleb s obrázkem je popis až pod ním (~64–75 % výšky, tester P2ZT-VKQ5)
@@ -1154,7 +1166,9 @@ class TranslatorService : Service() {
         // celá výška, když je menu otevřené: dole je patička s tlačítky (RESTORE ALL, SELECT, BACK; od 0.97.111, menu zleva od 0.97.113)
         val crop = reader?.grabMenu(if (menuShown) 1f else 0.6f) ?: return menuShown
         val gen = menuGen
+        val t0 = SystemClock.uptimeMillis()
         val result = try { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await() } catch (_: Exception) { return menuShown }
+        menuReadTime(crop, SystemClock.uptimeMillis() - t0)
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
             // slova s vlastním rámečkem a jasem: záložky Nastavení čtečka spojí do jednoho řádku (od 0.97.58)

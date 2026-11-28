@@ -26,6 +26,8 @@ class StreamReader(private val width: Int, private val height: Int) {
     companion object {
         private const val TAG = "TestPreklad"
         private const val MIME = "video/avc"
+        /** Nejmenší šířka výřezu menu z obrazu menšího než 1080p (viz [grabMenu]). */
+        private const val MENU_MIN_W = 1280
         /** Jak dlouho po výměně dekodéru čekat na klíčový snímek (pak dekódovat dál jako dřív). */
         private const val KEY_WAIT_MS = 5000L
         /** Jak dlouho čekat, než se starý dekodér zastaví (hlášení UEWM-EJXQ: MediaCodec.stop() se na TV Philips nevrátil). */
@@ -672,6 +674,10 @@ class StreamReader(private val width: Int, private val height: Int) {
         menuSerial = frameSerial
         val step = maxOf(1, (frameW + maxW - 1) / maxW)
         val h0 = (frameH * bottom).toInt().coerceIn(1, frameH)
+        // obraz menší než 1080p (Wi-Fi 2,4 GHz = 720p): zmenšením na polovinu by drobné písmo menu a Nastavení vyšlo
+        // na ~9 bodů a čtečka četla „CONTAOL“, „Defaut“, jen část položek (dávka WV8P-DHEN, od 1.4.2) – místo toho
+        // plné rozlišení, pod 1280 bodů zvětšené bilineárně; 1080p beze změny
+        if (frameW / step < maxW) return@synchronized menuScaled(h0)
         val w = frameW / step; val h = h0 / step
         if (menuArgb.size != w * h) menuArgb = IntArray(w * h)
         var o = 0
@@ -686,6 +692,55 @@ class StreamReader(private val width: Int, private val height: Int) {
         if (b == null || b.width != w || b.height != h) { b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); menuBmp = b }
         b.setPixels(menuArgb, 0, w, 0, 0, w, h)
         MenuCrop(b, menuArgb, 0, 0, w, h, w, (frameH / step))
+    }
+
+    /**
+     * Výřez menu z obrazu menšího než 1080p ([grabMenu]; volá se pod [frameLock]): šířka obrazu, nejméně [MENU_MIN_W]
+     * (menší obraz se zvětší bilineárně). Vždy nová bitmapa – do znovupoužívané se zvětšený výřez nekreslí (0.53:
+     * zaseklo se to na Androidu 9). Souřadnice řádků jsou v bodech výřezu, [MenuCrop.fullW] × [MenuCrop.fullH] = celý
+     * obraz ve stejném měřítku, takže zlomky pro polohu překladu i jas vybrané položky sedí jako dřív.
+     */
+    private fun menuScaled(h0: Int): MenuCrop {
+        val w = maxOf(frameW, MENU_MIN_W)
+        val fullH = (frameH.toLong() * w / frameW).toInt()
+        val h = (h0.toLong() * w / frameW).toInt().coerceIn(1, fullH)
+        val a = IntArray(w * h)
+        if (w == frameW) {
+            var o = 0
+            for (y in 0 until h) {
+                val row = y * yStride
+                for (x in 0 until w) {
+                    val g = yBuf[row + x].toInt() and 0xFF
+                    a[o++] = (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+                }
+            }
+        } else {
+            // bilineárně v pevné řádové čárce (16 bitů na zlomek bodu): střed cílového bodu → zdroj
+            val sx = (frameW.toLong() shl 16) / w
+            val sy = (frameH.toLong() shl 16) / fullH
+            val xi = IntArray(w); val xf = IntArray(w)
+            for (x in 0 until w) {
+                val fx = ((x * sx + (sx shr 1)) - 32768).coerceAtLeast(0)
+                xi[x] = minOf((fx shr 16).toInt(), frameW - 1); xf[x] = (fx and 0xFFFF).toInt()
+            }
+            var o = 0
+            for (y in 0 until h) {
+                val fy = ((y * sy + (sy shr 1)) - 32768).coerceAtLeast(0)
+                val y0 = minOf((fy shr 16).toInt(), frameH - 1); val y1 = minOf(y0 + 1, frameH - 1)
+                val wy = (fy and 0xFFFF).toInt()
+                val r0 = y0 * yStride; val r1 = y1 * yStride
+                for (x in 0 until w) {
+                    val x0 = xi[x]; val x1 = minOf(x0 + 1, frameW - 1); val wx = xf[x]
+                    val top = (yBuf[r0 + x0].toInt() and 0xFF) * (65536 - wx) + (yBuf[r0 + x1].toInt() and 0xFF) * wx
+                    val bot = (yBuf[r1 + x0].toInt() and 0xFF) * (65536 - wx) + (yBuf[r1 + x1].toInt() and 0xFF) * wx
+                    val g = (((top shr 8).toLong() * (65536 - wy) + (bot shr 8).toLong() * wy) shr 24).toInt().coerceIn(0, 255)
+                    a[o++] = (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+                }
+            }
+        }
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        b.setPixels(a, 0, w, 0, 0, w, h)
+        return MenuCrop(b, a, 0, 0, w, h, w, fullH)
     }
 
     private var cornerBmp: Bitmap? = null
