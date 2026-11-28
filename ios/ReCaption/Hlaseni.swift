@@ -50,7 +50,10 @@ enum Zaznam {
     /// Záznam, jak byl uložený před tímto spuštěním (načte se jednou při startu, další uložení ho nepřepíše).
     static let minuleSpusteni: String = {
         guard let f = soubor else { return "" }
-        return (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        let text = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        // řádky knihovny uložené staršími verzemi mohly obsahovat klíče – projdou stejným filtrem jako nové
+        return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            .filter { !$0.contains("knihovna: ") || Ps5ZaznamFiltr.bezpecny($0) }.joined(separator: "\n")
     }()
 
     static func ulozit() {
@@ -117,7 +120,7 @@ final class HlaseniModel: ObservableObject {
             }
             return
         }
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne
+        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne + Ps5Ulozeni.tajne
         let popis = HlaseniIos.shared.popis(text: self.popis, tajne: tajne)
         let text = HlaseniIos.shared.ocistit(text: HlaseniIos.shared.text(popis: popis, zaklad: Self.stav(appModel)), tajne: tajne)
         let kat = HlaseniIos.shared.kategorieText(kody: Array(kategorie))
@@ -195,13 +198,14 @@ final class HlaseniModel: ObservableObject {
             r.append(String(Zaznam.minuleSpusteni.suffix(30_000)))
         }
         // konec záznamu knihovny chiaki-ng (spojení s PS5) – jako ps5-spojeni.txt v hlášení z Androidu
-        let predchozi = Ps5Connection.konecZaznamu(radku: 120, predchozi: true)
+        // jen bezpečné řádky – bez klíčů, kódu z PS5 a podrobných řádků [V] (Ps5ZaznamFiltr)
+        let predchozi = Ps5ZaznamFiltr.bezpecne(Ps5Connection.konecZaznamu(radku: 120, predchozi: true))
         if !predchozi.isEmpty {
             r.append("")
             r.append("=== předchozí pokus o spojení s PlayStationem (knihovna) ===")
             r.append(predchozi)
         }
-        let knihovna = Ps5Connection.konecZaznamu(radku: 120)
+        let knihovna = Ps5ZaznamFiltr.bezpecne(Ps5Connection.konecZaznamu(radku: 120))
         if !knihovna.isEmpty {
             r.append("")
             r.append("=== spojení s PlayStationem (knihovna) ===")
@@ -248,7 +252,7 @@ final class HlaseniModel: ObservableObject {
         }
         let ps5 = Ps5Model.shared
         var jmena = [DeeplUlozeni.nactiKlic(), ps5.ucet?.id, ps5.ucet?.jmeno, ps5.host?.nazev,
-                     XboxUcet.jmenoHrace, XboxUcet.jmenoKonzole == "Xbox" ? nil : XboxUcet.jmenoKonzole].compactMap { $0 } + XboxUcet.tajne
+                     XboxUcet.jmenoHrace, XboxUcet.jmenoKonzole == "Xbox" ? nil : XboxUcet.jmenoKonzole].compactMap { $0 } + XboxUcet.tajne + Ps5Ulozeni.tajne
         jmena += appModel?.tv.televize.map { $0.nazev } ?? []
         let (v, b) = verze
         let typTv = appModel?.tv.televize.first?.platforma ?? ""
@@ -297,6 +301,7 @@ struct HlaseniSekce: View {
     @ObservedObject var appModel: Model
     @StateObject private var model = HlaseniModel()
     @ObservedObject private var snimky = ZaznamSnimku.shared
+    @State private var dotazDulezite = false
 
     var body: some View {
         Section(Texty.t("hl_sekce")) {
@@ -318,11 +323,22 @@ struct HlaseniSekce: View {
             if model.posila {
                 HStack { ProgressView(); Text(Texty.t("hl_posila")) }
             } else {
-                Button(Texty.t("hl_poslat")) { model.poslat(appModel: appModel) }
-                    .simultaneousGesture(LongPressGesture(minimumDuration: 3).onEnded { _ in
+                // Vlastní pohled místo Button: ve Form si Button podržení „sní“ a LongPressGesture se nezachytil.
+                // Klepnutí = odeslat jako dřív, podržení 3 s = dotaz „Odeslat jako důležité?“ (skrytá hvězdička).
+                Text(Texty.t("hl_poslat"))
+                    .foregroundColor(.accentColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.poslat(appModel: appModel) }
+                    .onLongPressGesture(minimumDuration: 3) {
                         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                        model.poslat(appModel: appModel, dulezite: true)
-                    })
+                        dotazDulezite = true
+                    }
+                    .accessibilityAddTraits(.isButton)
+                    .alert(Texty.t("hl_dulezite_dotaz"), isPresented: $dotazDulezite) {
+                        Button(Texty.t("hl_dulezite_odeslat")) { model.poslat(appModel: appModel, dulezite: true) }
+                        Button(Texty.t("ps5_zrusit"), role: .cancel) {}
+                    }
             }
             if let kod = model.kod {
                 Text(Texty.t("hl_kod", kod)).foregroundColor(.green)

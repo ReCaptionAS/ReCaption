@@ -100,7 +100,7 @@ enum Ps5Pairing {
     private static let zaznamKnihovny = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("ps5-parovani.txt")
 
-    /// Výsledek a posledních 25 řádků záznamu knihovny do záznamu událostí (bez řádků s kódem z PS5; dál ještě Redact).
+    /// Výsledek a posledních 25 řádků záznamu knihovny do záznamu událostí (bez řádků s kódem z PS5 a s klíči – Ps5ZaznamFiltr; dál ještě Redact).
     fileprivate static func zapisKnihovnu(pin: UInt32, vysledek: Vysledek) {
         switch vysledek {
         case .uspech: Zaznam.pis("PAIR|ok")
@@ -109,7 +109,7 @@ enum Ps5Pairing {
         guard let data = try? Data(contentsOf: zaznamKnihovny) else { return }
         let kod = String(format: "%08u", pin)
         let radky = String(decoding: data.suffix(16 * 1024), as: UTF8.self)
-            .split(separator: "\n").map(String.init).filter { !$0.contains(kod) }.suffix(25)
+            .split(separator: "\n").map(String.init).filter { !$0.contains(kod) && Ps5ZaznamFiltr.bezpecny($0) }.suffix(25)
         for r in radky { Zaznam.pis("PAIR|knihovna: " + String(r.prefix(200))) }
     }
 }
@@ -136,6 +136,16 @@ enum Ps5Ulozeni {
         guard let ip = d.string(forKey: klicIp), let nazev = d.string(forKey: klicNazev),
               let registKey = keychainNacti("registKey"), let morning = keychainNacti("morning") else { return nil }
         return Ps5Host(ip: ip, nazev: nazev, registKey: registKey, morning: morning)
+    }
+
+    /// Klíče uložené PS5 (RegistKey, morning) v podobách, jak je může vypsat knihovna – do hlášení jako tajné hodnoty
+    /// (Redact je smaže, kdyby se přes Ps5ZaznamFiltr nějaký řádek přece jen dostal). Čte Keychain – jen při sestavení hlášení.
+    static var tajne: [String] {
+        guard let h = nacti() else { return [] }
+        return [h.registKey, h.morning].filter { !$0.isEmpty }.flatMap { d -> [String] in
+            let hex = d.map { String(format: "%02x", $0) }.joined()
+            return [hex, hex.uppercased(), d.base64EncodedString()]
+        }
     }
 
     /// host-id spárované PS5 (z odpovědi na hledání) – podle něj se pozná na nové adrese. Prázdné = zatím neznámé.

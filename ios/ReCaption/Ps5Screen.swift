@@ -335,7 +335,7 @@ final class Ps5Model: ObservableObject {
             let radky = konec.split(separator: "\n").filter {
                 $0.contains("[E]") || $0.contains("[W]") || $0.lowercased().contains("fail") ||
                     (bezObrazu && ($0.contains("Takion") || $0.contains("Stream") || $0.contains("Video") || $0.contains("Senkusha") || $0.contains("BANG")))
-            }.filter { !$0.contains("offset 0  1  2") && !$0.contains("[W]      ") }.suffix(bezObrazu ? 20 : 4)
+            }.filter { !$0.contains("offset 0  1  2") && !$0.contains("[W]      ") && Ps5ZaznamFiltr.bezpecny(String($0)) }.suffix(bezObrazu ? 20 : 4)
             DispatchQueue.main.async {
                 guard let self else { return }
                 for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
