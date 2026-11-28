@@ -2158,7 +2158,9 @@ class TranslatorService : Service() {
 
     /** Překlad textu z menu (offline, případně DeepL jako titulky); výsledek se pamatuje. */
     /** [speaker] = kdo text píše (příchozí zpráva v telefonu = kontakt z nadpisu) – jen pro rod v 1. osobě („neviděla“). */
-    private suspend fun menuTranslate(text: String, deepl: Boolean = true, speaker: String? = null): String {
+    private suspend fun menuTranslate(text0: String, deepl: Boolean = true, speaker: String? = null): String {
+        // okraj kolečka tlačítka přečtený jako závorka („(R1)“) do překladu nepouštět (od 1.4.2)
+        val text = cz.recaption.core.ButtonIcons.bare(text0)
         val key = if (speaker == null) text else "$speaker\u0001$text"
         menuWords[key]?.let { return it }
         val offline = try { translateSegments(text, speaker = speaker) } catch (_: Exception) { null }
@@ -2177,7 +2179,7 @@ class TranslatorService : Service() {
                 texts?.let { DeeplTranslator.merge(off, job, it, speaker) }
             }
         }
-        val out = (viaDeepl ?: offline)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: text
+        val out = cz.recaption.core.ButtonIcons.bare((viaDeepl ?: offline)?.let { TextLogic.joinSegments(it) }?.replace('\n', ' ') ?: text)
         if (menuWords.size > 300) menuWords.clear()
         if (!missed) menuWords[key] = out
         return out
@@ -2538,14 +2540,16 @@ class TranslatorService : Service() {
                 val words = l.words.take(OBJ_WORDS)
                 val colorsJob = if (objectiveColors) askObjectiveColors(words, x0, y0) else null
                 scope.launch {
-                    val offline = translateSegments(ch.text, imperative = true) ?: return@launch
+                    // okraj kolečka tlačítka („Hold (R1) over…“) do překladu nepouštět (od 1.4.2)
+                    val src = cz.recaption.core.ButtonIcons.bare(ch.text)
+                    val offline = translateSegments(src, imperative = true) ?: return@launch
                     // DeepL jako u titulků (paměť, nejvýš 2,5 s), jinak offline. Pokyn („Drive to the harbor“) ne:
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
                     // od 1.4-rc13 (hlášení FMXD-2D97, majitel): pokyn jde do DeepL jako „Please …“ a „Prosím,“ se uřízne – rozkaz
                     // i s DeepL („Vrať se za Adamem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
-                    val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(ch.text) else ch.text
+                    val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(src) else src
                     // paměť úkolů z DeepL (od 1.4-rc20): stejný úkol po návratu ani po novém spuštění znovu neplatí znaky
                     val pair = source.code + ">" + lang.code
                     val remembered = deeplKey?.let { objMemory.get(pair, ch.text) }
@@ -2562,18 +2566,18 @@ class TranslatorService : Service() {
                     }
                     if (remembered == null && fromDeepl != null) objMemory.put(pair, ch.text, fromDeepl.joinToString(" ") { it.body }.trim())
                     val segs = fromDeepl ?: offline
-                    val text = cz.recaption.core.ObjectiveImperative.leave(ch.text,
-                        cz.recaption.core.ObjectiveImperative.accusative(ch.text, segs.joinToString(" ") { it.body }.trim(), lang) { cast[it] }, lang)
+                    val text = cz.recaption.core.ButtonIcons.bare(cz.recaption.core.ObjectiveImperative.leave(ch.text,
+                        cz.recaption.core.ObjectiveImperative.accusative(ch.text, segs.joinToString(" ") { it.body }.trim(), lang) { cast[it] }, lang))
                     if (text.isEmpty() || seq != objectiveSeq || overlay !== ov) return@launch
                     tp("OBJ|tr|" + text.take(60))
                     // barvy ještě nejsou → hned bez nich (úkol se kvůli barvám nezdrží), obarví se, až přijdou
                     val plainFirst = colorsJob == null || !colorsJob.isCompleted
                     // tlačítko v úkolu jako ikona („Podrž [R1] nad vozidlem“, od 1.4-rc13)
-                    val iconParts = cz.recaption.core.ObjectiveIcons.apply(listOf(cz.recaption.core.ObjectivePart(text, null)), ch.text)
+                    val iconParts = cz.recaption.core.ObjectiveIcons.apply(listOf(cz.recaption.core.ObjectivePart(text, null)), src)
                     if (plainFirst) ov.showObjective(text, box, lineH, iconParts)
                     val cj = colorsJob ?: return@launch
                     val colors = withTimeoutOrNull(3000) { cj.await() } ?: return@launch
-                    val parts = objectiveParts(words.map { it.text }, colors, text)?.let { p -> cz.recaption.core.ObjectiveIcons.apply(p, ch.text) ?: p }
+                    val parts = objectiveParts(words.map { it.text }, colors, text)?.let { p -> cz.recaption.core.ObjectiveIcons.apply(p, src) ?: p }
                     if (seq != objectiveSeq || overlay !== ov) return@launch
                     if (parts != null) {
                         tp("OBJ|colors|" + parts.count { it.color != null } + "|" + parts.filter { it.color != null }
@@ -2661,7 +2665,8 @@ class TranslatorService : Service() {
         val l = lang   // jazyk se může během překladu změnit – celý text se překládá do jednoho
         val en = source.english
         val out = ArrayList<Segment>()
-        val segs = TextLogic.segments(text).let { if (prompts) TextLogic.markPrompt(it) else it }
+        // okraj kolečka tlačítka („Press (R1) to…“) jako závorka do překladu nepatří (od 1.4.2)
+        val segs = TextLogic.segments(cz.recaption.core.ButtonIcons.bare(text)).let { if (prompts) TextLogic.markPrompt(it) else it }
         for (s in segs) {
             val body = TextLogic.normalizeCase(s.body, en)
             // rychlá slovíčka jsou anglická – u jiného jazyka titulků jde všechno překladači
