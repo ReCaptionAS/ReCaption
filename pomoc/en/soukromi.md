@@ -72,7 +72,7 @@ Debugging and reports → Automatically report selected errors.
 - *What is sent (nothing else):* kind of error and time; app version; system version (Android / iOS); device model
   (e.g. "Pixel 8", "iPhone15,2"); TV type (Android TV / LG / Samsung, without the TV model); the error output (the
   places in the app's code where the error happened and the technical error message); at most the last 50 technical
-  lines of the app log (console connection, network, reading speed, memory).
+  lines of the app log (console connection, network, video decoder, reading speed, memory); app variant (phone / TV), processor type and the video decoder used; after a crash also at most 40 such lines from just before the crash.
 - *What is not sent:* the name of the console, TV or account, account numbers, network addresses (IP, MAC),
   credentials and keys, game texts and subtitles, the game, settings, screenshots or any description. Log lines that
   could contain such data are left out entirely; the others are checked again before sending and names and

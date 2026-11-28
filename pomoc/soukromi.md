@@ -66,7 +66,7 @@ a hlášení → Automatické hlášení vybraných chyb.
 - *Co se posílá (nic jiného):* druh chyby a čas; verze aplikace; verze systému (Android / iOS); model zařízení
   (např. „Pixel 8“, „iPhone15,2“); typ TV (Android TV / LG / Samsung, bez modelu TV); výpis chyby (místa v kódu
   aplikace, kde chyba nastala, a technická chybová hláška); posledních nejvýš 50 technických řádků záznamu aplikace
-  (spojení s konzolí, síť, rychlost čtení, paměť).
+  (spojení s konzolí, síť, dekodér videa, rychlost čtení, paměť); varianta aplikace (telefon / TV), typ procesoru a použitý dekodér videa; u pádu navíc nejvýš 40 takových řádků těsně před pádem.
 - *Co se neposílá:* jméno konzole, TV ani účtu, čísla účtů, adresy v síti (IP, MAC), přihlašovací údaje a klíče,
   texty ze hry a titulky, hra, nastavení, snímky obrazovky ani žádný popis. Řádky záznamu, které by takové údaje
   mohly obsahovat, se vynechají celé, ostatní se před odesláním ještě projdou a jména a adresy se v nich skryjí.

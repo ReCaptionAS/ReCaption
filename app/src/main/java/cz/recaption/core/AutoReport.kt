@@ -157,6 +157,37 @@ object AutoReport {
         return sb.toString()
     }
 
+    /** Kolik technických řádků záznamu z doby těsně před pádem jde do hlášení ([beforeCrash]). */
+    const val BEFORE_LINES = 40
+
+    /**
+     * Technické řádky záznamu těsně před pádem (hlášení 482G-2QC2, 2NK2-S9X5, TVFB-USFF: pád v nativní části po OCRHANG,
+     * Android 11 stopu nevydá). [events] = řádky „HH:mm:ss DRUH|…“ od nejstaršího, [crashClock] = čas pádu „HH:mm:ss“.
+     * Řádky s pozdějším časem na konci záznamu jsou z nového spuštění a přeskočí se; pak se vezme posledních [max]
+     * technických řádků ([cleanLine]). Odhad podle času bez data – pád těsně před půlnocí se pozná hůř. Prázdné = nic.
+     */
+    fun beforeCrash(events: List<String>, crashClock: String, names: Collection<String>, max: Int = BEFORE_LINES): List<String> {
+        if (!CLOCK.matches(crashClock)) return emptyList()
+        var end = events.size
+        while (end > 0) {
+            val t = events[end - 1].take(8)
+            if (CLOCK.matches(t) && t > crashClock) end-- else break
+        }
+        return events.subList(0, end).mapNotNull { cleanLine(it, names) }.takeLast(max)
+    }
+
+    /** Oddíl hlášení s řádky [beforeCrash] (prázdný seznam = prázdný text). */
+    fun beforeSection(lines: List<String>, crashClock: String): String =
+        if (lines.isEmpty()) "" else "\n=== před pádem (do $crashClock) ===\n" + lines.joinToString("") { it + "\n" }
+
+    /** Poslední dekodér videa zmíněný v záznamu (`dec=` / `decoder=` v řádcích VIDEO, LINK, START), nebo null. */
+    fun lastDecoder(lines: List<String>): String? = lines.asReversed().firstNotNullOfOrNull { l ->
+        DECODER.find(l)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() && it != "?" && it != "null" }
+    }
+
+    private val CLOCK = Regex("[0-9]{2}:[0-9]{2}:[0-9]{2}")
+    private val DECODER = Regex("\\bdec(?:oder)?=([^|]+)")
+
     /**
      * Z výpisu vláken při zamrznutí (Android ANR) jen hlavní vlákno – ostatní vlákna nic neřeknou a výpis je dlouhý.
      */
