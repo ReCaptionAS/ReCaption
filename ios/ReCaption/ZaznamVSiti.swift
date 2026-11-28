@@ -102,7 +102,7 @@ final class ZaznamVSiti: ObservableObject {
             return (403, "text/plain; charset=utf-8", "")
         }
         guard let m = Model.posledni else { return (404, "text/plain; charset=utf-8", "") }
-        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 }
+        let tajne = [DeeplUlozeni.nactiKlic(), Ps5Model.shared.ucet?.id].compactMap { $0 } + XboxUcet.tajne + Ps5Ulozeni.tajne
         let text = HlaseniIos.shared.ocistit(text: HlaseniModel.stav(m), tajne: tajne)
         if u.path == "/zaznam.json" {
             let json = (try? JSONSerialization.data(withJSONObject: ["text": text])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
