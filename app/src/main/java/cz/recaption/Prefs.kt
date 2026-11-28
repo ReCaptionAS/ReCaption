@@ -227,8 +227,8 @@ object Prefs {
     fun setColoredSpeaker(c: Context, v: Boolean) = setBool(c, "colored_speaker", v)
 
     /** Jak dlouho nechat překlad na obrazovce po zmizení anglického titulku (ms). */
-    val HOLD_TIMES = intArrayOf(0, 1000, 2000)
-    fun holdMs(c: Context): Int = p(c).getInt("hold_ms", 1000)
+    val HOLD_TIMES = intArrayOf(0, 500, 1000, 2000)
+    fun holdMs(c: Context): Int = p(c).getInt("hold_ms", 1000).let { v -> HOLD_TIMES.minByOrNull { kotlin.math.abs(it - v) } ?: 1000 }
     fun setHoldMs(c: Context, v: Int) = p(c).edit().putInt("hold_ms", v).apply()
     /** „Rychlejší čtení“: čte se jen pás s textem (core/TextBand, od 0.97.47); od 1.00 výchozí zapnuto (přání majitele 24. 11. 2026). */
     fun fastRead(c: Context) = bool(c, "fast_read", true)

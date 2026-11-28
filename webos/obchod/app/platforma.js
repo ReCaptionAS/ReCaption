@@ -53,6 +53,10 @@
       most.onservicecallback = function (zprava) {
         var o;
         try { o = JSON.parse(zprava); } catch (e) { return; }
+        // první odpověď = přijetí / odmítnutí odběru; app.js ji zapíše do záznamu TV (SPORIC|stale|televize: …)
+        if (o && o.returnValue !== undefined && !window.ReCaptionSporicOdpoved) {
+          window.ReCaptionSporicOdpoved = { returnValue: !!o.returnValue, errorCode: o.errorCode, errorText: o.errorText };
+        }
         if (o && o.timestamp !== undefined) {
           sluzba('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
             { clientName: 'ReCaption', ack: false, timestamp: o.timestamp }, function () {});

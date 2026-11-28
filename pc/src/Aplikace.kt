@@ -1370,7 +1370,7 @@ private class Aplikace {
         karta.add(volba("Originál pod překladem", listOf("Ne", "Ano"), { if (nast.original) 1 else 0 }) { nast.original = it == 1; rOrigVel.isVisible = nast.original; karta.revalidate(); zmenaVzhledu() })
         karta.add(volba("Nejkratší doba titulku", Nastaveni.MIN_DOBY.map { if (it == 0) "Vypnuto" else (if (it % 1000 == 0) "${it / 1000} s" else "${it / 1000},5 s") },
             { Nastaveni.MIN_DOBY.indexOf(nast.minDoba).coerceAtLeast(0) }) { nast.minDoba = Nastaveni.MIN_DOBY[it] })
-        karta.add(volba("Nechat déle", Nastaveni.NECHAT_DELE.map { if (it == 0) "Ne" else "+${it / 1000} s" },
+        karta.add(volba("Nechat déle", Nastaveni.NECHAT_DELE.map { if (it == 0) "Ne" else if (it % 1000 == 0) "+${it / 1000} s" else "+${it / 1000},${it % 1000 / 100} s" },
             { Nastaveni.NECHAT_DELE.indexOf(nast.nechatDele).coerceAtLeast(0) }) { nast.nechatDele = Nastaveni.NECHAT_DELE[it] })
         karta.add(Radek("Zkušební pruh", { "" }) { zkusebniPruh() }.also { radky += it })
         karta.add(Radek("Obnovit výchozí vzhled", { "" }) { nast.obnovVzhled(); zmenaVzhledu() }.also { radky += it })

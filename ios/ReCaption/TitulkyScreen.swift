@@ -158,7 +158,8 @@ struct TitulkyScreen: View {
                 Picker(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "l_hold"), selection: Binding(
                     get: { Ps5Model.nechatDele }, set: { Ps5Model.nechatDele = $0; model.objectWillChange.send() })) {
                     ForEach(FrontaVolby.shared.DELE.map { Int(truncating: $0) }, id: \.self) { ms in
-                        Text(ms == 0 ? ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "off") : "+\(ms / 1000) s").tag(ms)
+                        Text(ms == 0 ? ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "off")
+                             : (ms % 1000 == 0 ? "+\(ms / 1000) s" : "+\(ms / 1000),\(ms % 1000 / 100) s")).tag(ms)
                     }
                 }
                 Picker(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "l_min_show"), selection: Binding(
