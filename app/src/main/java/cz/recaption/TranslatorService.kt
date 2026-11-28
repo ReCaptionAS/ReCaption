@@ -1782,7 +1782,7 @@ class TranslatorService : Service() {
         phoneRef = if (read.card) null else cropProfile(crop, floatArrayOf(read.left, read.top, read.right, read.bottom))
         phoneRefX = 0f; phoneRefY = 0f
         ov.phoneShift(phoneFollow.x, phoneFollow.y)
-        phoneShown = true
+        phoneShown = true; noticePanel = false
         if (display != null) {
             // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
             val pics = phoneBlankImages
@@ -2017,12 +2017,23 @@ class TranslatorService : Service() {
         }
         val (n, changed) = noticeTracker.update(N.read(lines, crop.fullW, crop.fullH))
         if (!changed) return
-        if (n == null) { noticeItem = null; showWorldAll(ov); tp("NOTICE|off"); return }
+        if (n == null) { noticeItem = null; hideNoticePanel(ov); showWorldAll(ov); tp("NOTICE|off"); return }
         // SMS: jméno odesílatele zůstává, rod v 1. osobě podle něj (jako příchozí zpráva v telefonu)
         val tr = if (n.sms) menuTranslate(n.text, speaker = n.app) else menuTranslate(n.text)
         if (paused || gen != noticeGen) return
-        noticeItem = tr to cz.recaption.core.WorldPrompt(n.text, n.left, n.top, n.right, n.bottom, n.lineH)
-        showWorldAll(ov)
+        if (!phoneShown) {
+            // od 1.4.2 panel jako překlad telefonu nad náhledem nebo vlevo od něj (přání majitele – ne přes originál)
+            val box = N.panelBox(n, tr.length, cornerRects)
+            noticePanel = true
+            noticeItem = null
+            showWorldAll(ov)
+            ov.phoneShift(0f, 0f)
+            ov.showPhone(n.app.takeIf { it.isNotBlank() }, listOf(tr to (if (n.sms) 'l' else 's')), box)
+        } else {
+            // otevřený telefon má panel pro sebe – upozornění jako dřív přes originál
+            noticeItem = tr to cz.recaption.core.WorldPrompt(n.text, n.left, n.top, n.right, n.bottom, n.lineH)
+            showWorldAll(ov)
+        }
         tp("NOTICE|show|" + n.app + "|" + n.text)
     }
 
@@ -2030,7 +2041,16 @@ class TranslatorService : Service() {
         noticeGen++
         noticeTracker = cz.recaption.core.NoticeTracker()
         noticeItem = null
-        overlay?.let { showWorldAll(it) }
+        overlay?.let { hideNoticePanel(it); showWorldAll(it) }
+    }
+
+    /** Panel s překladem náhledu je ukázaný (sdílí okno s panelem telefonu – ten ho přepíše a pak schová sám). */
+    @Volatile private var noticePanel = false
+
+    private fun hideNoticePanel(ov: SubtitleOverlay) {
+        if (!noticePanel) return
+        noticePanel = false
+        if (!phoneShown) ov.hidePhone()
     }
 
     // ---------------- tipy hry vlevo nahoře „Tip: …“, dávka GVFDXYV8 #101) ----------------

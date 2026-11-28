@@ -36,6 +36,8 @@ object HelpTip {
     const val MAX_RIGHT = 0.36f
     /** Pod originálem jen když se box překladu vejde nad tuto výšku (níž je mapa a titulky). */
     const val BELOW_LIMIT = 0.74f
+    /** Překlad tipu začíná tolik řádků pod spodním okrajem anglického textu (pod jeho tmavým pozadím zůstane malá mezera). */
+    const val GAP_BELOW = 1.6f
 
     /** Mřížka jasu pro poznání změny (3 × 4 políčka přes pole) – beze změny se znovu nečte. */
     val GRID: List<FloatArray> = (0 until 4).flatMap { r -> (0 until 3).map { c ->
@@ -152,7 +154,8 @@ object HelpTip {
         val width = (t.right - t.left).coerceAtLeast(0.12f)
         val pitch = if (t.lines > 1) (t.bottom - t.top) / t.lines else t.lineH * 1.2f
         val need = t.lines * pitch * 1.35f + t.lineH * 0.8f
-        val below = t.bottom + t.lineH * 0.9f
+        // s mezerou pod tmavým pozadím anglického tipu (od 1.4.2, přání majitele: „cpe se hned pod originál“; dřív 0,9 řádku)
+        val below = t.bottom + t.lineH * GAP_BELOW
         if (below + need <= BELOW_LIMIT) {
             val l = (t.left - padX).coerceAtLeast(0.003f)
             val r = maxOf(t.right + padX, minOf(MAX_RIGHT, t.left + width * 1.25f + padX))
