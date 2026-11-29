@@ -29,6 +29,7 @@ class DisplayService : Service() {
         private const val CHANNEL = "recaption_display"
         private const val NOTIF_ID = 2
         const val ACTION_STOP = "cz.recaption.display.STOP"
+        const val ACTION_QUIT = "cz.recaption.display.QUIT"
 
         @Volatile var running = false
             private set
@@ -71,6 +72,7 @@ class DisplayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stoppedByUser = true; stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_QUIT) { stoppedByUser = true; AppQuit.quit(this, "ukončit v notifikaci zobrazovače"); return START_NOT_STICKY }
         if (running) return START_STICKY
         running = true
         startForegroundCompat(buildNotification())
@@ -139,6 +141,8 @@ class DisplayService : Service() {
             .setContentIntent(openPi)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(noIcon, I18n.t(l, "b_stop"), stopPi).build())
+            .addAction(Notification.Action.Builder(noIcon, I18n.t(l, "b_quit"),
+                PendingIntent.getService(this, 13, Intent(this, DisplayService::class.java).setAction(ACTION_QUIT), flags)).build())
             .build()
     }
 

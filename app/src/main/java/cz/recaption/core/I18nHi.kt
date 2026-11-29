@@ -85,6 +85,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "b_resume" to "जारी रखें",
     "b_start" to "अनुवाद शुरू करें",
     "b_stop" to "रोकें",
+    "b_quit" to "बंद करें",
     "b_testcard" to "डेमो पर आज़माएँ (बिना गेम)",
     "c_console" to "कंसोल",
     "c_desc" to "कौन सा कंसोल कनेक्ट करें? ReCaption नेटवर्क के ज़रिए उससे सिर्फ़ तस्वीर की एक कॉपी लेता है और उसमें से सबटाइटल पढ़ता है।",

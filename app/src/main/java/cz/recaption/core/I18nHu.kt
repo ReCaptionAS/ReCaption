@@ -79,6 +79,7 @@ internal val I18N_HU: Map<String, String> = mapOf(
     "b_pause" to "Szünet",
     "b_resume" to "Folytatás",
     "b_stop" to "Leállítás",
+    "b_quit" to "Kilépés",
     "chk_overlay" to "Feliratok megjelenítése más alkalmazások fölött",
     "chk_model" to "Nyelvi modell az offline fordításhoz",
     "fix" to "Javítás",

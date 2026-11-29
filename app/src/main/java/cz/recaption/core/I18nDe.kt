@@ -79,6 +79,7 @@ internal val I18N_DE: Map<String, String> = mapOf(
     "b_pause" to "Pausieren",
     "b_resume" to "Fortsetzen",
     "b_stop" to "Stoppen",
+    "b_quit" to "Beenden",
     "chk_overlay" to "Untertitel über anderen Apps anzeigen",
     "chk_model" to "Sprachmodell für Offline-Übersetzung",
     "fix" to "Beheben",
