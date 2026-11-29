@@ -67,6 +67,8 @@ struct NastaveniScreen: View {
             }
 
             HlaseniSekce(appModel: appModel)
+            // odpovědi vývojáře na odeslaná hlášení (i přečtené) – jen když nějaká je
+            OdpovediSekce(appModel: appModel)
 
             // pro vývojáře: hlášení o stavu ke stažení z počítače ve stejné síti (2 h, jako Android)
             ZaznamVSitiSekce()

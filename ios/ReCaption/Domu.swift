@@ -17,6 +17,9 @@ struct Domu: View {
     @ObservedObject var model: Model
     @ObservedObject private var ps5 = Ps5Model.shared
     @ObservedObject private var novaVerze = NovaVerze.shared
+    /// Odpovědi vývojáře na hlášení – nepřečtená oranžově nahoře v přehledu, klepnutím okno s textem (jako Android).
+    @ObservedObject private var odpovedi = OdpovediVyvojare.shared
+    @State private var otevrenaOdpoved: OdpovedVyber?
     /// Černý displej (☾) – otevřený přes celou obrazovku, dokud se neklepne nebo neskončí spojení.
     @State private var cerny = false
     @ObservedObject private var snimky = ZaznamSnimku.shared
@@ -42,6 +45,16 @@ struct Domu: View {
                 prehravac
 
                 VStack(alignment: .leading, spacing: 12) {
+                    ForEach(odpovedi.neprectene, id: \.kod) { o in
+                        Button { otevrenaOdpoved = OdpovedVyber(odpoved: o) } label: {
+                            HStack(spacing: 12) {
+                                Circle().fill(oranzova).frame(width: 10, height: 10)
+                                Text(Texty.t("dr_row") + " · " + o.zobrazeny).foregroundColor(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(seda)
+                            }
+                        }
+                    }
                     konzoleRadek
                     odmitnutiRadek
                     tvRadek
@@ -156,6 +169,7 @@ struct Domu: View {
         .background(pozadi.ignoresSafeArea())
         .onAppear { maDeepl = !(DeeplUlozeni.nactiKlic() ?? "").isEmpty; snimkyDomu = ZaznamSnimku.naDomu }
         .fullScreenCover(isPresented: $cerny) { CernyDisplej { cerny = false } }
+        .sheet(item: $otevrenaOdpoved) { v in OdpovedView(odpoved: v.odpoved, appModel: model) { otevrenaOdpoved = nil } }
         // po konci spojení se černý displej zavře sám (jako Android po zastavení překladu)
         .onChange(of: ps5.spojeniStav == .pripojeno) { pripojeno in if !pripojeno { cerny = false } }
         .fullScreenCover(isPresented: $pruvodce) {

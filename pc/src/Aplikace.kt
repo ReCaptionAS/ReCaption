@@ -363,6 +363,11 @@ private class Aplikace {
     private val rTitulek = StavRadek()
     /** Novější vydaná verze ReCaptionu pro PC / Mac (jen když je; tlačítko Stáhnout otevře prohlížeč). */
     private val rVerze = StavRadek()
+    /** Nepřečtená odpověď vývojáře na hlášení (OdpovediPc) – oranžově do přečtení, jako na Androidu. */
+    private val rOdpoved = StavRadek()
+    /** Uložené odpovědi vývojáře – načtené jednou, ne při každém obnovení Domů (null = načíst znovu). */
+    private var odpovediCache: List<cz.recaption.core.DevReplies.Reply>? = null
+    private var odpovediRadek: Radek? = null
     @Volatile private var novaVerze: Pair<Int, String>? = null
     private val radky = ArrayList<Radek>()
     private val levyPanel by lazy { menu() }
@@ -445,6 +450,9 @@ private class Aplikace {
             val zjistit = { thread(isDaemon = true) { VerzePc.novejsi()?.let { n -> novaVerze = n; SwingUtilities.invokeLater { obnovDomu() } } } }
             zjistit()
             Timer(6 * 3600_000) { zjistit() }.start()
+            // odpovědi vývojáře na odeslaná hlášení: po spuštění a pak kontrola každých 5 min (sama se ptá nejvýš 1× za 30 min)
+            zjistitOdpovedi()
+            Timer(5 * 60_000) { zjistitOdpovedi() }.start()
         }
         // pád při minulém běhu → automatické hlášení (jako REASON_CRASH na Androidu)
         HlaseniPc.pady.length().let { velikost ->
@@ -585,7 +593,7 @@ private class Aplikace {
     // ---- Domů ----
 
     private fun domu(): JComponent {
-        val karta = Karta().apply { listOf(rVerze, rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek).forEach { add(it) } }
+        val karta = Karta().apply { listOf(rVerze, rOdpoved, rPouziti, rPovoleni, rOkno, rPs5, rPreklad, rHra, rVystup, rCteni, rTitulek).forEach { add(it) } }
         return stranka(
             velkyStav.vlevo(),
             Box.createVerticalStrut(10),
@@ -613,6 +621,11 @@ private class Aplikace {
         else rVerze.nastav(B.WARN, "ReCaption ${VerzePc.NAZEV} · nová ${nova.second}", "Stáhnout") {
             runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(VerzePc.STAHNOUT)) }
         }
+        // odpověď vývojáře na hlášení: nejnovější nepřečtená (otevřením se přečte)
+        val odp = cz.recaption.core.DevReplies.unread(odpovedi())
+        if (odp.isEmpty()) rOdpoved.nastav(B.MUTED, "")
+        else rOdpoved.nastav(B.WARN, I18n.t(TextyPc.lang, "dr_row") + " · " + cz.recaption.core.ReportUpload.display(odp.first().code) +
+            (if (odp.size > 1) " · +${odp.size - 1}" else ""), "Přečíst") { ukazOdpoved(odp.first()) }
         if (nast.ctecka) { obnovDomuCtecka(); return }
         val s = stav
         val bezi = vlakno?.isAlive == true
@@ -1662,6 +1675,11 @@ private class Aplikace {
                 }
             })
             add(Radek(I18n.t(TextyPc.lang, "snd_btn"), { "" }) { poslatVyvojari() }.also { radky += it })
+            // odpovědi vývojáře na odeslaná hlášení (i přečtené) – jen když nějaká je
+            add(Radek(I18n.t(TextyPc.lang, "dr_list"), { odpovedi().size.toString() }) { r ->
+                val seznam = odpovedi()
+                vyber(r, OdpovediPc.popisky(seznam), -1) { i -> seznam.getOrNull(i)?.let { ukazOdpoved(it) } }
+            }.also { radky += it; odpovediRadek = it; it.isVisible = odpovedi().isNotEmpty() })
             add(Radek(I18n.t(TextyPc.lang, "ln_row"), { if (nast.sber) "zapnuto" else "vypnuto" }) { r -> sberDialog(r) }.also { radky += it })
             add(volba(I18n.t(TextyPc.lang, "asend_row"), listOf("Ano", "Ne"), { if (nast.autoHlaseni) 0 else 1 }) { nast.autoHlaseni = it == 0 })
             add(Radek(I18n.t(TextyPc.lang, "lic_row"), { "" }) { licence() }.also { radky += it })
@@ -1682,7 +1700,26 @@ private class Aplikace {
     }
 
     /** Poslat vývojáři: hlášení se stavem Domů, nastavením a záznamem (`HlaseniPc`, stejná schránka jako Android). */
-    private fun poslatVyvojari() { HlaseniPc.otevri(okno, nast, ::obsahHlaseni) }
+    private fun poslatVyvojari(predvyplnit: String? = null) { HlaseniPc.otevri(okno, nast, ::obsahHlaseni, predvyplnit) }
+
+    private fun odpovedi(): List<cz.recaption.core.DevReplies.Reply> = odpovediCache ?: OdpovediPc.vse(nast).also { odpovediCache = it }
+
+    /** Po změně odpovědí (nová ze serveru, přečtená): Domů a řádek v Nastavení. */
+    private fun obnovOdpovedi() {
+        odpovediCache = null
+        odpovediRadek?.let { it.isVisible = odpovedi().isNotEmpty(); it.obnov(); it.parent?.revalidate() }
+        obnovDomu()
+    }
+
+    /** Okno s odpovědí vývojáře (Odpovědět = Poslat vývojáři s „Re: KÓD“). */
+    private fun ukazOdpoved(r: cz.recaption.core.DevReplies.Reply) {
+        OdpovediPc.ukaz(okno, nast, r, odpovedet = { poslatVyvojari(it) }, potom = { obnovOdpovedi() })
+    }
+
+    /** Dotaz na odpovědi vývojáře: rozhoduje DevReplies.shouldAsk (jen s kódy, nejvýš 1× za 30 min). */
+    private fun zjistitOdpovedi() {
+        OdpovediPc.moznaZjisti(nast) { SwingUtilities.invokeLater { obnovOdpovedi() } }
+    }
 
     /** Obsah hlášení (ruční i automatické): stav Domů, nastavení, záznam. Volat z vlákna okna nebo jen číst texty. */
     private fun obsahHlaseni(): HlaseniPc.Obsah {

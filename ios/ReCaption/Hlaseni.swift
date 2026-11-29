@@ -148,6 +148,8 @@ final class HlaseniModel: ObservableObject {
                 if davka == nil { u.set(HlaseniIos.shared.zapsatRucne(historie: u.string(forKey: "hl_historie") ?? "",
                                                     nyni: Int64(Date().timeIntervalSince1970 * 1000)), forKey: "hl_historie") }
                 u.set(vysledek, forKey: "hl_posledni_kod")
+                // kód si aplikace pamatuje kvůli odpovědi vývojáře (OdpovediVyvojare – ptá se jen na své kódy)
+                OdpovediKody.pamatuj(vysledek)
                 if let davka { ZaznamSnimku.shared.smazat(davka) }
             }
             Zaznam.pis("SEND|" + (vysledek.hasPrefix("!") ? vysledek : "ok"))
@@ -268,6 +270,8 @@ final class HlaseniModel: ObservableObject {
         let zip = Data(base64Encoded: h.zip(hlaseni: text, info: info)) ?? Data()
         Task {
             let vysledek = await odeslat(zip, druh: h.druh, auto: duvod)
+            // i k automatickému hlášení může vývojář odpovědět
+            if !vysledek.hasPrefix("!") { OdpovediKody.pamatuj(vysledek) }
             Zaznam.pis("AUTOSEND|\(duvod)|" + (vysledek.hasPrefix("!") ? vysledek : "ok \(vysledek)"))
         }
         #endif
@@ -299,6 +303,8 @@ final class HlaseniModel: ObservableObject {
 /// Skupina v Nastavení: popis, Poslat, výsledek (kód s Kopírovat).
 struct HlaseniSekce: View {
     @ObservedObject var appModel: Model
+    /// Předvyplněný popis (Odpovědět na odpověď vývojáře: „Re: K7M2-QX9P“).
+    var predvyplnit: String? = nil
     @StateObject private var model = HlaseniModel()
     @ObservedObject private var snimky = ZaznamSnimku.shared
     @State private var dotazDulezite = false
@@ -346,6 +352,8 @@ struct HlaseniSekce: View {
             }
             if let chyba = model.chyba { Text(chyba).foregroundColor(.red) }
             Text(Texty.t("hl_soukromi")).font(.footnote).foregroundColor(.secondary)
+            Text(Texty.t("snd_reply")).font(.footnote).foregroundColor(.secondary)
         }
+        .onAppear { if let p = predvyplnit, model.popis.isEmpty, model.kod == nil { model.popis = p } }
     }
 }
