@@ -11,97 +11,108 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 /**
- * Uložené údaje o TV LG (SharedPreferences `lg_tv`): poslední adresa, a pro každou TV klíč SSH, otisk klíče TV,
- * klíč relace vývojářského režimu, zbývající čas režimu, časy pokusů a verze ReCaptionu v TV.
- * Klíč SSH a klíč relace jsou zašifrované klíčem z Android Keystore. Názvy klíčů, alias i tvar dat
- * se nesmí měnit – po aktualizaci by hráč přišel o spárování (a přes [seal]/[open] i o DeepL, Xbox a ADB).
+ * Spárované TV LG: soukromý klíč SSH a klíč relace vývojářského režimu (zašifrované klíčem
+ * z Android Keystore), otisk klíče TV, zjištěný zbývající čas režimu a verze ReCaptionu v TV.
+ * Údaje každé TV jsou pod předponou odvozenou z adresy. Tvar uložených dat se nesmí měnit.
  */
 class LgVault(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("lg_tv", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     private fun k(ip: String, what: String) = LgWire.prefix(ip) + "." + what
 
+    /** Adresa TV, se kterou se aplikace naposledy spojila. */
     var lastIp: String
         get() = prefs.getString("ip", "") ?: ""
-        set(v) = prefs.edit().putString("ip", v).apply()
+        set(value) { prefs.edit().putString("ip", value).apply() }
 
     fun hostKey(ip: String): String? = prefs.getString(k(ip, "host"), null)
 
     fun paired(ip: String): Boolean = prefs.contains(k(ip, "ssh")) && hostKey(ip) != null
 
-    fun sshKey(ip: String): ByteArray? = decrypt(ip, "ssh")
+    fun sshKey(ip: String): ByteArray? = try {
+        prefs.getString(k(ip, "ssh"), null)?.let { open(secret(), "$ip:ssh", it) }
+    } catch (_: Exception) {
+        null
+    }
 
     fun savePairing(ip: String, host: String, sshKey: ByteArray) {
         require(sshKey.size in 256..8192) { "klíč SSH má nečekanou délku" }
         prefs.edit()
-            .putString(k(ip, "ssh"), seal(key(), "$ip:ssh", sshKey))
+            .putString(k(ip, "ssh"), seal(secret(), "$ip:ssh", sshKey))
             .putString(k(ip, "host"), host)
             .apply()
     }
 
     fun forget(ip: String) {
         val e = prefs.edit()
-        listOf("ssh", "host", "token", "secs", "checked", "renew").forEach { e.remove(k(ip, it)) }
+        for (what in listOf("ssh", "host", "token", "secs", "checked", "renew")) e.remove(k(ip, what))
         e.apply()
     }
 
-    fun token(ip: String): String? = decrypt(ip, "token")?.let { b -> try { String(b, Charsets.UTF_8) } finally { b.fill(0) } }
+    fun token(ip: String): String? = try {
+        prefs.getString(k(ip, "token"), null)?.let { String(open(secret(), "$ip:token", it), Charsets.UTF_8) }
+    } catch (_: Exception) {
+        null
+    }
 
     fun saveToken(ip: String, token: String) {
         if (token(ip) == token) return
-        val data = token.toByteArray(Charsets.UTF_8)
-        try {
-            // nový klíč relace = dřív zjištěný čas režimu už neplatí
-            prefs.edit()
-                .putString(k(ip, "token"), seal(key(), "$ip:token", data))
-                .remove(k(ip, "secs")).remove(k(ip, "checked")).remove(k(ip, "try"))
-                .apply()
-        } finally { data.fill(0) }
+        prefs.edit()
+            .putString(k(ip, "token"), seal(secret(), "$ip:token", token.toByteArray(Charsets.UTF_8)))
+            .remove(k(ip, "secs"))
+            .remove(k(ip, "checked"))
+            .remove(k(ip, "try"))
+            .apply()
     }
 
     fun devTime(ip: String): LgDevTime? {
-        if (!prefs.contains(k(ip, "secs"))) return null
-        return LgDevTime(prefs.getLong(k(ip, "secs"), 0), prefs.getLong(k(ip, "checked"), 0))
+        val secs = k(ip, "secs")
+        if (!prefs.contains(secs)) return null
+        return LgDevTime(prefs.getLong(secs, 0L), prefs.getLong(k(ip, "checked"), 0L))
     }
 
-    fun saveDevTime(ip: String, t: LgDevTime) =
+    fun saveDevTime(ip: String, t: LgDevTime) {
         prefs.edit().putLong(k(ip, "secs"), t.seconds).putLong(k(ip, "checked"), t.checkedAt).apply()
+    }
 
-    fun lastTry(ip: String): Long = prefs.getLong(k(ip, "try"), 0)
-    fun setLastTry(ip: String, t: Long) = prefs.edit().putLong(k(ip, "try"), t).apply()
+    fun lastTry(ip: String): Long = prefs.getLong(k(ip, "try"), 0L)
 
-    fun renewTry(ip: String): Long = prefs.getLong(k(ip, "renew"), 0)
-    fun setRenewTry(ip: String, t: Long) = prefs.edit().putLong(k(ip, "renew"), t).apply()
+    fun setLastTry(ip: String, t: Long) { prefs.edit().putLong(k(ip, "try"), t).apply() }
+
+    fun renewTry(ip: String): Long = prefs.getLong(k(ip, "renew"), 0L)
+
+    fun setRenewTry(ip: String, t: Long) { prefs.edit().putLong(k(ip, "renew"), t).apply() }
 
     fun tvVersion(ip: String): String? = prefs.getString(k(ip, "ver"), null)
-    fun setTvVersion(ip: String, v: String) = prefs.edit().putString(k(ip, "ver"), v).apply()
 
-    /** Dešifrovat uložený údaj; chybí nebo nejde přečíst = null (nikdy výjimka). */
-    private fun decrypt(ip: String, what: String): ByteArray? {
-        val text = prefs.getString(k(ip, what), null) ?: return null
-        return try { open(key(), "$ip:$what", text) } catch (_: Exception) { null }
-    }
+    fun setTvVersion(ip: String, v: String) { prefs.edit().putString(k(ip, "ver"), v).apply() }
 
     companion object {
+        private const val FILE = "lg_tv"
         private const val ALIAS = "recaption-lg-v1"
-        private val LOCK = Any()
+        private val lock = Any()
 
-        /** Klíč z Android Keystore; při prvním použití se vytvoří (jen jednou, i ze dvou vláken). */
-        private fun key(): SecretKey = synchronized(LOCK) {
+        /** Klíč AES-256 v Android Keystore (vytvoří se poprvé). */
+        private fun secret(): SecretKey = synchronized(lock) {
             val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            (store.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-                init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setKeySize(256)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .build())
-                generateKey()
-            }
+            (store.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator
+                .getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+                .apply {
+                    init(
+                        KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                            .setKeySize(256)
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .build()
+                    )
+                }
+                .generateKey()
         }
 
         /** Zašifrovat [data] klíčem [key] (tvar viz [SealedData]); používají i DeepL, Xbox a ADB. */
         fun seal(key: SecretKey, aad: String, data: ByteArray): String = SealedData.seal(key, aad, data)
 
+        /** Dešifrovat text z [seal]; jiný doplňkový text nebo poškozená data = výjimka. */
         fun open(key: SecretKey, aad: String, text: String): ByteArray = SealedData.open(key, aad, text)
     }
 }

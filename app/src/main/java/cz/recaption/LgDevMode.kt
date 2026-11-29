@@ -3,58 +3,61 @@ package cz.recaption
 import android.content.Context
 import cz.recaption.core.LgDevTime
 import cz.recaption.core.LgInstall
+import cz.recaption.core.LgWire
 import cz.recaption.core.TvType
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.HttpsURLConnection
 
 /**
- * Vývojářský režim TV LG: kolik dní zbývá (dotaz na službu LG s klíčem relace z TV, nejvýš jednou za hodinu)
- * a prodloužení jednou denně – to jen se zapnutou volbou „Prodlužovat vývojářský režim“ a typem TV LG.
- * Dotazy běží na vlastním vlákně; adresa s klíčem relace se nikam nezapisuje.
+ * Zbývající dny vývojářského režimu TV LG (dotaz na službu LG nejvýš 1× za hodinu) a jeho
+ * prodloužení – to jen se zapnutou volbou, nejvýš 1× denně. Adresa s klíčem relace se nikam nezapisuje.
  */
 object LgDevMode {
+    private const val TIMEOUT_MS = 8000
+    private const val BODY_MAX = 16_384
+    private val TOKEN = Regex("[A-Za-z0-9]{8,256}")
+
     /** Poslední zjištění času se nepovedlo. */
-    @Volatile var failed = false
+    @Volatile var failed: Boolean = false
         private set
+
     /** Poslední prodloužení se nepovedlo. */
-    @Volatile var renewFailed = false
+    @Volatile var renewFailed: Boolean = false
         private set
 
     private val checking = AtomicBoolean(false)
     private val renewing = AtomicBoolean(false)
-    private val TOKEN = Regex("[A-Za-z0-9]{8,256}")
-    private const val TIMEOUT_MS = 8000
-    private const val BODY_MAX = 16_384
 
-    /** Čerstvý zjištěný čas režimu poslední TV, jinak null. */
+    /** Čerstvě zjištěný zbývající čas poslední TV, jinak null. */
     fun known(context: Context): LgDevTime? {
-        val v = LgVault(context)
-        val ip = v.lastIp
+        val vault = LgVault(context)
+        val ip = vault.lastIp
         if (ip.isEmpty()) return null
-        return v.devTime(ip)?.takeIf { it.fresh(System.currentTimeMillis()) }
+        return vault.devTime(ip)?.takeIf { it.fresh(System.currentTimeMillis()) }
     }
 
+    /** Je uložený klíč relace vývojářského režimu poslední TV? */
     fun hasSession(context: Context): Boolean {
-        val v = LgVault(context)
-        val ip = v.lastIp
-        return ip.isNotEmpty() && v.token(ip) != null
+        val vault = LgVault(context)
+        val ip = vault.lastIp
+        return ip.isNotEmpty() && vault.token(ip) != null
     }
 
-    /** Zjistit zbývající čas (ručně kdykoli, jinak nejvýš jednou za hodinu). [done] přijde z vlákna na pozadí. */
+    /** Zjistí zbývající čas režimu ([done] se volá z vlákna na pozadí). */
     fun refresh(context: Context, manual: Boolean, done: () -> Unit) {
-        val v = LgVault(context)
-        val ip = v.lastIp
+        val vault = LgVault(context)
+        val ip = vault.lastIp
         if (ip.isEmpty()) return
         val now = System.currentTimeMillis()
-        if (!LgDevTime.shouldRefresh(v.lastTry(ip), now, manual)) return
-        val token = v.token(ip) ?: return
+        if (!LgDevTime.shouldRefresh(vault.lastTry(ip), now, manual)) return
+        val token = vault.token(ip) ?: return
         if (!checking.compareAndSet(false, true)) return
-        v.setLastTry(ip, now)
-        background("tp-lg-devmode") {
+        vault.setLastTry(ip, now)
+        thread("tp-lg-devmode") {
             try {
-                val t = LgDevTime.parse(ask(LgInstall.CHECK_URL, token), System.currentTimeMillis())
-                if (v.token(ip) == token) v.saveDevTime(ip, t)
+                val t = LgDevTime.parse(ask(LgInstall.CHECK_URL, token), now)
+                if (vault.token(ip) == token) vault.saveDevTime(ip, t)
                 failed = false
             } catch (_: Exception) {
                 failed = true
@@ -65,25 +68,46 @@ object LgDevMode {
         }
     }
 
-    /** Prodloužit režim (jen se zapnutou volbou, nejvýš jednou denně). [done] jen když se opravdu ptalo. */
+    /** Prodlouží vývojářský režim, je-li zapnutá volba a je čas ([done] jen když se opravdu ptalo). */
     fun renew(context: Context, done: (() -> Unit)? = null) {
         if (!Prefs.lgDevRenew(context) || Prefs.tvType(context) != TvType.LG) return
-        val v = LgVault(context)
-        val ip = v.lastIp
+        val vault = LgVault(context)
+        val ip = vault.lastIp
         if (ip.isEmpty()) return
-        if (!LgDevTime.shouldRenew(v.renewTry(ip), System.currentTimeMillis(), v.devTime(ip))) return
+        val start = System.currentTimeMillis()
+        if (!LgDevTime.shouldRenew(vault.renewTry(ip), start, vault.devTime(ip))) return
         if (!renewing.compareAndSet(false, true)) return
-        background("tp-lg-renew") {
-            val start = System.currentTimeMillis()
+        thread("tp-lg-renew") {
             var asked = false
             try {
-                val token = v.token(ip)
+                val token = vault.token(ip)
                 if (token == null) {
-                    v.setRenewTry(ip, LgDevTime.failedTry(start))   // další pokus za 3 h
-                } else {
-                    asked = true
-                    v.setRenewTry(ip, start)
-                    extend(v, ip, token, start)
+                    vault.setRenewTry(ip, LgDevTime.failedTry(start))
+                    return@thread
+                }
+                asked = true
+                vault.setRenewTry(ip, start)
+                try {
+                    LgDevTime.renewed(ask(LgInstall.RESET_URL, token))
+                    renewFailed = false
+                    log("LGDEV|renew|ok")
+                    try {
+                        val now = System.currentTimeMillis()
+                        val t = LgDevTime.parse(ask(LgInstall.CHECK_URL, token), now)
+                        if (vault.token(ip) == token) {
+                            vault.saveDevTime(ip, t)
+                            vault.setLastTry(ip, now)
+                        }
+                        failed = false
+                    } catch (_: Exception) {
+                        // nový čas se zjistí příště
+                    }
+                } catch (e: Exception) {
+                    renewFailed = true
+                    vault.setRenewTry(ip, LgDevTime.failedTry(start))
+                    val why = if (e is IllegalArgumentException || e is IllegalStateException) e.message
+                        ?: e.javaClass.simpleName else e.javaClass.simpleName
+                    log("LGDEV|renew|chyba $why")
                 }
             } finally {
                 renewing.set(false)
@@ -92,56 +116,32 @@ object LgDevMode {
         }
     }
 
-    private fun extend(v: LgVault, ip: String, token: String, start: Long) {
-        try {
-            LgDevTime.renewed(ask(LgInstall.RESET_URL, token))
-            renewFailed = false
-            log("LGDEV|renew|ok")
-        } catch (e: Exception) {
-            renewFailed = true
-            v.setRenewTry(ip, LgDevTime.failedTry(start))
-            log("LGDEV|renew|chyba " + reason(e))
-            return
-        }
-        // nový čas hned po prodloužení; nepovede se = nevadí
-        try {
-            val now = System.currentTimeMillis()
-            val t = LgDevTime.parse(ask(LgInstall.CHECK_URL, token), now)
-            if (v.token(ip) == token) { v.saveDevTime(ip, t); v.setLastTry(ip, now) }
-            failed = false
-        } catch (_: Exception) {}
+    private fun thread(name: String, body: () -> Unit) {
+        Thread(body, name).apply { isDaemon = true }.start()
     }
-
-    /** Důvod do záznamu: jen naše popisy (bez zprávy prázdný), jinak jméno třídy – nikdy adresa ani klíč relace. */
-    private fun reason(e: Exception): String =
-        if (e is IllegalArgumentException || e is IllegalStateException) e.message.orEmpty()
-        else e.javaClass.simpleName
 
     private fun log(line: String) {
         try { EventFile.add(line) } catch (_: Throwable) {}
         try { cz.recaption.core.DiagLog.add(line) } catch (_: Throwable) {}
     }
 
-    private fun background(name: String, work: () -> Unit) =
-        Thread(work, name).apply { isDaemon = true }.start()
-
-    /** GET na službu LG s klíčem relace; vrací tělo odpovědi. */
+    /** Dotaz na službu LG s klíčem relace; vrací tělo odpovědi. */
     private fun ask(base: String, token: String): String {
-        require(token.matches(TOKEN)) { "LG: tvar klíče relace" }
-        val conn = URL(base + token).openConnection() as HttpsURLConnection
+        require(TOKEN.matches(token)) { "LG: tvar klíče relace" }
+        val c = URL(base + token).openConnection() as HttpsURLConnection
         try {
-            conn.instanceFollowRedirects = false
-            conn.useCaches = false
-            conn.connectTimeout = TIMEOUT_MS
-            conn.readTimeout = TIMEOUT_MS
-            val code = conn.responseCode
-            if (code != 200) throw IllegalStateException("LG: http $code")
-            val body = conn.inputStream.use { input ->
-                cz.recaption.core.LgWire.readCapped(input, BODY_MAX, {}) { IllegalArgumentException("LG: odpověď je moc dlouhá") }
+            c.instanceFollowRedirects = false
+            c.useCaches = false
+            c.connectTimeout = TIMEOUT_MS
+            c.readTimeout = TIMEOUT_MS
+            val code = c.responseCode
+            check(code == 200) { "LG: http $code" }
+            val body = c.inputStream.use { input ->
+                LgWire.readCapped(input, BODY_MAX, {}) { IllegalArgumentException("LG: odpověď je moc dlouhá") }
             }
             return String(body, Charsets.UTF_8)
         } finally {
-            conn.disconnect()
+            c.disconnect()
         }
     }
 }
