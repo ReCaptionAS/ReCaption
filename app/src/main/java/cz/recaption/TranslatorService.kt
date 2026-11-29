@@ -456,7 +456,11 @@ class TranslatorService : Service() {
         if (!wantDemo && !Prefs.consoleReady(this)) { startError = if (console == Console.XBOX) "xbox" else "ps5"; stopSelf(); return START_NOT_STICKY }
 
         setupScreenSize()
-        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = NetInfo.sharedHdmiDecoder(this) || gentle, gentle = gentle)
+        // softwarový dekodér napřed jen v šetrném režimu (volba hráče). V 1.4.3 se zapínal sám na každé TV Philips
+        // (NetInfo.sharedHdmiDecoder, kvůli černému obrazu po návratu do hry), ale slabá TV pak dekódovala obraz
+        // procesorem a čtení titulků trvalo 3–8 s místo ~0,3 s (hlášení DZHU-V85D, Philips TPM191E, 1.4.3.1) – překlad
+        // chodil pozdě. Philips s černým obrazem si zapne šetrný režim (softwarový dekodér + uvolnění při odchodu).
+        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = gentle, gentle = gentle)
         if (gentle) {
             // šetrný režim: když by zbyl jen hardwarový dekodér, při odchodu z aplikace (TV přepíná na HDMI) ho uvolnit
             UiState.onAllHidden = { if (!demo && !xbox) reader?.releaseFor(StreamReader.GENTLE_HOLD_MS, "aplikace v pozadí") }

@@ -102,6 +102,8 @@ object NetInfo {
     /**
      * Televize, kde si hardwarový dekodér videa nesmí vzít aplikace, protože ho televize potřebuje pro obraz z HDMI
      * (Philips s Android TV, výrobce TPV: po návratu do hry černý obraz se zvukem, hlášení majitele 29. 11. 2026).
+     * Od 1.4.3.2 se podle toho dekodér sám nevolí (softwarový dekodér zpomalil čtení na slabé TV na 3–8 s) – zůstává
+     * jen pro případné budoucí použití (např. rada zapnout šetrný režim).
      */
     fun sharedHdmiDecoder(ctx: Context): Boolean = isBuiltInTv(ctx) && listOf(android.os.Build.MANUFACTURER, android.os.Build.BRAND)
         .any { it.contains("philips", ignoreCase = true) || it.contains("tpv", ignoreCase = true) }
