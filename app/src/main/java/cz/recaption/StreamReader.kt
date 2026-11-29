@@ -21,7 +21,11 @@ import kotlin.math.min
  * dekóduje je a drží poslední obrázek připravený pro čtení titulků.
  * Nic se nezobrazuje ani nepřehrává – obraz i zvuk hry jdou do televize kabelem HDMI.
  */
-class StreamReader(private val width: Int, private val height: Int) {
+/**
+ * @param softwareFirst nejdřív softwarový dekodér (zkouška): televize Philips mají nejspíš hardwarový dekodér společný se vstupem HDMI –
+ *   dokud ho drží aplikace, zůstane po návratu do hry obraz z HDMI černý (jen zvuk) a pomůže až restart konzole.
+ */
+class StreamReader(private val width: Int, private val height: Int, private val softwareFirst: Boolean = false) {
 
     companion object {
         private const val TAG = "TestPreklad"
@@ -275,8 +279,10 @@ class StreamReader(private val width: Int, private val height: Int) {
         workingPlan?.let { plans.add(it) }
         // Nejdřív přímý výstup (obrázek předá dekodér sám – nejspolehlivější napříč zařízeními),
         // výstup do plochy jen jako záloha a jen u hardwarových dekodérů.
-        plans.add(Plan(null, surface = false))
         val names = decoderNames()
+        // televize se společným dekodérem pro HDMI: hardwarový dekodér nechat televizi (viz softwareFirst)
+        if (softwareFirst) for (n in names) if (isSoftware(n)) plans.add(Plan(n, surface = false))
+        plans.add(Plan(null, surface = false))
         for (n in names) plans.add(Plan(n, surface = false))
         plans.add(Plan(null, surface = true))
         for (n in names) if (!isSoftware(n)) plans.add(Plan(n, surface = true))

@@ -451,7 +451,7 @@ class TranslatorService : Service() {
         if (!wantDemo && !Prefs.consoleReady(this)) { startError = if (console == Console.XBOX) "xbox" else "ps5"; stopSelf(); return START_NOT_STICKY }
 
         setupScreenSize()
-        val r = StreamReader(perf.captureWidth, perf.captureHeight)
+        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = NetInfo.sharedHdmiDecoder(this))
         // Xbox posílá hotové snímky (WebRTC) – dekodér H.264 se otevře, až by byl potřeba (ukázka)
         if (!r.start(openDecoder = wantDemo || console != Console.XBOX)) {
             startError = "video: " + (r.lastError ?: "?")
@@ -3119,7 +3119,10 @@ class TranslatorService : Service() {
         try { dimLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
         dimLock = null
         activeReader = null
-        reader?.stop(); reader = null
+        // dekodér zavřít mimo hlavní vlákno: na pomalé televizi čekal na rozpracovaný snímek a aplikace (i televize)
+        // se při zastavení překladu na chvíli zasekla
+        reader?.let { r -> Thread({ try { r.stop() } catch (_: Throwable) {} }, "tp-video-konec").start() }
+        reader = null
         try { recognizer.close() } catch (_: Exception) {}
         super.onDestroy()
     }
