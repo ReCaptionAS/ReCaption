@@ -32,6 +32,7 @@ kotlin {
             // síť, soubory a balíčky pro TV – iPhone je má po svém (Swift)
             kotlin.exclude(
                 "TvSender.kt",
+                "TvHint.kt",          // UDP ohlášení telefonu do TV LG (java.net), jen Android/PC
                 "LoginServer.kt",
                 "LogShare.kt",
                 "SnapBatches.kt",
