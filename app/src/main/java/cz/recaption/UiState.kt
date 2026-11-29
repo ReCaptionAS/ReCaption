@@ -27,9 +27,19 @@ object UiState {
      */
     @Volatile var otherScreen = 0
 
+    /**
+     * Zavolá se, když zmizela poslední obrazovka aplikace (hned v onPause, bez prodlevy [visible]) – šetrný režim
+     * pro slabší TV tu uvolní hardwarový dekodér, protože TV nejspíš přepíná na vstup HDMI ([StreamReader.releaseFor]).
+     */
+    @Volatile var onAllHidden: (() -> Unit)? = null
+
     @Synchronized fun shown() { screens++ }
-    @Synchronized fun hidden() {
-        screens = maxOf(0, screens - 1)
-        if (screens == 0) hiddenAt = android.os.SystemClock.uptimeMillis()
+    fun hidden() {
+        val last = synchronized(this) {
+            screens = maxOf(0, screens - 1)
+            if (screens == 0) hiddenAt = android.os.SystemClock.uptimeMillis()
+            screens == 0
+        }
+        if (last) try { onAllHidden?.invoke() } catch (_: Throwable) {}
     }
 }

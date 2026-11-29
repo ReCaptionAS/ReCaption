@@ -291,7 +291,12 @@ class TranslatorService : Service() {
         } catch (_: Exception) { Perf.forDevice(0, false) }.withQuality(
             // automatika: když s obrazem 1080p spojení na tomto zařízení nedrželo, zůstává u 720p
             Prefs.readQuality(this).let { q -> if (q == "auto" && Prefs.highResFailed(this)) "std" else q })
+            // šetrný režim pro slabší TV: 720p a méně čtení za sekundu, ať má TV paměť a výkon i pro sebe
+            .let { if (gentle) it.gentle() else it }
     }
+
+    /** Šetrný režim pro slabší TV ([Prefs.gentleTv]) – jen Android TV / box, platí po celé spuštění překladu. */
+    private val gentle: Boolean by lazy { Prefs.gentleTv(this) && NetInfo.isTvDevice(this) }
 
     /** Kdy schovat pruh (překlad zůstane chvíli po zmizení angličtiny, ať se dá dočíst). 0 = nic. */
     private var hideAt = 0L
@@ -451,7 +456,12 @@ class TranslatorService : Service() {
         if (!wantDemo && !Prefs.consoleReady(this)) { startError = if (console == Console.XBOX) "xbox" else "ps5"; stopSelf(); return START_NOT_STICKY }
 
         setupScreenSize()
-        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = NetInfo.sharedHdmiDecoder(this))
+        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = NetInfo.sharedHdmiDecoder(this) || gentle, gentle = gentle)
+        if (gentle) {
+            // šetrný režim: když by zbyl jen hardwarový dekodér, při odchodu z aplikace (TV přepíná na HDMI) ho uvolnit
+            UiState.onAllHidden = { if (!demo && !xbox) reader?.releaseFor(StreamReader.GENTLE_HOLD_MS, "aplikace v pozadí") }
+            tp("PERF|šetrný režim|video=${perf.captureWidth}x${perf.captureHeight}|interval=${perf.intervalMs}|paměť zařízení=${totalRamMb()}MB")
+        }
         // Xbox posílá hotové snímky (WebRTC) – dekodér H.264 se otevře, až by byl potřeba (ukázka)
         if (!r.start(openDecoder = wantDemo || console != Console.XBOX)) {
             startError = "video: " + (r.lastError ?: "?")
@@ -1019,7 +1029,8 @@ class TranslatorService : Service() {
             tp("PS5|stall: data zase chodí")
         }
         when (Ps5.watchdog(l.connectedForMs, noFrames, noInput)) {
-            Ps5.Watchdog.DECODER -> l.restart("no video")
+            // šetrný režim: dekodér byl záměrně chvíli uvolněný pro TV – kvůli tomu spojení neobnovovat (PS5 by hlásila odpojení)
+            Ps5.Watchdog.DECODER -> if (!r.heldRecently(now)) l.restart("no video")
             Ps5.Watchdog.NETWORK -> l.restart("no data")
             Ps5.Watchdog.OK -> {}
         }
@@ -3071,6 +3082,13 @@ class TranslatorService : Service() {
         } catch (_: Throwable) {}
     }
 
+    /** Celková paměť zařízení v MB (0 = nezjištěno) – do záznamu šetrného režimu. */
+    private fun totalRamMb(): Long = try {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+        mi.totalMem / (1024 * 1024)
+    } catch (_: Throwable) { 0L }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // jen opravdový nedostatek paměti (ne odchod z aplikace – úrovně 20 a 40), ať záznam nemate
@@ -3095,6 +3113,7 @@ class TranslatorService : Service() {
         tvStatusHandler.removeCallbacks(updateTick); tvStatusHandler.removeCallbacks(panelTick); tvStatusHandler.removeCallbacks(gamesTick)
         tvStatusHandler.removeCallbacks(usageTick)
         StatusPanel.reset()
+        UiState.onAllHidden = null
         if (self === this) self = null
         QuickLook.close()
         try { netCallback?.let { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it) } } catch (_: Throwable) {}

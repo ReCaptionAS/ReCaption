@@ -394,6 +394,14 @@ object Prefs {
     /** Telefon jako čtečka: displej při překladu nezhasne, jen se ztlumí (od 0.97.85, výchozí vypnuto) – zhasnutý displej Samsung zpomalil čtení obrazu na ~1 s. */
     fun screenDim(c: Context): Boolean = bool(c, "displej_tlumeny", false)
     fun setScreenDim(c: Context, v: Boolean) = setBool(c, "displej_tlumeny", v)
+
+    /**
+     * Šetrný režim pro slabší TV (Android TV, výchozí vypnuto; tester se Sony KD-55XF7596 29. 11. 2026 – TV se při
+     * přepnutí na vstup HDMI restartovala): softwarový dekodér místo hardwarového (ten si TV bere pro obraz z HDMI),
+     * obraz z PS5 720p a méně čtení za sekundu. Platí od dalšího spuštění překladu.
+     */
+    fun gentleTv(c: Context): Boolean = bool(c, "setrny_rezim_tv", false)
+    fun setGentleTv(c: Context, v: Boolean) = setBool(c, "setrny_rezim_tv", v)
     /**
      * TV LG: vývojářský režim prodlužovat u služby LG jednou denně ([LgDevMode.renew]); výchozí ne (přání majitele
      * 23. 11. 2026). Vlastní nastavení zařízení – klíč relace TV má jen toto zařízení ([LgVault]).

@@ -3522,6 +3522,11 @@ class MainActivity : Activity() {
             add(tagged(ui.settingRow(t("so_row"), modes[sm]) {
                 choose(t("so_row"), modes, sm) { i -> Prefs.setStatusMode(this, i); render(true) }
             }, "statusov"), 8)
+            // šetrný režim pro slabší TV (29. 11. 2026, Sony KD-55XF7596 se při přepnutí na HDMI restartovala) – jen v TV samé
+            if (NetInfo.isTvDevice(this)) add(tagged(ui.settingRow(t("gt_row"), onOff(Prefs.gentleTv(this))) {
+                if (Prefs.gentleTv(this)) { Prefs.setGentleTv(this, false); render(true) }
+                else confirmOn(t("gt_row"), t("gt_desc")) { Prefs.setGentleTv(this, true); render(true) }
+            }, "gentletv"), 8)
         }
         closeNests()
     }
@@ -4085,7 +4090,7 @@ class MainActivity : Activity() {
         chapters += Triple("hc8", null, {
             ui.card().apply {
                 // v pořadí Nastavení: Obecné, Titulky, Čtení a překlad, Experimentální (zkušební verze jen pro testery)
-                listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
+                listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "gt_row" to "gt_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
                     "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
                     "nr_row" to "nr_desc", "asend_row" to "asend_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
