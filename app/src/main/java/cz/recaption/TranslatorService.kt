@@ -1702,7 +1702,7 @@ class TranslatorService : Service() {
         val prev = phoneGrid
         phoneGrid = grid
         // rozpracovaný obsah (čeká na potvrzující čtení) se čte znovu hned – dřív až po 3 s a překlad se o to zpozdil
-        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && now - phoneReadAt < 3000) return
+        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && !phoneTracker.missing && now - phoneReadAt < 3000) return
         phoneReadAt = now
         phoneJob = sideLaunch(cz.recaption.core.SideReads.PHONE, now) { checkPhone(ov, zone) }
     }
