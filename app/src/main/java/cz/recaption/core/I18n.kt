@@ -84,6 +84,7 @@ object I18n {
         "b_pause" to ("Pozastavit" to "Pozastaviť"),
         "b_resume" to ("Pokračovat" to "Pokračovať"),
         "b_stop" to ("Zastavit" to "Zastaviť"),
+        "b_quit" to ("Ukončit" to "Ukončiť"),
         "chk_overlay" to ("Zobrazení titulků přes jiné aplikace" to "Zobrazenie titulkov cez iné aplikácie"),
         "chk_model" to ("Jazykový model pro offline překlad" to "Jazykový model pre offline preklad"),
         "fix" to ("Opravit" to "Opraviť"),

@@ -3519,13 +3519,8 @@ class MainActivity : Activity() {
      * drží záznam v síti nebo jiné vlákno a „Zavřít vše“ ho nechá běžet). Běžící překlad i zobrazovač napřed zastaví.
      */
     private fun quitApp() {
-        // běžící překlad (a zobrazovač) zastavit – služby by jinak držely proces a notifikaci
-        TranslatorService.stopReason = "ukončení aplikace"
-        try { stopService(Intent(this, TranslatorService::class.java)) } catch (_: Throwable) {}
-        try { stopService(Intent(this, DisplayService::class.java)) } catch (_: Throwable) {}
-        try { RemoteHost.stop() } catch (_: Throwable) {}
         finishAndRemoveTask()
-        android.os.Handler(mainLooper).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 300)
+        AppQuit.quit(this, "ukončení aplikace")
     }
 
     /** Čtvereček „Nastavit z telefonu“ rozbalený (⚙ → Obecné, stránka Konzole). */

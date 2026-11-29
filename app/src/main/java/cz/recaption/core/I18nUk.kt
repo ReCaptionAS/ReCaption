@@ -79,6 +79,7 @@ internal val I18N_UK: Map<String, String> = mapOf(
     "b_pause" to "Призупинити",
     "b_resume" to "Продовжити",
     "b_stop" to "Зупинити",
+    "b_quit" to "Закрити",
     "chk_overlay" to "Показ субтитрів поверх інших застосунків",
     "chk_model" to "Мовна модель для офлайн-перекладу",
     "fix" to "Виправити",

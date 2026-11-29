@@ -73,6 +73,8 @@ class TranslatorService : Service() {
         /** Horní hrana pásu pro úkol (zlomek výšky obrazu): úkol leží jen pod ní, úplně dole (od 0.97.58). */
         const val OBJECTIVE_ZONE_TOP = TextLogic.OBJECTIVE_ZONE_TOP
         const val ACTION_STOP = "cz.recaption.STOP"
+        /** Ukončit v notifikaci (od 1.4.2, přání majitele): zastaví vše a zavře celou appku ([AppQuit]). */
+        const val ACTION_QUIT = "cz.recaption.QUIT"
         const val ACTION_PAUSE = "cz.recaption.PAUSE"
         const val ACTION_RELOAD = "cz.recaption.RELOAD"
         /** Spustit nad ukázkovým videem místo PlayStationu (zkouška bez konzole). */
@@ -417,6 +419,7 @@ class TranslatorService : Service() {
         EventFile.init(this)
         when (intent?.action) {
             ACTION_STOP -> { tp("STOP|tlačítkem v notifikaci"); stopReason = "notifikace"; stopSelf(); return START_NOT_STICKY }
+            ACTION_QUIT -> { tp("STOP|ukončit v notifikaci"); AppQuit.quit(this, "ukončit v notifikaci"); return START_NOT_STICKY }
             ACTION_PAUSE -> {
                 if (running) {
                     paused = !paused
@@ -840,11 +843,9 @@ class TranslatorService : Service() {
             .setOngoing(true)
             .addAction(Notification.Action.Builder(noIcon, I18n.t(l, if (paused) "b_resume" else "b_pause"), pausePi).build())
             .addAction(Notification.Action.Builder(noIcon, I18n.t(l, "b_stop"), stopPi).build())
-        // záznam snímků pro ladění: se záznamem v síti nebo když už snímky nahrával (obojí jen po zapnutí v Experimentální)
-        if (SnapRecorder.active || NetLogShare.active(this) || Prefs.snapButton(this)) {
-            val snapPi = PendingIntent.getService(this, 4, Intent(this, TranslatorService::class.java).setAction(ACTION_SNAPS), flags)
-            b.addAction(Notification.Action.Builder(noIcon, I18n.t(l, if (SnapRecorder.active) "sn_n_stop" else "sn_n_start"), snapPi).build())
-        }
+        // třetí tlačítko Ukončit (od 1.4.2, přání majitele – dřív tu bylo „● Snímky“; snímky se ovládají v appce na Domů)
+        val quitPi = PendingIntent.getService(this, 5, Intent(this, TranslatorService::class.java).setAction(ACTION_QUIT), flags)
+        b.addAction(Notification.Action.Builder(noIcon, I18n.t(l, "b_quit"), quitPi).build())
         return b.build()
     }
 
