@@ -50,7 +50,8 @@ internal object NapovedaPc {
                 "Nepovinné: ⚙ → DeepL – klíč zdarma z webu DeepL (1 000 000 znaků). Bez klíče překládá PC offline.", HelpLinks.BASE + "deepl.html"),
             Kapitola("9. Když něco nejde",
                 "⚙ → O aplikaci → <b>Poslat vývojáři</b>: krátce napsat, co se stalo, a poslat. Kód (např. K7M2-QX9P) poslat vývojáři.<br>" +
-                    "Pád aplikace a opakované výpadky spojení se pošlou samy (⚙ → O aplikaci, lze vypnout).", "$web#hlaseni"),
+                    "Pád aplikace a opakované výpadky spojení se pošlou samy (⚙ → O aplikaci, lze vypnout).<br>" +
+                    "Odpověď vývojáře na hlášení přijde přímo sem: oranžově na Domů, přečtené v ⚙ → O aplikaci → <b>Odpovědi vývojáře</b>.", "$web#hlaseni"),
         )
     }
 
@@ -90,7 +91,8 @@ internal object NapovedaPc {
                 "Optional: ⚙ → DeepL – a free key from the DeepL website (1,000,000 characters). Without a key the $pc translates offline.", HelpLinks.BASE + "en/deepl.html"),
             Kapitola("9. When something doesn't work",
                 "⚙ → About → <b>Send to developer</b>: briefly describe what happened and send. Send the code (e.g. K7M2-QX9P) to the developer.<br>" +
-                    "App crashes and repeated connection drops are sent automatically (⚙ → About, can be turned off).", "$web#hlaseni"),
+                    "App crashes and repeated connection drops are sent automatically (⚙ → About, can be turned off).<br>" +
+                    "The developer's reply to a report arrives right here: orange on Home, read ones in ⚙ → About → <b>Developer replies</b>.", "$web#hlaseni"),
         )
     }
 
