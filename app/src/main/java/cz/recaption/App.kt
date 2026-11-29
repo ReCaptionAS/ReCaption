@@ -23,6 +23,8 @@ class App : Application() {
         cz.recaption.core.ReadFeed.load()
         // testerské APK ze zkušebního kanálu zapne testera (Tester.kt)
         try { Tester.refresh(this) } catch (_: Throwable) {}
+        // verze z Google Play se sama neaktualizuje (Obchod.kt); ve verzi z webu se tím nic nemění
+        Obchod.init(this)
         // z čeho se překládá (volba „Překládat z“, výchozí angličtina) – offline překladač ho potřebuje od začátku
         try { OfflineTranslator.source = Prefs.sourceLang(this) } catch (_: Throwable) {}
         try { NetLogShare.resume(this) } catch (_: Throwable) {}

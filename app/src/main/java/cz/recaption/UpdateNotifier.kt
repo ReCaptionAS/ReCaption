@@ -29,6 +29,7 @@ object UpdateNotifier {
 
     /** Naplánuje kontrolu na pozadí (volá se při každém otevření aplikace; stejná úloha se jen přepíše). */
     fun schedule(c: Context) {
+        if (Obchod.play) return   // verzi z Google Play hlídá obchod
         try {
             val js = c.getSystemService(JobScheduler::class.java) ?: return
             if (js.getPendingJob(JOB_ID) != null) return
@@ -42,7 +43,7 @@ object UpdateNotifier {
     /** Zjistí novou verzi a případně ohlásí (volat mimo hlavní vlákno). */
     fun check(c: Context) {
         val app = c.applicationContext
-        if (Updater.busy || UiState.visible) return       // s otevřenou aplikací to ukáže Domů
+        if (Obchod.play || Updater.busy || UiState.visible) return       // s otevřenou aplikací to ukáže Domů
         val offer = try { Updater.offer(Prefs.testChannel(app)) } catch (_: Throwable) { null } ?: return
         val sp = app.getSharedPreferences("aktualizace", Context.MODE_PRIVATE)
         if (sp.getInt(KEY_NOTIFIED, 0) >= offer.remote.code) return
