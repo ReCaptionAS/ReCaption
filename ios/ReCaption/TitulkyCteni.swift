@@ -428,7 +428,7 @@ final class TitulkyCteni {
         let po = t.profilOblast().map { Double(truncating: $0) }
         if po.count == 4 { let p = Self.profil(pb, po); t.nastavProfil(sloupce: p.sloupce, radky: p.radky) }
         if zmena != 0 {
-            Zaznam.pis("PHONEP|" + (zmena == 2 ? "off" : "new|radku=\(radky.count)"))
+            Zaznam.pis("PHONEP|" + (zmena == 2 ? "off" : zmena == 3 ? "nacita|false" : "new|radku=\(radky.count)"))
             DispatchQueue.main.async { self.onTelefon?(zmena, t) }
         }
     }
