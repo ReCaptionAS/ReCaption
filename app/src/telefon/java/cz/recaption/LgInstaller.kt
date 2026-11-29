@@ -11,7 +11,6 @@ import com.jcraft.jsch.Session
 import com.jcraft.jsch.SftpException
 import com.jcraft.jsch.UserInfo
 import cz.recaption.core.LgAction
-import cz.recaption.core.LgBundle
 import cz.recaption.core.LgError
 import cz.recaption.core.LgException
 import cz.recaption.core.LgInstall
@@ -24,14 +23,14 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Timer
-import java.util.TimerTask
 import java.util.UUID
-import kotlin.concurrent.thread
+import kotlin.concurrent.schedule
 
 /**
- * Nahrání ReCaptionu do TV LG ve vývojářském režimu: klíč SSH z Key Serveru TV (odemčený Passphrase)
- * nebo z uloženého spárování, SSH do TV, zjištění verze, nahrání a instalace balíčku, spuštění.
- * Starší verze se přes novější nikdy nedává. Jedna instance = jedno [run], volá se mimo hlavní vlákno.
+ * Nahrání ReCaptionu do TV LG ve vývojářském režimu (jen varianta „telefon“):
+ * klíč SSH z Key Serveru TV (odemčený Passphrase) nebo z uloženého spárování → SSH do TV →
+ * verze v TV → nahrát balíček a nainstalovat (jen když je v TV starší nebo žádná – nikdy nesnižovat) → spustit.
+ * Jedno [run] na instanci, blokující, mimo hlavní vlákno; [cancel] z UI vlákna.
  */
 class LgInstaller(context: Context) {
     class Result(val action: LgAction, val version: String, val launched: Boolean)
@@ -41,113 +40,96 @@ class LgInstaller(context: Context) {
     private val jsch = JSch()
 
     @Volatile private var cancelled = false
-    @Volatile private var late = false
     @Volatile private var socket: Socket? = null
     @Volatile private var session: Session? = null
-    private var started = 0L
     private var phase = LgPhase.PACKAGE
+    private var started = 0L
+    private var key: ByteArray? = null
 
     fun cancel() {
         cancelled = true
-        closeLater()
+        Thread({ closeAll() }, "tp-lg-zrusit").apply { isDaemon = true }.start()
     }
 
     fun run(ipText: String, passphrase: String, repair: Boolean, progress: (LgPhase) -> Unit): Result {
         val ip = LgInstall.address(ipText)
         val candidates = LgInstall.passphrase(passphrase)
         if (repair && candidates.isEmpty()) throw LgException(LgError.PASSPHRASE)
-
         started = System.currentTimeMillis()
         val timer = Timer("tp-lg-limit", true)
-        timer.schedule(object : TimerTask() {
-            override fun run() {
-                late = true
-                closeNow()
-            }
-        }, LgInstall.TIMEOUT_MS)
-        var key: ByteArray? = null
+        timer.schedule(LgInstall.TIMEOUT_MS) { closeAll() }
         try {
-            step(LgPhase.PACKAGE, progress)
-            val (manifest, data) = TvPackages.load(app, TvType.LG)
-            val bundle = LgInstall.bundle(manifest, data)
-
-            step(LgPhase.KEY, progress)
-            key = if (candidates.isEmpty()) {
-                if (!vault.paired(ip)) throw LgException(LgError.NOT_PAIRED)
-                vault.sshKey(ip) ?: throw LgException(LgError.NOT_PAIRED)
-            } else {
-                val encrypted = fetchKey(ip)
-                try { unlock(encrypted, candidates) } finally { encrypted.fill(0) }
-            }
-            jsch.addIdentity(LgWire.IDENTITY, key, null, null)
-
-            step(LgPhase.CONNECT, progress)
-            val s = connect(ip, if (repair) null else vault.hostKey(ip), key)
-            readSessionToken(s, ip)
-
-            step(LgPhase.CHECK, progress)
-            val installed = sftp(s).let { ch ->
-                try { readVersion(ch) } finally { ch.disconnect() }
-            }
-            val action = LgInstall.decide(installed, bundle.version)
-            if (installed != null) vault.setTvVersion(ip, installed)
-            if (action == LgAction.LAUNCH || action == LgAction.LAUNCH_NEWER) {
-                step(LgPhase.LAUNCH, progress)
-                return Result(action, installed!!, launch(s))
-            }
-
-            install(s, bundle, progress)
-            vault.setTvVersion(ip, bundle.version)
-            step(LgPhase.LAUNCH, progress)
-            return Result(action, bundle.version, launch(s))
+            return install(ip, candidates, repair, progress)
         } catch (e: Exception) {
-            throw LgWire.failure(cancelled, e, phase, late || overdue())
+            throw LgWire.failure(cancelled, e, phase, late())
         } finally {
             timer.cancel()
-            key?.fill(0)
-            try { jsch.removeAllIdentity() } catch (_: Exception) {}
-            closeNow()
+            key?.fill(0); key = null
+            runCatching { jsch.removeAllIdentity() }
+            closeAll()
         }
     }
 
-    // ---------- kontrolní body ----------
+    // ---- postup ----
 
-    private fun overdue() = System.currentTimeMillis() - started >= LgInstall.TIMEOUT_MS
+    private fun install(ip: String, candidates: List<String>, repair: Boolean, progress: (LgPhase) -> Unit): Result {
+        fun step(p: LgPhase) { checkpoint(); phase = p; progress(p) }
+
+        step(LgPhase.PACKAGE)
+        val (manifest, data) = TvPackages.load(app, TvType.LG)
+        val bundle = LgInstall.bundle(manifest, data)
+
+        step(LgPhase.KEY)
+        val k = if (candidates.isEmpty()) {
+            if (!vault.paired(ip)) throw LgException(LgError.NOT_PAIRED)
+            vault.sshKey(ip) ?: throw LgException(LgError.NOT_PAIRED)
+        } else {
+            val locked = fetchKey(ip)
+            try { unlock(locked, candidates) } finally { locked.fill(0) }
+        }
+        key = k
+        jsch.addIdentity(LgWire.IDENTITY, k, null, null)
+
+        step(LgPhase.CONNECT)
+        val s = connect(ip, if (repair) null else vault.hostKey(ip), k)
+        readSessionToken(s, ip)
+
+        step(LgPhase.CHECK)
+        val installed = sftp(s) { readVersion(it) }
+        val action = LgInstall.decide(installed, bundle.version)
+        if (installed != null) vault.setTvVersion(ip, installed)
+        if (action == LgAction.LAUNCH || action == LgAction.LAUNCH_NEWER) {
+            // v TV je stejná nebo novější verze: nic nenahrávat, jen spustit
+            step(LgPhase.LAUNCH)
+            return Result(action, installed!!, launch(s))
+        }
+
+        upload(s, bundle.data, bundle.version, ::step)
+        vault.setTvVersion(ip, bundle.version)
+        step(LgPhase.LAUNCH)
+        return Result(action, bundle.version, launch(s))
+    }
 
     private fun checkpoint() {
         if (cancelled) throw LgException(LgError.CANCELLED)
-        if (late || overdue()) throw LgException(LgError.TIMEOUT)
+        if (late()) throw LgException(LgError.TIMEOUT)
     }
 
-    private fun step(p: LgPhase, progress: (LgPhase) -> Unit) {
-        checkpoint()
-        phase = p
-        progress(p)
-    }
+    private fun late() = started > 0 && System.currentTimeMillis() - started >= LgInstall.TIMEOUT_MS
 
-    private fun closeNow() {
-        val sock = socket
-        val sess = session
+    private fun closeAll() {
+        socket?.let { runCatching { it.close() } }
+        session?.let { runCatching { it.disconnect() } }
         socket = null
         session = null
-        try { sock?.close() } catch (_: Exception) {}
-        try { sess?.disconnect() } catch (_: Exception) {}
-    }
-
-    private fun closeLater() {
-        val sock = socket
-        val sess = session
-        thread(isDaemon = true, name = "tp-lg-cancel") {
-            try { sock?.close() } catch (_: Exception) {}
-            try { sess?.disconnect() } catch (_: Exception) {}
-        }
     }
 
     private fun readCapped(input: InputStream, max: Int, code: LgError): ByteArray =
         LgWire.readCapped(input, max, ::checkpoint) { LgException(code) }
 
-    // ---------- klíč ----------
+    // ---- klíč SSH ----
 
+    /** Zašifrovaný klíč z Key Serveru TV (holý soket – HTTP bez šifrování aplikace jinak nesmí). */
     private fun fetchKey(ip: String): ByteArray {
         val sock = Socket()
         socket = sock
@@ -156,62 +138,60 @@ class LgInstaller(context: Context) {
             sock.soTimeout = 6000
             checkpoint()
             sock.getOutputStream().apply { write(LgWire.keyRequest(ip)); flush() }
-            val response = readCapped(sock.getInputStream(), LgWire.KEY_MAX, LgError.KEY_SERVER)
-            try { return LgInstall.keyFromHttp(response) } finally { response.fill(0) }
+            val answer = readCapped(sock.getInputStream(), LgWire.KEY_MAX, LgError.KEY_SERVER)
+            try { return LgInstall.keyFromHttp(answer) } finally { answer.fill(0) }
         } finally {
-            try { sock.close() } catch (_: Exception) {}
+            runCatching { sock.close() }
             socket = null
         }
     }
 
-    private fun unlock(encrypted: ByteArray, candidates: List<String>): ByteArray {
-        val kp = KeyPair.load(jsch, encrypted, null)
+    /** Odemknout klíč Passphrase; výsledek = nešifrovaný PEM, jak ho zapíše knihovna SSH. */
+    private fun unlock(locked: ByteArray, candidates: List<String>): ByteArray {
+        val pair = KeyPair.load(jsch, locked, null)
         try {
-            if (!kp.isEncrypted) throw LgException(LgError.KEY_SERVER)
-            for (c in candidates) {
+            if (!pair.isEncrypted) throw LgException(LgError.KEY_SERVER)
+            val ok = candidates.any { c ->
                 val pass = c.toByteArray(Charsets.UTF_8)
-                val ok = try { kp.decrypt(pass) } finally { pass.fill(0) }
-                if (ok) {
-                    val out = ByteArrayOutputStream()
-                    kp.writePrivateKey(out)
-                    return out.toByteArray()
-                }
+                try { pair.decrypt(pass) } finally { pass.fill(0) }
             }
-            throw LgException(LgError.PASSPHRASE)
+            if (!ok) throw LgException(LgError.PASSPHRASE)
+            val out = ByteArrayOutputStream()
+            pair.writePrivateKey(out)
+            return out.toByteArray()
         } finally {
-            kp.dispose()
+            pair.dispose()
         }
     }
 
-    // ---------- SSH ----------
+    // ---- SSH ----
 
-    /** Kontrola klíče TV: uložený otisk musí sedět, nový se zapamatuje. */
-    private class HostCheck(private val saved: String?) : HostKeyRepository {
+    /** Známý klíč TV: jen jeden otisk, uložený u spárování; nic se nezapisuje do souboru. */
+    private class TvKeys(private val saved: String?) : HostKeyRepository {
         @Volatile var seen: String? = null
         @Volatile var changed = false
 
-        override fun check(host: String?, key: ByteArray?): Int {
-            val fp = LgWire.fingerprint(key ?: ByteArray(0))
-            seen = fp
-            return if (LgInstall.hostKeyOk(saved, fp)) HostKeyRepository.OK else {
-                changed = true
-                HostKeyRepository.CHANGED
-            }
+        override fun check(host: String?, key: ByteArray): Int {
+            val f = LgWire.fingerprint(key)
+            seen = f
+            if (LgInstall.hostKeyOk(saved, f)) return HostKeyRepository.OK
+            changed = true
+            return HostKeyRepository.CHANGED
         }
-
         override fun add(hostkey: HostKey?, ui: UserInfo?) {}
         override fun remove(host: String?, type: String?) {}
         override fun remove(host: String?, type: String?, key: ByteArray?) {}
-        override fun getKnownHostsRepositoryID(): String = LgWire.HOST_STORE_ID
+        override fun getKnownHostsRepositoryID() = LgWire.HOST_STORE_ID
         override fun getHostKey(): Array<HostKey> = emptyArray()
         override fun getHostKey(host: String?, type: String?): Array<HostKey> = emptyArray()
     }
 
-    private fun connect(ip: String, savedHost: String?, key: ByteArray): Session {
-        val check = HostCheck(savedHost)
-        jsch.setHostKeyRepository(check)
+    private fun connect(ip: String, saved: String?, k: ByteArray): Session {
+        val known = TvKeys(saved)
+        jsch.hostKeyRepository = known
         val s = jsch.getSession(LgInstall.SSH_USER, ip, LgInstall.SSH_PORT)
         session = s
+        // starší TV umí jen podpis ssh-rsa – povolit jen pro toto spojení
         s.setConfig("server_host_key", JSch.getConfig("server_host_key") + ",ssh-rsa")
         s.setConfig("PubkeyAcceptedAlgorithms", JSch.getConfig("PubkeyAcceptedAlgorithms") + ",ssh-rsa")
         s.setConfig("PreferredAuthentications", "publickey")
@@ -220,114 +200,122 @@ class LgInstaller(context: Context) {
         try {
             s.connect(10_000)
         } catch (e: Exception) {
-            if (check.changed) throw LgException(LgError.HOST_CHANGED)
+            if (known.changed) throw LgException(LgError.HOST_CHANGED)
             throw e
         }
-        val fp = check.seen ?: throw LgException(LgError.SSH)
-        vault.savePairing(ip, fp, key)
+        val host = known.seen ?: throw LgException(LgError.SSH)
+        // první spojení věří domácí síti; otisk se mění jen po úspěšném spojení
+        vault.savePairing(ip, host, k)
         vault.lastIp = ip
         return s
     }
 
-    private fun sftp(s: Session): ChannelSftp {
-        val ch = s.openChannel("sftp") as ChannelSftp
-        ch.connect(10_000)
-        return ch
-    }
-
-    /** Klíč relace vývojářského režimu (pro dny režimu); chyba nevadí. */
+    /** Klíč relace vývojářského režimu (pro zbývající dny); nepovede se = nevadí. */
     private fun readSessionToken(s: Session, ip: String) {
         try {
-            val ch = sftp(s)
-            try {
-                val bytes = ch.get(LgInstall.SESSION_PATH).use { readCapped(it, LgWire.SESSION_MAX, LgError.VERIFY) }
-                LgInstall.sessionToken(String(bytes, Charsets.US_ASCII))?.let { vault.saveToken(ip, it) }
-            } finally {
-                ch.disconnect()
+            val text = sftp(s) { ch ->
+                String(ch.get(LgInstall.SESSION_PATH).use { readCapped(it, LgWire.SESSION_MAX, LgError.VERIFY) }, Charsets.US_ASCII)
             }
-        } catch (_: Exception) {
-        }
+            LgInstall.sessionToken(text)?.let { vault.saveToken(ip, it) }
+        } catch (_: Exception) {}
     }
 
-    /** Verze ReCaptionu v TV, null = v TV není. */
-    private fun readVersion(ch: ChannelSftp): String? {
-        val bytes = try {
-            ch.get(LgInstall.APPINFO_PATH).use { readCapped(it, LgWire.APPINFO_MAX, LgError.VERIFY) }
-        } catch (e: SftpException) {
-            if (e.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) return null
-            throw e
-        }
-        return LgInstall.installedVersion(String(bytes, Charsets.UTF_8))
-    }
-
-    private fun install(s: Session, bundle: LgBundle, progress: (LgPhase) -> Unit) {
-        val ch = sftp(s)
-        val path = LgWire.tempPath(UUID.randomUUID().toString())
-        var requested = false
-        var confirmed = false
+    private fun <T> sftp(s: Session, work: (ChannelSftp) -> T): T {
+        val ch = s.openChannel("sftp") as ChannelSftp
         try {
-            step(LgPhase.UPLOAD, progress)
-            try { ch.mkdir(LgInstall.TEMP_DIR) } catch (_: Exception) {}
-            ch.put(ByteArrayInputStream(bundle.data), path)
-            checkpoint()
-            val back = ch.get(path).use { readCapped(it, bundle.data.size + 1, LgError.TRANSFER) }
-            if (!back.contentEquals(bundle.data)) throw LgException(LgError.TRANSFER)
-
-            step(LgPhase.INSTALL, progress)
-            requested = true
-            luna(s, LgWire.INSTALL_URI, LgWire.installPayload(path), subscribe = true) {
-                LgInstall.installEvent(it) == true
-            }
-            confirmed = true
-
-            step(LgPhase.VERIFY, progress)
-            if (readVersion(ch) != bundle.version) throw LgException(LgError.VERIFY)
+            ch.connect(10_000)
+            return work(ch)
         } finally {
-            if (LgWire.removeTemp(requested, confirmed)) {
-                try { ch.rm(path) } catch (_: Exception) {}
-            }
             ch.disconnect()
         }
     }
 
-    /** Spustí ReCaption v TV; nepovedené spuštění není chyba nahrání. */
-    private fun launch(s: Session): Boolean = try {
-        var answer = false
-        luna(s, LgWire.LAUNCH_URI, LgWire.launchPayload(), subscribe = false) { line ->
-            val a = LgWire.launchAnswer(line)
-            if (a != null) answer = a
-            a != null
+    /** Verze ReCaptionu v TV; null = v TV není. */
+    private fun readVersion(ch: ChannelSftp): String? {
+        val text = try {
+            String(ch.get(LgInstall.APPINFO_PATH).use { readCapped(it, LgWire.APPINFO_MAX, LgError.VERIFY) }, Charsets.UTF_8)
+        } catch (e: SftpException) {
+            if (e.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) return null
+            throw e
         }
-        answer
-    } catch (_: Exception) {
-        false
+        return LgInstall.installedVersion(text)
     }
 
-    /** Zavolá službu TV přes luna-send-pub a čte výstup, dokud [judge] neřekne hotovo. */
+    // ---- nahrání a instalace ----
+
+    private fun upload(s: Session, data: ByteArray, version: String, step: (LgPhase) -> Unit) {
+        val ch = s.openChannel("sftp") as ChannelSftp
+        val path = LgWire.tempPath(UUID.randomUUID().toString())
+        var requested = false
+        var confirmed = false
+        try {
+            step(LgPhase.UPLOAD)
+            ch.connect(10_000)
+            runCatching { ch.mkdir(LgInstall.TEMP_DIR) }   // nejspíš už je
+            ch.put(ByteArrayInputStream(data), path)
+            checkpoint()
+            val back = ch.get(path).use { readCapped(it, data.size + 1, LgError.TRANSFER) }
+            if (!back.contentEquals(data)) throw LgException(LgError.TRANSFER)
+
+            step(LgPhase.INSTALL)
+            requested = true
+            luna(s, LgWire.INSTALL_URI, LgWire.installPayload(path), subscribe = true) { line ->
+                LgInstall.installEvent(line) == true
+            }
+            confirmed = true
+
+            step(LgPhase.VERIFY)
+            // verze přes vlastní krátký kanál (jako CHECK); kanál nahrávání se zavře až potom
+            if (sftp(s) { readVersion(it) } != version) throw LgException(LgError.VERIFY)
+        } finally {
+            // TV mohla instalaci dostat a ještě balíček číst – pak ho nechat
+            if (LgWire.removeTemp(requested, confirmed)) runCatching { ch.rm(path) }
+            ch.disconnect()
+        }
+    }
+
+    /** Spustit ReCaption v TV; nepovedené spuštění není chyba nahrání. */
+    private fun launch(s: Session): Boolean {
+        var launched = false
+        return try {
+            luna(s, LgWire.LAUNCH_URI, LgWire.launchPayload(), subscribe = false) { line ->
+                val answer = LgWire.launchAnswer(line)
+                if (answer != null) launched = answer
+                answer != null
+            }
+            launched
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Zavolá službu TV přes luna-send-pub a čte řádky, dokud [judge] neřekne hotovo. */
     private fun luna(s: Session, uri: String, json: String, subscribe: Boolean, judge: (String) -> Boolean) {
         val ch = s.openChannel("exec") as ChannelExec
         ch.setCommand(LgWire.luna(uri, json, subscribe))
         val input = ch.inputStream
-        val stdin = ch.outputStream
+        val stdin = ch.outputStream   // zůstává otevřený: -i drží odběr, dokud je vstup otevřený
         try {
             ch.connect(10_000)
             val lines = LgWire.Lines(judge)
             while (true) {
                 checkpoint()
-                if (input.available() > 0) {
-                    val b = input.read()
-                    if (b < 0) throw LgException(LgError.INSTALL)
-                    if (lines.feed(b.toChar())) return
-                } else if (ch.isClosed) {
-                    if (input.available() > 0) continue
-                    lines.finish()
-                    return
-                } else {
-                    Thread.sleep(40)
+                when {
+                    input.available() > 0 -> {
+                        val b = input.read()
+                        if (b < 0) throw LgException(LgError.INSTALL)
+                        if (lines.feed(b.toChar())) return
+                    }
+                    ch.isClosed -> {
+                        if (input.available() > 0) continue
+                        lines.finish()
+                        return
+                    }
+                    else -> Thread.sleep(40)
                 }
             }
         } finally {
-            try { stdin.close() } catch (_: Exception) {}
+            runCatching { stdin.close() }
             ch.disconnect()
         }
     }
