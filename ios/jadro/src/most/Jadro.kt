@@ -357,7 +357,7 @@ class Ps5Opakovani {
 
 /**
  * Odhad hry z titulků (core/GameGuess jako na Androidu v telefonu): jména, která má jen jedna hra ze staženého seznamu.
- * Nic nepřepíná – Domů jen nabídne Přepnout / Nechat. Po stažení nového seznamu her se sestaví znovu.
+ * Na iPhonu zatím nic nepřepíná – Domů jen nabídne Přepnout / Nechat. Po stažení nového seznamu her se sestaví znovu.
  */
 class OdhadHry {
     private var verze = -1
@@ -372,6 +372,12 @@ class OdhadHry {
 
     /** Odhadnutá hra „id|název“, nebo null (málo jmen, plete se, nebo jen univerzální profil). */
     fun hra(): String? = odhad.guess()?.let { it.id + "|" + it.title }
+
+    /**
+     * Hra rozpoznaná s jistotou „id|název“ (core/GameGuess.sure) – na Androidu a PC se s ní profil zapne sám
+     * (rozhodnutí majitele 29. 11. 2026). Swift ji zatím nepoužívá (zapnutí a „· rozpoznáno“ na Domů chybí).
+     */
+    fun jista(): String? = odhad.sure()?.let { it.id + "|" + it.title }
 
     fun reset() = odhad.reset()
 }

@@ -39,7 +39,7 @@ object RemoteSetup {
         // konzole a spárování (spárování PS5 se přenáší celé – viz návrh, rozhodnutí 1)
         "console", "ps5_host", "ps5_hosts", "ps5_ip", "ps5_login_pin", "ps5_wake2", "psn_id", "psn_name",
         // hra
-        "game", "game_menu", "game_menu_volba", "corner_menu", "game_prompts", "game_texts", "game_guess_no", "hry_auto",
+        "game", "game_menu", "game_menu_volba", "corner_menu", "game_prompts", "game_texts", "game_guess_no", "hra_auto", "hry_auto",
         // písmo, pruh, oblasti, čtení
         "text_size", "text_color", "bold_text", "opacity", "orig_sp", "bar_pad", "show_original",
         "colored_speaker", "cover_all", "only_subs", "match_size", "min_show_ms", "hold_ms",

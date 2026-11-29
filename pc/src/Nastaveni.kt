@@ -117,8 +117,14 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
     /** Anglický originál pod překladem. */
     var original: Boolean get() = text("original", "false") == "true"; set(v) = nastav("original", v)
 
-    /** Profil hry (`core/GameProfiles.kt`); „all“ = univerzální. */
-    var hra: String get() = text("hra", "all"); set(v) = nastav("hra", v)
+    /** Profil hry (`core/GameProfiles.kt`); „all“ = univerzální. Zápis = volba hráče (samočinné zapnutí [autoHra] končí). */
+    var hra: String get() = text("hra", "all"); set(v) { p.remove("hraAuto"); nastav("hra", v) }
+    /** Hra zapnutá samočinně podle titulků (jako `Prefs.autoGame` na Androidu), dokud ji hráč nezmění; jinak null. */
+    val hraAuto: String? get() = p.getProperty("hraAuto")?.takeIf { it == hra }
+    /** Smí se profil [id] zapnout sám? Jen bez vlastní volby hráče (i univerzální) a ne odmítnutá hra (`Prefs.mayAutoGame`). */
+    fun smiAutoHru(id: String): Boolean = id != hra && id != odhadNe && cz.recaption.core.GameProfiles.of(id).id == id &&
+        (!p.containsKey("hra") || p.getProperty("hraAuto") == hra)
+    fun autoHra(id: String) { p.setProperty("hraAuto", id); nastav("hra", id) }
     /**
      * Texty hry navíc k titulkům – každý má vlastní přepínač jako na Androidu od 0.97.59 (`Prefs.gamePrompts` /
      * `gameMenu` / `objectiveOn`, [cz.recaption.core.GameScope]). Dřív jedna volba „Rozsah čtení“ (klíč `textyHry`,

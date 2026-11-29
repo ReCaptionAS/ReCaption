@@ -190,6 +190,8 @@ class MainActivity : Activity() {
     private var lastTvSeen = 0L
     /** Odhad hry z titulků při posledním vykreslení – nový odhad překreslí Domů (oranžový řádek Hra). */
     private var lastGuess: String? = null
+    /** Odhad hry a vybraná hra – i samočinné zapnutí profilu služba změní na pozadí ([Prefs.setAutoGame]). */
+    private fun guessState() = Prefs.gameGuess(this) + "|" + Prefs.gameId(this)
     private var lastProbe = Ps5Probe.State.UNKNOWN
 
     private val ticker = object : Runnable {
@@ -221,7 +223,7 @@ class MainActivity : Activity() {
                 lastLink != TranslatorService.linkState || (lastFrames == 0L) != (TranslatorService.framesDecoded == 0L) ||
                 lastStage != TranslatorService.linkStatus().stage ||
                 (section == Section.HOME && (lastTv != TranslatorService.tvConnected || lastTvSeen != (TvSender.lastSeen?.at ?: 0L) ||
-                    lastGuess != Prefs.gameGuess(this@MainActivity) || lastProbe != Ps5Probe.state))
+                    lastGuess != guessState() || lastProbe != Ps5Probe.state))
             // náhled obrazu z PlayStationu se obnovuje každé 3 s (ne když uživatel zrovna píše)
             // (jen na stránce Konzole – Domů náhled nemá a překreslovat ho každé 3 s bylo zbytečné)
             val preview = TranslatorService.running && ticks % 3 == 0 && wizard < 0 && section == Section.PS5 && "preview" in openGroups
@@ -740,7 +742,7 @@ class MainActivity : Activity() {
         lastStage = TranslatorService.linkStatus().stage
         lastTv = TranslatorService.tvConnected
         lastTvSeen = TvSender.lastSeen?.at ?: 0L
-        lastGuess = Prefs.gameGuess(this)
+        lastGuess = guessState()
         lastProbe = Ps5Probe.state
         // aplikace v televizi LG/Samsung se může připojit i před Spustit (skutečný stav na Domů)
         TvIdle.ensure(this)
@@ -1816,8 +1818,17 @@ class MainActivity : Activity() {
         else row(if (running) Theme.OK else Theme.MUTED, pair + " · " + t(if (DeeplTranslator.active(this)) "dl_mode_on" else "h_offline"), "hmodel", onClick = { openQuality() })
         // hra: vybraný profil zeleně, klikem jde přepnout ručně. S univerzálním profilem řádek není.
         val game = GameProfiles.of(Prefs.gameId(this))
-        if (game.id != "all") row(if (running) Theme.OK else Theme.MUTED, game.title, "hgame", onClick = { pickGame() })
-        // odhad jiné hry z titulků (GameGuess, nic se nepřepíná samo): jen tichá malá věta s Ano/Ne na telefonu –
+        val auto = Prefs.autoGame(this) != null
+        if (game.id != "all") row(if (running) Theme.OK else Theme.MUTED, game.title + if (auto) " · " + t("gp_auto") else "", "hgame", onClick = { pickGame() })
+        // profil zapnutý sám podle titulků (Prefs.setAutoGame): Ponechat = hráčova volba, Univerzální = vrátit a už nezapínat
+        if (auto && game.id != "all") {
+            val autoRow = ui.hbox()
+            autoRow.addView(tagged(ui.smallButton(t("gp_auto_keep")) { Prefs.setGameId(this, game.id); render(true) }, "hgame_auto_ok"))
+            autoRow.addView(tagged(ui.smallButton(t("gp_auto_undo")) { Prefs.undoAutoGame(this); applyToService(); render(true) }, "hgame_auto_undo"),
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = ui.dp(8) })
+            card.addView(autoRow, ui.lp(top = 6))
+        }
+        // odhad jiné hry z titulků (GameGuess.guess; jistě rozpoznaná hra se zapne sama – GameGuess.sure): jen tichá malá věta s Ano/Ne na telefonu –
         // na televizi (TvStatus.rows) se neukazuje vůbec, rušilo to při hraní (přání majitele 25. 11. 2026).
         // Ne = Prefs.dismissGameGuess, tenhle odhad se už znovu nenabídne.
         Prefs.gameGuess(this)?.let { id ->
@@ -2917,12 +2928,12 @@ class MainActivity : Activity() {
     private var gameListOpen = false
 
     /**
-     * Hra (Nastavení → Čtení a překlad): profil hry, nabídka hry odhadnuté z titulků (nic se nepřepíná samo)
+     * Hra (Nastavení → Čtení a překlad): profil hry, nabídka hry odhadnuté z titulků (jistě rozpoznaná se zapne sama, „· rozpoznáno“)
      * a rozbalovací seznam toho, co profil zná – postavy s rodem, jména a místa, pojmy, přeskakované nápisy.
      */
     private fun gameGroup() {
         val game = GameProfiles.of(Prefs.gameId(this))
-        add(tagged(ui.settingRow(t("gp_profile"), gameTitle(game)) { pickGame() }, "game"), 8)
+        add(tagged(ui.settingRow(t("gp_profile"), gameTitle(game) + if (Prefs.autoGame(this) != null) " · " + t("gp_auto") else "") { pickGame() }, "game"), 8)
         Prefs.gameGuess(this)?.let { id ->
             val g = GameProfiles.of(id)
             add(tagged(ui.settingRow(g.title + "?", t("gp_switch") + " ›", Theme.WARN) {
@@ -4091,7 +4102,7 @@ class MainActivity : Activity() {
             ui.card().apply {
                 // v pořadí Nastavení: Obecné, Titulky, Čtení a překlad, Experimentální (zkušební verze jen pro testery)
                 listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "gt_row" to "gt_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
-                    "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
+                    "gp_profile" to "gp_auto_desc", "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
                     "nr_row" to "nr_desc", "asend_row" to "asend_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
                     ("s_exp" to "s_exp_desc").takeIf { Tester.experimenter(this@MainActivity) }).forEachIndexed { i, (k, d) ->

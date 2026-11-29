@@ -2556,7 +2556,13 @@ class TranslatorService : Service() {
                 // automatika: zapamatuj si, kde na obrazovce titulky jsou
                 if (autoFind && autoZone.onSubtitle(top, bottom, SystemClock.uptimeMillis())) zoneChanged()
                 gameGuess.onText(action.text)
-                gameGuess.guess()?.let { g ->
+                // jistě rozpoznaná hra se zapne sama (šetří DeepL, hotové překlady ze seznamu her) – jen u hráče, který hru
+                // sám nevybral ani ji neodmítl (Prefs.mayAutoGame); nastavení se načte znovu jako po ručním výběru
+                val sure = gameGuess.sure()
+                if (sure != null && Prefs.mayAutoGame(this, sure.id)) {
+                    Prefs.setAutoGame(this, sure.id); tp("GAME|auto ${sure.id}"); gameGuess.reset()
+                    startService(Intent(this, TranslatorService::class.java).setAction(ACTION_RELOAD))
+                } else gameGuess.guess()?.let { g ->
                     if (g.id != Prefs.gameId(this) && g.id != Prefs.gameGuess(this) && g.id != Prefs.gameGuessNo(this)) { Prefs.setGameGuess(this, g.id); tp("GAME|guess ${g.id}") }
                 }
             }

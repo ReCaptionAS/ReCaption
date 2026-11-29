@@ -356,7 +356,8 @@ object TvStatus {
         // odhad jiné hry (GameGuess) se do televize neposílá – jen na telefonu, malou větou s Ano/Ne
         // (přání majitele 25. 11. 2026, rušilo to při hraní)
         val game = cz.recaption.core.GameProfiles.of(Prefs.gameId(c))
-        if (game.id != "all") out += okOrInfo to game.title
+        // samočinně zapnutý profil „· rozpoznáno“ (Prefs.autoGame) – vrátit jde na Domů v aplikaci
+        if (game.id != "all") out += okOrInfo to game.title + if (Prefs.autoGame(c) != null) " · " + c.tx("gp_auto") else ""
         return out
     }
 }

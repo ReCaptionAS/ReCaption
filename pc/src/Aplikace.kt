@@ -737,7 +737,10 @@ private class Aplikace {
 
         // hra (univerzální profil = řádek není, jako na Androidu); odhad z jmen v titulcích s nabídkou přepnout
         val g = odhadHry
-        if (nast.hra != "all") rHra.nastav(B.OK, "Hra · " + nazevHry(nast.hra))
+        val auto = nast.hraAuto
+        if (auto != null) rHra.nastav(B.OK, "Hra · " + nazevHry(auto) + " · " + I18n.t(TextyPc.lang, "gp_auto"),
+            I18n.t(TextyPc.lang, "gp_auto_undo")) { nast.hra = "all"; nast.odhadNe = auto; radky.forEach { it.obnov() }; restart() }
+        else if (nast.hra != "all") rHra.nastav(B.OK, "Hra · " + nazevHry(nast.hra))
         else if (g != null) rHra.nastav(B.MUTED, g.title + "?", I18n.t(TextyPc.lang, "gp_switch")) { nabidniOdhad(g) }
         else rHra.nastav(B.MUTED, "")
     }
@@ -1469,7 +1472,7 @@ private class Aplikace {
             deeplZapnuty() -> "ok" to "${jazyk().label} · DeepL online + offline"
             else -> "ok" to "${jazyk().label} · offline"
         }
-        if (nast.hra != "all") out += "ok" to nazevHry(nast.hra)
+        if (nast.hra != "all") out += "ok" to nazevHry(nast.hra) + if (nast.hraAuto != null) " · " + I18n.t(TextyPc.lang, "gp_auto") else ""
         return out
     }
 
@@ -1735,15 +1738,24 @@ private class Aplikace {
         }
     }
 
-    // ---- odhad hry z jmen v titulcích (jako GameGuess na Androidu – nic nepřepíná samo) ----
+    // ---- odhad hry z jmen v titulcích (jako GameGuess na Androidu: jistá hra se zapne sama, jinak nabídka) ----
 
     private var odhad = cz.recaption.core.GameGuess()
     @Volatile private var odhadHry: cz.recaption.core.GameProfile? = null
 
     /** Z vlákna čtení: anglický titulek → odhad hry (jen s univerzálním profilem a odhad, který hráč neodmítl). */
     private fun odhadZTitulku(text: String) {
+        val (g0, jista) = synchronized(this) { odhad.onText(text); odhad.guess() to odhad.sure() }
+        // jistě rozpoznaná hra se zapne sama (šetří DeepL) – jen bez vlastní volby hráče a ne odmítnutá (Nastaveni.smiAutoHru)
+        if (jista != null && nast.smiAutoHru(jista.id)) {
+            nast.autoHra(jista.id); zapis("GAME|auto ${jista.id}")
+            synchronized(this) { odhad = cz.recaption.core.GameGuess() }
+            odhadHry = null
+            SwingUtilities.invokeLater { radky.forEach { it.obnov() }; restart() }
+            return
+        }
         if (nast.hra != "all") return
-        val g = synchronized(this) { odhad.onText(text); odhad.guess() } ?: return
+        val g = g0 ?: return
         if (g.id == nast.odhadNe || g.id == odhadHry?.id) return
         odhadHry = g
         zapis("GAME|guess ${g.id}")

@@ -468,7 +468,28 @@ object Prefs {
     fun setQuickKey(c: Context, v: Int) = p(c).edit().putInt("quick_key", v).apply()
 
     fun gameId(c: Context): String = p(c).getString("game", "all") ?: "all"
-    fun setGameId(c: Context, v: String) = p(c).edit().putString("game", v).remove("game_guess").apply()
+    /** Hru vybral hráč sám (výběr, Přepnout, Ponechat, stránka z TV) – samočinné rozpoznání se ho pak už netýká. */
+    fun setGameId(c: Context, v: String) = p(c).edit().putString("game", v).remove("game_guess").remove("hra_auto").apply()
+    /**
+     * Hra zapnutá samočinně podle titulků (`GameGuess.sure`, rozhodnutí majitele 29. 11. 2026), dokud ji hráč nepotvrdí
+     * ani nezmění; jinak null. Na Domů „· rozpoznáno“ s Ponechat / Univerzální.
+     */
+    fun autoGame(c: Context): String? = p(c).getString("hra_auto", null)?.takeIf { it == gameId(c) }
+    /**
+     * Smí se profil [id] zapnout sám? Jen když hráč hru nikdy nevybral (ani univerzální) nebo jede samočinně zapnutá hra,
+     * a [id] neodmítl („Nechat“ / Univerzální). Uložená volba hráče se nikdy nemění.
+     */
+    fun mayAutoGame(c: Context, id: String): Boolean {
+        if (id == gameId(c) || id == gameGuessNo(c) || cz.recaption.core.GameProfiles.of(id).id != id) return false
+        return !p(c).contains("game") || p(c).getString("hra_auto", null) == gameId(c)
+    }
+    fun setAutoGame(c: Context, id: String) = p(c).edit().putString("game", id).putString("hra_auto", id).remove("game_guess").apply()
+    /** Vrátit samočinně zapnutou hru na univerzální profil; ta hra se už sama nezapne ani nenabídne. */
+    fun undoAutoGame(c: Context) {
+        val id = autoGame(c) ?: return
+        p(c).edit().putString("game", cz.recaption.core.GameProfiles.UNIVERSAL.id).putString("game_guess_no", id)
+            .remove("hra_auto").remove("game_guess").apply()
+    }
     /**
      * Hra odhadnutá podle titulků (nabídka „Přepnout“); null = nic. Uložené id, které seznam her (po aktualizaci)
      * už nezná, se bere jako nic – jinak by se nabízel univerzální profil místo skutečné hry (přání majitele 25. 11. 2026).
