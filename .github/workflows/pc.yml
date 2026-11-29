@@ -36,7 +36,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Stažené knihovny z minulého sestavení (ci/klic-gradle.sh: klíč bez čísla verze, jinak by se nikdy nepoužily)
+      - name: Klíč mezipaměti knihoven
+        id: gk
+        shell: bash
+        run: echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-pc-${{ steps.gk.outputs.klic }}
+          restore-keys: gradle-${{ runner.os }}-pc-
 
       - uses: actions/setup-python@v7
         with:
@@ -45,6 +57,7 @@ jobs:
 
       - name: Sestavit ReCaption pro PC
         shell: pwsh
+        # --no-daemon: běžící Gradle na Windows držel zámky v ~/.gradle/caches a ukládání mezipaměti na konci padalo (tar.exe)
         run: .\gradlew.bat -p pc installDist --console=plain --no-daemon
 
       # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
