@@ -124,6 +124,11 @@ jobs:
             --java-options '-Drecaption.pc=$APPDIR' --java-options '-Dfile.encoding=UTF-8' `
             --app-version $verze --vendor ReCaption --description "ReCaption pro PC" --icon pc/ReCaption.ico
           Copy-Item pc\cteni.py, pc\priprava.ps1 out\ReCaption\app\
+          # ostré okno na displeji se zvětšením Windows (125 %, 150 %…): spouštěč z jpackage má v manifestu
+          # PerMonitorV2 a Java pak kreslí okno i pruh ve skutečných bodech displeje (ověřeno 29. 11. 2026).
+          # Kdyby nová Java manifest změnila, Windows by okno jen roztáhl a bylo by rozmazané – proto kontrola.
+          $exe = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PWD\out\ReCaption\ReCaption.exe"))
+          if ($exe -notmatch '<[^>]*dpiAwareness>[^<]*PerMonitorV2') { throw "ReCaption.exe nemá v manifestu PerMonitorV2 (okno by bylo při zvětšení rozmazané)" }
 
       - name: Python s knihovnami pro čtení a překlad
         shell: pwsh
