@@ -135,10 +135,13 @@ object CornerPrompts {
      * kolem písma s malým okrajem (od 1.4.2; dřív 0,45 = skoro celý rozestup). „Přes položky“ dál 0,45, ať zakryje originál.
      */
     const val BOX_HALF = 0.31f
-    /** Mezera mezi překladem a originální položkou (zlomek šířky; od 1.4.2 blíž – hlášení HHUF-5EKR, dřív 0,012). */
-    const val BESIDE_GAP = 0.005f
-    /** Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“). */
-    const val BESIDE_DOWN = 0.07f
+    /**
+     * Mezera mezi překladem a originální položkou (zlomek šířky; od 1.4.2 blíž – hlášení HHUF-5EKR, dřív 0,012; od 1.4.3
+     * o kus zpět, majitel: „posunuté moc“ – v 1.4.2 0,005). Totéž patička mapy ([GameMenu.footerLabels]).
+     */
+    const val BESIDE_GAP = 0.008f
+    /** Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“, 0,07; od 1.4.3 o kus zpět). */
+    const val BESIDE_DOWN = 0.035f
     /**
      * Šířka růžového kolečka mise před textem položky i s mezerou (zlomek šířky; dávka 4SPA-GUME, 1280×720: kolečko
      * x 1168–1181, text od 1191 – překlad začíná o tolik víc vlevo, ať značku nezakryje).
@@ -255,7 +258,7 @@ object CornerPrompts {
                     kotlin.math.abs((o.top + o.bottom) / 2f - it.center * h) < lh / 2f }) return null
         }
         val used = stack.map { it.second }
-        val items = stack.map { (c, _) -> withShoulderLine(c, zone.filter { o -> used.none { u -> u === o } }, w, h) }.sortedBy { it.top }
+        val items = gluedDisc(stack.map { (c, _) -> withShoulderLine(c, zone.filter { o -> used.none { u -> u === o } }, w, h) }).sortedBy { it.top }
         val gaps = items.zipWithNext { a, b -> b.center - a.center }.filter { it in 0.040f..0.070f }
         val step = gaps.minOrNull() ?: DEFAULT_STEP
         val right = items.map { it.right }.sorted()[items.size / 2]
@@ -263,6 +266,28 @@ object CornerPrompts {
     }
 
     private fun letters(s: String) = s.count { it.isLetter() }
+
+    /**
+     * Kotouč ikony × ○ □ přilepený k poslednímu slovu jako písmeno („DROP □“ → „DROPO“, majitel 29. 11. 2026: přeložilo se
+     * „Dropo“). Pozná se polohou: slovo končí O / 0 / Q / D / X a sahá o šířku kotouče dál vpravo než ostatní položky
+     * (text položek je zarovnaný doprava, kotouče stojí za ním) – písmeno se odebere a pravý okraj vrátí, ikonu pak najde
+     * obraz ([CornerView.withIcons]). Jen neznámé položky bez ikony a jen když jsou vidět aspoň dvě položky.
+     */
+    internal fun gluedDisc(items: List<CornerItem>): List<CornerItem> {
+        if (items.size < 2) return items
+        return items.mapIndexed { i, it ->
+            val t = it.text
+            if (it.known || it.icon != null || it.suffix.isNotEmpty() || t.length < 4 || t.last() !in "O0QDX" || !t[t.length - 2].isLetter()) return@mapIndexed it
+            val others = items.filterIndexed { j, _ -> j != i }.map { o -> o.right }.sorted()
+            val ref = others[others.size / 2]
+            if (it.right - ref < GLUED_DISC_MIN) return@mapIndexed it
+            it.copy(text = t.dropLast(1).trimEnd(), right = it.right - GLUED_DISC_W)
+        }
+    }
+
+    /** Přesah slova s přilepeným kotoučem za pravý okraj ostatních položek (nejméně) a šířka kotouče i s mezerou (zlomky šířky). */
+    const val GLUED_DISC_MIN = 0.010f
+    const val GLUED_DISC_W = 0.020f
 
     /** „SPEED 1/2/3 [L2] [R2]“: ikonu, kterou čtečka přečetla jako samostatný řádek vpravo od položky, přidá k ní. */
     private fun withShoulderLine(item: CornerItem, others: List<MenuLine>, w: Int, h: Int): CornerItem {

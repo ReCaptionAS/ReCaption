@@ -788,6 +788,7 @@ class SubtitleOverlay(
                   free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList(), names: List<String?> = emptyList()) {
         if (msgs.isEmpty()) { hidePhone(); return }
         hidePhoneOver()
+        phoneLast = { showPhone(title, msgs, box, images, free, fixed, ys, names) }
         // průhledný panel (od 0.97.110, přání majitele: „dá se přes to i řídit“); od 0.97.114 průhlednější a průsvitné bubliny –
         // konverzace SMS zabírá velkou část obrazu (dávka 4KHZ-AJKC); od 1.00-rc21 průhledný jako ostatní překlady
         // ([cz.recaption.core.GameMenu.SETTINGS_BG], přání majitele: „chtěl jsem průhlednější smsky“)
@@ -802,7 +803,7 @@ class SubtitleOverlay(
                 val pics = if (tvVersion != null && TvSender.atLeast(tvVersion, TvSender.PHONE_IMAGE_TV)) TvPhoneImages.encode(images) else emptyList()
                 val send = { dx: Float, dy: Float ->
                     onPhone.invoke(TvSender.phoneMessage(title, msgs, shifted(box, dx, dy), Math.round(fontFrac * TvLook.SCREEN_H), opacity, pics, free,
-                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys, names)) }
+                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys, names, phoneLoadingOn)) }
                 send(phoneDx, phoneDy)
                 phoneResend = send
             } else {
@@ -914,6 +915,16 @@ class SubtitleOverlay(
                     root.addView(tv, blp)
                     owner[tv] = i
                 }
+                // konverzace se ještě načítá (od 1.4.3): nenápadné „• • •“ pod poslední zprávou, zmizí po ustálení
+                if (phoneLoadingOn) root.addView(TextView(host).apply {
+                    text = "• • •"; setTextColor(Color.argb(170, 230, 232, 236)); setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.7f)
+                    setShadowLayer(px * 0.15f, 0f, 0f, Color.BLACK)
+                    android.animation.ObjectAnimator.ofFloat(this, View.ALPHA, 1f, 0.3f).apply {
+                        duration = 700; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE; start()
+                    }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (px * 0.2f).toInt(); gravity = Gravity.START
+                })
                 root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             }
             val base = maxOf(fontFrac * screenH, 9f * density)
@@ -964,7 +975,19 @@ class SubtitleOverlay(
         }
     }
 
+    /** Konverzace v telefonu se ještě načítá ([cz.recaption.core.PhoneLoading]) – panel se překreslí s „• • •“ / bez něj. */
+    fun phoneLoading(on: Boolean) {
+        if (phoneLoadingOn == on) return
+        phoneLoadingOn = on
+        if (phoneShown) phoneLast?.invoke()
+    }
+    /** Totéž bez překreslení – hned potom přijde nový [showPhone]. */
+    fun phoneLoadingQuiet(on: Boolean) { phoneLoadingOn = on }
+    @Volatile private var phoneLoadingOn = false
+    private var phoneLast: (() -> Unit)? = null
+
     fun hidePhone() {
+        phoneLoadingOn = false; phoneLast = null
         if (!phoneShown) return
         phoneShown = false
         phoneResend = null

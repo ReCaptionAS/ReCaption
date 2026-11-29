@@ -209,7 +209,8 @@ class TvSender(private val log: (String) -> Unit = {}) {
          */
         fun phoneMessage(title: String?, msgs: List<Pair<String, Char>>, misto: FloatArray, pismo: Int, pozadi: Int,
                          images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null,
-                         pevny: Boolean = false, ys: List<Float?> = emptyList(), jmena: List<String?> = emptyList()): String {
+                         pevny: Boolean = false, ys: List<Float?> = emptyList(), jmena: List<String?> = emptyList(),
+                         nacita: Boolean = false): String {
             if (msgs.isEmpty() || misto.size < 4) return PHONE_HIDE
             val m = misto.take(4).joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val z = msgs.indices.joinToString(",") { i ->
@@ -232,6 +233,9 @@ class TvSender(private val log: (String) -> Unit = {}) {
                 // „pevny“ (aplikace v TV 1.6.7): panel přesně velký jako `misto` (displej telefonu), zprávy ve výšce „y“;
                 // starší TV pole přeskočí a ukáže panel jako dřív
                 (if (pevny) "\"pevny\":true," else "") +
+                // „nacita“ (ReCaption 1.4.3, aplikace v TV 1.6.15): konverzace se ještě načítá – pod zprávami „• • •“;
+                // starší TV pole přeskočí
+                (if (nacita) "\"nacita\":true," else "") +
                 // barvy bublin z profilu hry (vlastní, příchozí – „#RRGGBB“); TV bez podpory pole přeskočí a kreslí své výchozí
                 (if (barvy != null && barvy.size >= 2) "\"barvy\":{\"p\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[0] and 0xFFFFFF)}\"," +
                     "\"l\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[1] and 0xFFFFFF)}\"}," else "") +
