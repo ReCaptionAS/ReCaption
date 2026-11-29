@@ -633,3 +633,9 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 #spojstav .ss-podnadpis { margin: 22px 0 8px 0; font-size: 28px; font-weight: bold; color: #B9B5AC; }
 #spojstav .ss-zaznam { font-family: monospace; font-size: 21px; line-height: 1.35; color: #A8B0B8; white-space: nowrap; overflow: hidden; }
 #spojstav .ss-ovladani { margin-top: 18px; font-size: 24px; color: #6E6A63; }
+
+/* konverzace v telefonu se ještě načítá (TV 1.6.15) */
+#telefon .tel-nacita { font-size: 0.7em; color: rgba(230,232,236,0.7); text-shadow: 0 0 0.15em #000; margin-top: 0.2em;
+  -webkit-animation: tel-nacita 1.4s ease-in-out infinite; animation: tel-nacita 1.4s ease-in-out infinite; }
+@-webkit-keyframes tel-nacita { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes tel-nacita { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }

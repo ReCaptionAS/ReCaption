@@ -1603,6 +1603,7 @@ class TranslatorService : Service() {
     private var phoneReadAt = 0L
     private var phoneGrid: IntArray? = null
     @Volatile private var phoneDiag = ""
+    private val phoneLoading = cz.recaption.core.PhoneLoading()
     /** Pevné překlady profilu hry (REMINDERS → Připomínky) pro kartu upozornění ([cz.recaption.core.PhoneCard]). */
     @Volatile private var phoneSpec: cz.recaption.core.CornerSpec? = null
     /** Kde telefon hledat (od 1.00-rc21): kolem posledního nalezeného, polohy z profilu hry, jinak široký pás. */
@@ -1762,6 +1763,7 @@ class TranslatorService : Service() {
                 r.names.count { it != null } >= cz.recaption.core.PhoneScreen.LIST_MIN -> "seznam"
                 r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "")
         if (diag != phoneDiag) { phoneDiag = diag; tp(diag) }
+        if (phoneLoading.read(changed, tracker.waiting, SystemClock.uptimeMillis())) { ov.phoneLoading(phoneLoading.on); tp("PHONEP|nacita|${phoneLoading.on}") }
         // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
         if (!changed) {
             val base = phoneBase
@@ -1790,6 +1792,7 @@ class TranslatorService : Service() {
         phoneBlankImages = emptyList()
         val read = read0?.let { r -> if (r.card || r.feed) r else withPhoneColors(r) }
         if (paras.isEmpty() || read == null) {
+            phoneLoading.hidden()
             if (phoneShown) { phoneShown = false; ov.hidePhone(); tp("PHONEP|off") }
             resetPhoneFollow()
             return
@@ -1827,6 +1830,10 @@ class TranslatorService : Service() {
         phoneRefX = 0f; phoneRefY = 0f
         ov.phoneShift(phoneFollow.x, phoneFollow.y)
         phoneShown = true; noticePanel = false
+        // konverzace, do které hra ještě přidává zprávy: „• • •“, dokud se neustálí (od 1.4.3; seznam a karta ne)
+        if (read.card || isList || phoneOver) phoneLoading.hidden()
+        else if (phoneLoading.shown(read.title, paras.sumOf { it.length }, SystemClock.uptimeMillis())) tp("PHONEP|nacita|${phoneLoading.on}")
+        ov.phoneLoadingQuiet(phoneLoading.on)
         if (display != null) {
             // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
             val pics = phoneBlankImages

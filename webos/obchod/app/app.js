@@ -1216,6 +1216,13 @@
     if (bubliny.length > TELEFON_MAX) { bubliny = bubliny.slice(bubliny.length - TELEFON_MAX); }
     if (!bubliny.length) { telefonSkryj(); return; }
     for (i = 0; i < bubliny.length; i++) { seznam.appendChild(bubliny[i]); }
+    // konverzace se ještě načítá (ReCaption 1.4.3, TV 1.6.15): nenápadné „• • •“ pod poslední zprávou
+    if (z.nacita === true) {
+      d = document.createElement('div');
+      d.className = 'tel-nacita';
+      d.textContent = '• • •';
+      seznam.appendChild(d);
+    }
     u.appendChild(seznam);
     u.className = z.volna === true ? 'tel-volna' : '';
     s = u.style;
