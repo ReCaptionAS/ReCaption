@@ -19,7 +19,7 @@ struct NapovedaScreen: View {
         Odkaz(klic: "nap_o_ucet", url: URL(string: "https://recaption.pages.dev/ps5.html#ucet")!),
         Odkaz(klic: "nap_o_deepl", url: URL(string: "https://recaption.pages.dev/deepl.html")!),
         Odkaz(klic: "nap_o_zacit", url: URL(string: "https://recaption.pages.dev/zacit.html")!),
-    ]
+    ].filter { !(Obchod.zObchodu && $0.klic == "nap_o_navod") }   // návod na Sideloadly v sestavení z obchodu není
 
     var body: some View {
         Form {

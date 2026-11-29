@@ -29,6 +29,8 @@ settings:
   base:
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
+    # "1" jen u sestavení pro TestFlight / App Store (předá ho codemagic.yaml, workflow iphone-testflight) – viz ReCaption/Obchod.swift
+    RECAPTION_OBCHOD: "0"
     SWIFT_VERSION: "5.0"
 targets:
   ReCaption:
@@ -63,8 +65,13 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: cz.recaption.odkaz
             CFBundleURLSchemes: [recaption]
-        # zatím jen šifrování systému (HTTPS); se spojením s PS5 (chiaki-ng) projít znovu
+        # Šifrování (dotaz Applu u každého nahraného sestavení): aplikace používá jen běžné veřejné šifry – HTTPS systému
+        # a k tomu vlastní kopie běžných šifer ve spojení s PS5 (chiaki-ng, mbedtls), s Xboxem (WebRTC) a s TV LG (SSH).
+        # „false“ = nic, k čemu by Apple chtěl doklady; před prvním odesláním do App Storu potvrdit v dotazníku
+        # App Store Connect (ReCaption-data/navrhy/iphone-appstore.md, oddíl Šifrování – Francie).
         ITSAppUsesNonExemptEncryption: false
+        # sestavení z obchodu (TestFlight / App Store) = "1", jinak "0" – čte Obchod.swift
+        ReCaptionObchod: $(RECAPTION_OBCHOD)
         # knihovna WebRTC (Xbox) mikrofon umí, ReCaption ho nepoužívá (zvuk je vypnutý) – Apple popis chce i tak
         NSMicrophoneUsageDescription: "ReCaption mikrofon nepoužívá. Z Xboxu se bere jen obraz kvůli titulkům."
     dependencies:

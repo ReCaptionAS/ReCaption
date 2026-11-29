@@ -1,11 +1,13 @@
-# Dva workflowy: ReCaption pro iPhone (iphone) a ReCaption pro Mac (mac-balicek), oba spouštět ručně.
+# Tři workflowy: ReCaption pro iPhone (iphone), ReCaption pro iPhone – TestFlight (iphone-testflight, až bude účet
+# Apple Developer) a ReCaption pro Mac (mac-balicek), všechny spouštět ručně.
 #
 # ReCaption pro iPhone na Codemagic – náhrada za .github/workflows/ios.yml, když GitHub nedá Mac
 # (23. 11. 2026 úlohy na macOS hodiny ve frontě a pak zrušené). Dělá totéž co úloha „zkouska“ a „ipa“ v ios.yml:
 # společná logika z Androidu (testy na macOS), knihovna pro PS5, testy aplikace, zkouška v simulátoru se „TV“
 # a nepodepsaný ReCaption-iPhone.ipa (Sideloadly, 7 dní). Jak Codemagic zapnout: ReCaption-data/dokumenty/ios/CTI-ME.md#codemagic.
 # Bezplatný plán: Mac mini M2, asi 500 minut měsíčně – proto se spouští jen ručně (Start new build),
-# ne při každém pushi. TestFlight zatím jen přes GitHub (ios.yml), až bude účet Apple.
+# ne při každém pushi. Do TestFlightu nahrává samostatný workflow iphone-testflight (níž) – workflow iphone se
+# s účtem Apple nemění a nepodepsaný .ipa pro Sideloadly dělá dál.
 #
 # ReCaption pro Mac přes Codemagic (od 23. 11. 2026, přání majitele) – záloha za .github/workflows/mac.yml:
 # na GitHubu se v tomto repu žádná úloha na Macu nerozběhne (macos-15, macos-latest i macos-26 čekají 15 min a zruší se).
@@ -119,6 +121,81 @@ workflows:
     artifacts:
       - ios/ReCaption-iPhone.ipa
       - ios/snimky/*.png
+
+  # ReCaption pro iPhone do TestFlightu (a odtud do App Storu) – půjde až s účtem Apple Developer.
+  # Postup pro majitele krok za krokem: Claude Docs „ReCaption – iPhone do App Storu (kroky pro Slávu)“,
+  # rozbor rizik schválení: ReCaption-data/navrhy/iphone-appstore.md.
+  #
+  # V Codemagicu musí být skupina proměnných přesně „appstore“ (aplikace ReCaption → Environment variables,
+  # u všech zaškrtnout Secret; hodnoty nikdy do chatu ani do úložiště):
+  #   APP_STORE_CONNECT_ISSUER_ID       – Issuer ID (App Store Connect → Uživatelé a přístup → Integrace → App Store Connect API)
+  #   APP_STORE_CONNECT_KEY_IDENTIFIER  – Key ID klíče
+  #   APP_STORE_CONNECT_PRIVATE_KEY     – celý obsah staženého souboru AuthKey_….p8 (role klíče App Manager)
+  #   CERTIFICATE_PRIVATE_KEY           – vlastní soukromý klíč RSA 2048 (PEM), kterým se u Applu zakládá podpisový certifikát;
+  #                                       vyrobit jednou (ssh-keygen -t rsa -b 2048 -m PEM -f klic -q -N ""), zálohovat u majitele
+  # Dokud skupina neexistuje, tenhle workflow nejde spustit („unknown variable group(s): appstore“) – ostatní ano.
+  #
+  # Co dělá: podpis si vyřídí u Applu sám (certifikát a profil pro cz.recaption), sestaví aplikaci s RECAPTION_OBCHOD=1
+  # (ios/ReCaption/Obchod.swift – bez „Podpořit“, bez „Nová verze“ a návodu na Sideloadly) a nahraje ji do App Store Connect.
+  # Interním testerům se v TestFlightu objeví sama (10–30 min); externím až po zařazení do skupiny v App Store Connect.
+  # Testy a zkoušku v simulátoru nedělá (šetří minuty) – před nahráním má na stejném commitu projít workflow iphone.
+  iphone-testflight:
+    name: ReCaption pro iPhone – TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      java: 17
+      groups:
+        - appstore
+      vars:
+        BUNDLE_ID: cz.recaption
+    cache:
+      cache_paths:
+        - $HOME/.konan
+        - $HOME/.gradle/caches
+    scripts:
+      - name: Údaje k účtu Apple (jen jestli jsou, hodnoty se nevypisují)
+        script: |
+          CHYBI=""
+          for N in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            if [ -z "${!N:-}" ]; then CHYBI="$CHYBI $N"; fi
+          done
+          if [ -n "$CHYBI" ]; then echo "Ve skupině „appstore“ chybí:$CHYBI"; exit 1; fi
+          echo "Údaje k účtu Apple jsou vyplněné."
+      - name: Kontrola společného jádra pro iPhone
+        script: python3 ios/kontrola-jadra.py
+      - name: Knihovna pro PS5, společná logika a projekt pro Xcode
+        script: ios/priprav.sh
+      - name: Podpis – certifikát a profil od Applu
+        script: |
+          keychain initialize
+          # certifikát pro distribuci a profil pro App Store si vyžádá (a když nejsou, založí) u Applu
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/ReCaption.xcodeproj
+      - name: Sestavení podepsané aplikace pro TestFlight
+        working_directory: ios
+        script: |
+          # číslo sestavení = minuty od roku 1970: vždy vyšší než minulé (Apple nižší nebo stejné odmítne),
+          # nezávislé na číslech nepodepsaných sestavení; stejně ho počítá úloha testflight v ios.yml
+          CISLO=$(( $(date +%s) / 60 ))
+          echo "Číslo sestavení: $CISLO"
+          xcode-project build-ipa --project ReCaption.xcodeproj --scheme ReCaption \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$CISLO RECAPTION_OBCHOD=1"
+          ls -l build/ios/ipa
+    artifacts:
+      - ios/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        # jen nahrát: interní testeři ho dostanou hned; externím testerům a ke schválení do App Storu
+        # se sestavení posílá ručně v App Store Connect (majitel má poslední slovo)
+        submit_to_testflight: false
+        submit_to_app_store: false
 
   mac-balicek:
     name: ReCaption pro Mac

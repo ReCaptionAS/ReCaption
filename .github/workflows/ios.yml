@@ -4,7 +4,8 @@
 # sestaví knihovnu pro spojení s PS5 (ios/chiaki, chiaki-ng), aplikaci na Macu, pustí testy a vyzkouší ji v simulátoru:
 # ios/zkouska/tv.mjs předstírá aplikaci v TV a čeká na zkušební větu (snímek obrazovky v artefaktu „snimky-ios“).
 # Zdarma na 7 dní (Sideloadly, bez účtu Apple Developer): úloha ipa → vydání ios-zkusebni / ios.
-# Do TestFlightu se nahrává z main a při ručním spuštění (Actions → ReCaption pro iPhone → Run workflow),
+# Do TestFlightu nahrává hlavně Codemagic (codemagic.yaml, workflow iphone-testflight); tady záložní cesta
+# při ručním spuštění (Actions → ReCaption pro iPhone → Run workflow),
 # jen když jsou v tajných údajích repozitáře údaje k účtu Apple (jinak se krok přeskočí s poznámkou):
 #   APPLE_TEAM_ID  – Team ID z developer.apple.com → Membership
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 – klíč App Store Connect API (role Admin; P8 = obsah souboru .p8)
@@ -246,13 +247,16 @@ jobs:
           KLIC="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$KLIC"
           trap 'rm -f "$KLIC"' EXIT
-          CISLO=$(( ${{ github.run_number }} * 10 + ${{ github.run_attempt }} + 5030 ))
+          # číslo sestavení = minuty od roku 1970 – stejně jako workflow iphone-testflight v codemagic.yaml,
+          # ať je vždy vyšší než minulé nahrané, ať se nahrává odkudkoli
+          CISLO=$(( $(date +%s) / 60 ))
           echo "Číslo sestavení: $CISLO"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KLIC"
                 -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild archive -project ReCaption.xcodeproj -scheme ReCaption -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/ReCaption.xcarchive \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$CISLO" \
+            RECAPTION_OBCHOD=1 \
             "${AUTH[@]}" | tail -n 30
           test ${PIPESTATUS[0]} -eq 0
           cat > build/ExportOptions.plist <<EOF

@@ -176,7 +176,7 @@ final class TvServer {
                 self.oznam()
                 self.posli(TvZpravy.vitej, do: c)
                 self.posli(VzhledNastaveni.zprava(), do: c)
-                if let p = Podpora.zprava { self.posli(p, do: c) }   // ☕ čtvereček na úvodní obrazovce TV
+                if !Obchod.zObchodu, let p = Podpora.zprava { self.posli(p, do: c) }   // ☕ čtvereček na úvodní obrazovce TV
                 if let a = self.aktualni { self.posli(a, do: c) }
                 self.cti(c)
             case .failed, .cancelled:

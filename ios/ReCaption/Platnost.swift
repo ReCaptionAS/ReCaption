@@ -7,6 +7,8 @@ import Foundation
 enum Platnost {
     /// Konec platnosti podpisu; nil = nevíme (soubor chybí nebo nejde přečíst).
     static let konec: Date? = {
+        // z TestFlightu / App Storu se 7 dní netýká (Obchod.swift)
+        guard !Obchod.zObchodu else { return nil }
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let zacatek = data.range(of: Data("<?xml".utf8)),

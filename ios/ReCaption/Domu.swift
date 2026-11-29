@@ -140,7 +140,7 @@ struct Domu: View {
                     .navigationTitle(Texty.t("hl_sekce")))
 
                 // Podpořit ReCaption ☕ – šedý řádek dole jako na Androidu (stránka v Safari)
-                if let url = Podpora.adresa {
+                if !Obchod.zObchodu, let url = Podpora.adresa {
                     Link(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "sup_row"), destination: url)
                         .font(.subheadline)
                         .foregroundColor(seda)
