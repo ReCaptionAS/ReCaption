@@ -58,6 +58,9 @@ player name. Used for more accurate game translation; deleted from the server af
 - *Automatic reports of selected errors* – see below.
 - Keys, credentials, account numbers and PINs are removed before sending. Reports are deleted from the server
   within 30 days.
+- *Developer reply:* the app remembers the codes of recently sent reports (up to 30, for 60 days) and, when opened,
+  asks the server at most once every 30 minutes whether the developer has replied to them. Only these codes are sent –
+  no other data; the developer has no contact details of the player. The reply is deleted from the server after 60 days.
 
 <a id="automaticke"></a>
 **Automatic error reports.** So that errors the player does not notice or report can be fixed too, the app sends

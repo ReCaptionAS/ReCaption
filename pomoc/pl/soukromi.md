@@ -56,6 +56,9 @@ Służy do dokładniejszego tłumaczenia gier; na serwerze są usuwane po 30 dni
 - *Automatyczne zgłaszanie wybranych błędów* – zob. niżej.
 - Przed wysłaniem ze zgłoszenia usuwane są klucze, dane logowania, numery kont i PIN. Zgłoszenia są na serwerze
   usuwane najpóźniej po 30 dniach.
+- *Odpowiedź dewelopera:* aplikacja pamięta kody ostatnio wysłanych zgłoszeń (najwyżej 30, przez 60 dni) i po otwarciu
+  najwyżej raz na 30 minut pyta serwer, czy deweloper na nie odpowiedział. Wysyłane są tylko te kody – żadne inne
+  dane; deweloper nie ma żadnego kontaktu do gracza. Odpowiedź jest usuwana z serwera po 60 dniach.
 
 <a id="automaticke"></a>
 **Automatyczne zgłoszenia błędów.** Aby dało się naprawić także błędy, o których gracz nie wie albo ich nie zgłasza, aplikacja przy wybranych

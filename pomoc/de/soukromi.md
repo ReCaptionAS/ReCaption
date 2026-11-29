@@ -56,6 +56,9 @@ Dient der genaueren Übersetzung von Spielen; auf dem Server wird nach 30 Tagen 
 - *Automatische Berichte ausgewählter Fehler* – siehe unten.
 - Vor dem Senden werden Schlüssel, Anmeldedaten, Kontonummern und PIN aus dem Bericht entfernt. Berichte werden auf dem Server
   spätestens nach 30 Tagen gelöscht.
+- *Antwort des Entwicklers:* Die App merkt sich die Codes der zuletzt gesendeten Meldungen (höchstens 30, 60 Tage) und
+  fragt beim Öffnen höchstens alle 30 Minuten den Server, ob der Entwickler darauf geantwortet hat. Gesendet werden nur
+  diese Codes – keine anderen Daten; der Entwickler hat keinen Kontakt zum Spieler. Die Antwort wird nach 60 Tagen gelöscht.
 
 <a id="automaticke"></a>
 **Automatische Fehlerberichte.** Damit sich auch Fehler beheben lassen, die der Spieler nicht bemerkt oder nicht meldet, sendet die App bei ausgewählten
