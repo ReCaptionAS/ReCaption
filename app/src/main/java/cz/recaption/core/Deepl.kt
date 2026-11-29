@@ -148,6 +148,21 @@ object Deepl {
         return sb.append(xmlEsc(prepared.protectedText.substring(last))).toString()
     }
 
+    /** Jazyky překladu psané jiným písmem než latinkou (u nich se písmo překladu nekontroluje). */
+    private val NON_LATIN = setOf(Lang.UK, Lang.BG, Lang.MK, Lang.EL, Lang.HE, Lang.TH, Lang.HI)
+
+    /**
+     * Překlad DeepL do jazyka psaného latinkou, ve kterém jsou písmena jiného písma (od 1.4.2, hlášení Z4JV-KMTU: „Určitě
+     * tam mají spoustu всяčích krámů“ – azbuka uprostřed české věty). Takový překlad se nebere, zůstane offline.
+     */
+    fun foreignScript(lang: Lang, tr: String): Boolean {
+        if (lang in NON_LATIN) return false
+        return tr.any { c ->
+            c.isLetter() && (c in 'Ͱ'..'Ͽ' || c in 'Ѐ'..'ԯ' || c in '֐'..'ۿ' ||
+                c in 'ऀ'..'෿' || c in '฀'..'๿' || c in '぀'..'鿿' || c in '가'..'힯')
+        }
+    }
+
     /**
      * Zůstala v překladu [tr] jména postav z [names], která jsou v originálu [body]? Stačí kmen (bez posledních dvou písmen,
      * aspoň 3 – „Adamem“, „Camovi“, „Ninina“). false = DeepL jméno přeložil nebo vynechal → vzít offline překlad.
