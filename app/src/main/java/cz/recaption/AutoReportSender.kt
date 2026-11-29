@@ -95,8 +95,10 @@ object AutoReportSender {
             val info = info(ctx, reason).toByteArray(Charsets.UTF_8)
             val zip = pack(text, info)
             if (zip.size.toLong() > cfg.maxBytes) return
-            val ans = upload(ctx, cfg, zip, reason)
-            DiagLog.add("AUTOSEND|$reason|" + if (ans) "ok" else "chyba")
+            val code = upload(ctx, cfg, zip, reason)
+            // i k automatickému hlášení může vývojář odpovědět (DevReplyCheck)
+            if (code != null) DevReplyCheck.remember(ctx, code)
+            DiagLog.add("AUTOSEND|$reason|" + if (code != null) "ok" else "chyba")
         } catch (_: Throwable) {
             // tiše – automatické hlášení je jen navíc, nikdy nic jiného neshodí
         }
@@ -145,7 +147,8 @@ object AutoReportSender {
         if (out.size() > ReportUpload.MAX_ANSWER) null else out.toString("UTF-8")
     }
 
-    private fun upload(c: Context, cfg: ReportUpload.Config, zip: ByteArray, reason: String): Boolean {
+    /** Odeslat; vrátí kód hlášení ze serveru, nebo null. */
+    private fun upload(c: Context, cfg: ReportUpload.Config, zip: ByteArray, reason: String): String? {
         val h = URL(cfg.uploadUrl).openConnection() as HttpURLConnection
         return try {
             h.requestMethod = "POST"
@@ -165,7 +168,8 @@ object AutoReportSender {
             headerSafe(Prefs.tvType(c).key)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_TYPE, it) }
             h.outputStream.use { it.write(zip) }
             val status = h.responseCode
-            status == 200 || status == 201
+            if (status != 200 && status != 201) null
+            else ReportUpload.answer(status, try { readSome(h.inputStream) } catch (_: Throwable) { null }).code
         } finally { h.disconnect() }
     }
 }

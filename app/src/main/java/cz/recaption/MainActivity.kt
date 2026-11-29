@@ -26,6 +26,8 @@ import android.widget.Toast
 import cz.recaption.core.ScreenLayout
 import cz.recaption.core.Segment
 import cz.recaption.core.DiagLog
+import cz.recaption.core.DevReplies
+import cz.recaption.core.ReportUpload
 import cz.recaption.core.DisplayClient
 import cz.recaption.core.GameProfiles
 import cz.recaption.core.LoginClient
@@ -507,6 +509,12 @@ class MainActivity : Activity() {
         if (android.os.SystemClock.elapsedRealtime() - lastUpdateCheck > 5 * 60_000L) checkForUpdate()
         // seznam her: jen se zapnutou volbou „Seznam her automaticky“, nejvýš jednou za 6 h
         checkGameList(manual = false)
+        // odpovědi vývojáře na odeslaná hlášení: jen s nějakým kódem, nejvýš 1× za 30 min (DevReplyCheck)
+        devReplies = null
+        DevReplyCheck.maybeCheck(this) { runOnUiThread {
+            devReplies = null
+            if (!isFinishing && wizard < 0 && (section == Section.HOME || section == Section.SETTINGS) && currentFocus !is EditText) render(keepFocus = true)
+        } }
         // aplikace pro TV LG/Samsung novější než v APK (vydaná samostatně, od 1.0.3): nejvýš 1× za 6 h, Domů pak nabídne „Aktualizovat v TV“
         TvPackages.refresh(this, Prefs.tvType(this), page = false) { runOnUiThread { if (!isFinishing && section == Section.HOME && wizard < 0) render(keepFocus = true) } }
         // TV LG: prodloužit vývojářský režim (jen se zapnutou volbou, nejvýš jednou denně – LgDevMode.renew)
@@ -1696,6 +1704,10 @@ class MainActivity : Activity() {
                 }
                 else -> {}
             }
+        }
+        // odpověď vývojáře na hlášení (oranžově do přečtení, OK = okno s textem a Odpovědět)
+        DevReplies.unread(replies()).forEach { r ->
+            row(Theme.WARN, t("dr_row") + " · " + ReportUpload.display(r.code), "hreply_" + r.code, onClick = { showReply(r) })
         }
         // konzole a obraz
         val console = Prefs.console(this)
@@ -3442,6 +3454,10 @@ class MainActivity : Activity() {
         // tím schová hlouběji, patří tam věcně víc)
         updateRow(18)
         add(tagged(ui.settingRow(t("rep_btn"), "›") { makeReport() }, "sreport"), 8)
+        // odpovědi vývojáře na odeslaná hlášení (i přečtené) – jen když nějaká je
+        replies().takeIf { it.isNotEmpty() }?.let { list ->
+            add(tagged(ui.settingRow(t("dr_list"), list.size.toString()) { chooseReply(list) }, "sreplies"), 8)
+        }
         // licence a zdrojový kód (AGPL-3.0 §5d – chiaki-ng a další, 26. 11. 2026)
         add(tagged(ui.settingRow(t("lic_row"), "›") { openLicence() }, "licence"), 8)
         // od 1.0.05 (přání majitele: „jak můžu aplikaci zavřít? Zavřít všechny na Samsungu ji nechává otevřenou“) – telefon;
@@ -3794,6 +3810,35 @@ class MainActivity : Activity() {
     }
 
     /** Licence a zdrojový kód: telefon text + Otevřít stránku, TV text vedle čtverečku na stránku licencí. */
+    /** Uložené odpovědi vývojáře – načtené jednou, ne při každém vykreslení (null = načíst znovu). */
+    private var devReplies: List<DevReplies.Reply>? = null
+    private fun replies(): List<DevReplies.Reply> = devReplies ?: DevReplyCheck.all(this).also { devReplies = it }
+
+    /** Okno s odpovědí vývojáře: text, kód hlášení, Odpovědět (Poslat vývojáři s „Re: KÓD“) a OK. Otevřením je přečtená. */
+    private fun showReply(r: DevReplies.Reply) {
+        if (!r.read) { DevReplyCheck.markRead(this, r.code); devReplies = null }
+        try {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("dr_row") + " · " + ReportUpload.display(r.code))
+                .setMessage(r.text)
+                .setPositiveButton(t("dr_answer")) { d, _ -> d.dismiss(); ReportSender.open(this, ui, prefill = DevReplies.prefill(r.code)) }
+                .setNegativeButton(t("ok")) { d, _ -> d.dismiss() }
+                .setOnDismissListener { if (!isFinishing) render(keepFocus = true) }
+                .show()
+        } catch (_: Exception) {}
+    }
+
+    private fun chooseReply(list: List<DevReplies.Reply>) {
+        val labels = list.map { (if (it.read) "" else "● ") + ReportUpload.display(it.code) + " · " + it.text.lineSequence().first().take(60) }
+        try {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("dr_list"))
+                .setItems(labels.toTypedArray()) { d, i -> d.dismiss(); list.getOrNull(i)?.let { showReply(it) } }
+                .setNegativeButton(t("ok")) { d, _ -> d.dismiss() }
+                .show()
+        } catch (_: Exception) {}
+    }
+
     private fun openLicence() {
         val url = cz.recaption.core.HelpLinks.LICENCE
         try {
@@ -4014,7 +4059,7 @@ class MainActivity : Activity() {
                 listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
                     "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
-                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) }).forEachIndexed { i, (k, d) ->
+                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) }).forEachIndexed { i, (k, d) ->
                     addView(ui.text(t(k), 16f, Theme.TEXT, bold = true), ui.lp(top = if (i == 0) 0 else 14))
                     addView(ui.text(t(d), 15f, Theme.MUTED), ui.lp(top = 4))
                 }
