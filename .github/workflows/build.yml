@@ -99,7 +99,14 @@ jobs:
           persist-credentials: false
       - name: Testy logiky
         if: steps.data.outputs.je == '1'
-        run: bash ci/opakuj-sit.sh ./gradlew -p _data/testy test --no-daemon -Pverejne="$PWD"
+        # větve „soukroma-…“ (zkouška jen pro majitele, se souhlasem majitele 29. 11. 2026): testy se pustí, ale sestavení
+        # nezastaví – ReCaption-data bývá napřed (testy pro kód, který ve větvi ještě není)
+        run: |
+          if [ "${GITHUB_REF#refs/heads/soukroma-}" != "$GITHUB_REF" ]; then
+            bash ci/opakuj-sit.sh ./gradlew -p _data/testy test --no-daemon -Pverejne="$PWD" || echo "::warning::Testy logiky neprošly – soukromá zkouška se sestaví i tak."
+          else
+            bash ci/opakuj-sit.sh ./gradlew -p _data/testy test --no-daemon -Pverejne="$PWD"
+          fi
 
       - name: Sestavení APK pro televize (ARM)
         env:
