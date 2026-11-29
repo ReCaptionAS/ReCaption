@@ -7,6 +7,7 @@ televizích a hrách a provoz stránek. Děkujeme!
 <style>
 .platba-tl{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 16px}
 .platba-tl a{background:var(--zluta);color:#1a1300;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none}
+.sdilet button{background:var(--zluta);color:#1a1300;border:0;padding:10px 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
 .kopie{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kopie button{background:var(--karta);color:var(--text);border:1px solid var(--cara);border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
 </style>
@@ -20,6 +21,8 @@ QR platba se otevírá rovnou v **aplikaci banky**, ne fotoaparátem:
 - nebo na telefonu podržet prst na obrázku a zvolit „Otevřít v bankovní aplikaci“, případně obrázek uložit a v bance ho načíst z galerie.
 
 Částku v korunách zadat v bance. Peníze dojdou celé, bez poplatku.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="obrazky/qr-platba-cz.png" data-nazev="QR-platba-ReCaption.png">Zaplatit v aplikaci banky</button></p>
 
 ![QR platba pro české banky](obrazky/qr-platba-cz.png)
 
@@ -39,6 +42,8 @@ Na telefóne: vybrať sumu – **payme.sk** otvorí platbu v aplikácii banky (�
 </div>
 
 Na inom zariadení: QR kód naskenovať v **aplikácii banky** (PAY by square), **nie fotoaparátom**, a zadať sumu v eurách.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="obrazky/qr-platba-sk.png" data-nazev="PAY-by-square-ReCaption.png">Zaplatiť v aplikácii banky</button></p>
 
 ![PAY by square pre slovenské banky](obrazky/qr-platba-sk.png)
 
@@ -69,5 +74,19 @@ Bank transfer **in EUR (SEPA)** to IBAN **CZ70 3030 0000 0023 2901 7042**, BIC *
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(hotovo, zaloha); else zaloha();
   };
+})();
+// Zaplatit v aplikaci banky: obrázek QR platby do nabídky Sdílet (Web Share API) – vybere se aplikace banky.
+// Tlačítko jen tam, kde prohlížeč umí sdílet soubory (telefon); jinde zůstane čtvereček a Kopírovat.
+(function () {
+  if (!navigator.share || !navigator.canShare || !window.fetch || !window.File) return;
+  var b = document.querySelectorAll('button[data-sdilet]');
+  for (var i = 0; i < b.length; i++) (function (t) {
+    fetch(t.getAttribute('data-sdilet')).then(function (r) { return r.blob(); }).then(function (blob) {
+      var f = new File([blob], t.getAttribute('data-nazev'), { type: 'image/png' });
+      if (!navigator.canShare({ files: [f] })) return;
+      t.parentNode.hidden = false;
+      t.onclick = function () { navigator.share({ files: [f] }).catch(function () {}); };
+    }).catch(function () {});
+  })(b[i]);
 })();
 </script>
