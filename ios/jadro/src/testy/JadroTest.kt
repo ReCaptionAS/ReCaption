@@ -461,9 +461,14 @@ class JadroTest {
         o.pripojeno(170_000); assertEquals(15_000L, o.konec(300_000))
         // nové Připojit: zotavení se ruší
         o.reset(); assertEquals(3000L, o.konec(0))
-        // návrat do aplikace: aspoň 15 s od odpojení
-        assertEquals(11_000L, o.odkladPoOdpojeni(1_000, 5_000))
+        // po Zastavit / návratu do aplikace: aspoň 9 s od odpojení (PS5 drží relaci 7–8 s)
+        assertEquals(5_000L, o.odkladPoOdpojeni(1_000, 5_000))
+        assertEquals(9_000L, o.odkladPoOdpojeni(1_000, 1_000))
         assertEquals(0L, o.odkladPoOdpojeni(1_000, 60_000))
+        // obsazeno krátce po našem konci = dobíhá stará relace (3 s), jinak 20 s; -1 = nevíme
+        assertEquals(3_000L, o.poObsazeno(2_000))
+        assertEquals(20_000L, o.poObsazeno(45_000))
+        assertEquals(20_000L, o.poObsazeno(-1))
     }
 
     @Test fun barvyJmen() {

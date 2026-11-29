@@ -325,10 +325,30 @@ class Ps5Opakovani {
     fun reset() { neuspechy = 0; kratkaSpojeni = 0; pripojenoOd = -1L; zotaveni = false }
 
     /**
-     * Spojení se ukončilo odchodem z aplikace ([odpojeno], ms): za kolik ms se smí spojit znovu – aspoň [Ps5.AFTER_DROP_MS]
-     * od odpojení (jako po pádu na Androidu), jinak PS5 starou relaci ještě drží a nový pokus odmítne jako obsazený.
+     * Spojení ukončil ReCaption sám (Zastavit, odchod z aplikace; [odpojeno], ms): za kolik ms se smí spojit znovu.
+     * PS5 i po čistém ukončení (knihovna pošle Disconnect) drží relaci ještě 7–8 s a dřívější pokus odmítne jako
+     * „Remote is already in use“ (změřeno na PC s PS5 29. 11. 2026: odmítnuto 6,6 s po ukončení, spojeno 8,0 s po něm)
+     * – proto [PO_ZASTAVENI_MS] od ukončení. Dřív 15 s ([Ps5.AFTER_DROP_MS] jako po pádu), návrat do hry zbytečně čekal.
      */
-    fun odkladPoOdpojeni(odpojeno: Long, nyni: Long): Long = (Ps5.AFTER_DROP_MS - (nyni - odpojeno)).coerceIn(0L, Ps5.AFTER_DROP_MS)
+    fun odkladPoOdpojeni(odpojeno: Long, nyni: Long): Long = (PO_ZASTAVENI_MS - (nyni - odpojeno)).coerceIn(0L, PO_ZASTAVENI_MS)
+
+    /**
+     * PS5 odmítla spojení jako obsazené („Remote is already in use“): za kolik ms zkusit znovu. Krátce po čistém
+     * ukončení našeho spojení ([odZastaveniMs] ≥ 0, ms od Zastavit / odchodu z aplikace; po pádu -1) drží PS5 ještě starou relaci a pustí ji za pár sekund –
+     * odmítnuté pokusy dobu nijak neprodlužují (změřeno na PC: pokusy po 1 s, spojeno 8–9 s po ukončení), takže stačí
+     * [OBSAZENO_KRATCE_MS]. Jinak (obsadilo ji jiné zařízení, nebo staré spojení visí déle) jako dřív [OBSAZENO_MS].
+     */
+    fun poObsazeno(odZastaveniMs: Long): Long =
+        if (odZastaveniMs in 0L until OBSAZENO_OKNO_MS) OBSAZENO_KRATCE_MS else OBSAZENO_MS
+
+    companion object {
+        /** Jak dlouho PS5 drží relaci po čistém ukončení (naměřeno 7–8 s) + rezerva. */
+        const val PO_ZASTAVENI_MS = 9_000L
+        const val OBSAZENO_KRATCE_MS = 3_000L
+        const val OBSAZENO_MS = 20_000L
+        /** Do kdy od ukončení našeho spojení se „obsazeno“ bere jako dobíhající stará relace. */
+        const val OBSAZENO_OKNO_MS = 30_000L
+    }
 }
 
 /**
