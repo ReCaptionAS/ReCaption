@@ -76,7 +76,7 @@
 
   window.ReCaptionTv = {
     platforma: 'webos',
-    verze: '1.6.10',
+    verze: '1.6.11',
     // Zvláštní balíček pro obchod LG (úloha :app:lgObchod) tu má true: bez čtverečku Podpořit.
     // V repu a v běžných vydáních (APK, tv.yml, nahrání z telefonu) vždy false. Neměnit ručně.
     obchod: false,

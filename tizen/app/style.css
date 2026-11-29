@@ -124,7 +124,8 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   padding: 10px 18px;
   font-size: 22px;
   color: #E9E6DF;
-  background: rgba(14, 16, 20, 0.88);
+  background: rgba(14, 16, 20, 0.6);
+  text-shadow: 0 0 3px #000000;
   border-radius: 14px;
 }
 /* jen „čtení je pomalé“ (od 1.6.7, přání majitele): samostatný malý průhledný panel, ať nezakrývá hru */
@@ -550,7 +551,7 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 /* Nabídka Vzhled titulků při hře (OK na ovladači) – nad hrou vpravo nahoře, nad pruhem. */
 #panel {
   display: none; position: absolute; right: 50px; top: 40px; width: 640px; z-index: 5;
-  padding: 16px 24px; background: rgba(14, 16, 20, 0.94); border-left: 6px solid #F2C14E; border-radius: 8px;
+  padding: 16px 24px; background: rgba(14, 16, 20, 0.82); border-left: 6px solid #F2C14E; border-radius: 8px;
   color: #E9E6DF; font-size: 25px;
 }
 #panel .pn-nadpis { font-size: 30px; font-weight: bold; color: #F2C14E; margin-bottom: 8px; }
@@ -589,7 +590,7 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 
 /* Podpořit ReCaption (od 1.5.39): čtvereček z Androidu – na úvodní obrazovce vpravo dole, při hře vlevo od nabídky OK */
 #kafe { display: none; position: absolute; z-index: 5; width: 230px; padding: 14px; box-sizing: border-box; text-align: center;
-  background: rgba(14, 16, 20, 0.94); border-radius: 8px; color: #E9E6DF; }
+  background: rgba(14, 16, 20, 0.82); border-radius: 8px; color: #E9E6DF; }
 #kafe img { display: block; width: 180px; height: 180px; margin: 0 auto 10px auto; background: #FFFFFF; padding: 6px; box-sizing: border-box; border-radius: 4px; }
 #kafe .kafe-text { font-size: 22px; font-weight: bold; color: #F2C14E; line-height: 1.2; }
 #kafe .kafe-pod { font-size: 18px; color: #A8B0B8; line-height: 1.3; }
