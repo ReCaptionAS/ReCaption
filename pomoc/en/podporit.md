@@ -15,6 +15,18 @@ TVs and games, and running these pages. Thank you!
 .kopie button{background:var(--karta);color:var(--text);border:1px solid var(--cara);border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
 </style>
 
+<a id="eur"></a>
+## 🏦 Other banks (EUR, SEPA)
+
+Bank transfer **in EUR (SEPA)** to IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, message: ReCaption.
+The account is held in euros. Thank you!
+
+Scan the QR code in the **banking app** (EPC QR / GiroCode, read by many banks in the euro area), not with the camera, and enter the amount in euros.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="../obrazky/qr-platba-eur.png" data-nazev="EPC-QR-ReCaption.png">Pay in the banking app</button></p>
+
+![EPC QR (GiroCode)](../obrazky/qr-platba-eur.png)
+
 <a id="prevod"></a>
 ## 🏦 Paying from a Czech bank
 
@@ -54,11 +66,6 @@ IBAN: <span class="kopie"><b>CZ70 3030 0000 0023 2901 7042</b> <button type="but
 
 <!-- The QR codes above are made by ReCaption-data/ci/qr-platba.py (run it again if the account changes). No card payments, Ko-fi or PayPal on purpose – fees (owner's wish). -->
 
-<a id="eur"></a>
-## 🏦 Other banks (EUR, SEPA)
-
-Bank transfer **in EUR (SEPA)** to IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, message: ReCaption.
-The account is held in euros. Thank you!
 
 <script>
 // Kopírovat číslo účtu / IBAN (na telefonu, kde čtvereček nejde naskenovat)

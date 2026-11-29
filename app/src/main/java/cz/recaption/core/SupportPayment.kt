@@ -3,8 +3,9 @@ package cz.recaption.core
 /**
  * QR platba pro dobrovolný příspěvek „Podpořit ReCaption ☕“ (čtvereček v TV a na Android TV / boxu).
  * Lidé čtvereček skenují v aplikaci banky, proto v něm není odkaz na stránku, ale rovnou platba:
- *  - česká QR platba (SPD, Česká bankovní asociace) na korunový účet – čeština a ostatní jazyky,
- *  - PAY by square (Slovenská banková asociace, verze 1.2.0) na účet v eurech – slovenština.
+ *  - česká QR platba (SPD, Česká bankovní asociace) na korunový účet – čeština,
+ *  - PAY by square (Slovenská banková asociace, verze 1.2.0) na účet v eurech – slovenština,
+ *  - evropská QR platba (EPC „GiroCode“, SEPA) na účet v eurech – ostatní jazyky (banky v eurozóně).
  * Částka v kódu není, dárce ji zadá sám. Stejné kódy jako obrázky na webu (`ReCaption-data/ci/qr-platba.py`).
  * Čistý Kotlin bez java.* (překládá se i pro iPhone).
  */
@@ -16,8 +17,15 @@ object SupportPayment {
     /** Jméno příjemce – PAY by square 1.2.0 ho vyžaduje (ověření příjemce v bankách). */
     const val BENEFICIARY = "Bohuslav Chlubna"
 
-    /** Text čtverečku podle jazyka aplikace: slovenština = PAY by square, jinak česká QR platba. */
-    fun qrText(uiLang: Lang): String = if (uiLang == Lang.SK) bySquare() else spd()
+    /** Text čtverečku podle jazyka aplikace: čeština = česká QR platba, slovenština = PAY by square, jinak EPC (eura). */
+    fun qrText(uiLang: Lang): String = when (uiLang) {
+        Lang.CS -> spd()
+        Lang.SK -> bySquare()
+        else -> epc()
+    }
+
+    /** Evropská QR platba (EPC069-12, verze 002, SEPA převod); částku zadá dárce. */
+    fun epc(): String = listOf("BCD", "002", "1", "SCT", BIC, BENEFICIARY, IBAN_EUR, "", "", "", MESSAGE).joinToString("\n")
 
     /** Česká QR platba (Short Payment Descriptor). */
     fun spd(): String = "SPD*1.0*ACC:$IBAN_CZK*CC:CZK*MSG:${MESSAGE.uppercase()}"

@@ -15,6 +15,18 @@ Fernsehern und Spielen und den Betrieb dieser Seiten zu bezahlen. Vielen Dank!
 .kopie button{background:var(--karta);color:var(--text);border:1px solid var(--cara);border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
 </style>
 
+<a id="eur"></a>
+## 🏦 Andere Banken (EUR, SEPA)
+
+Banküberweisung **in EUR (SEPA)** an IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, Verwendungszweck: ReCaption.
+Das Konto wird in Euro geführt. Vielen Dank!
+
+Den QR-Code in der **Banking-App** scannen (GiroCode / EPC-QR, von vielen Banken im Euroraum gelesen), nicht mit der Kamera, und den Betrag in Euro eingeben.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="../obrazky/qr-platba-eur.png" data-nazev="EPC-QR-ReCaption.png">In der Banking-App bezahlen</button></p>
+
+![EPC QR (GiroCode)](../obrazky/qr-platba-eur.png)
+
 <a id="prevod"></a>
 ## 🏦 Zahlung von einer tschechischen Bank
 
@@ -54,11 +66,6 @@ IBAN: <span class="kopie"><b>CZ70 3030 0000 0023 2901 7042</b> <button type="but
 
 <!-- The QR codes above are made by ReCaption-data/ci/qr-platba.py (run it again if the account changes). No card payments, Ko-fi or PayPal on purpose – fees (owner's wish). -->
 
-<a id="eur"></a>
-## 🏦 Andere Banken (EUR, SEPA)
-
-Banküberweisung **in EUR (SEPA)** an IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, Verwendungszweck: ReCaption.
-Das Konto wird in Euro geführt. Vielen Dank!
 
 <script>
 // Kopírovat číslo účtu / IBAN (na telefonu, kde čtvereček nejde naskenovat)

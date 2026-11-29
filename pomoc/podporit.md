@@ -58,6 +58,13 @@ IBAN: <span class="kopie"><b>CZ70 3030 0000 0023 2901 7042</b> <button type="but
 nothing gets unlocked. It helps pay for development, testing on more TVs and games, and these pages.
 Bank transfer **in EUR (SEPA)** to IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, message: ReCaption. The account is held in euros. Thank you!
 
+Scan the QR code in the **banking app** (EPC QR / GiroCode, read by many banks in the euro area), not with the camera, and enter the amount in euros.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="obrazky/qr-platba-eur.png" data-nazev="EPC-QR-ReCaption.png">Pay in the banking app</button></p>
+
+![EPC QR (GiroCode)](obrazky/qr-platba-eur.png)
+
+
 ---
 *[English version →](en/podporit.md)*
 

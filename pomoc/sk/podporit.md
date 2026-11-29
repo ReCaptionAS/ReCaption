@@ -60,6 +60,13 @@ IBAN: <span class="kopie"><b>CZ70 3030 0000 0023 2901 7042</b> <button type="but
 Bankový prevod **v EUR (SEPA)** na IBAN **CZ70 3030 0000 0023 2901 7042**, BIC **AIRACZPP**, správa: ReCaption.
 Účet je vedený v eurách. Ďakujeme!
 
+QR kód naskenovať v **aplikácii banky** (EPC QR / GiroCode, číta ho mnoho bánk v eurozóne), nie fotoaparátom, a zadať sumu v eurách.
+
+<p class="sdilet" hidden><button type="button" data-sdilet="../obrazky/qr-platba-eur.png" data-nazev="EPC-QR-ReCaption.png">Zaplatiť v aplikácii banky</button></p>
+
+![EPC QR (GiroCode)](../obrazky/qr-platba-eur.png)
+
+
 <script>
 // Kopírovat číslo účtu / IBAN (na telefonu, kde čtvereček nejde naskenovat)
 (function () {
