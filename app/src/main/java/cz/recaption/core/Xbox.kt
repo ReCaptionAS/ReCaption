@@ -442,6 +442,20 @@ object XboxMessages {
             ",\"cv\":" + Deepl.jsonStr(incrementCv(m.cv)) + "}"
     }
 
+    /**
+     * Varování před nečinností (`serverInitiatedDisconnect` s důvodem `WarningForBeingIdle`): za kolik
+     * sekund Xbox relaci ukončí (`secondsUntilKick`, chybí → 120). Není to varování → null – pak jde
+     * o skutečné ukončení relace.
+     */
+    fun idleWarningSeconds(m: Incoming): Int? {
+        if (!isDisconnect(m)) return null
+        val c = MiniJson.obj(m.content) ?: return null
+        if (c["reason"] != "WarningForBeingIdle") return null
+        val s = (c["secondsUntilKick"] as? Number)?.toInt() ?: return IDLE_KICK_DEFAULT_S
+        return s.coerceIn(0, 3600)
+    }
+    const val IDLE_KICK_DEFAULT_S = 120
+
     fun logLine(m: Incoming): String? {
         if ((m.type == "Message" || m.type == "TransactionStart") && m.target.endsWith("titleinfo")) return null
         val zaklad = "zpráva ${m.type} ${m.target}".trimEnd()

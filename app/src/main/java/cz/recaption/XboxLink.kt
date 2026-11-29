@@ -72,7 +72,27 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             synchronized(initLock) {
                 if (webrtcReady) return
                 PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(c).createInitializationOptions())
+                guardAudioThreads()
                 webrtcReady = true
+            }
+        }
+
+        /** Vlákna zvuku WebRTC – zvuk se nepřehrává ani nenahrává, jejich chyba nesmí shodit appku. */
+        private val AUDIO_THREADS = setOf("AudioTrackJavaThread", "AudioRecordJavaThread")
+
+        /**
+         * Pojistka: kdyby se zvuk přece jen spustil a jeho vlákno spadlo (AssertionError ve
+         * WebRtcAudioTrack při novém spojení, hlášení DTK2-S92A), skončí jen to vlákno – ostatní
+         * chyby jdou dál původní obsluze (záznam pádu) beze změny.
+         */
+        private fun guardAudioThreads() {
+            val prev = Thread.getDefaultUncaughtExceptionHandler() ?: return
+            Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                val audio = t.name in AUDIO_THREADS &&
+                    e.stackTrace.any { it.className.startsWith("org.webrtc.audio.") }
+                if (audio) {
+                    try { log("chyba zvuku WebRTC (${t.name}): ${e.javaClass.simpleName} – zvuk se nepoužívá, pokračuji") } catch (_: Throwable) { }
+                } else prev.uncaughtException(t, e)
             }
         }
 
@@ -101,6 +121,11 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
     private var wasOff = false
     /** Relace, kterou právě zakládá tento pokus (jen vlákno tp-xbox). */
     private var attempting: Session? = null
+    /**
+     * Nová relace zakládaná napřed po varování před nečinností – stará zatím běží; převezme obraz
+     * s prvním snímkem ([firstFrame]).
+     */
+    @Volatile private var standby: Session? = null
 
     /** Relace byla zavřená během zakládání – tiše skončit. */
     private class Closed : Exception()
@@ -120,6 +145,7 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         post {
             if (stopped) return@post
             log("restart: $why")
+            closeStandby()
             closeSession()
             failed(XboxFail.NO_VIDEO)
         }
@@ -128,6 +154,7 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
     override fun stop() {
         stopped = true
         pending?.cancel(false)
+        closeStandby()
         closeSession()
         state = Ps5.Link.OFF
         connectedSince = 0
@@ -147,6 +174,44 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         val s = session
         session = null
         s?.close()
+    }
+
+    private fun closeStandby() {
+        val s = standby
+        standby = null
+        s?.close()
+    }
+
+    /**
+     * Xbox varoval, že relaci za [secs] s ukončí kvůli nečinnosti (hráč hraje ovladačem u konzole,
+     * přes nás nic nejde). Stará relace běží dál, napřed se založí nová a s prvním snímkem obraz
+     * převezme – titulky se nepřeruší. Nepovede-li se, naváže se znovu hned (bez čekání na vyhození).
+     */
+    private fun renew(s: Session, secs: Int) = post {
+        if (stopped || session !== s || standby != null) return@post
+        log("Xbox varuje před nečinností (konec za $secs s) – nové spojení napřed")
+        val n = Session()
+        standby = n
+        try {
+            n.open()
+        } catch (_: Closed) {
+            // zavřená během zakládání (zastavení, konec) – nic dalšího
+        } catch (e: Throwable) {
+            val f = (e as? XboxAccount.XboxException)?.fail ?: XboxFail.NETWORK
+            log("nové spojení napřed nevyšlo: ${f.name.lowercase()} ${(e.message ?: "").take(60)}")
+            if (standby === n) { standby = null; n.close() }
+            renewFailed(f)
+        }
+    }
+
+    /** Nová relace napřed nevyšla: stará stejně brzy skončí – navázat znovu hned. */
+    private fun renewFailed(f: XboxFail) {
+        if (stopped) return
+        if (session != null) {
+            closeSession()
+            state = Ps5.Link.CONNECTING
+            post { attempt() }
+        } else failed(f)
     }
 
     /** Jeden pokus o spojení (vlákno tp-xbox, smí blokovat). */
@@ -214,15 +279,44 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         d.retryInMs?.let { schedule(it) }
     }
 
-    /** Relace skončila (z kteréhokoli vlákna); platí jen pro aktuální relaci. */
+    /** Relace skončila (z kteréhokoli vlákna); platí jen pro aktuální relaci nebo relaci napřed. */
     private fun ended(s: Session, f: XboxFail) = post {
+        if (s === standby) {
+            standby = null
+            s.close()
+            log("nové spojení napřed skončilo (${f.name.lowercase()})")
+            renewFailed(f)
+            return@post
+        }
         if (session !== s) return@post
+        if (standby != null) {
+            // stará relace skončila dřív, než nová napřed převzala obraz – počkat na ni
+            session = null
+            s.close()
+            state = Ps5.Link.CONNECTING
+            log("staré spojení skončilo, čekám na nové")
+            return@post
+        }
         closeSession()
         failed(f)
     }
 
     private fun firstFrame(s: Session, at: Long) = post {
-        if (session !== s || stopped) return@post
+        if (stopped) return@post
+        if (s === standby) {
+            // nová relace napřed převzala obraz; starou zavřít (relaci na Xboxu jen, má-li jinou adresu)
+            standby = null
+            val old = session
+            session = s
+            if (old != null) old.close(remote = old.url != s.url)
+            log("nové spojení převzalo obraz")
+            state = Ps5.Link.CONNECTED
+            reason = null
+            if (connectedSince == 0L) connectedSince = at
+            retry.connected(at)
+            return@post
+        }
+        if (session !== s) return@post
         log("spojeno (obraz chodí)")
         state = Ps5.Link.CONNECTED
         reason = null
@@ -240,7 +334,8 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
         }
         private val res = Any()
         @Volatile private var stream: XboxAuth.Stream? = null
-        @Volatile private var url: String? = null
+        @Volatile var url: String? = null
+            private set
 
         private var egl: EglBase? = null
         private var adm: JavaAudioDeviceModule? = null
@@ -424,6 +519,10 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             val p = f.createPeerConnection(config, observer)
                 ?: throw XboxAccount.XboxException(XboxFail.ICE, "WebRTC")
             pc = p
+            // Zvuk hraje TV sama z HDMI: přijatý zvuk nepřehrávat a nic nenahrávat. Nabídka SDP se tím
+            // nemění (zvukový kanál v ní zůstává, jak ho Xbox čeká), jen se nespustí vlákno přehrávání.
+            try { p.setAudioPlayout(false) } catch (_: Throwable) { }
+            try { p.setAudioRecording(false) } catch (_: Throwable) { }
             for ((name, protocol) in XboxWire.CHANNELS) {
                 val ch = p.createDataChannel(name, DataChannel.Init().apply { ordered = true; this.protocol = protocol })
                     ?: throw XboxAccount.XboxException(XboxFail.ICE, "WebRTC")
@@ -590,6 +689,12 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             XboxMessages.reply(m)?.let { sendText("message", it) }
             if (m.type == "HandshakeAck") handshakeDone()
             if ((m.type == "TransactionStart" || m.type == "Message") && XboxMessages.isDisconnect(m)) {
+                val idle = XboxMessages.idleWarningSeconds(m)
+                if (idle != null) {
+                    // jen varování („za N s vyhodím“) – relace ještě běží, titulky jdou dál
+                    renew(this, idle)
+                    return
+                }
                 log("Xbox ukončil spojení po ${XboxWire.minutesSince(iceConnectedAt, uptime())} min")
                 ended(this, XboxFail.KICKED)
             }
@@ -640,6 +745,8 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
                 log("první snímek ${buffer.width}x${buffer.height} (${buffer.javaClass.simpleName}${if (gpu) "" else ", bez GPU"})")
                 firstFrame(this, now)
             }
+            // nová relace napřed (staré ještě běží): obraz zatím nečíst, převezme ho po prvním snímku
+            if (session !== this) return
             // čtečka ještě nevzala předchozí kopii, nebo snímek nechce → nepřevádět
             val busy = synchronized(frameLock) { pendingFrame != null }
             if (busy || !reader.wantsFrame()) { reader.frameSkipped(); return }
@@ -695,8 +802,11 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
 
         // ---------------- konec ----------------
 
-        /** Zavřít relaci (opakovatelné, z kteréhokoli vlákna). */
-        fun close() {
+        /**
+         * Zavřít relaci (opakovatelné, z kteréhokoli vlákna). [remote] false = relaci na Xboxu nerušit
+         * (nová relace napřed dostala tutéž adresu).
+         */
+        fun close(remote: Boolean = true) {
             if (!closed.compareAndSet(false, true)) return
             gathered.countDown()
             // časovače (zpětná vazba, klíčový snímek, keepalive) a čtečka snímků už nic nespustí
@@ -705,7 +815,7 @@ class XboxLink(ctx: Context, private val consoleId: String, private val reader: 
             Thread({
                 val u = url
                 val s = stream
-                if (u != null && s != null) {
+                if (remote && u != null && s != null) {
                     try { XboxAccount.http("DELETE", u, null, headers = XboxAccount.gssvHeaders(s)) } catch (_: Exception) { }
                 }
                 // pořadí je důležité – jinak nativní knihovna padá
