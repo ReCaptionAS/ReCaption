@@ -24,8 +24,11 @@ import kotlin.math.min
 /**
  * @param softwareFirst nejdřív softwarový dekodér (zkouška): televize Philips mají nejspíš hardwarový dekodér společný se vstupem HDMI –
  *   dokud ho drží aplikace, zůstane po návratu do hry obraz z HDMI černý (jen zvuk) a pomůže až restart konzole.
+ * @param gentle šetrný režim pro slabší TV ([Prefs.gentleTv]): softwarový dekodér napřed (jako [softwareFirst]) a když
+ *   by zbyl jen hardwarový, uvolní se při odchodu z aplikace ([releaseFor]) – Sony KD-55XF7596 se při přepnutí na HDMI restartovala.
  */
-class StreamReader(private val width: Int, private val height: Int, private val softwareFirst: Boolean = false) {
+class StreamReader(private val width: Int, private val height: Int, private val softwareFirst: Boolean = false,
+                   private val gentle: Boolean = false) {
 
     companion object {
         private const val TAG = "TestPreklad"
@@ -34,6 +37,8 @@ class StreamReader(private val width: Int, private val height: Int, private val 
         private const val MENU_MIN_W = 1280
         /** Jak dlouho po výměně dekodéru čekat na klíčový snímek (pak dekódovat dál jako dřív). */
         private const val KEY_WAIT_MS = 5000L
+        /** Šetrný režim: jak dlouho po odchodu z aplikace nechat hardwarový dekodér TV, než se vstup HDMI ustálí. */
+        const val GENTLE_HOLD_MS = 6000L
         /** Jak dlouho čekat, než se starý dekodér zastaví (hlášení UEWM-EJXQ: MediaCodec.stop() se na TV Philips nevrátil). */
         private const val CLOSE_WAIT_MS = 2000L
         /**
@@ -70,6 +75,37 @@ class StreamReader(private val width: Int, private val height: Int, private val 
         private set
     private var needKeySince = 0L
     private var keySkipped = 0
+
+    /** Šetrný režim: hardwarový dekodér je uvolněný pro TV do této doby (uptime ms, 0 = ne), viz [releaseFor]. */
+    @Volatile private var heldUntil = 0L
+    /** Kdy se dekodér naposledy uvolnil (pro hlídání spojení – snímky mezitím nechodí záměrně). */
+    @Volatile private var heldAt = 0L
+
+    /** Běží softwarový dekodér (ten TV pro obraz z HDMI nepotřebuje)? */
+    val softwareDecoder: Boolean get() = isSoftware(decoderName)
+
+    /** Dekodér se v posledních [ms] záměrně uvolnil – hlídání spojení nemá kvůli chybějícím snímkům nic obnovovat. */
+    fun heldRecently(now: Long, ms: Long = 20_000L): Boolean = heldAt > 0 && now - heldAt < ms
+
+    /**
+     * Šetrný režim: uvolní hardwarový dekodér na [ms] (aplikace jde do pozadí, TV nejspíš přepíná na vstup HDMI a svou
+     * video cestu potřebuje sama). Pak si ho čtení vezme znovu a počká na klíčový snímek ([needKey]). Softwarový
+     * dekodér se nechá být. Běží na vlastním vlákně – volá se z hlavního.
+     */
+    fun releaseFor(ms: Long, why: String) {
+        try {
+            closer.execute {
+                synchronized(codecLock) {
+                    if (codec == null || softwareDecoder) return@synchronized
+                    val name = decoderName
+                    closeCodec()
+                    val now = SystemClock.uptimeMillis()
+                    heldUntil = now + ms; heldAt = now
+                    tp("DEC|šetrný režim: hardwarový dekodér $name uvolněn na ${ms / 1000} s ($why)")
+                }
+            }
+        } catch (_: Throwable) {}
+    }
 
     private val frameLock = Any()
     private var yBuf = ByteArray(0)
@@ -307,6 +343,8 @@ class StreamReader(private val width: Int, private val height: Int, private val 
                 pts = 0
                 fedAtOpen = fed; decodedAtOpen = decoded
                 if (tried.isNotEmpty()) Log.i(TAG, "dekodér: nešlo $tried→ jde $decoderName")
+                if (gentle) tp(if (isSoftware(decoderName)) "DEC|šetrný režim: softwarový dekodér $decoderName"
+                    else "DEC|šetrný režim: softwarový dekodér nejde, hardwarový $decoderName (při odchodu z aplikace se uvolní)")
                 return
             } catch (e: Exception) {
                 last = e
@@ -347,6 +385,12 @@ class StreamReader(private val width: Int, private val height: Int, private val 
         val key = cz.recaption.core.H264.IDR in types
         if (header == null || cz.recaption.core.H264.SPS in types) header = buf
         fed++
+        if (heldUntil > 0) {
+            // šetrný režim: dekodér patří chvíli TV (přepnutí na HDMI); snímky jen počítat, pak znovu od klíčového
+            if (SystemClock.uptimeMillis() < heldUntil) return true
+            heldUntil = 0
+            waitForKey("šetrný režim, vstup HDMI ustálen")
+        }
         if (needKey) {
             val waited = android.os.SystemClock.elapsedRealtime() - needKeySince
             if (!key && waited < KEY_WAIT_MS) { keySkipped++; return true }
