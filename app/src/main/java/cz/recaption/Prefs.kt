@@ -253,8 +253,14 @@ object Prefs {
      */
     fun sporicLuna(c: Context) = bool(c, "sporic_luna", true)
     fun setSporicLuna(c: Context, v: Boolean) = setBool(c, "sporic_luna", v)
-    /** 0 vypnuto, 1 nehybné plátno, 2 plátno s měnícím se pixelem (LG only, Samsung ho ignoruje). */
+    /**
+     * 0 vypnuto, 1 nehybné plátno, 2 plátno s měnícím se pixelem (LG only, Samsung ho ignoruje). Kdo volbu nikdy neměnil
+     * ([sporicVideoDefault]), tomu ho od aplikace v TV 1.6.12 zapne TV LG s webOS 4 a novějším sama (přání majitele
+     * 29. 11. 2026, výslovná výjimka ze zásady „nové chování výchozí vypnuto“ – na webOS 3.5 se spořič při hře nespouští).
+     */
     fun sporicVideo(c: Context): Int = p(c).getInt("sporic_video", 0).coerceIn(0, 2)
+    /** Video proti spořiči nikdo nezměnil – rozhodne TV podle verze webOS (`sporicVychozi` v [cz.recaption.core.TvSettings.message]). */
+    fun sporicVideoDefault(c: Context): Boolean = !p(c).contains("sporic_video")
     fun setSporicVideo(c: Context, v: Int) = p(c).edit().putInt("sporic_video", v.coerceIn(0, 2)).apply()
 
     /**

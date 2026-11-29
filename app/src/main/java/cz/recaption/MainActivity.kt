@@ -3750,7 +3750,9 @@ class MainActivity : Activity() {
         add(tagged(ui.settingRow(t("sp_luna"), onOff(Prefs.sporicLuna(this))) {
             Prefs.setSporicLuna(this, !Prefs.sporicLuna(this)); applyToService(); render(true)
         }, "sporicluna"), 8)
-        val sv = Prefs.sporicVideo(this)
+        // bez vlastní volby rozhoduje TV podle verze webOS (4+ = měnící se pixel) – řádek ukáže, co TV udělá
+        val sv = if (Prefs.sporicVideoDefault(this)) TvSender.lastSeen?.announce.let { a -> cz.recaption.core.TvSettings.sporicVideoFor(a?.system, a?.version) }
+            else Prefs.sporicVideo(this)
         val modes = listOf(t("off"), t("sp_video_1"), t("sp_video_2"))
         add(tagged(ui.settingRow(t("sp_video"), modes[sv]) {
             choose(t("sp_video"), modes, sv) { i -> Prefs.setSporicVideo(this, i); applyToService(); render(true) }
