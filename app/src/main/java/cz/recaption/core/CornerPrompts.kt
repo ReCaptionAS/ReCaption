@@ -130,6 +130,10 @@ object CornerPrompts {
      * kolem písma s malým okrajem (od 1.4.2; dřív 0,45 = skoro celý rozestup). „Přes položky“ dál 0,45, ať zakryje originál.
      */
     const val BOX_HALF = 0.31f
+    /** Mezera mezi překladem a originální položkou (zlomek šířky; od 1.4.2 blíž – hlášení HHUF-5EKR, dřív 0,012). */
+    const val BESIDE_GAP = 0.005f
+    /** Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“). */
+    const val BESIDE_DOWN = 0.07f
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
     val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
@@ -400,10 +404,12 @@ object CornerPrompts {
             // začátku – originál i s ikonou zůstane vidět, překlad žlutě. Dřív řádky nad seznamem (překrývaly se s ním).
             v.items.map { it ->
                 val icon = spec != null && compact(it.text) in spec.iconLeftKeys
-                val r = (it.left - 0.012f - (if (icon) ICON_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
+                val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
-                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), it.center - BOX_HALF * step, r, it.center + BOX_HALF * step)
+                // o kousek níž: verzálky sedí nad středem řádku textu (bez dolních dotahů), střed rámečku čtečky je výš než střed písmen
+                val cy = it.center + BESIDE_DOWN * step
+                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), cy - BOX_HALF * step, r, cy + BOX_HALF * step)
             }
         } else {
             val r = minOf(1f, v.right + 0.003f)

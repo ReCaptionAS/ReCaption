@@ -90,15 +90,22 @@ object PhoneCard {
         val head = lines.filter { header(it.text) != null && it.right - it.left < fullW * 0.25f }.minByOrNull { it.top } ?: return null
         if (!light(head)) return null
         val h = (head.bottom - head.top).coerceAtLeast(1)
-        val rows = lines.filter { l ->
+        val rows0 = lines.filter { l ->
             l !== head && l.top >= head.bottom - h / 4 && l.left >= head.left - h && l.left <= head.left + h * 4 &&
                 l.right <= head.left + fullW * 0.25f && l.text.count { it.isLetter() } >= 2 && light(l)
         }.sortedBy { it.top }
-        if (rows.size < 2) return null
+        if (rows0.size < 2) return null
         val items = ArrayList<MutableList<MenuLine>>()
         // krok mezi řádky jedné položky: u natočeného telefonu (chůze) jsou rámečky řádků vyšší a mezery mezi položkami
         // z nich nejsou vidět (dávka 6RKU-RZW3 #0010 – dvě upozornění se slila) – další položka = krok o polovinu delší
-        val steps = rows.zipWithNext { a, b -> b.top - a.top }.filter { it > 0 }
+        // jen kroky aspoň 0,6 řádku: kousek ikony / fotky kontaktu přečtený jako řádek ve stejné výšce dával krok pár bodů a každý
+        // řádek pak byl samostatná položka („Mia“ | „Call“ – dávka HHUF-5EKR, 1.4.2)
+        val rowH = rows0.map { it.bottom - it.top }.sorted()[rows0.size / 2]
+        // úlomek ve stejné výšce jako delší řádek (kousek fotky kontaktu vedle jména) do položky nepatří
+        val rows = rows0.filter { l -> rows0.none { o -> o !== l && o.text.trim().length > l.text.trim().length &&
+            // stejná výška = středy blíž než třetina řádku (sousední řádky téže položky mají středy aspoň ~0,6 řádku od sebe)
+            kotlin.math.abs(o.top + o.bottom - l.top - l.bottom) / 2f < minOf(o.bottom - o.top, l.bottom - l.top) / 3f } }
+        val steps = rows.zipWithNext { a, b -> b.top - a.top }.filter { it > rowH * 0.6f }
         val step = steps.minOrNull() ?: 0
         for (l in rows) {
             val prev = items.lastOrNull()?.last()
@@ -132,7 +139,29 @@ object PhoneCard {
         if (t.lowercase().replace(" ", "") in PhoneScreen.apps) return t
         // účet v sociální síti (@jméno) zůstává; nadpis seznamu „Název (N)“ = pevný překlad názvu a počet
         if (PhoneScreen.handle(t) != null && ' ' !in t) return t
-        header(t)?.let { (name, n) -> return spec?.word(lang, name)?.let { "$it ($n)" } }
-        return spec?.word(lang, t)
+        header(t)?.let { (name, n) -> return (spec?.word(lang, name) ?: label(name, lang))?.let { "$it ($n)" } }
+        return spec?.word(lang, t) ?: label(t, lang)
     }
+
+    /**
+     * Popisky upozornění v telefonu (druh upozornění pod jménem: „Call“, „Missed call“, název karty „Reminders“) – jsou to
+     * popisky, ne rozkazy (od 1.4.2, hlášení HHUF-5EKR: „Call“ se přeložilo jako „Zavolej“ místo „Hovor“). Obecná slova
+     * telefonu, ne data hry; česky a slovensky pevně, ostatní jazyky přeloží překladač.
+     */
+    private val LABELS: Map<String, Map<String, String>> = mapOf(
+        "cs" to mapOf("call" to "Hovor", "missed call" to "Zmeškaný hovor", "incoming call" to "Příchozí hovor",
+            "outgoing call" to "Odchozí hovor", "voicemail" to "Hlasová zpráva", "message" to "Zpráva", "new message" to "Nová zpráva",
+            "messages" to "Zprávy", "reminder" to "Připomínka", "reminders" to "Připomínky", "notification" to "Oznámení",
+            "notifications" to "Oznámení", "photo" to "Fotka", "video" to "Video", "location" to "Poloha", "email" to "E-mail",
+            "contact" to "Kontakt", "contacts" to "Kontakty"),
+        "sk" to mapOf("call" to "Hovor", "missed call" to "Zmeškaný hovor", "incoming call" to "Prichádzajúci hovor",
+            "outgoing call" to "Odchádzajúci hovor", "voicemail" to "Hlasová správa", "message" to "Správa", "new message" to "Nová správa",
+            "messages" to "Správy", "reminder" to "Pripomienka", "reminders" to "Pripomienky", "notification" to "Upozornenie",
+            "notifications" to "Upozornenia", "photo" to "Fotka", "video" to "Video", "location" to "Poloha", "email" to "E-mail",
+            "contact" to "Kontakt", "contacts" to "Kontakty"),
+    )
+
+    /** Pevný překlad popisku upozornění ([LABELS]), nebo null. */
+    fun label(text: String, lang: Lang): String? =
+        LABELS[lang.code]?.get(text.trim().trimEnd('.').lowercase().replace(Regex("\\s+"), " "))
 }

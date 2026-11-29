@@ -233,6 +233,23 @@ data class MenuView(
 }
 
 object GameMenu {
+    /**
+     * Tentýž text menu, jen přečtený s drobnou chybou čtečky („The language of the UI.“ / „…of the Ul.“ / „…of the UI,“) –
+     * od 1.4.2 se pak ukázaný překlad nemění (hlášení HHUF-5EKR: popis volby Jazyk se střídal „Jazyk uživatelského
+     * rozhraní“ / „Jazyk Ul“ pořád dokola, každé čtení se přeložilo znovu). Porovnává se bez interpunkce a mezer,
+     * s l/I/1 a O/0 jako stejnými znaky; rozdíl nejvýš 1 znak na 20 (aspoň 1), u textu pod 12 znaků žádný.
+     */
+    fun sameText(a: String?, b: String?): Boolean {
+        if (a == b) return true
+        if (a == null || b == null) return false
+        fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }.map { when (it) { 'l', '1', '|' -> 'i'; '0' -> 'o'; else -> it } }.joinToString("")
+        val x = norm(a); val y = norm(b)
+        if (x == y) return true
+        // krátký text (název, číslo volby) jen úplně stejný – „Volume 1“ / „Volume 2“ jsou dvě různé volby
+        if (x.isEmpty() || y.isEmpty() || maxOf(x.length, y.length) < 12) return false
+        return TextLogic.levenshtein(x, y) <= maxOf(1, maxOf(x.length, y.length) / 20)
+    }
+
     /** Kolik položek / záložek musí být vidět, aby to bylo menu (ne náhodné slovo „Map“ ve hře). */
     const val MIN_ITEMS = 3
     /** Značka vybrané položky – „»“ je v každém písmu (šipku ▸ televize LG neuměla, byl čtvereček). */

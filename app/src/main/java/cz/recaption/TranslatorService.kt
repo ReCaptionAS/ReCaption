@@ -1091,6 +1091,10 @@ class TranslatorService : Service() {
     private val menuWords = HashMap<String, String>()
     /** Nastavení hry: popis vybrané volby je ve vlastním okně (od 0.97.58) – co v něm je. */
     private var menuDescKey = ""
+    /** Co se v popisu menu naposledy ukázalo (anglicky) – drobná jiná čtení téhož popisu se znovu nepřekládají. */
+    private var menuDescTitle: String? = null
+    private var menuDescText: String? = null
+    private var menuDescList = ""
     /** Tlačítka v patičce Nastavení, která jsou teď přeložená („RESTORE ALL|BACK“; prázdné = nic). */
     private var menuFooterKey = ""
     /** Jas pásů seznamu voleb Nastavení ([cz.recaption.core.GameMenu.WATCH]) – změna = číst hned. */
@@ -1202,8 +1206,14 @@ class TranslatorService : Service() {
         if (gen != menuGen) return false
         if (view.kind == "settings" || view.kind == "photo") {
             // popis zvlášť ve vlastním okně přes anglický popis (od 0.97.58; Fotostudio pod popisem, od 0.97.139)
+            // tentýž popis jen jinak přečtený („UI.“ / „Ul.“) – ukázaný překlad zůstává (od 1.4.2, hlášení HHUF-5EKR)
+            if (menuDescKey.isNotEmpty() && view.descKey + "#" + view.listKey2 != menuDescKey && view.listKey2 == menuDescList &&
+                cz.recaption.core.GameMenu.sameText(view.title, menuDescTitle) && cz.recaption.core.GameMenu.sameText(view.description, menuDescText)) {
+                menuDescKey = view.descKey + "#" + view.listKey2
+            }
             if (view.descKey + "#" + view.listKey2 != menuDescKey) {
                 menuDescKey = view.descKey + "#" + view.listKey2
+                menuDescTitle = view.title; menuDescText = view.description; menuDescList = view.listKey2
                 val box = view.descBox
                 if (box == null || (view.title == null && view.description == null)) ov.hideMenuDesc()
                 else {
