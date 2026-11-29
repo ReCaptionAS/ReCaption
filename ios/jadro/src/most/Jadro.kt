@@ -18,6 +18,7 @@ import cz.recaption.core.Natural
 import cz.recaption.core.ObjectiveImperative
 import cz.recaption.core.ObjectiveTracker
 import cz.recaption.core.OcrBlock
+import cz.recaption.core.SupportPayment
 import cz.recaption.core.OcrLine
 import cz.recaption.core.OfflinePrep
 import cz.recaption.core.PhoneLogin
