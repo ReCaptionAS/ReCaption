@@ -158,6 +158,59 @@ object ObjectiveImperative {
         return tr.substring(0, m.range.first) + acc + m.groupValues[1]
     }
 
+    /** Tituly před jménem postavy („Pick up Dr. Bill“) – skloňuje se jen jméno za nimi. */
+    private val TITLES = setOf("dr.", "dr", "mr.", "mr", "mrs.", "mrs", "ms.", "ms", "miss", "officer", "uncle", "aunt", "detective", "agent", "coach", "doc")
+
+    private val DRIVE = Regex("^drive( up| back| over)? to\\b")
+    /** Rozkaz na začátku překladu (první slovo, i se zvratným „se“ / „si“). */
+    private val FIRST_VERB = Regex("^\\s*(\\p{L}+)(\\s+(?:se|si))?")
+    /** „autem“ hned za slovesem – u „Jeď“ navíc („Přijď autem do kanceláře“ → „Jeď do kanceláře“). */
+    private val BY_CAR = Regex("^(\\s+)(autem|autom)\\b\\s*", RegexOption.IGNORE_CASE)
+
+    /**
+     * Sloveso podle anglického úkolu, kde ho offline překladač plete (od 1.4.2, hlášení WPUF-PCK3, cs/sk):
+     *  - „Drive (up / back / over) to …“ = jet: „Přijď autem do kanceláře“ → „Jeď do kanceláře“ (jen česky – slovensky zatím
+     *    bez skutečného výstupu překladače beze změny),
+     *  - „Pick up <osoba>“ = vyzvednout: „Zavolej Dr. Billa“ → „Vyzvedni Dr. Billa“ (sk „Vyzdvihni“); „Pick up <věc>“ = sebrat
+     *    („Seber balíček“, sk „Zober“). Osoba = jméno s velkým písmenem (i s titulem Dr. / Mr.), věc = s členem nebo malým písmenem.
+     * Ostatní úkoly („Go to“, „Head to“, „Return to“, „Get to“) beze změny.
+     */
+    fun verbs(en: String, tr: String, lang: Lang): String {
+        if (lang !in LANGS || tr.isBlank()) return tr
+        val low = en.trim().lowercase()
+        val verb: String = when {
+            DRIVE.containsMatchIn(low) -> if (lang == Lang.CS) "Jeď" else return tr
+            low.startsWith("pick up ") -> {
+                val obj = en.trim().substring(8).trim().trimEnd('.', '!')
+                val first = obj.substringBefore(' ')
+                val person = obj.isNotEmpty() && first.lowercase() !in ARTICLES &&
+                    (first.lowercase() in TITLES || first.first().isUpperCase())
+                when {
+                    person && lang == Lang.SK -> "Vyzdvihni"
+                    person -> "Vyzvedni"
+                    lang == Lang.SK -> "Zober"
+                    else -> "Seber"
+                }
+            }
+            else -> return tr
+        }
+        val m = FIRST_VERB.find(tr) ?: return tr
+        var rest = tr.substring(m.range.last + 1)
+        if (verb == "Jeď") BY_CAR.find(rest)?.let { rest = it.groupValues[1] + rest.substring(it.range.last + 1) }
+        return verb + rest
+    }
+
+    /** „Pick up Dr. Bill“ → jméno za titulem ve 4. pádě („Dr. Billa“), stejná pravidla jako [accusative]. */
+    fun accusativeTitled(en: String, tr: String, lang: Lang, female: (String) -> Boolean?): String {
+        if (lang !in LANGS) return tr
+        val t = en.trim().trimEnd('.', '!')
+        val low = t.lowercase()
+        val verb = ACC.firstOrNull { low.startsWith("$it ") } ?: return tr
+        val parts = t.substring(verb.length).trim().split(' ')
+        if (parts.size != 2 || parts[0].lowercase() !in TITLES || parts[1].isEmpty() || !parts[1].first().isUpperCase()) return tr
+        return accusative("$verb ${parts[1]}", tr, lang, female)
+    }
+
     private val LEAVE_CS = Regex("^(Odejdi|Odejděte|Nech|Opusťte|Opusť|Odjeď|Vypadni)(\\s+(?:z|ze)\\b)?", RegexOption.IGNORE_CASE)
     private val LEAVE_SK = Regex("^(Odíď|Odíďte|Nechaj|Opusťte|Opusti|Odíďte)(\\s+(?:z|zo)\\b)?", RegexOption.IGNORE_CASE)
 

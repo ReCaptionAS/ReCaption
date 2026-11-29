@@ -1453,6 +1453,23 @@ class TranslatorService : Service() {
         cornerJob = sideLaunch(cz.recaption.core.SideReads.CORNER, now) { checkCorner(ov) }
     }
 
+    /**
+     * Růžové kolečko mise před textem položky (od 1.4.2, hlášení 4SPA-GUME): barva úseku vlevo od položky u nejbližšího
+     * snímku (čtečka barev jako u jmen – jen malý obdélník na položku), nejvýš 400 ms; bez odpovědi = bez kolečka.
+     */
+    private suspend fun withCornerMarks(v: cz.recaption.core.CornerView): cz.recaption.core.CornerView {
+        val r = reader ?: return v
+        val got = v.items.map { item ->
+            val w = cz.recaption.core.CornerPrompts.markWindow(item)
+            val d = kotlinx.coroutines.CompletableDeferred<Int?>()
+            r.requestColor(StreamReader.ColorRequest("roh", w[0].coerceIn(0f, 1f), w[1].coerceIn(0f, 1f), w[2].coerceIn(0f, 1f), w[3].coerceIn(0f, 1f)) { rgb, _ -> d.complete(rgb) })
+            d
+        }
+        val colors = withTimeoutOrNull(400) { got.map { it.await() } } ?: return v
+        if (colors.none { cz.recaption.core.CornerPrompts.isMark(it) }) return v
+        return v.copy(items = v.items.mapIndexed { i, it -> it.copy(mark = cz.recaption.core.CornerPrompts.isMark(colors[i])) })
+    }
+
     /** Otisk výřezu vpravo dole: políčka ikon ([cz.recaption.core.CornerPrompts.GATE]) a dvě políčka textu vlevo od každé. */
     private val CORNER_PRINT: List<FloatArray> = cz.recaption.core.CornerPrompts.GATE.let { g ->
         g + g.flatMap { listOf(floatArrayOf(0.80f, it[1], 0.88f, it[3]), floatArrayOf(0.88f, it[1], 0.96f, it[3])) }
@@ -1475,7 +1492,8 @@ class TranslatorService : Service() {
         }
         // od 1.0.05 bez hledání ikon tlačítek v obraze: překlad je vlevo vedle originálu a ikona hry je vidět (přání majitele –
         // rychlost a ikony nebyly vždy přesné); ikony z textu (L1, R2) a výchozí ikony položek zůstávají v datech
-        val read = cz.recaption.core.CornerPrompts.read(lines, crop.fullW, crop.fullH, spec)
+        val read = cz.recaption.core.CornerPrompts.read(lines, crop.fullW, crop.fullH, spec)?.let { withCornerMarks(it) }
+        if (paused || gen != cornerGen) return
         val (view, changed) = tracker.update(read, spec.layout)
         if (!changed) return
         if (view == null) {
@@ -1487,7 +1505,7 @@ class TranslatorService : Service() {
         val l = lang
         val texts = view.items.map { item ->
             // verzálkami jako ve hře (od 0.97.124, přání majitele)
-            val tr = (spec.word(l, item.text) ?: menuTranslate(cz.recaption.core.CornerPrompts.titleCase(item.text))).uppercase(java.util.Locale.forLanguageTag(l.code))
+            val tr = (spec.word(l, item.text) ?: cz.recaption.core.CornerPrompts.action(l, item.text) ?: menuTranslate(cz.recaption.core.CornerPrompts.titleCase(item.text))).uppercase(java.util.Locale.forLanguageTag(l.code))
             cz.recaption.core.CornerPrompts.line(tr, item) to item.dim
         }
         if (paused || gen != cornerGen) return
@@ -1498,7 +1516,8 @@ class TranslatorService : Service() {
         collectTexts(cz.recaption.core.LineBank.ROH, view.items.map { it.text })
         tp("CORNER|show|" + view.items.joinToString(",") { it.text + (if (it.suffix.isEmpty()) "" else " " + it.suffix) } +
             "|seda=" + view.items.count { it.dim } + "|step=" + String.format(java.util.Locale.ROOT, "%.3f", view.step) +
-            "|ikony=" + view.items.joinToString(",") { it.icon ?: "-" })
+            "|ikony=" + view.items.joinToString(",") { it.icon ?: "-" } +
+            (if (view.items.any { it.mark }) "|kolecko=" + view.items.joinToString(",") { if (it.mark) "1" else "0" } else ""))
     }
 
     // ---------------- pokyny u předmětů „□ OPEN DOOR“, od 0.97.88) ----------------
@@ -2657,8 +2676,11 @@ class TranslatorService : Service() {
                     }
                     if (remembered == null && fromDeepl != null) objMemory.put(pair, ch.text, fromDeepl.joinToString(" ") { it.body }.trim())
                     val segs = fromDeepl ?: offline
-                    val text = cz.recaption.core.ButtonIcons.bare(cz.recaption.core.ObjectiveImperative.leave(ch.text,
-                        cz.recaption.core.ObjectiveImperative.accusative(ch.text, segs.joinToString(" ") { it.body }.trim(), lang) { cast[it] }, lang))
+                    // sloveso podle anglického úkolu („Drive to“ = Jeď, „Pick up <osoba>“ = Vyzvedni – od 1.4.2, hlášení WPUF-PCK3)
+                    val oi = cz.recaption.core.ObjectiveImperative
+                    val joined = segs.joinToString(" ") { it.body }.trim()
+                    val text = cz.recaption.core.ButtonIcons.bare(oi.leave(ch.text, oi.verbs(src,
+                        oi.accusativeTitled(src, oi.accusative(ch.text, joined, lang) { cast[it] }, lang) { cast[it] }, lang), lang))
                     if (text.isEmpty() || seq != objectiveSeq || overlay !== ov) return@launch
                     tp("OBJ|tr|" + text.take(60))
                     // barvy ještě nejsou → hned bez nich (úkol se kvůli barvám nezdrží), obarví se, až přijdou

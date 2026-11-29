@@ -67,7 +67,7 @@ object TextLogic {
     private val LOWER_I = Regex("(?<![A-Za-z'])i(?=$|[^A-Za-z]|'(?:m|ll|ve|d)\\b)")
     private val MARKS = Regex("\\p{M}+")
     private val CAPTION_PART = Regex("^(.*?)(\\[[^\\]]+])(.*)$")
-    private val NAME_COLON = Regex("^[A-Z][a-z][A-Za-z'.\\-]{0,20}(?: [A-Z][a-z][A-Za-z'.\\-]{0,20}){0,2}:")
+    private val NAME_COLON = Regex("^[A-Z][a-z][A-Za-z'.\\-]{0,20}(?: (?:& )?[A-Z][a-z][A-Za-z'.\\-]{0,20}){0,2}:")
 
     /**
      * Nápisy z cedulí slité s popiskem zvuku na jednom řádku (od 0.97.137, dávka KJ7U-2FHD: „D [car door opens, closes]
@@ -89,15 +89,15 @@ object TextLogic {
 
     // "Marek: We need money." / "Uncle Bob: ..." / "Anna-Marie: ..." (max 3 slova, každé s velkým písmenem)
     // Mezera za dvojtečkou není povinná (OCR ji někdy vynechá), ale pak musí následovat písmeno nebo uvozovka.
-    private val SPEAKER = Regex("^([A-Z][A-Za-z'.\\-]{0,20}(?: [A-Z][A-Za-z'.\\-]{0,20}){0,2}):\\s*((?=[A-Za-z\"'(.\\[]).+)$")
+    private val SPEAKER = Regex("^([A-Z][A-Za-z'.\\-]{0,20}(?: (?:& )?[A-Z][A-Za-z'.\\-]{0,20}){0,2}):\\s*((?=[A-Za-z\"'(.\\[]).+)$")
     // "Kael says: …" / "Kael says; …" (Diablo IV) – jméno a „says“
-    private val SPEAKER_SAYS = Regex("^([A-Z][A-Za-z'.\\-]{0,20}(?: [A-Z][A-Za-z'.\\-]{0,20}){0,2}) says[:;]\\s*(.+)$")
+    private val SPEAKER_SAYS = Regex("^([A-Z][A-Za-z'.\\-]{0,20}(?: (?:& )?[A-Z][A-Za-z'.\\-]{0,20}){0,2}) says[:;]\\s*(.+)$")
     // "[Marek] We need money." – jméno v hranatých závorkách
     // (od 0.97.116 aspoň jedno slovo s velkým písmenem – „[laughs] You know!“ je popisek zvuku, ne mluvčí, viz [Captions];
     // „[old Kessler]“ s přečteným malým písmenem dál mluvčí)
     private val SPEAKER_BRACKET = Regex("^\\[(?=[^\\]]*\\b[A-Z])([A-Za-z][A-Za-z'.\\- ]{0,30})]\\s*(.+)$")
     // samotné jméno na řádku ("MAREK:" nebo "[Marek]"), text je až na dalším řádku
-    private val SPEAKER_ONLY = Regex("^(?:[A-Z][A-Za-z'.\\-]{0,20}(?: [A-Z][A-Za-z'.\\-]{0,20}){0,2}:|\\[(?=[^\\]]*\\b[A-Z])[A-Za-z][A-Za-z'.\\- ]{0,30}])$")
+    private val SPEAKER_ONLY = Regex("^(?:[A-Z][A-Za-z'.\\-]{0,20}(?: (?:& )?[A-Z][A-Za-z'.\\-]{0,20}){0,2}:|\\[(?=[^\\]]*\\b[A-Z])[A-Za-z][A-Za-z'.\\- ]{0,30}])$")
     // jedno slovo jako celá replika: "Wait", "RUN" (první písmeno velké, zbytek malý, nebo celé velké)
     private val SINGLE_WORD = Regex("^(?:[A-Z][a-z]{2,}|[A-Z]{3,})[.!?…,]*$")
 
@@ -507,7 +507,7 @@ object TextLogic {
     }
 
     /** „Stranger:“, „Old Man:“ i přečtené s chybou – slovo/slova s velkým písmenem a dvojtečka na začátku. */
-    private val SPEAKERISH = Regex("^[A-Z][\\p{L}.'’ -]{0,30}:")
+    private val SPEAKERISH = Regex("^[A-Z][\\p{L}.'’ &-]{0,30}:")
     /** Spojky a slova, kterými v titulcích začíná pokračování věty na dalším řádku. */
     private val CONTINUATIONS = setOf("and", "or", "but", "so", "because", "cause", "then", "that", "which", "who", "to", "of", "with", "for")
 

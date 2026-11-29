@@ -52,6 +52,11 @@ data class CornerItem(
     val text: String, val suffix: String, val dim: Boolean, val known: Boolean,
     val left: Float, val top: Float, val right: Float, val bottom: Float,
     val icon: String? = null,
+    /**
+     * Vlevo před textem je značka hry – růžové kolečko u jména postavy při misi (od 1.4.2, hlášení 4SPA-GUME; čtečka ho
+     * nepřečte, pozná se z barvy – [CornerPrompts.markWindow], [CornerPrompts.isMark]). Překlad pak začíná až za ním.
+     */
+    val mark: Boolean = false,
 ) {
     val center: Float get() = (top + bottom) / 2f
 }
@@ -73,7 +78,7 @@ data class CornerView(val items: List<CornerItem>, val step: Float, val top: Flo
     val key: String get() = items.joinToString("|") { it.text + (if (it.suffix.isEmpty()) "" else " " + it.suffix) + (if (it.dim) "~" else "") }
 
     /** Ikony tlačítek po položkách (jen na porovnání). */
-    val iconKey: String get() = items.joinToString("|") { it.icon ?: "" }
+    val iconKey: String get() = items.joinToString("|") { (it.icon ?: "") + (if (it.mark) "*" else "") }
 
     /** Položky bez ikony z textu doplní [find] (ikona z obrazu, [ButtonIcons.find]); null = nevíme. */
     fun withIcons(find: (CornerItem) -> String?): CornerView =
@@ -134,6 +139,25 @@ object CornerPrompts {
     const val BESIDE_GAP = 0.005f
     /** Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“). */
     const val BESIDE_DOWN = 0.07f
+    /**
+     * Šířka růžového kolečka mise před textem položky i s mezerou (zlomek šířky; dávka 4SPA-GUME, 1280×720: kolečko
+     * x 1168–1181, text od 1191 – překlad začíná o tolik víc vlevo, ať značku nezakryje).
+     */
+    const val MARK_LEFT = 0.019f
+
+    /** Kde hledat kolečko ([CornerItem.mark]): úsek vlevo od textu položky ve výšce jejího středu (zlomky obrazu). */
+    fun markWindow(it: CornerItem): FloatArray =
+        floatArrayOf(it.left - 0.022f, it.center - 0.005f, it.left - 0.004f, it.center + 0.005f)
+
+    /**
+     * Je barva z úseku [markWindow] (barva písma / značky – [NameColor.fromSamples]) růžové kolečko? Sytě růžová (na snímcích
+     * 4SPA-GUME R 230–255, G 100–120, B 170–205); tráva, beton ani bílé písmo takové nejsou. null = bez barvy.
+     */
+    fun isMark(rgb: Int?): Boolean {
+        if (rgb == null) return false
+        val r = (rgb shr 16) and 0xFF; val g = (rgb shr 8) and 0xFF; val b = rgb and 0xFF
+        return r >= 190 && b >= 130 && r - g >= 80 && b - g >= 35
+    }
     /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
     val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
@@ -404,7 +428,7 @@ object CornerPrompts {
             // začátku – originál i s ikonou zůstane vidět, překlad žlutě. Dřív řádky nad seznamem (překrývaly se s ním).
             v.items.map { it ->
                 val icon = spec != null && compact(it.text) in spec.iconLeftKeys
-                val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
+                val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f) - (if (it.mark) MARK_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
                 // o kousek níž: verzálky sedí nad středem řádku textu (bez dolních dotahů), střed rámečku čtečky je výš než střed písmen
@@ -437,6 +461,17 @@ object CornerPrompts {
 
     /** „DISABLE AUTO DRIVE“ → „Disable auto drive“ (překladač verzálky překládá hůř). */
     fun titleCase(t: String): String = t.lowercase().replaceFirstChar { it.uppercase() }
+
+    /**
+     * Obecné akce ovládání telefonu ve hře, které překladač plete (od 1.4.2, majitel: „Pick up“ u hovoru je zvednout, ne
+     * vyzvednout / zavolat): česky a slovensky pevně, jinak null (přeloží překladač). Data hry (položky profilu) mají přednost.
+     */
+    private val ACTIONS: Map<String, Map<String, String>> = mapOf(
+        "cs" to mapOf("PICK UP" to "Přijmout", "ANSWER" to "Přijmout", "HANG UP" to "Zavěsit", "DECLINE" to "Odmítnout", "IGNORE" to "Ignorovat"),
+        "sk" to mapOf("PICK UP" to "Prijať", "ANSWER" to "Prijať", "HANG UP" to "Zavesiť", "DECLINE" to "Odmietnuť", "IGNORE" to "Ignorovať"),
+    )
+
+    fun action(lang: Lang, item: String): String? = ACTIONS[lang.code]?.get(item.trim().uppercase())
 }
 
 /**
@@ -470,7 +505,7 @@ class CornerTracker {
             unsure = 0
             // stejný seznam: ikona se jen doplní nebo změní, jedno čtení bez ní ji neschová
             // a čtení jen s částí ikon („TAB“ s L1 R1 → jen R1, dávka 6RKU-RZW3) je nezmenší – ikony neblikají
-            val merged = s.copy(items = s.items.zip(read.items) { a, b -> a.copy(icon = mergeIcon(a.icon, b.icon)) })
+            val merged = s.copy(items = s.items.zip(read.items) { a, b -> a.copy(icon = mergeIcon(a.icon, b.icon), mark = b.mark) })
             if (merged.iconKey == s.iconKey) return Result(s, false)
             shown = merged
             return Result(merged, true)
