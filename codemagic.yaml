@@ -133,7 +133,10 @@ workflows:
   #   APP_STORE_CONNECT_PRIVATE_KEY     – celý obsah staženého souboru AuthKey_….p8 (role klíče App Manager)
   #   CERTIFICATE_PRIVATE_KEY           – vlastní soukromý klíč RSA 2048 (PEM), kterým se u Applu zakládá podpisový certifikát;
   #                                       vyrobit jednou (ssh-keygen -t rsa -b 2048 -m PEM -f klic -q -N ""), zálohovat u majitele
-  # Dokud skupina neexistuje, tenhle workflow nejde spustit („unknown variable group(s): appstore“) – ostatní ano.
+  # Řádky „groups: - appstore“ níž jsou ZATÍM ZAKOMENTOVANÉ: Codemagic odmítá sestavení, když soubor odkazuje na skupinu,
+  # která neexistuje („unknown variable group(s)“), a není ověřené, jestli by tím nepřestal jít spustit i workflow iphone.
+  # Až skupina „appstore“ v Codemagicu bude, oba řádky odkomentovat (jediná změna, která je pak potřeba).
+  # Bez nich první krok skončí srozumitelnou chybou, nic se nesestavuje a minuty se neutrácejí.
   #
   # Co dělá: podpis si vyřídí u Applu sám (certifikát a profil pro cz.recaption), sestaví aplikaci s RECAPTION_OBCHOD=1
   # (ios/ReCaption/Obchod.swift – bez „Podpořit“, bez „Nová verze“ a návodu na Sideloadly) a nahraje ji do App Store Connect.
@@ -146,8 +149,8 @@ workflows:
     environment:
       xcode: latest
       java: 17
-      groups:
-        - appstore
+      # groups:
+      #   - appstore
       vars:
         BUNDLE_ID: cz.recaption
     cache:
@@ -161,7 +164,7 @@ workflows:
           for N in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
             if [ -z "${!N:-}" ]; then CHYBI="$CHYBI $N"; fi
           done
-          if [ -n "$CHYBI" ]; then echo "Ve skupině „appstore“ chybí:$CHYBI"; exit 1; fi
+          if [ -n "$CHYBI" ]; then echo "Chybí údaje k účtu Apple:$CHYBI – skupina proměnných „appstore“ v Codemagicu a odkomentované řádky groups v codemagic.yaml (viz komentář nad workflow)."; exit 1; fi
           echo "Údaje k účtu Apple jsou vyplněné."
       - name: Kontrola společného jádra pro iPhone
         script: python3 ios/kontrola-jadra.py
