@@ -1072,7 +1072,10 @@ class TranslatorService : Service() {
         // že je na tomto zařízení (typicky telefonu) vidět aplikace.
         val allowed = tv != null || (if (demo) UiState.testCard else !UiState.visible)
         if (!allowed && !hiddenForOtherApp) {
-            hideAt = 0; overlay?.hide(); resetReading()
+            // přes aplikaci nesmí zůstat nic ze hry – ani telefon, menu, úkol, nápovědy tlačítek a upozornění
+            // (dřív se schoval jen pruh s titulky a otevřený telefon ze hry svítil přes aplikaci, majitel 29. 11. 2026)
+            hideAt = 0; clearQueue(); overlay?.hide(); resetReading()
+            dropObjective(); dropMenu(); dropCorner(); dropWorld(); dropPhone(); dropNotice(); dropTip()
         }
         hiddenForOtherApp = !allowed
         return allowed
