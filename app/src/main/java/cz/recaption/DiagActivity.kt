@@ -143,7 +143,7 @@ object DiagReport {
             ", telefon ve hře=" + yn(Prefs.phonePanel(c)) + (if (Prefs.phoneOver(c)) " přes" else if (Prefs.phoneFree(c)) " volná strana" else "") +
             ", z jazyka=" + Prefs.sourceLang(c).code + ", stav přes hru=" + Prefs.statusMode(c) + ", probouzet PS5=" + yn(Prefs.ps5Wake(c)) +
             ", tlačítko vzhledu=" + Prefs.quickKey(c) + ", zobrazovač=" + yn(Prefs.displayOnly(c)) + ", čtečka=" + yn(Prefs.readerDevice(c)) +
-            ", tester=" + yn(Prefs.testChannel(c)) +
+            ", tester=" + yn(Prefs.testChannel(c)) + ", pokusnik=" + yn(Tester.experimenter(c)) +
             ", sbírání textů=" + yn(Prefs.collectLines(c)) + ", auto hlášení=" + yn(Prefs.autoReport(c))
     }
 

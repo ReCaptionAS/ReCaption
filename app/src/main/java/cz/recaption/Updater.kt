@@ -148,9 +148,9 @@ object Updater {
         } finally { c.disconnect() }
     } catch (_: Exception) { null }
 
-    /** Novější verze, která je ke stažení (se zkušebním kanálem i v něm); null = žádná. Volat mimo hlavní vlákno. */
-    fun offer(test: Boolean): UpdateCheck.Offer? = UpdateCheck.pick(remoteVersion(UpdateCheck.Channel.STABLE),
-        if (test) remoteVersion(UpdateCheck.Channel.TEST) else null, BuildInfo.VERSION_CODE)
+    /** Novější verze, která je ke stažení z kanálů [channels] ([Tester.channels]); null = žádná. Volat mimo hlavní vlákno. */
+    fun offer(channels: List<UpdateCheck.Channel>): UpdateCheck.Offer? =
+        UpdateCheck.best(channels.map { it to remoteVersion(it) }, BuildInfo.VERSION_CODE)
 
     /** Smaže zbytky po stahování (volá se při spuštění aplikace). */
     fun cleanUp(ctx: Context) {
@@ -170,15 +170,14 @@ object Updater {
      */
     @Volatile var switching = false; private set
 
-    fun switchVariant(ctx: Context, test: Boolean, onChange: () -> Unit) {
+    fun switchVariant(ctx: Context, channels: List<UpdateCheck.Channel>, onChange: () -> Unit) {
         if (busy) return
         val app = ctx.applicationContext
         switching = true
         state = State.DOWNLOADING; percent = -1; problem = null
         onChange()
         Thread({
-            val o = UpdateCheck.pickSwitch(remoteVersion(UpdateCheck.Channel.STABLE),
-                if (test) remoteVersion(UpdateCheck.Channel.TEST) else null, BuildInfo.VERSION_CODE)
+            val o = UpdateCheck.best(channels.map { it to remoteVersion(it) }, BuildInfo.VERSION_CODE, allowSame = true)
             log("varianta → ${flavorPrefix(app)} " + (o?.channel?.tag ?: "nenalezeno"))
             if (o == null) { fail("upd_net", "varianta"); onChange(); return@Thread }
             state = State.IDLE

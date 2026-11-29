@@ -1672,7 +1672,7 @@ class MainActivity : Activity() {
         if (NetInfo.wrongVariant(this)) {
             val sw = Updater.switching
             row(Theme.WARN, t("wv_row"), "wrongvariant", if (sw && Updater.busy) null else t("wv_fix"), onAction = {
-                Updater.switchVariant(this, Prefs.testChannel(this)) {
+                Updater.switchVariant(this, Tester.channels(this)) {
                     runOnUiThread { if (!isFinishing && !isDestroyed && section == Section.HOME && wizard < 0) render(true) }
                 }
                 render(true)
@@ -2488,7 +2488,7 @@ class MainActivity : Activity() {
                 lang = { Prefs.uiLang(this) },
                 loginUrl = PsnAuth.LOGIN_URL,
                 // adresa jde na stránku, kterou otevírá telefon (přihlášení účtem) - vždy varianta "telefon", bez ohledu na tohle zařízení
-                apkUrl = { UpdateCheck.url(if (Prefs.testChannel(this)) UpdateCheck.Channel.TEST else UpdateCheck.Channel.STABLE, "ReCaption-telefon.apk") },
+                apkUrl = { UpdateCheck.url(Tester.channel(this), "ReCaption-telefon.apk") },
                 resolveCode = { PsnAuth.accountForCode(it) },
                 onAccount = { accountFromPhone(it) },
                 log = { android.util.Log.i("TP_TEST", "LOGIN|$it"); DiagLog.add("LOGIN|$it") },
@@ -3561,6 +3561,10 @@ class MainActivity : Activity() {
         if (Tester.active(this)) add(tagged(ui.settingRow(t("s_test"), t("on")) {
             Prefs.setTestChannel(this, false); checkForUpdate(); render(true)
         }, "testch"), 18)
+        // pokusný kanál (od 29. 11. 2026, Tester.experimenter): vypnutí = jen zkušební a ostré verze, řádek pak zmizí
+        if (Tester.experimenter(this)) add(tagged(ui.settingRow(t("s_exp"), t("on")) {
+            Tester.setExperimenter(this, false); checkForUpdate(); render(true)
+        }, "expch"), 8)
     }
 
     /**
@@ -4014,7 +4018,8 @@ class MainActivity : Activity() {
                 listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
                     "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
-                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) }).forEachIndexed { i, (k, d) ->
+                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
+                    ("s_exp" to "s_exp_desc").takeIf { Tester.experimenter(this@MainActivity) }).forEachIndexed { i, (k, d) ->
                     addView(ui.text(t(k), 16f, Theme.TEXT, bold = true), ui.lp(top = if (i == 0) 0 else 14))
                     addView(ui.text(t(d), 15f, Theme.MUTED), ui.lp(top = 4))
                 }
@@ -4227,11 +4232,10 @@ class MainActivity : Activity() {
         // spolu s novou verzí appky i nová aplikace pro TV LG/Samsung (vydaná samostatně): při otevřené aplikaci
         // stejně často jako kontrola verze (každých 10 min), ne jen 1× za 6 h (přání majitele 26. 11. 2026)
         TvPackages.refresh(this, Prefs.tvType(this), page = true) { runOnUiThread { if (!isFinishing && section == Section.HOME && wizard < 0) render(keepFocus = true) } }
-        val test = Prefs.testChannel(this)
+        val channels = Tester.channels(this)
         scope.launch {
             val offer = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                UpdateCheck.pick(remoteVersion(UpdateCheck.Channel.STABLE),
-                    if (test) remoteVersion(UpdateCheck.Channel.TEST) else null, BuildInfo.VERSION_CODE)
+                UpdateCheck.best(channels.map { it to remoteVersion(it) }, BuildInfo.VERSION_CODE)
             }
             updateChecking = false
             updateChecked = true

@@ -108,6 +108,9 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
 .tl.dalsi{background:var(--karta);color:var(--text)}
 .tl[hidden]{display:none}
 @media (max-width:560px){.tl{padding:13px 16px}.tl.hlavni{flex:1}}
+.pokusna-pozor{margin:0 0 18px;padding:14px 18px;border:2px solid #ff8a4c;border-radius:12px;background:#2a1a12}
+.pokusna-pozor b{color:#ff8a4c;font-size:18px}
+.pokusna-pozor p{margin:6px 0 0}
 .stahnout{display:inline-flex;align-items:center;gap:8px;margin:2px 4px 2px 0;padding:8px 14px;border-radius:10px;background:var(--zluta);color:#1a1300!important;font-weight:600;text-decoration:none}
 .kod{font:800 22px/1 Inter,sans-serif;letter-spacing:.08em;color:var(--zluta)}
 /* přehled „Co je potřeba“ před krokem 0: zařízení pod sebou, sloupce podle TV (na telefonu jeden sloupec) */
@@ -178,6 +181,49 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function L(x) { return x[J] != null ? x[J] : (J === 'sk' ? x.cs : x.en); }
   function U(k) { return L(D.ui[k]); }
 
+  // ---- pokusná verze (od 29. 11. 2026): skrytá stránka pokusna.html = tato stránka s <html data-kanal="pokusna">
+  // (kopii hlídá ReCaption-data/testy/web/pokusna.test.js, přegeneruje ji `node … --zapsat`). Odkazy ke stažení vedou
+  // na pokusné kanály (/d/pokusna/…, pc-pokusna, mac-pokusna, ios-pokusna), nahoře upozornění a jak zpět k ostré.
+  var POKUSNA = !!document.documentElement.getAttribute && document.documentElement.getAttribute('data-kanal') === 'pokusna';
+  var WEB = 'https://recaption.pages.dev';
+  var POKUSNE = [
+    [/^https:\/\/recaption\.pages\.dev\/stahnout\/telefon\/?$/, WEB + '/d/pokusna/ReCaption-telefon.apk'],
+    [/^https:\/\/recaption\.pages\.dev\/stahnout(\/tv)?\/?$/, WEB + '/d/pokusna/ReCaption-box.apk'],
+    [/^https:\/\/recaption\.pages\.dev\/stahnout\/pc\/?$/, WEB + '/d/pc-pokusna/ReCaption-PC.zip'],
+    [/^https:\/\/recaption\.pages\.dev\/stahnout\/mac\/?$/, WEB + '/d/mac-pokusna/ReCaption-Mac.dmg'],
+    [/^https:\/\/recaption\.pages\.dev\/d\/(latest|zkusebni)\//, WEB + '/d/pokusna/'],
+    [/^https:\/\/recaption\.pages\.dev\/d\/(ios|ios-zkusebni)\//, WEB + '/d/ios-pokusna/']
+  ];
+  function pokusnyOdkaz(h) {
+    for (var i = 0; i < POKUSNE.length; i++) if (POKUSNE[i][0].test(h)) return h.replace(POKUSNE[i][0], POKUSNE[i][1]);
+    return h;
+  }
+  var PT = {
+    h: { cs: '🧪 Pokusná verze', sk: '🧪 Pokusná verzia', en: '🧪 Experimental version' },
+    t: { cs: 'Odkazy ke stažení na této stránce vedou na pokusné verze – velké změny, které se teprve ověřují (např. nové spojení s konzolí). Nemusí fungovat. Aplikace z pokusné verze pak nabízí i další pokusné verze.',
+         sk: 'Odkazy na stiahnutie na tejto stránke vedú na pokusné verzie – veľké zmeny, ktoré sa ešte len overujú (napr. nové spojenie s konzolou). Nemusia fungovať. Aplikácia z pokusnej verzie potom ponúka aj ďalšie pokusné verzie.',
+         en: 'The download links on this page lead to experimental versions – big changes that are still being checked (e.g. a new console connection). They may not work. An app from an experimental version then also offers further experimental versions.' },
+    tv: { cs: 'Do TV přes Downloader napsat adresu', sk: 'Do TV cez Downloader napísať adresu', en: 'In Downloader on the TV, type the address' },
+    pc: { cs: 'Pokusná verze pro PC / Mac / iPhone:', sk: 'Pokusná verzia pre PC / Mac / iPhone:', en: 'Experimental version for PC / Mac / iPhone:' },
+    z: { cs: 'Zpět k ostré verzi: v aplikaci ⚙ Nastavení → Experimentální → Pokusná verze vypnout – další ostrá nebo zkušební verze se pak nainstaluje sama. Hned: ReCaption odinstalovat a nainstalovat podle běžného průvodce (spárování a nastavení se smaže).',
+         sk: 'Späť k ostrej verzii: v aplikácii ⚙ Nastavenia → Experimentálne → Pokusná verzia vypnúť – ďalšia ostrá alebo skúšobná verzia sa potom nainštaluje sama. Hneď: ReCaption odinštalovať a nainštalovať podľa bežného sprievodcu (spárovanie a nastavenia sa zmažú).',
+         en: 'Back to the regular version: in the app ⚙ Settings → Experimental → turn off Experimental versions – the next regular or test version then installs by itself. Right away: uninstall ReCaption and install it with the regular guide (pairing and settings are deleted).' },
+    b: { cs: 'Běžný průvodce', sk: 'Bežný sprievodca', en: 'Regular guide' },
+    qr: { cs: 'Adresa pro telefon:', sk: 'Adresa pre telefón:', en: 'Address for the phone:' }
+  };
+  function pokusnaHlavicka() {
+    var el = document.getElementById('pokusna-pozor');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'pokusna-pozor'; el.className = 'pokusna-pozor';
+      var m = document.querySelector('main'); m.insertBefore(el, m.firstChild);
+    }
+    var tvA = WEB + '/d/pokusna/ReCaption-box.apk';
+    el.innerHTML = '<b>' + L(PT.h) + '</b><p>' + L(PT.t) + '</p><p>' + L(PT.tv) + ' <code>' + tvA.replace('https://', '') + '</code></p>' +
+      '<p>' + L(PT.pc) + ' <a href="' + WEB + '/d/pc-pokusna/ReCaption-PC.zip">ReCaption-PC.zip</a> · <a href="' + WEB +
+      '/d/mac-pokusna/ReCaption-Mac.dmg">ReCaption-Mac.dmg</a> · <a href="' + WEB + '/d/ios-pokusna/ReCaption-iPhone.ipa">ReCaption-iPhone.ipa</a></p>' +
+      '<p>' + L(PT.z) + ' <a href="pruvodce.html">' + L(PT.b) + ' ›</a></p>';
+  }
+
   // návody v Markdownu: česky v kořeni, přeložené ve složce jazyka (sk/, pl/, de/), jinak en/ (stejný název souboru)
   var NAVODY = /^(android-tv|deepl|lg|licence|mac|novinky|pc|podporit|ps5|samsung|soukromi|telefon|xbox|zacit|zkratka)\.html/;
   function odkazy(koren) {
@@ -186,6 +232,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
       var h0 = a[i].getAttribute('data-h0');
       if (h0 === null) { h0 = a[i].getAttribute('href'); a[i].setAttribute('data-h0', h0); }
       if (NAVODY.test(h0)) a[i].setAttribute('href', RJ.slozka(J) + h0);
+      else if (POKUSNA) a[i].setAttribute('href', pokusnyOdkaz(h0));
     }
   }
   function jazykStranky() {
@@ -196,6 +243,11 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     var t = document.querySelectorAll('[data-t]');
     for (var i = 0; i < t.length; i++) { var x = D.ui[t[i].getAttribute('data-t')]; if (x) t[i].textContent = L(x); }
     odkazy(document.querySelector('.lista'));
+    if (POKUSNA) {
+      var md2 = document.querySelector('a.tl[data-t=nav_stahnout]');
+      if (md2) md2.hidden = true;   // „Stáhnout“ na úvodní stránce = ostrá verze
+      pokusnaHlavicka();
+    }
   }
 
   // ---- stav: volby z kroku 0, hlavní krok k a podkrok p (v adrese #tv=atv&in=downloader&na=jine&k=3&p=1) ----
@@ -261,7 +313,11 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     return '<' + znacka + '><li>' + x.join('</li><li>') + '</li></' + znacka + '>';
   }
   // QR kód odkazu pro telefon (obrázky z ReCaption-data/ci/qr-web.py); v telefonu skrytý
-  function QR(jmeno) { return '<figure class="qr"><img src="obrazky/qr-' + jmeno + '.svg" alt="QR"><figcaption>' + U('qr') + '</figcaption></figure>'; }
+  function QR(jmeno) {
+    // pokusná: obrázek QR vede na ostrou verzi – místo něj adresa pokusné verze k opsání
+    if (POKUSNA && jmeno === 'stahnout') return '<p class="pozn">' + L(PT.qr) + ' <code>' + (WEB + '/d/pokusna/ReCaption-telefon.apk').replace('https://', '') + '</code></p>';
+    return '<figure class="qr"><img src="obrazky/qr-' + jmeno + '.svg" alt="QR"><figcaption>' + U('qr') + '</figcaption></figure>';
+  }
   function volby(b) {
     var h = '<div class="volby" id="' + b.id + '">';
     for (var i = 0; i < b.moznosti.length; i++) {

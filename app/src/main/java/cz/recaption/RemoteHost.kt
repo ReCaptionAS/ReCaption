@@ -80,7 +80,7 @@ object RemoteHost {
     /** Stránka pro telefon (texty v jazyce aplikace v TV). */
     private fun page(c: Context): String = SetupPage.page(Prefs.uiLang(c), tvName(), target(c),
         // stránku otevírá telefon (nastavení TV) - vždy varianta "telefon", bez ohledu na tohle zařízení (1.3.2, Play Protect)
-        UpdateCheck.url(if (Prefs.testChannel(c)) UpdateCheck.Channel.TEST else UpdateCheck.Channel.STABLE, "ReCaption-telefon.apk"),
+        UpdateCheck.url(Tester.channel(c), "ReCaption-telefon.apk"),
         PsnAuth.LOGIN_URL, Deepl.SIGNUP_URL, Deepl.KEYS_URL, cz.recaption.core.HelpLinks.IPHONE_SHORTCUT, appModeLink = link(c),
         web = webOptions(c), xbox = Prefs.console(c) == Console.XBOX)
 
