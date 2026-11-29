@@ -451,7 +451,7 @@ class TranslatorService : Service() {
         if (!wantDemo && !Prefs.consoleReady(this)) { startError = if (console == Console.XBOX) "xbox" else "ps5"; stopSelf(); return START_NOT_STICKY }
 
         setupScreenSize()
-        val r = StreamReader(perf.captureWidth, perf.captureHeight)
+        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = NetInfo.sharedHdmiDecoder(this))
         // Xbox posílá hotové snímky (WebRTC) – dekodér H.264 se otevře, až by byl potřeba (ukázka)
         if (!r.start(openDecoder = wantDemo || console != Console.XBOX)) {
             startError = "video: " + (r.lastError ?: "?")
@@ -1072,7 +1072,10 @@ class TranslatorService : Service() {
         // že je na tomto zařízení (typicky telefonu) vidět aplikace.
         val allowed = tv != null || (if (demo) UiState.testCard else !UiState.visible)
         if (!allowed && !hiddenForOtherApp) {
-            hideAt = 0; overlay?.hide(); resetReading()
+            // přes aplikaci nesmí zůstat nic ze hry – ani telefon, menu, úkol, nápovědy tlačítek a upozornění
+            // (dřív se schoval jen pruh s titulky a otevřený telefon ze hry svítil přes aplikaci, majitel 29. 11. 2026)
+            hideAt = 0; clearQueue(); overlay?.hide(); resetReading()
+            dropObjective(); dropMenu(); dropCorner(); dropWorld(); dropPhone(); dropNotice(); dropTip()
         }
         hiddenForOtherApp = !allowed
         return allowed
@@ -1702,7 +1705,7 @@ class TranslatorService : Service() {
         val prev = phoneGrid
         phoneGrid = grid
         // rozpracovaný obsah (čeká na potvrzující čtení) se čte znovu hned – dřív až po 3 s a překlad se o to zpozdil
-        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && now - phoneReadAt < 3000) return
+        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && !phoneTracker.missing && now - phoneReadAt < 3000) return
         phoneReadAt = now
         phoneJob = sideLaunch(cz.recaption.core.SideReads.PHONE, now) { checkPhone(ov, zone) }
     }
@@ -3119,7 +3122,10 @@ class TranslatorService : Service() {
         try { dimLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
         dimLock = null
         activeReader = null
-        reader?.stop(); reader = null
+        // dekodér zavřít mimo hlavní vlákno: na pomalé televizi čekal na rozpracovaný snímek a aplikace (i televize)
+        // se při zastavení překladu na chvíli zasekla
+        reader?.let { r -> Thread({ try { r.stop() } catch (_: Throwable) {} }, "tp-video-konec").start() }
+        reader = null
         try { recognizer.close() } catch (_: Exception) {}
         super.onDestroy()
     }

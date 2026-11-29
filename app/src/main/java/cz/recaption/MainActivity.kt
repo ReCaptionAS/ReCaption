@@ -1503,7 +1503,10 @@ class MainActivity : Activity() {
         } else {
             // jako přehrávač (od 0.97.127, přání majitele): ▶ ❚❚ ■ vedle sebe, zeleně svítí to, co se právě děje
             // „Zpět do hry (HDMI)“ jen na Android TV / boxu (telefon jako čtečka do hry nepřepíná)
-            if (running && Prefs.isTv(this)) buttons.addView(tagged(ui.button(t("b_go_game"), primary = true) { moveTaskToBack(true) }, "start"))
+            // vedle řady přehrávače stejně vysoké a ve stejné výšce (dřív o kus výš a vyšší – „není vycentrované“, majitel 29. 11. 2026)
+            if (running && Prefs.isTv(this)) buttons.addView(tagged(ui.button(t("b_go_game"), primary = true) { moveTaskToBack(true) }, "start").apply {
+                if (!narrow) setPadding(paddingLeft, 0, paddingRight, 0)
+            }, if (narrow) ui.lp() else LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, ui.dp(56)))
             // barva podle toho, co tlačítko udělá: spustit zeleně, pozastavit žlutě, zastavit červeně; co teď nejde, ztlumeně.
             // Jedna řada stejně velkých tlačítek přes celou šířku (od 0.97.137, majitel: rozmístění „fuj“)
             val media = mediaRow(listOf(
@@ -1524,7 +1527,8 @@ class MainActivity : Activity() {
                 // i bez běžícího překladu – po zastavení se dají titulky dočíst (přání majitele)
                 startActivity(Intent(this, ReadFeedActivity::class.java))
             }.apply { textSize = 17f }, "readfeed"), ui.lp(h = ui.dp(48), top = 10))
-            buttons.addView(block, ui.lp(top = if (buttons.childCount > 0) 10 else 0))
+            buttons.addView(block, if (narrow || buttons.childCount == 0) ui.lp(top = if (buttons.childCount > 0) 10 else 0)
+                else LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(10) })
         }
         // telefon, který nastavuje TV, sám nepřekládá – Spustit je v TV
         // tlačítka nahoře nad přehledem (od 0.97.129, přání majitele)

@@ -61,15 +61,20 @@ class DisplayOverlay(appContext: Context, private val screenW: Int, private val 
             val tv = bar ?: return@post
             val lp = barLp ?: return@post
             val d = look ?: DisplayLook()
-            val pad = (d.padFraction * screenH).toInt().coerceAtLeast(dp(4))
+            // velikosti jako v aplikaci pro TV LG/Samsung (app.js): písmo v bodech obrazu o 1080 řádcích, okraje podle písma.
+            // Dřív písmo × hustota displeje (na TV 2× větší) a okraj jako zlomek výšky obrazu (pruh přes půl obrazovky,
+            // hlášení majitele 29. 11. 2026, TV TCL).
+            val font = d.fontPx * screenH / 1080f
+            val pad = (d.padFraction * font).toInt()
+            val side = (0.8f * font).toInt()
             tv.text = text.take(cz.recaption.core.DisplayClient.MAX_SHOW)
             tv.textSize = 0f
-            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, d.fontPx * density)
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, font)
             tv.setTextColor(d.color)
             tv.setTypeface(null, if (d.bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            tv.setPadding(dp(16), pad, dp(16), pad + dp(2))
+            tv.setPadding(side, pad, side, pad + (0.04f * font).toInt())
             val bgAlpha = (255 * d.opacityPercent / 100).coerceIn(0, 255)
-            tv.background = GradientDrawable().apply { setColor(Color.argb(bgAlpha, 0, 0, 0)); cornerRadius = dp(14).toFloat() }
+            tv.background = GradientDrawable().apply { setColor(Color.argb(bgAlpha, 0, 0, 0)); cornerRadius = 18f * screenH / 1080f }
 
             val maxWidthPx = (screenW * d.sirka).toInt()
             tv.measure(View.MeasureSpec.makeMeasureSpec(maxWidthPx, View.MeasureSpec.AT_MOST),

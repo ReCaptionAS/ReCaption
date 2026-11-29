@@ -704,6 +704,9 @@ class PhoneTracker {
     /** Čeká se na druhé (potvrzující) čtení – služba pak čte znovu hned, ne až po 3 s. */
     val waiting: Boolean get() = pending != null
 
+    /** Ukázaný obsah při posledním čtení chyběl – služba čte znovu hned, ať starý překlad nevisí další 3 s. */
+    val missing: Boolean get() = misses > 0
+
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
     /** Tentýž odstavec přečtený dvakrát: podobný a skoro stejně dlouhý (krátká zpráva přilepená na konec je nový text). */
@@ -731,7 +734,10 @@ class PhoneTracker {
     }
 
     fun update(read: List<String>): Result {
-        if (read.isEmpty()) {
+        val r = read.map(::norm).filter { it.isNotEmpty() }   // čáry místo obrázků se neporovnávají
+        // čtení jen se značkami bez písmen (plocha telefonu s ikonami) je jako čtení bez textu – dřív starý překlad
+        // zůstal viset, dokud se telefon nezavřel (hlášení majitele 29. 11. 2026, GTA: Domů na telefonu)
+        if (r.isEmpty()) {
             // jedno čtení bez telefonu (rozmazaný snímek, jas karty na hranici) rozpracovaný obsah neruší – dřív se tak
             // příspěvky v sociální síti nikdy nepotvrdily (dávka 4KHZ-AJKC)
             if (++pendingMisses >= MISSES) { pending = null; pendingMisses = 0 }
@@ -741,8 +747,6 @@ class PhoneTracker {
             return Result(shown, true)
         }
         misses = 0; pendingMisses = 0
-        val r = read.map(::norm).filter { it.isNotEmpty() }   // čáry místo obrázků se neporovnávají
-        if (r.isEmpty()) return Result(shown, false)
         val s = shown.map(::norm).filter { it.isNotEmpty() }
         // nic nového a nic nechybí = stejný obsah
         if (s.isNotEmpty() && known(s, r) == r.size && known(r, s) == s.size) { pending = null; return Result(shown, false) }
