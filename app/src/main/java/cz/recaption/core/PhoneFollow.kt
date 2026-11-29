@@ -37,7 +37,9 @@ class PhoneZone(private val spots: List<PhoneSpot>) {
      */
     fun next(now: Long, open: FloatArray? = null): FloatArray {
         val l = last
-        if (l != null && now - lastAt <= RECENT_MS) return around(l)
+        // s branou nikdy menší než výřez brány (celý telefon na výšku): výřez jen kolem nalezeného textu rostl o okraj za
+        // čtení a seznam zpráv tak naskakoval po jednom řádku ~15 s, dokud hráč telefonem nepohnul (hlášení JU25-P5N7)
+        if (l != null && now - lastAt <= RECENT_MS) return if (open != null) union(around(l), open) else around(l)
         if (open != null) return open
         if (spotsOk && (turn++ % 2 == 0)) {
             val u = floatArrayOf(spots.minOf { it.box[0] }, spots.minOf { it.box[1] }, spots.maxOf { it.box[2] }, spots.maxOf { it.box[3] })
@@ -69,6 +71,10 @@ class PhoneZone(private val spots: List<PhoneSpot>) {
         /** Obdélník rozšířený o [MARGIN] a oříznutý na široký pás. */
         fun around(b: FloatArray): FloatArray = floatArrayOf(
             maxOf(WIDE[0], b[0] - MARGIN), maxOf(WIDE[1], b[1] - MARGIN), minOf(WIDE[2], b[2] + MARGIN), minOf(WIDE[3], b[3] + MARGIN))
+
+        /** Nejmenší obdélník, ve kterém leží [a] i [b]. */
+        fun union(a: FloatArray, b: FloatArray): FloatArray =
+            floatArrayOf(minOf(a[0], b[0]), minOf(a[1], b[1]), maxOf(a[2], b[2]), maxOf(a[3], b[3]))
 
         /** Část plochy [b] (nalezený text), která leží v [spot]. */
         fun overlap(spot: FloatArray, b: FloatArray): Float {

@@ -140,8 +140,12 @@ object CornerPrompts {
      * o kus zpět, majitel: „posunuté moc“ – v 1.4.2 0,005). Totéž patička mapy ([GameMenu.footerLabels]).
      */
     const val BESIDE_GAP = 0.008f
-    /** Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“, 0,07; od 1.4.3 o kus zpět). */
-    const val BESIDE_DOWN = 0.035f
+    /**
+     * Posun překladu dolů vůči středu rámečku položky (podíl rozestupu; od 1.4.2 – majitel: „o pár pixelů níž“, 0,07; od 1.4.3
+     * 0,035; od 1.4.4 nula – hlášení JU25-P5N7, majitel: „trochu nízko, dát na střed originálního písma“; verzálky překladu
+     * jsou ve svém řádku na středu, takže střed rámečku originálu = střed jeho písma).
+     */
+    const val BESIDE_DOWN = 0f
     /**
      * Šířka růžového kolečka mise před textem položky i s mezerou (zlomek šířky; dávka 4SPA-GUME, 1280×720: kolečko
      * x 1168–1181, text od 1191 – překlad začíná o tolik víc vlevo, ať značku nezakryje).
@@ -456,7 +460,7 @@ object CornerPrompts {
                 val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f) - (if (it.mark) MARK_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
-                // o kousek níž: verzálky sedí nad středem řádku textu (bez dolních dotahů), střed rámečku čtečky je výš než střed písmen
+                // ve výšce středu originálu ([BESIDE_DOWN] od 1.4.4 nula – posun dolů byl na TV vidět jako „trochu nízko“)
                 val cy = it.center + BESIDE_DOWN * step
                 floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), cy - BOX_HALF * step, r, cy + BOX_HALF * step)
             }

@@ -215,11 +215,12 @@ class TvSender(private val log: (String) -> Unit = {}) {
             val m = misto.take(4).joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val z = msgs.indices.joinToString(",") { i ->
                 val (t, s) = msgs[i]
+                // „k“ (aplikace v TV 1.6.16): položka seznamu zpráv / připomínka jako karta přes celou šířku; starší TV kreslí bublinu
                 // obrázek u čáry; od 1.00-rc21 i u bubliny bez textu (jen emoji) – starší TV prázdnou bublinu vynechá
                 val img = images.getOrNull(i)?.takeIf { (s == 'c' || t.isBlank()) && it.startsWith("data:image/jpeg;base64,") }
                 // „y“ (aplikace v TV 1.6.7, telefon jako ve hře): výška zprávy v panelu 0–1 jako v telefonu ve hře
                 val y = if (pevny) ys.getOrNull(i) else null
-                "{\"text\":${json(t)},\"strana\":\"${if (s == 'p' || s == 'l' || s == 'c') s else 's'}\"" +
+                "{\"text\":${json(t)},\"strana\":\"${if (s == 'p' || s == 'l' || s == 'c' || s == 'k') s else 's'}\"" +
                     (if (img != null) ",\"obrazek\":\"$img\"" else "") +
                     (if (y != null) ",\"y\":" + String.format(java.util.Locale.ROOT, "%.3f", y.coerceIn(0f, 1f)) else "") +
                     // „jmeno“ (aplikace v TV 1.6.8, seznam SMS): jméno kontaktu tučně na vlastním řádku a náhled pod ním;

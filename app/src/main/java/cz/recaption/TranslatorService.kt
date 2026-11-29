@@ -1841,10 +1841,14 @@ class TranslatorService : Service() {
             // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
             val pics = phoneBlankImages
             val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
-            val msgs = keep.map { i -> texts[i] to (if (isList || read.card) 's' else read.sides.getOrElse(i) { 's' }) }
+            // položka připomínek „Mia · Hovor“ → jméno tučně a podrobnost pod ním menším (od 1.4.4, přání majitele – dřív stejné
+            // písmo a nebylo poznat, co k čemu patří); text „Mia: Hovor“, ať ho starší TV ukáže celý
+            val cardItems = keep.map { i -> if (read.card) cardItem(texts[i]) else null }
+            // seznam konverzací a připomínky (od 1.4.4): každá položka jako karta jako v telefonu ve hře
+            val msgs = keep.mapIndexed { k, i -> (cardItems[k]?.second ?: texts[i]) to (if (isList || read.card) 'k' else read.sides.getOrElse(i) { 's' }) }
             val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
             // seznam konverzací: jméno kontaktu zvlášť (tučně nad náhledem, od 1.4-rc17)
-            val names = keep.map { i -> if (isList) read.names.getOrNull(i) else null }
+            val names = keep.mapIndexed { k, i -> if (isList) read.names.getOrNull(i) else cardItems[k]?.first }
             ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys, names = names)
         } else if (phoneOver && !read.card) {
             // přímo přes původní text v telefonu (od 0.97.110): každý odstavec na svém místě
@@ -1863,8 +1867,9 @@ class TranslatorService : Service() {
             // bublina jen s emoji (od 1.00-rc21): bez textu, s obrázkem vyříznutým ze hry
             val pics = phoneBlankImages
             val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
-            val msgs = keep.map { i -> texts[i] to read.sides.getOrElse(i) { 's' } }
-            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, free = freeBox != null)
+            val cardItems = keep.map { i -> if (read.card) cardItem(texts[i]) else null }
+            val msgs = keep.mapIndexed { k, i -> (cardItems[k]?.second ?: texts[i]) to (if (read.card) 'k' else read.sides.getOrElse(i) { 's' }) }
+            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, free = freeBox != null, names = cardItems.map { it?.first })
         }
         startPhoneFollow(ov)
         tp("PHONEP|show|odstavcu=${paras.size}|znaku=${paras.sumOf { it.length }}|ocr=${ocrMs}ms|celkem=${SystemClock.uptimeMillis() - t0}ms")
@@ -2007,6 +2012,9 @@ class TranslatorService : Service() {
     @Volatile private var phoneBlankImages: List<android.graphics.Bitmap?> = emptyList()
 
     /** Část karty upozornění: pevně („4 oznámení“, „Připomínky“, značka aplikace), jinak překladačem; „Název · N …“ po částech. */
+    /** Přeložená položka karty / připomínek „Název · podrobnost“ → (název, „Název: podrobnost“), jinak null ([PhoneCard.item]). */
+    private fun cardItem(text: String): Pair<String, String>? = cz.recaption.core.PhoneCard.item(text)
+
     private suspend fun cardTranslate(text: String): String =
         text.split(cz.recaption.core.PhoneCard.SEP).map { part ->
             cz.recaption.core.PhoneCard.fixed(part, lang, phoneSpec) ?: menuTranslate(part)

@@ -472,6 +472,16 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   background: rgba(58, 120, 216, 0.4);
   border-bottom-right-radius: 4px;
 }
+/* Položka seznamu zpráv / připomínka (od TV 1.6.16, přání majitele): každá jako vlastní karta přes celou šířku jako v telefonu
+   ve hře – jméno / název tučně, podrobnost pod ním menším písmem (.tel-jmeno, .tel-nahled). */
+#telefon .tel-k {
+  width: 100%;
+  padding: 0.3em 0.6em;
+  color: #FFFFFF;
+  text-shadow: 0 0 3px #000000;
+  background: rgba(157, 178, 210, 0.3);
+  border-radius: 10px;
+}
 #telefon .tel-emoji img { display: block; height: 1.6em; }
 #telefon .tel-obrazek { display: block; width: 100%; max-height: 9em; margin: 0.4em 0 0 0; border-radius: 0.5em; }
 #telefon .tel-cara { height: 0; margin: 0.6em 8%; border-top: 2px solid rgba(255, 255, 255, 0.22); }
