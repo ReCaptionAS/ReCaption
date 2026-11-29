@@ -102,7 +102,8 @@ workflows:
           # od 29. 11. 2026 (GitHub ReCaptionAS pozastavený): web bere soubory z R2 (cloudflare/_worker.js v ReCaption-data);
           # potřebuje CLOUDFLARE_API_TOKEN a CLOUDFLARE_ACCOUNT_ID ve skupině „cloudflare“ v Codemagicu, bez nich se krok přeskočí
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "Cloudflare údaje chybí – do R2 nic"; exit 0; fi
-          if [ "$CM_BRANCH" = "main" ]; then Z=ios; else Z=ios-zkusebni; fi
+          # větev pokus-… (od 29. 11. 2026) = pokusná verze jen pro vybrané hráče (skrytá stránka pokusna.html), ne testerům
+          case "$CM_BRANCH" in main) Z=ios ;; pokus-*) Z=ios-pokusna ;; *) Z=ios-zkusebni ;; esac
           command -v npx >/dev/null || brew install node
           # číslo sestavení vedle balíčku – aplikace podle něj ukáže „Nová verze“ (NovaVerze.swift)
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/ReCaption.app/Info.plist > ios-verze.txt
@@ -113,6 +114,8 @@ workflows:
         script: |
           # stejné značky jako úloha „ipa“ v ios.yml; tester stahuje recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa
           if [ -z "${GITHUB_TOKEN:-}" ]; then echo "GITHUB_TOKEN chybí – ReCaption-iPhone.ipa je jen v artefaktech Codemagicu"; exit 0; fi
+          # pokusná verze (větev pokus-…) jen do R2 ios-pokusna – vydání ios-zkusebni na GitHubu by ji dalo testerům
+          case "$CM_BRANCH" in pokus-*) echo "Pokusná verze – na GitHub nic"; exit 0 ;; esac
           command -v gh >/dev/null || brew install gh
           export GH_TOKEN="$GITHUB_TOKEN" GH_REPO=ReCaptionAS/ReCaption
           if [ "$CM_BRANCH" = "main" ]; then ZNACKA=ios; NAZEV="ReCaption pro iPhone (zkušební)"
@@ -236,13 +239,14 @@ workflows:
           # od 29. 11. 2026 (GitHub ReCaptionAS pozastavený): web bere soubory z R2 (cloudflare/_worker.js v ReCaption-data);
           # potřebuje CLOUDFLARE_API_TOKEN a CLOUDFLARE_ACCOUNT_ID ve skupině „cloudflare“ v Codemagicu, bez nich se krok přeskočí
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "Cloudflare údaje chybí – do R2 nic"; exit 0; fi
-          if [ "$CM_BRANCH" = "main" ]; then Z=mac; else Z=mac-zkusebni; fi
+          case "$CM_BRANCH" in main) Z=mac ;; pokus-*) Z=mac-pokusna ;; *) Z=mac-zkusebni ;; esac
           command -v npx >/dev/null || brew install node
           npx -y wrangler@4 r2 object put "recaption-soubory/$Z/ReCaption-Mac.dmg" --file "ReCaption-Mac.dmg" --remote
           npx -y wrangler@4 r2 object put "recaption-soubory/$Z/pc-verze.txt" --file "pc-verze.txt" --remote
       - name: Vydání „mac“ (z main) / „mac-zkusebni“ (z větve)
         script: |
           if [ -z "${GITHUB_TOKEN:-}" ]; then echo "GITHUB_TOKEN chybí – balíček je jen v artefaktech Codemagicu"; exit 0; fi
+          case "$CM_BRANCH" in pokus-*) echo "Pokusná verze – na GitHub nic"; exit 0 ;; esac
           command -v gh >/dev/null || brew install gh
           export GH_TOKEN="$GITHUB_TOKEN" GH_REPO=ReCaptionAS/ReCaption
           if [ "$CM_BRANCH" = "main" ]; then ZNACKA=mac; NAZEV="ReCaption pro Mac (zkušební) $VERZE"

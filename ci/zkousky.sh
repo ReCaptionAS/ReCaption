@@ -45,7 +45,7 @@ for c in "${CO[@]}"; do
       spust android "$GW" -q testTelefonDebugUnitTest testBoxDebugUnitTest "-PnativniZ=$NZ" -Pabis=arm64-v8a ;;
     hry) spust hry "$GW" -q -p "$DATA/hry" --project-cache-dir "$LOGY/gradle-hry" test -Pverejne="$KOREN" ;;
     pc) spust pc "$GW" -q -p pc installDist -Dorg.gradle.jvmargs=-Xmx3g ;;
-    web) spust web bash -c 'node "$1/pruvodce-web.test.js" && node "$1/web-jazyky.test.js"' _ "$DATA/testy/web" ;;
+    web) spust web bash -c 'node "$1/pruvodce-web.test.js" && node "$1/web-jazyky.test.js" && { [ ! -f "$1/pokusna.test.js" ] || node "$1/pokusna.test.js"; }' _ "$DATA/testy/web" ;;
     tv) spust tv bash -c 'node "$1" || node "$1"' _ "$DATA/testy/tv/prijimac.test.js" ;;
     *) echo "neznámá zkouška: $c"; CHYBA=1 ;;
   esac

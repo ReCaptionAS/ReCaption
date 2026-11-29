@@ -162,7 +162,7 @@ class AtvInstaller(private val context: Context) {
     private fun code(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
 
     /**
-     * Varianta pro TV stejné verze jako tento telefon: z mezipaměti, jinak stažená – z kanálu (testeři zkušební),
+     * Varianta pro TV stejné verze jako tento telefon: z mezipaměti, jinak stažená – z kanálu (testeři zkušební, pokusníci i pokusný),
      * když v něm je tatáž verze, jinak z vydání pod číslem verze; pro procesor TV, v nouzi celé APK.
      */
     private fun boxApk(file: String, ownCode: Long, ownName: String, progress: (Float?) -> Unit): File {
@@ -173,13 +173,12 @@ class AtvInstaller(private val context: Context) {
             val cached = File(dir, f.removeSuffix(".apk") + "-$ownCode.apk")
             if (cached.isFile && verified(cached, ownCode)) return cached
         }
-        val channel = if (Tester.active(context)) UpdateCheck.Channel.TEST else UpdateCheck.Channel.STABLE
-        val sameInChannel = AtvInstall.versionCode(fetchText(UpdateCheck.url(channel, "version.txt"))) == ownCode
+        // kanály zařízení (tester i zkušební, pokusník i pokusný), ve kterých je právě tatáž verze – nejpokusnější napřed
+        val same = Tester.channels(context).reversed()
+            .filter { AtvInstall.versionCode(fetchText(UpdateCheck.url(it, "version.txt"))) == ownCode }
         for (f in files) {
-            val urls = listOfNotNull(
-                UpdateCheck.url(channel, f).takeIf { sameInChannel },
-                "https://github.com/ReCaptionAS/ReCaption/releases/download/v$ownName/$f",
-            )
+            val urls = same.map { UpdateCheck.url(it, f) } +
+                "https://github.com/ReCaptionAS/ReCaption/releases/download/v$ownName/$f"
             val cached = File(dir, f.removeSuffix(".apk") + "-$ownCode.apk")
             for (u in urls) {
                 check()

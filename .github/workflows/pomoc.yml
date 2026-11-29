@@ -77,7 +77,7 @@ jobs:
             testy
           persist-credentials: false
       - name: Kontrola průvodce (data ze šablony core/Pruvodce.kt) a úplnosti překladů webu
-        run: RECAPTION_VEREJNE="$PWD" node _data/testy/web/pruvodce-web.test.js && RECAPTION_VEREJNE="$PWD" node _data/testy/web/web-jazyky.test.js
+        run: RECAPTION_VEREJNE="$PWD" node _data/testy/web/pruvodce-web.test.js && RECAPTION_VEREJNE="$PWD" node _data/testy/web/web-jazyky.test.js && { [ ! -f _data/testy/web/pokusna.test.js ] || RECAPTION_VEREJNE="$PWD" node _data/testy/web/pokusna.test.js; }
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./pomoc
