@@ -1884,21 +1884,30 @@ class MainActivity : Activity() {
                     row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", tvName) + " · " + t("lg_p_" + (LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).name.lowercase()), "htvapp")
                     card.addView(ui.progress(((LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).ordinal + 1f) / cz.recaption.core.LgPhase.values().size), ui.lp(h = ui.dp(8), top = 2))
                 }
-                old != null -> row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
-                    " · " + t("h_ver_new").replace("%s", old.second), "htvapp", t(if (type == TvType.LG) "lg_update" else "w_install"), {
+                old != null -> {
+                    val update: () -> Unit = {
                         // appka pro TV (box) do TV LG nahrát neumí – rovnou hláška „nahrát z telefonu nebo PC“ (openInstall),
                         // ne pokus, který skončí chybou spojení (krabička, která TV LG spárovala ještě s 1.3.1)
                         if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.direct(this)) LgUpdate.start(this) { runOnUiThread { if (!isFinishing && section == Section.HOME) render(keepFocus = true) } }
                         else TvChoice.openInstall(this, type, update = true)
-                    })
+                    }
+                    val failed = if (type == TvType.LG) LgUpdate.error else null
+                    val label = "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
+                        " · " + t("h_ver_new").replace("%s", old.second)
+                    if (failed == null) row(Theme.WARN, label, "htvapp", t(if (type == TvType.LG) "lg_update" else "w_install"), update)
+                    else {
+                        // aktualizace z Domů selhala (29. 11. 2026, přání majitele – dvě žlutá tlačítka vypadala stejně): krátký důvod,
+                        // hlavní „Zkusit znovu“ (tatáž akce) a nenápadný řádek na stránku s hledáním TV, adresou, kamerou a Passphrase
+                        row(Theme.WARN, label, "htvapp")
+                        card.addView(ui.text(if (LgUpdate.tvOff) t("lg_wait_tv") else t("lg_e_" + failed.name.lowercase()), 14f,
+                            if (LgUpdate.tvOff) Theme.WARN else Theme.BAD), ui.lp(top = 2).apply { leftMargin = ui.dp(30) })
+                        card.addView(tagged(ui.smallButton(t("lg_retry")) { update() }, "htvapp_fix"),
+                            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = ui.dp(30); topMargin = ui.dp(6); bottomMargin = ui.dp(4) })
+                        row(Theme.MUTED, t("lg_setup_row"), "htvfix", onClick = { LgUpdate.clearError(); TvChoice.openInstall(this, type) })
+                    }
+                }
                 current != null -> row(Theme.OK, "ReCaption " + t("h_ver_tv").replace("%s", "$tvName $current"), "htvapp")
                 bundled != null -> row(Theme.MUTED, "ReCaption " + t("h_ver_tv").replace("%s", tvName), "htvapp")
-            }
-            // aktualizace z Domů selhala: chyba a cesta na stránku s přípravou (tam je postup krok za krokem)
-            if (type == TvType.LG && !LgUpdate.running) LgUpdate.error?.let { e ->
-                card.addView(ui.text(t("lg_e_" + e.name.lowercase()), 14f, Theme.BAD), ui.lp(top = 2))
-                card.addView(tagged(ui.smallButton(t("lg_open")) { LgUpdate.clearError(); TvChoice.openInstall(this, type) }, "htvfix"),
-                    ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
             }
         }
         // rychlost čtení (o kolik se titulek opozdí za obrazem) – od 0.97.71 až úplně dole pod nenápadnou čarou (přání majitele:
@@ -2735,13 +2744,22 @@ class MainActivity : Activity() {
             // neznámá verze v TV (aplikace před 1.1.0) = bez čísla, ne „?“
             val from = if (old.first == "?") "" else old.first
             addView(tagged(ui.text(t("tv_ver_old").replace("%1", from).replace("%2", old.second).replace("  ", " "), 16f, Theme.WARN, bold = true), tag))
-            if (type == TvType.LG && !LgUpdate.running) LgUpdate.error?.let { e -> addView(ui.text(t("lg_e_" + e.name.lowercase()), 14f, Theme.BAD), ui.lp(top = 4)) }
-            addView(tagged(ui.smallButton(t("lg_update")) {
+            val failed = if (type == TvType.LG) LgUpdate.error else null
+            if (failed != null) addView(ui.text(if (LgUpdate.tvOff) t("lg_wait_tv") else t("lg_e_" + failed.name.lowercase()), 14f,
+                if (LgUpdate.tvOff) Theme.WARN else Theme.BAD), ui.lp(top = 4))
+            // po chybě „Zkusit znovu“ (tatáž akce) a pod ním nenápadný řádek na stránku s hledáním TV (29. 11. 2026, přání majitele)
+            addView(tagged(ui.smallButton(t(if (failed != null) "lg_retry" else "lg_update")) {
                 // appka pro TV (box) do TV nahrát neumí – openInstall ukáže hlášku „nahrát z telefonu nebo PC“
-                if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.error == null && LgUpdate.direct(this@MainActivity))
+                if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.direct(this@MainActivity))
                     LgUpdate.start(this@MainActivity) { runOnUiThread { if (!isFinishing) render(keepFocus = true) } }
                 else { LgUpdate.clearError(); TvChoice.openInstall(this@MainActivity, type, update = true, wizard = wizard) }
             }, tag + "upd"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
+            if (failed != null) addView(tagged(ui.text(t("lg_setup_row") + "  ›", 15f, Theme.MUTED).apply {
+                isFocusable = true; isClickable = true
+                background = ui.focusBg(android.graphics.Color.TRANSPARENT, radius = 10)
+                setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8))
+                setOnClickListener { LgUpdate.clearError(); TvChoice.openInstall(this@MainActivity, type, update = true, wizard = wizard) }
+            }, tag + "fix"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
         }
     }
 

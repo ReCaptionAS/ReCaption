@@ -357,6 +357,8 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "lg_ip_hint" to "जैसे 192.168.1.20",
     "lg_launch" to "TV पर ReCaption शुरू करें",
     "lg_open" to "LG TV में ReCaption इंस्टॉल करें",
+    "lg_retry" to "फिर से कोशिश करें",
+    "lg_setup_row" to "TV खोजें और इंस्टॉल सेट करें",
     "lg_open_upd" to "LG TV में ReCaption अपडेट करें",
     "lg_p_check" to "जाँच रहा है कि TV में क्या है…",
     "lg_p_connect" to "TV से कनेक्ट हो रहा है…",

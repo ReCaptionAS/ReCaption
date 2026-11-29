@@ -16,6 +16,8 @@ object LgUpdate {
     @Volatile var running = false; private set
     @Volatile var phase: LgPhase? = null; private set
     @Volatile var error: LgError? = null; private set
+    /** Po chybě spojení TV v síti vůbec neodpověděla (nejspíš vypnutá) – Domů ukáže jen „TV LG nenalezena · zapnout TV“. */
+    @Volatile var tvOff = false; private set
     @Volatile private var installer: LgInstaller? = null
 
     /** Spárovaná TV se známou adresou – dá se aktualizovat bez stránky s přípravou. */
@@ -30,16 +32,16 @@ object LgUpdate {
         val ip = LgVault(app).lastIp
         val inst = LgInstaller(app)
         installer = inst
-        running = true; phase = LgPhase.PACKAGE; error = null
+        running = true; phase = LgPhase.PACKAGE; error = null; tvOff = false
         onChange()
         Thread({
             try {
                 val r = inst.run(ip, "", false) { p -> phase = p; onChange() }
                 recordInstalled(app, r)
             } catch (e: LgException) {
-                if (e.code != LgError.CANCELLED) fail(e)
+                if (e.code != LgError.CANCELLED) fail(e, ip)
             } catch (e: Exception) {
-                fail(LgException(LgError.SSH, e.javaClass.simpleName))
+                fail(LgException(LgError.SSH, e.javaClass.simpleName), ip)
             } finally {
                 running = false; installer = null; phase = null
                 onChange()
@@ -50,9 +52,12 @@ object LgUpdate {
     fun cancel() { installer?.cancel() }
 
     /** Chyba už je vidět / hráč šel na stránku s přípravou. */
-    fun clearError() { error = null }
+    fun clearError() { error = null; tvOff = false }
 
-    private fun fail(e: LgException) {
+    private fun fail(e: LgException, ip: String) {
+        // spojení nevyšlo: odpovídá TV v síti vůbec (port webOS)? Ne = vypnutá, krátce „zapnout TV“ místo dlouhé věty
+        tvOff = (e.code == LgError.SSH || e.code == LgError.TIMEOUT) &&
+            ip.isNotBlank() && !LgFinder.open(ip.trim(), cz.recaption.core.LgSetup.WEBOS_PORT, 1500)
         error = e.code
         val line = "LG|chyba ${e.code}" + (e.detail?.let { " · $it" } ?: "") + " (z Domů)"
         EventFile.add(line); cz.recaption.core.DiagLog.add(line)
