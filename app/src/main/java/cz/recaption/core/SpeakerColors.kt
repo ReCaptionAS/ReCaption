@@ -31,6 +31,38 @@ class SpeakerColors(
 
         /** Barva jako "#RRGGBB" (pro televizi LG). */
         fun hex(color: Int): String = String.format("#%06X", color and 0xFFFFFF)
+
+        /** Do téhle vzdálenosti ([distance]) jsou dvě barvy ve hře „ta samá“ (dvě postavy stejnou barvou) – nechají se. */
+        const val SAME = 14.0
+        /** Pod touhle vzdáleností jsou dvě různé barvy na černém pruhu k nerozeznání – ta pohyblivá se odsune ([separate]). */
+        const val MIN_DIST = 50.0
+
+        /** Vzdálenost barev (RGB, zelená vážená víc – oko ji rozliší nejlépe). */
+        fun distance(a: Int, b: Int): Double {
+            val dr = ((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)
+            val dg = ((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)
+            val db = (a and 0xFF) - (b and 0xFF)
+            return Math.sqrt(2.0 * dr * dr + 4.0 * dg * dg + 3.0 * db * db) / 3.0
+        }
+
+        /**
+         * Barva [c] odsunutá od blízkých barev jiných postav [others] (od 1.4.2, přání majitele – hlášení JZ4D-6KNR: Dunk je
+         * ve hře broskvový #F2C472, Jason žlutý #F2C14E; v pruhu vypadali stejně). Ve hře „ta samá“ barva ([SAME]) zůstává;
+         * blízká, ale jiná ([MIN_DIST]) se posune ve směru od té druhé, až je rozdíl vidět. Výsledek zůstává světlý.
+         */
+        fun separate(c: Int, others: Collection<Int>): Int {
+            var r = ((c shr 16) and 0xFF).toDouble(); var g = ((c shr 8) and 0xFF).toDouble(); var b = (c and 0xFF).toDouble()
+            repeat(3) {
+                val cur = (0xFF shl 24) or (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
+                val o = others.filter { val d = distance(cur, it); d > SAME && d < MIN_DIST }.minByOrNull { distance(cur, it) } ?: return cur
+                val d = distance(cur, o).coerceAtLeast(1.0)
+                val k = (MIN_DIST - d) / d + 0.05
+                r = (r + (r - ((o shr 16) and 0xFF)) * k).coerceIn(90.0, 255.0)
+                g = (g + (g - ((o shr 8) and 0xFF)) * k).coerceIn(90.0, 255.0)
+                b = (b + (b - (o and 0xFF)) * k).coerceIn(90.0, 255.0)
+            }
+            return (0xFF shl 24) or (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
+        }
     }
 
     // v pořadí, jak naposledy mluvili (nejnovější na konci)
@@ -39,8 +71,9 @@ class SpeakerColors(
     @Synchronized fun colorOf(name: String): Int {
         val k = key(name)
         if (k.isEmpty()) return PALETTE[0]
-        learnedColors[k]?.let { return it }
-        preset[k]?.let { return it }
+        // pevná (naučená nebo z profilu) barva blízká barvě JINÉ postavy se odsune; barvy palety zůstávají (kotvy),
+        // posouvá se ta druhá (od 1.4.2, hlášení JZ4D-6KNR)
+        (learnedColors[k] ?: preset[k])?.let { fixed -> return distinct(k, fixed) }
         known[k]?.let { return it }
         // paleta bez barev, které mají postavy z profilu hry (ať se nepletou)
         val palette = PALETTE.filter { it !in preset.values }.ifEmpty { PALETTE.toList() }
@@ -54,6 +87,16 @@ class SpeakerColors(
         known[k] = color
         if (known.size > MAX_NAMES) known.remove(known.keys.first())
         return color
+    }
+
+    /** Pevná barva [c] postavy [k] odsunutá od pevných barev ostatních postav ([separate]); barva z palety se nehýbe. */
+    private fun distinct(k: String, c: Int): Int {
+        if (c in PALETTE) return c
+        val others = (preset.keys + learnedColors.keys).filter { it != k }.mapNotNull { learnedColors[it] ?: preset[it] }
+            .filter { it != c }.toSet()
+        // ze dvou pohyblivých barev se hýbe jen jedna (ta s „větším“ jménem), ať se neodtlačují obě
+        val anchors = others.filter { o -> o in PALETTE || (preset.keys + learnedColors.keys).any { n -> n != k && n < k && (learnedColors[n] ?: preset[n]) == o } }
+        return separate(c, anchors)
     }
 
     /** Barvy naučené z obrazu hry – mají přednost i před profilem (hra po aktualizaci mohla barvy změnit). */
