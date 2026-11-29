@@ -379,10 +379,18 @@
     // čeká na spojení: jediný řádek o ReCaptionu (od 1.5.16, přání majitele – HDMI ani řádky z Androidu tam nedávají smysl)
     // ceka: pod řádkem slabý běžící pruh (od 1.5.18, přání majitele) – jen když se opravdu hledá
     if (!spojeni) { r.push(stav.bezSite ? { barva: 'pozor', text: T.st_sit } : { barva: 'pozor', text: 'ReCaption · ' + T.st_hledam, ceka: true }); return r; }
+    // Pořadí (od 1.6.10, přání majitele): nejdřív, co musí hráč udělat, a první řádek z telefonu („Telefon · překlad
+    // neběží / běží“) vždy před řádkem TV „ReCaption · připojeno“. Tedy: první řádek z telefonu, když je oranžový,
+    // pak potíž se vstupem HDMI, ostatní oranžové z telefonu, první řádek z telefonu, když je v pořádku,
+    // ReCaption · připojeno a nakonec ostatní řádky z telefonu.
+    var a = stav.android || [], i, prvni = a[0];
+    if (prvni && prvni.barva === 'pozor') { r.push(prvni); }
     // vstup HDMI jen při potížích (jako na Android TV, kde řádek HDMI není); na úvodní obrazovce ne
     if (!naDomu && stav.vstupChyba) { r.push({ barva: 'pozor', text: 'HDMI ' + prijem.hdmi + ' · ' + T.st_vstup }); }
+    for (i = 1; i < a.length; i++) { if (a[i].barva === 'pozor') { r.push(a[i]); } }
+    if (prvni && prvni.barva !== 'pozor') { r.push(prvni); }
     r.push({ barva: 'ok', text: 'ReCaption · ' + T.st_pripojeno });
-    r = r.concat(stav.android);
+    for (i = 1; i < a.length; i++) { if (a[i].barva !== 'pozor') { r.push(a[i]); } }
     // nápověda k OK: tlačítko v rámečku místo šedé tečky (od 1.5.4); jen při hře
     if (!naDomu) { r.push({ barva: 'klavesa', text: T.st_ok }); }
     return r;
