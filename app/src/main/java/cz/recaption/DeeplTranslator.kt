@@ -177,6 +177,8 @@ object DeeplTranslator {
             val body = job.bodies[k]
             // jméno postavy, které DeepL přeložil nebo vynechal → zůstane offline překlad
             if (!Deepl.namesKept(body, texts[k], job.free)) return@forEachIndexed
+            // písmena cizího písma uprostřed překladu (azbuka v české větě, hlášení Z4JV-KMTU) → zůstane offline překlad
+            if (Deepl.foreignScript(job.lang, texts[k])) return@forEachIndexed
             // tykání podle anglického originálu – u jiného jazyka titulků se nemění nic
             val natural = if (job.source.english) Natural.fix(job.lang, body, texts[k]) else texts[k]
             // rod postav: DeepL mluvčího nevidí (posílá se jen text repliky)

@@ -63,6 +63,8 @@ object TextLogic {
     private val WS = Regex("\\s+")
     // osamocené "l" nebo "1" na místě zájmena I ("l think" → "I think")
     private val LONE_L = Regex("(^|[\\s\"'(])[l1](?=\\s+[a-z'])")
+    /** „l'd“, „l'm“, „1'll“ – OCR přečte „I“ před apostrofem jako l / 1 (hlášení Z4JV-KMTU: „Gangster girl! l'd keep…“). */
+    private val L_CONTRACTION = Regex("(^|[\\s\"(])[l1](?='(?:m|d|ll|ve)\\b)")
     // zájmeno "i" a jeho tvary (i'm, i'll, i've, i'd) v textu převedeném na malá písmena
     private val LOWER_I = Regex("(?<![A-Za-z'])i(?=$|[^A-Za-z]|'(?:m|ll|ve|d)\\b)")
     private val MARKS = Regex("\\p{M}+")
@@ -133,6 +135,7 @@ object TextLogic {
         if (t.startsWith("[") && ']' !in t) t = t.replace(CAPTION_END, "[$1]")
         if ('[' in t) t = dropSignWords(t)
         t = t.replace(LONE_L, "$1I")
+        t = t.replace(L_CONTRACTION, "$1I")
         // drobné písmo: OCR vynechá apostrof ("Ill take" → "I'll take", "dont" → "don't")
         t = t.replace(ILL) { "I'll" }
         t = t.replace(NO_APOSTROPHE) { m ->
