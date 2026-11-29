@@ -53,6 +53,9 @@ Slouží k přesnějšímu překladu her; na serveru se po 30 dnech smažou.
 - *Automatické hlášení vybraných chyb* – viz níž.
 - Z hlášení se před odesláním odstraní klíče, přihlašovací údaje, čísla účtů a PIN. Hlášení se na serveru
   maže nejpozději po 30 dnech.
+- *Odpověď vývojáře:* aplikace si pamatuje kódy posledních odeslaných hlášení (nejvýš 30, 60 dní) a při otevření
+  se nejvýš jednou za 30 minut zeptá serveru, jestli k nim vývojář napsal odpověď. Posílají se jen tyto kódy –
+  žádné jiné údaje; vývojář na hráče žádný kontakt nemá. Odpověď se na serveru maže po 60 dnech.
 
 <a id="automaticke"></a>
 **Automatické hlášení chyb.** Aby šlo opravit i chyby, o kterých hráč neví nebo je nenahlásí, aplikace u vybraných
