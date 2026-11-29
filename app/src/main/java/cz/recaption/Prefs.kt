@@ -85,7 +85,7 @@ object Prefs {
     fun uiLang(c: Context): Lang = (Lang.ui(p(c).getString("ui_lang", null))
         ?: p(c).getString("lang", null)?.let { Lang.of(it) }?.takeIf { it.ui }   // jazyk jen pro překlad texty nemá
         ?: Lang.ui(java.util.Locale.getDefault().language) ?: Lang.EN).also { cz.recaption.core.HelpLinks.lang = it.code }
-    fun setUiLang(c: Context, v: Lang) = p(c).edit().putString("ui_lang", v.code).apply()
+    fun setUiLang(c: Context, v: Lang) { p(c).edit().putString("ui_lang", v.code).apply(); App.refreshSupport(c) }
     fun uiLangChosen(c: Context) = p(c).contains("ui_lang") || p(c).contains("lang")
     /** Vybral si už uživatel jazyk (nebo se jen bere výchozí)? */
     fun langChosen(c: Context) = p(c).contains("lang")

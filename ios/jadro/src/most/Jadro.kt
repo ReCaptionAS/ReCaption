@@ -64,6 +64,9 @@ object ReCaptionJadro {
     /** Stránka „Podpořit ReCaption ☕“ (HelpLinks.SUPPORT) – Domů v iPhonu a čtvereček v TV. */
     fun podporaAdresa(): String = HelpLinks.SUPPORT
 
+    /** Text čtverečku „Podpořit“ pro TV: rovnou QR platba podle jazyka aplikace (sk = PAY by square, jinak česká QR platba). */
+    fun podporaPlatba(lang: String): String = SupportPayment.qrText(Lang.ui(lang) ?: Lang.EN)
+
     /** Zpráva `podpora` pro TV (TvSender.supportMessage): čtvereček jako PNG v base64 → aplikace v TV ho ukáže vpravo dole. */
     fun podporaZprava(pngBase64: String): String = "{\"typ\":\"podpora\",\"obrazek\":" + TvSender.json("data:image/png;base64," + pngBase64) + "}"
 

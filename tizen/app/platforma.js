@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.6.12';
+  var VERZE = '1.6.13';
 
   var OBRAZOVKA = ['0px', '0px', '1920px', '1080px'];
   var ADRESA_IPV4 = /^\d+\.\d+\.\d+\.\d+$/;

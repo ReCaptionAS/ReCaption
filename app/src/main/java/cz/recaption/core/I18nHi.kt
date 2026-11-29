@@ -769,7 +769,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "ds_host_hint" to "पढ़ने वाले डिवाइस का पता (जैसे 192.168.1.23)",
     "sum_nopair" to "पेयर नहीं",
     "sum_q" to "क्या बदलना है?",
-    "sup_qr" to "फ़ोन से स्कैन करें (iPhone से भी)। सहयोग स्वैच्छिक है – ऐप इसके बिना भी वैसे ही काम करता है।",
+    "sup_qr" to "बैंक ऐप में स्कैन करें (QR भुगतान), कैमरे से नहीं। सहयोग स्वैच्छिक है – ऐप इसके बिना भी वैसे ही काम करता है।",
     "sup_row" to "ReCaption को सहयोग दें ☕",
     "fb_row" to "Facebook पर ReCaption",
     "t_clear_memory" to "अनुवाद मेमोरी मिटाएँ",

@@ -3858,11 +3858,12 @@ class MainActivity : Activity() {
 
     private fun openSupport() {
         val url = cz.recaption.core.HelpLinks.SUPPORT
+        // telefon: stránka (čísla účtů s Kopírovat, payme.sk); TV / box: rovnou QR platba ke skenování v aplikaci banky
         if (narrow) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}; return }
         try {
             AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(t("sup_row"))
-                .setView(qrRow(url, t("sup_qr")).apply { setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0) })
+                .setView(qrRow(cz.recaption.core.SupportPayment.qrText(Prefs.uiLang(this)), t("sup_qr")).apply { setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0) })
                 .setPositiveButton(t("ok")) { d, _ -> d.dismiss() }
                 .show()
         } catch (_: Exception) {}
