@@ -724,8 +724,8 @@ def main():
                     xs = [b[0] for b in ctyruhelnik]
                     ys = [b[1] for b in ctyruhelnik]
                     l, t, r, b = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
-                    jas = int(sedy[max(0, t):max(t + 1, b), max(0, l):max(l + 1, r)].mean())
-                    radky.append((l, t, r, b, jas, text.replace("\t", " ").replace("\n", " ")))
+                    jas_r = int(sedy[max(0, t):max(t + 1, b), max(0, l):max(l + 1, r)].mean())
+                    radky.append((l, t, r, b, jas_r, text.replace("\t", " ").replace("\n", " ")))
                 ven("OK", len(radky), w // krok, h // krok, int((time.time() - t0) * 1000))
                 for r in radky:
                     ven(*r)
@@ -826,8 +826,8 @@ def main():
                     ys = [bb[1] for bb in ctyruhelnik]
                     rl, rt, rr, rb = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
                     kus = sedy[max(0, rt):max(rt + 1, rb), max(0, rl):max(rl + 1, rr)]
-                    jas = int(np.percentile(kus, 90)) if kus.size else 0
-                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, jas, text.replace("\t", " ").replace("\n", " ")))
+                    jas_r = int(np.percentile(kus, 90)) if kus.size else 0
+                    radky.append((rl + x0, rt + y0, rr + x0, rb + y0, jas_r, text.replace("\t", " ").replace("\n", " ")))
                 ven("OK", len(radky), w, h, int((time.time() - t0) * 1000))
                 for rr_ in radky:
                     ven(*rr_)
