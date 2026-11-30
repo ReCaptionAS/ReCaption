@@ -22,8 +22,11 @@ package cz.recaption.core
  *          "telefon":{"polohy":[{"nazev":"auto","misto":[0.6,0.2,0.8,0.9],"sklon":0.0}]},   // od 1.00-rc21, nepovinné
  *          "rada":"gp_bg_gta6"}],              // klíč textu rady v aplikaci (jen existující texty)
  *  "slovniky":{"obraty":[{"vzor","nahrada","velikost"}],"hlasky":{"cs":{…}},"kratka":{…},"zvuky":{…},   // od 0.97.149
- *              "menuSlova":{"cs":[["fotoaparát","kamera"],…]},"paticka":{…},"jmena":[…]}}
+ *              "menuSlova":{"cs":[["fotoaparát","kamera"],…]},"paticka":{…},"jmena":[…]},
+ *  "hotovePreklady":[{"hra":"gta6","zdroj":"en","cil":"cs","verze":3}]}   // od 1.4.x, nepovinné ([ReadyLines])
  * ```
+ * `hotovePreklady` jen ohlašuje soubory hotových překladů (stahují se zvlášť, [GameListFetch.ready]); starší aplikace
+ * pole neznají a přeskočí ho, `minAppVerze` se kvůli němu nemění.
  * Logika (rod, menu, úkol…) zůstává v kódu, seznam nese jen data a příznaky, které aplikace už umí.
  * Čtení nikdy nespadne: neplatná položka se vynechá, neplatný celek = null.
  */
@@ -50,6 +53,9 @@ object GameListJson {
             .append(",\"minAppVerze\":").append(minApp).append(",\n")
         b.append("\"bezneSlova\":").append(arr(c.extraAmbiguous)).append(",\n")
         if (!c.dict.isEmpty) b.append("\"slovniky\":").append(dict(c.dict)).append(",\n")
+        if (c.ready.isNotEmpty()) b.append("\"hotovePreklady\":[").append(c.ready.joinToString(",") { r ->
+            "{\"hra\":" + str(r.game) + ",\"zdroj\":" + str(r.source) + ",\"cil\":" + str(r.target) + ",\"verze\":" + r.version + "}"
+        }).append("],\n")
         b.append("\"hry\":[\n")
         c.games.forEachIndexed { i, g ->
             if (i > 0) b.append(",\n")
@@ -203,7 +209,8 @@ object GameListJson {
         if (games.isEmpty()) return Result(null, "prazdny", version)
         val extra = texts(root["bezneSlova"])
         val dict = try { dict(root["slovniky"] as? Map<*, *>) } catch (_: Throwable) { GameDictionaries.EMPTY }
-        return try { Result(GameCatalog(games, extra, version, downloaded = true, dict = dict), null, version) }
+        val ready = try { ready(root["hotovePreklady"]) } catch (_: Throwable) { emptyList() }
+        return try { Result(GameCatalog(games, extra, version, downloaded = true, dict = dict, ready = ready), null, version) }
         catch (_: Throwable) { Result(null, "katalog", version) }
     }
 
@@ -253,6 +260,23 @@ object GameListJson {
             phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"),
             phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60))
     }
+
+    /** Ohlášené soubory hotových překladů (od 1.4.x); neplatná položka se vynechá, dvojice nejvýš jednou. */
+    private fun ready(v: Any?): List<ReadyInfo> {
+        val out = LinkedHashMap<String, ReadyInfo>()
+        (v as? List<*>).orEmpty().take(MAX_READY).forEach { x ->
+            val m = x as? Map<*, *> ?: return@forEach
+            val game = (m["hra"] as? String)?.takeIf { ID.matches(it) && it != "all" } ?: return@forEach
+            val src = (m["zdroj"] as? String)?.takeIf { LANG_CODE.matches(it) } ?: return@forEach
+            val tgt = (m["cil"] as? String)?.takeIf { LANG_CODE.matches(it) && it != src } ?: return@forEach
+            val ver = (m["verze"] as? Long)?.takeIf { it in 1..999_999_999 }?.toInt() ?: return@forEach
+            val r = ReadyInfo(game, src, tgt, ver)
+            if (r.key !in out) out[r.key] = r
+        }
+        return out.values.toList()
+    }
+    private const val MAX_READY = 200
+    private val LANG_CODE = Regex("^[a-z]{2,3}$")
 
     /** Slovníky překladu; neplatná položka se vynechá, chybějící pole = prázdné. */
     private fun dict(o: Map<*, *>?): GameDictionaries {

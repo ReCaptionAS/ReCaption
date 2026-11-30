@@ -139,18 +139,26 @@ object DeeplTranslator {
      * Jména mluvčích a odrážky voleb zůstávají; krátká slova ze slovníčku a ručně zadané věty
      * zůstanou z offline překladu (ty jsou přesné). null = nic k poslání.
      */
-    fun plan(key: String, lang: Lang, text: String, glossary: Glossary?, source: SourceLang = SourceLang.EN, context: String? = null): Job? {
+    /**
+     * [kind] = druh textu pro hotové překlady (jako v `translateSegments`; null = nehledat), [prompts] = poslední část může
+     * být pokyn hry (`TextLogic.markPrompt`), [speaker] = mluvčí mimo text (zpráva v telefonu) – část s hotovým překladem
+     * se do DeepL neposílá a zůstane z offline překladu, kde je hotový překlad.
+     */
+    fun plan(key: String, lang: Lang, text: String, glossary: Glossary?, source: SourceLang = SourceLang.EN, context: String? = null,
+             kind: cz.recaption.core.ReadyKind? = cz.recaption.core.ReadyKind.LINE, prompts: Boolean = false, speaker: String? = null): Job? {
         if (Deepl.target(lang) == null) return null
         val en = source.english
         val idx = ArrayList<Int>(); val bodies = ArrayList<String>(); val src = ArrayList<String>()
         val free = LinkedHashSet<String>()
         val isChar = { n: String -> glossary?.cast?.isCharacter(n) == true }
-        TextLogic.segments(text).forEachIndexed { i, s ->
+        TextLogic.segments(text).let { if (prompts) TextLogic.markPrompt(it) else it }.forEachIndexed { i, s ->
             val body = TextLogic.normalizeCase(s.body, en)
             // rychlá slovíčka jsou anglická – u jiného jazyka titulků se nepoužijí
             if (en && QuickWords.lookup(lang.code, body) != null) return@forEachIndexed
             val input = TextLogic.forTranslator(body)
-            if (glossary?.sentence(input) != null) return@forEachIndexed
+            // hotový překlad hry (od 1.4.x, [cz.recaption.core.ReadyLines]) – stejný druh a klíč jako v translateSegments
+            if (kind != null && glossary?.readyLine(body, if (s.prompt) cz.recaption.core.ReadyKind.PROMPT else kind, s.speaker ?: speaker, count = false) != null) return@forEachIndexed
+            if (glossary?.sentence(input, withReady = false) != null) return@forEachIndexed
             val prep = glossary?.prepare(input, en)
             prep?.names?.filter(isChar)?.let { free += it }
             idx += i; bodies += body; src += Deepl.source(input, prep, isChar)
