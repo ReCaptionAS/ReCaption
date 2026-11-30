@@ -14,6 +14,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // stopa „co běží v nativní části“ (NativeStopa): přečíst tu z minulého procesu dřív, než se začne nová
+        NativeStopa.init(this)
         // pád v nativní části / zamrznutí od minulého spuštění (Android 11+) → automatické hlášení, na pozadí
         try { ExitReasons.check(this) } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 35) registerActivityLifecycleCallbacks(SystemBarsPadding)
