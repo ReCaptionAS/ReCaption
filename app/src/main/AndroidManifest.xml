@@ -103,6 +103,12 @@
             android:name=".DiagActivity"
             android:exported="false"
             android:theme="@style/FullScreen" />
+        <!-- zkouška zařízení: kroky aplikace jeden po druhém (⚙ → Ladění a hlášení); bez znovuvytvoření při otočení – zkouška běží dál -->
+        <activity
+            android:name=".DeviceCheckActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:theme="@style/FullScreen" />
         <!-- nahrání ReCaption do televize LG ve vývojářském režimu (z Nastavení a z pomocníka) -->
         <activity
             android:name=".LgInstallActivity"

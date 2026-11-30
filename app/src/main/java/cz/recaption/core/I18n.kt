@@ -181,11 +181,11 @@ object I18n {
      * nahrání do televize LG (core/I18nLg.kt), Xbox (core/I18nXbox.kt) a typ televize s průvodcem
      * pro Samsung (core/I18nSamsung.kt) – mají přednost před obecnými se stejným klíčem.
      */
-    private val PS: Map<String, Pair<String, String>> = PS5_S + LOGIN_S + DIAG_S + LG_S + XBOX_S + SS_S + DEEPL_S + UI_S + ZAZNAM_S + KAMERA_S + HELP_S + GAME_S + QUICK_S + REMOTE_S + SETUP_S + ATV_S + MULTI_S + SEND_S + LINES_S
+    private val PS: Map<String, Pair<String, String>> = PS5_S + LOGIN_S + DIAG_S + LG_S + XBOX_S + SS_S + DEEPL_S + UI_S + ZAZNAM_S + KAMERA_S + HELP_S + GAME_S + QUICK_S + REMOTE_S + SETUP_S + ATV_S + MULTI_S + SEND_S + LINES_S + ZK_S
     private val PX: Map<Lang, Map<String, String>> =
         Lang.values().associateWith { (PS5_X[it] ?: emptyMap()) + (LOGIN_X[it] ?: emptyMap()) + (DIAG_X[it] ?: emptyMap()) + (LG_X[it] ?: emptyMap()) +
             (XBOX_X[it] ?: emptyMap()) + (SS_X[it] ?: emptyMap()) + (DEEPL_X[it] ?: emptyMap()) + (UI_X[it] ?: emptyMap()) + (ZAZNAM_X[it] ?: emptyMap()) +
-            (KAMERA_X[it] ?: emptyMap()) + (HELP_X[it] ?: emptyMap()) + (GAME_X[it] ?: emptyMap()) + (QUICK_X[it] ?: emptyMap()) + (REMOTE_X[it] ?: emptyMap()) + (SETUP_X[it] ?: emptyMap()) + (ATV_X[it] ?: emptyMap()) + (MULTI_X[it] ?: emptyMap()) + (SEND_X[it] ?: emptyMap()) + (LINES_X[it] ?: emptyMap()) +
+            (KAMERA_X[it] ?: emptyMap()) + (HELP_X[it] ?: emptyMap()) + (GAME_X[it] ?: emptyMap()) + (QUICK_X[it] ?: emptyMap()) + (REMOTE_X[it] ?: emptyMap()) + (SETUP_X[it] ?: emptyMap()) + (ATV_X[it] ?: emptyMap()) + (MULTI_X[it] ?: emptyMap()) + (SEND_X[it] ?: emptyMap()) + (LINES_X[it] ?: emptyMap()) + (ZK_X[it] ?: emptyMap()) +
             (if (it == Lang.HI) I18N_HI else emptyMap()) }   // hindština: všechny texty v jedné mapě (core/I18nHi.kt)
 
     fun t(lang: Lang, key: String): String {

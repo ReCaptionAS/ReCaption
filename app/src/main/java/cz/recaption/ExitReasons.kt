@@ -47,6 +47,11 @@ object ExitReasons {
         if (native) NativeTrace.signalName(e.status)?.let { sb.append(" (").append(it).append(')') }
         sb.append('\n')
         e.description?.takeIf { it.isNotBlank() }?.let { sb.append(it.take(300)).append('\n') }
+        // proces skončil během zkoušky zařízení (spustil ji hráč) – ve kterém kroku
+        cz.recaption.core.DeviceCheck.parse(DeviceCheckRunner.Files.read(DeviceCheckRunner.Files.journal(ctx)))?.takeIf { it.pid == e.pid }?.let { j ->
+            (j.crashed ?: j.results.firstOrNull { it.outcome == cz.recaption.core.DeviceCheck.Outcome.CRASH }?.step)
+                ?.let { sb.append("zkouška zařízení: krok ").append(it.id).append('\n') }
+        }
         if (native) {
             // co v tu chvíli běželo v nativní části (čtení textu, překlad, dekodér) – Android 11 knihovnu neprozradí
             NativeTrace.describe(NativeStopa.previous, e.pid, e.timestamp).forEach { sb.append(it).append('\n') }

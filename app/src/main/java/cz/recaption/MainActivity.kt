@@ -244,6 +244,8 @@ class MainActivity : Activity() {
         EventFile.init(this)
         crashNote = CrashLog.takeUnseen(this)
         if (crashNote) AutoReportSender.maybeSend(this, cz.recaption.core.AutoReport.REASON_CRASH, CrashLog.last(this))
+        // aplikace spadla během zkoušky zařízení (spustil ji hráč) → rovnou ukázat, ve kterém kroku; jinak nic
+        if (savedInstanceState == null && DeviceCheckRunner.Files.crashPending(this)) startActivity(Intent(this, DeviceCheckActivity::class.java))
         ui = Ui(this)
         initXbox()
         buildShell()
@@ -3743,6 +3745,8 @@ class MainActivity : Activity() {
         add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }
             .also { v -> ReportSender.holdImportant(v) { ReportSender.open(this, ui, important = true) } }, "rsend"), 12)
         add(tagged(ui.settingRow(t("snap_row"), "›") { SnapSaver.open(this) }, "snapsave"), 8)
+        // zkouška zařízení: části aplikace jedna po druhé, pád v kroku se pozná při dalším otevření (DeviceCheckActivity)
+        add(tagged(ui.settingRow(t("zk_row"), "›") { startActivity(Intent(this, DeviceCheckActivity::class.java)) }, "devcheck"), 8)
         // destruktivní akce úplně naposled v celé skupině (přání majitele 25. 11. 2026)
         snapDeleteRow()
         closeNests()
@@ -4089,7 +4093,7 @@ class MainActivity : Activity() {
                 listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "gt_row" to "gt_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
                     "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
-                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
+                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", "zk_row" to "zk_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
                     ("s_exp" to "s_exp_desc").takeIf { Tester.experimenter(this@MainActivity) }).forEachIndexed { i, (k, d) ->
                     addView(ui.text(t(k), 16f, Theme.TEXT, bold = true), ui.lp(top = if (i == 0) 0 else 14))
                     addView(ui.text(t(d), 15f, Theme.MUTED), ui.lp(top = 4))
