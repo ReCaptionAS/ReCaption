@@ -44,6 +44,8 @@ class TitulkyAccessibility : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // verze z Google Play aplikaci v popředí nesleduje (o okna si ani neříká – app/src/play/res/xml)
+        if (Obchod.play) return
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (IGNORED.any { pkg.contains(it) }) return

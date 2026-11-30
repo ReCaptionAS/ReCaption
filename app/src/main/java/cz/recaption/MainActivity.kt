@@ -1703,7 +1703,7 @@ class MainActivity : Activity() {
                     val apkUrl = UpdateCheck.url(UpdateCheck.Channel.STABLE, Updater.universal(this))
                     card.addView(ui.text(apkUrl, 13f, Theme.ACCENT).apply {
                         isClickable = true
-                        setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(apkUrl))) } catch (_: Exception) {} }
+                        setOnClickListener { try { WebOdkaz.otevrit(this@MainActivity, apkUrl) } catch (_: Exception) {} }
                     }, ui.lp(top = 4))
                 }
                 else -> {}
@@ -1854,7 +1854,7 @@ class MainActivity : Activity() {
                 val apkUrl = UpdateCheck.url(o.channel, Updater.universal(this))
                 card.addView(ui.text(apkUrl, 13f, Theme.ACCENT).apply {
                     isClickable = true
-                    setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(apkUrl))) } catch (_: Exception) {} }
+                    setOnClickListener { try { WebOdkaz.otevrit(this@MainActivity, apkUrl) } catch (_: Exception) {} }
                 }, ui.lp(top = 4))
                 card.addView(tagged(ui.smallButton(t("zz_copy")) {
                     try {
@@ -2355,7 +2355,7 @@ class MainActivity : Activity() {
                 if (NetInfo.isHandheld(this)) {
                     add(ui.text(t("pa_3_phone"), 16f, Theme.TEXT), 10)
                     add(tagged(ui.button(t("pa_3_btn")) {
-                        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PsnAuth.LOGIN_URL))) } catch (_: Exception) {}
+                        try { WebOdkaz.otevrit(this@MainActivity, PsnAuth.LOGIN_URL) } catch (_: Exception) {}
                     }, "pasony"), 10)
                 } else add(qrRow(PsnAuth.LOGIN_URL, t("pa_3_text")), 10)
                 add(ui.text(t("pa_example"), 14f, Theme.MUTED), 8)
@@ -2573,7 +2573,7 @@ class MainActivity : Activity() {
      */
     private fun helpLink(url: String, label: String, qr: Int = 200): View {
         if (narrow) return ui.button(label) {
-            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}
+            try { WebOdkaz.otevrit(this@MainActivity, url) } catch (_: Exception) {}
         }
         return qrRow(url, label + "\n" + t("help_qr_note"), qr)
     }
@@ -3832,7 +3832,7 @@ class MainActivity : Activity() {
      */
     /** Odkaz ven: v telefonu prohlížeč, na TV okno se čtverečkem pro telefon. */
     private fun openLink(url: String, title: String) {
-        if (narrow) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}; return }
+        if (narrow) { try { WebOdkaz.otevrit(this@MainActivity, url) } catch (_: Exception) {}; return }
         try {
             AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(title)
@@ -3877,7 +3877,7 @@ class MainActivity : Activity() {
         try {
             val b = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t("lic_row"))
             if (narrow) b.setMessage(t("lic_text"))
-                .setNeutralButton(t("xb_login_open")) { _, _ -> try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {} }
+                .setNeutralButton(t("xb_login_open")) { _, _ -> try { WebOdkaz.otevrit(this@MainActivity, url) } catch (_: Exception) {} }
             else b.setView(qrRow(url, t("lic_text")).apply { setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0) })
             b.setPositiveButton(t("ok")) { d, _ -> d.dismiss() }.show()
         } catch (_: Exception) {}
@@ -3886,7 +3886,7 @@ class MainActivity : Activity() {
     private fun openSupport() {
         val url = cz.recaption.core.HelpLinks.SUPPORT
         // telefon: stránka (čísla účtů s Kopírovat, payme.sk); TV / box: rovnou QR platba ke skenování v aplikaci banky
-        if (narrow) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}; return }
+        if (narrow) { try { WebOdkaz.otevrit(this@MainActivity, url) } catch (_: Exception) {}; return }
         try {
             AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(t("sup_row"))
@@ -3998,7 +3998,7 @@ class MainActivity : Activity() {
         // stránka s návodem: v telefonu tlačítko do prohlížeče, na televizi čtvereček pro telefon
         fun LinearLayout.page(url: String, tag: String) {
             if (!Prefs.isTv(this@MainActivity)) button(t("help_page"), tag) {
-                try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}
+                try { WebOdkaz.otevrit(this@MainActivity, url) } catch (_: Exception) {}
             } else addView(qrRow(url, t("help_page") + "\n" + t("help_qr_note")), ui.lp(top = 12))
         }
 
@@ -4367,7 +4367,23 @@ class MainActivity : Activity() {
         main.postDelayed({ render(true) }, 400)
     }
 
+    /**
+     * Verze z Google Play: před otevřením nastavení Usnadnění okno, co služba dělá a co ne, a souhlas tlačítkem
+     * (pravidla Play pro služby Usnadnění, které nejsou nástrojem pro lidi s postižením). Bez souhlasu se nic neotevře.
+     * Verze z webu jde rovnou do nastavení jako dřív.
+     */
     private fun openAccessibility() {
+        if (!Obchod.play || TitulkyAccessibility.instance != null) { openAccessibilitySettings(); return }
+        try {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("a11y_ok_title")).setMessage(t("a11y_ok_text"))
+                .setPositiveButton(t("a11y_ok_yes")) { d, _ -> d.dismiss(); openAccessibilitySettings() }
+                .setNegativeButton(t("wz_back")) { d, _ -> d.dismiss() }
+                .show()
+        } catch (_: Exception) {}
+    }
+
+    private fun openAccessibilitySettings() {
         val comp = android.content.ComponentName(this, TitulkyAccessibility::class.java).flattenToString()
         // Android 11+: rovnou stránka služby ReCaption s vypínačem (kde ji systém / výrobce TV má)
         if (Build.VERSION.SDK_INT >= 30) try {

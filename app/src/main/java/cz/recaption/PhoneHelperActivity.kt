@@ -421,7 +421,7 @@ class PhoneHelperActivity : Activity() {
     /** Záloha: přihlášení v běžném prohlížeči, prázdná stránka se pak nasdílí do ReCaptionu. */
     private fun openBrowser() {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PsnAuth.LOGIN_URL)))
+            WebOdkaz.otevrit(this@PhoneHelperActivity, PsnAuth.LOGIN_URL)
             log("browser open")
         } catch (e: Throwable) { log("browser missing " + e.javaClass.simpleName) }
         note(t("hp_browser_text"), Theme.TEXT)
