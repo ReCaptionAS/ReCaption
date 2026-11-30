@@ -13,7 +13,8 @@ package cz.recaption.core
  *
  * Co projde (rozhodnutí, viz testy): částky („$2,320“, „$1,250,000“), skóre a čísla s čárkami po tisících, data a časy,
  * krátká čísla, smyšlená čísla 555 z filmů a her („Vice City 555-0100“, „(305) 555-0123“), věty s „password“ v rozhovoru
- * („What's the password?“), jména postav („Call Lucia“).
+ * („What's the password?“), jména postav („Call Lucia“), účty postav ve hře („@ViceCityLove“, „BigDave99“).
+ * Přezdívky podle tvaru se nevyřazují – jen oznámení konzole a online hry se jmény hráčů ([OZNAMENI]).
  */
 object PersonalText {
     /** Druhy vyřazených řádků (pro počty – nikdy se nevypisuje samotný text). */
@@ -22,7 +23,7 @@ object PersonalText {
     const val WEB = "web"
     const val KARTA = "karta/ucet"
     const val PRIHLASENI = "prihlaseni/profil"
-    const val PREZDIVKA = "prezdivka"
+    const val OZNAMENI = "oznameni konzole"
 
     /** Druh osobního údaje v [text], nebo null = text může do sběru. */
     fun find(text: String): String? {
@@ -41,7 +42,7 @@ object PersonalText {
         }
         if (LOCAL_PHONE.findAll(n).any { !it.value.startsWith("555") }) return TELEFON
         if (loginScreen(t)) return PRIHLASENI
-        if (HANDLE_AT.containsMatchIn(t) || HANDLE_DIGITS.containsMatchIn(t) || HANDLE_UNDERSCORE.containsMatchIn(t)) return PREZDIVKA
+        if (CONSOLE_EN.containsMatchIn(t) || CONSOLE_CS.containsMatchIn(t)) return OZNAMENI
         return null
     }
 
@@ -96,11 +97,24 @@ object PersonalText {
         return groups.size == 1 || groups.dropLast(1).all { it.length == 4 }
     }
 
-    // přezdívky a přihlašovací jména: @jmeno, slovo s malými písmeny a aspoň dvěma číslicemi na konci (Hrac1989),
-    // slova spojená podtržítkem (hrac_cz)
-    private val HANDLE_AT = Regex("""(?:^|[\s(])@[A-Za-z0-9_.]{3,}""")
-    private val HANDLE_DIGITS = Regex("""\b(?=[A-Za-z]*[a-z])[A-Za-z]{4,}[0-9]{2,}\b""")
-    private val HANDLE_UNDERSCORE = Regex("""\b[A-Za-z0-9]+_[A-Za-z0-9_]*[A-Za-z0-9]\b""")
+    // Přezdívky podle tvaru (@jmeno, Hrac1989, hrac_cz) se tu NEvyřazují (rozhodnutí Adama 30. 11. 2026): účty postav
+    // v herním telefonu a sociální síti hry jsou texty hry. Vyřazují se jen oznámení konzole a online hry se jmény
+    // skutečných hráčů (níž); druhou pojistkou je `ci/repliky.py` – řádek s přezdívkou od jediného hráče jde stranou.
+    // Oznámení podle toho, co ve sběru skutečně bylo: „X joined the match“, „X has invited you to join a race“,
+    // „[PARTY] X is the new party leader“, „X earned a gold trophy“, žádost o přátelství, Game Base, Remote Play…
+    private val CONSOLE_EN = Regex(
+        """\b(?:joined|left) the (?:match|party|lobby|session)\b|\bhas invited you\b|\binvited you to (?:join|a|the|play)\b""" +
+            """|\bsent you a (?:friend request|party invite|game invite)\b|\bfriend requests?\b|\bis now playing\b""" +
+            """|\bis the new party leader\b|\bjoined your party\b|\bstarted a party\b|\bparty chat\b|\[(?:party|team)\]""" +
+            """|\b(?:earned|unlocked) (?:a |the )?(?:bronze|silver|gold|platinum) trophy\b|\btrophy (?:unlocked|earned)\b""" +
+            """|\bachievement unlocked\b|\bgame base\b|\bappear(?:ing)? offline\b|\bremote play\b|\bshare ?play\b""",
+        RegexOption.IGNORE_CASE)
+    // totéž z konzole nastavené česky / slovensky
+    private val CONSOLE_CS = Regex(
+        """pomocí aplikace|pomocou aplikácie|Uživatel se připojil|Používateľ sa pripojil|Zobrazuje se offline|Zobrazuje sa offline""" +
+            """|nedávné zprávy|nedávne správy|žádost o přátelství|žiadosť o priateľstvo|vás pozval|ťa pozval""" +
+            """|získal[a]? (?:bronzovou|stříbrnou|zlatou|platinovou) trofej|(?:se připojil[a]?|opustil[a]?) (?:k )?(?:party|párty)""",
+        RegexOption.IGNORE_CASE)
 
     // přihlašovací obrazovka a profil (konzole, obchod, sociální sítě – ne hra)
     private val LOGIN_ALWAYS = Regex(

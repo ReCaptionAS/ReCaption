@@ -8,7 +8,7 @@ package cz.recaption.core
  *
  * Co se ukládá: hra (id profilu), jazyk titulků, mluvčí z titulku, text repliky, kolikrát se přečetla, číslo
  * rozhovoru a pořadí v něm (kvůli překladu celých rozhovorů) a druh textu. Nic jiného – žádné snímky, překlady, čas, zařízení.
- * Osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlašovací obrazovka, přezdívka – [PersonalText]) se
+ * Osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlašovací obrazovka, oznámení konzole – [PersonalText]) se
  * neuloží ani neodešlou; co z dřívějška zůstalo v uloženém souboru, [load] zahodí.
  * Tady je jen logika bez Androidu (testy `LineBankTest`); ukládání a odesílání je `LineCollector`.
  *
@@ -71,7 +71,7 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
         if (!line && kind !in KINDS) return false
         val text = clean(body, if (line) MAX_TEXT else MAX_TEXT_OTHER) ?: return false
         val who = speaker?.let { clean(it) }?.takeIf { speakerName(it).length <= MAX_SPEAKER }
-        // osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlášení, přezdívka) se neuloží vůbec – ani s mluvčím
+        // osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlášení, oznámení konzole) se neuloží vůbec – ani s mluvčím
         if (!PersonalText.allowed(text, who?.let { speakerName(it) })) return false
         if (line) {
             if (now - lastAt > CONV_GAP_MS || game != lastGame) { conv = nextConv++; order = 0 }
