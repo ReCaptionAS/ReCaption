@@ -60,8 +60,10 @@ class DeviceCheckRunner(
         private const val H = 720
         private const val AVC = "video/avc"
         private const val HEVC = "video/hevc"
-        /** Jak dlouho běží souběh dekodéru, čtení a překladu (TV TCL padaly 1–35 s po prvním snímku). */
-        const val PLAY_MS = 30_000L
+        /** Jak dlouho běží souběh dekodéru, čtení a překladu (TV TCL padaly 1–35 s po prvním snímku – přání Adama 60 s). */
+        const val PLAY_MS = 60_000L
+        /** Jak dlouho je vidět zkušební pruh přes obraz. */
+        const val BAR_MS = 2_000L
         /** Jako `TranslatorService.OCR_TIMEOUT_MS` – déle visící čtení = zaseknuté. */
         private const val OCR_TIMEOUT_MS = 8_000L
 
@@ -69,6 +71,7 @@ class DeviceCheckRunner(
         fun limitMs(s: Step): Long = when (s) {
             Step.TRANSLATE -> 240_000L          // i se stažením balíčku
             Step.PLAY -> PLAY_MS + 20_000L
+            Step.OVERLAY -> BAR_MS + 10_000L
             else -> 25_000L
         }
     }
@@ -123,6 +126,8 @@ class DeviceCheckRunner(
 
     /** Výsledek překladu pro souběh: jde offline překlad (balíček je)? */
     private var translateOk = false
+    /** Přeložená věta (pro zkušební pruh), null = překlad nešel. */
+    private var translated: String? = null
 
     /** Jeden krok; výjimka i překročení [limitMs] = chyba s popisem. Pád aplikace pozná až obrazovka z deníku. */
     suspend fun run(s: Step): Result {
@@ -309,6 +314,7 @@ class DeviceCheckRunner(
             tr(t, lang, "Wait here.")
             val t2 = SystemClock.uptimeMillis()
             translateOk = first.isNotBlank()
+            if (translateOk) translated = first
             return Result(Step.TRANSLATE, if (translateOk) Outcome.OK else Outcome.FAIL, -1,
                 "${lang.code} · „${first.take(60)}“ · ${t1 - t0} / ${t2 - t1} ms$dl")
         } finally { try { t.close() } catch (_: Throwable) {} }
@@ -365,13 +371,50 @@ class DeviceCheckRunner(
 
     // ---------------- pruh přes obraz ----------------
 
-    /** Jen jestli je zobrazení povolené (Usnadnění / přes jiné aplikace) – nic se nepovoluje. */
-    private fun overlay(): Result {
-        val acc = TitulkyAccessibility.instance != null
+    /**
+     * Jestli je zobrazení povolené (Usnadnění / přes jiné aplikace) – nic se nepovoluje. Když je, nakreslí na [BAR_MS]
+     * zkušební pruh s ukázkovou větou stejným druhem okna jako hra ([SubtitleOverlay]) a zase ho skryje.
+     */
+    private suspend fun overlay(): Result {
+        val a11y = TitulkyAccessibility.instance
+        val acc = a11y != null
         val over = try { Settings.canDrawOverlays(c) } catch (_: Throwable) { false }
         fun yn(b: Boolean) = if (b) "✓" else "✗"
-        return Result(Step.OVERLAY, if (acc || over) Outcome.OK else Outcome.SKIP, 0,
-            c.tx("zk_d_acc") + " " + yn(acc) + " · " + c.tx("zk_d_over") + " " + yn(over))
+        val allowed = c.tx("zk_d_acc") + " " + yn(acc) + " · " + c.tx("zk_d_over") + " " + yn(over)
+        if (!acc && !over) return Result(Step.OVERLAY, Outcome.SKIP, 0, allowed)
+        val drawn = withContext(Dispatchers.Main) { drawBar(a11y) }
+        return Result(Step.OVERLAY, if (drawn) Outcome.OK else Outcome.FAIL, -1, allowed + " · " + c.tx("zk_d_bar") + " " + yn(drawn))
+    }
+
+    /** Zkušební pruh dole přes obraz na [BAR_MS] (hlavní vlákno); true = okno se přidalo a vykreslilo. */
+    private suspend fun drawBar(a11y: TitulkyAccessibility?): Boolean {
+        val host: Context = a11y ?: c.applicationContext
+        val wm = host.getSystemService(android.view.WindowManager::class.java)
+        val d = host.resources.displayMetrics.density
+        val v = android.widget.TextView(host).apply {
+            text = translated ?: SENTENCE
+            textSize = 22f
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundColor(android.graphics.Color.argb(220, 0, 0, 0))
+            gravity = android.view.Gravity.CENTER
+            setPadding((24 * d).toInt(), (10 * d).toInt(), (24 * d).toInt(), (10 * d).toInt())
+        }
+        val lp = android.view.WindowManager.LayoutParams(
+            android.view.WindowManager.LayoutParams.WRAP_CONTENT, android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+            if (a11y != null) android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            else android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            android.graphics.PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+            y = (host.resources.displayMetrics.heightPixels * 0.12f).toInt()
+        }
+        if (!OverlayWindows.add(wm, host, v, lp)) return false
+        try {
+            delay(BAR_MS)
+            return v.isAttachedToWindow && v.width > 0 && v.height > 0
+        } finally { OverlayWindows.remove(wm, v) }
     }
 
     // ---------------- síť ----------------

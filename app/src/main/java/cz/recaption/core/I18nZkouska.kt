@@ -7,8 +7,8 @@ package cz.recaption.core
  */
 internal val ZK_S: Map<String, Pair<String, String>> = mapOf(
     "zk_row" to ("Zkouška zařízení" to "Skúška zariadenia"),
-    "zk_desc" to ("Postupně vyzkouší části aplikace na tomto zařízení – dekodér obrazu (H.264, softwarový, H.265), čtení obrazu z dekodéru, čtení textu, offline překlad, všechno najednou jako ve hře (30 s), povolení pruhu a síť – a u každé ukáže výsledek a dobu. Spouští se jen tlačítkem. Když aplikace během zkoušky spadne, po dalším spuštění ukáže, ve kterém kroku, a ten krok příště přeskočí (dá se zkusit znovu). Výsledek se dá poslat vývojáři s hlášením. Jazykový balíček se stáhne jen po dotazu." to
-        "Postupne vyskúša časti aplikácie na tomto zariadení – dekodér obrazu (H.264, softvérový, H.265), čítanie obrazu z dekodéra, čítanie textu, offline preklad, všetko naraz ako v hre (30 s), povolenie pruhu a sieť – a pri každej ukáže výsledok a čas. Spúšťa sa len tlačidlom. Keď aplikácia počas skúšky spadne, po ďalšom spustení ukáže, v ktorom kroku, a ten krok nabudúce preskočí (dá sa skúsiť znova). Výsledok sa dá poslať vývojárovi s hlásením. Jazykový balíček sa stiahne len po otázke."),
+    "zk_desc" to ("Postupně vyzkouší části aplikace na tomto zařízení – dekodér obrazu (H.264, softwarový, H.265), čtení obrazu z dekodéru, čtení textu, offline překlad, všechno najednou jako ve hře (60 s), povolení pruhu a síť – a u každé ukáže výsledek a dobu. Spouští se jen tlačítkem. Když aplikace během zkoušky spadne, po dalším spuštění ukáže, ve kterém kroku, a ten krok příště přeskočí (dá se zkusit znovu). Výsledek se dá poslat vývojáři s hlášením. Jazykový balíček se stáhne jen po dotazu." to
+        "Postupne vyskúša časti aplikácie na tomto zariadení – dekodér obrazu (H.264, softvérový, H.265), čítanie obrazu z dekodéra, čítanie textu, offline preklad, všetko naraz ako v hre (60 s), povolenie pruhu a sieť – a pri každej ukáže výsledok a čas. Spúšťa sa len tlačidlom. Keď aplikácia počas skúšky spadne, po ďalšom spustení ukáže, v ktorom kroku, a ten krok nabudúce preskočí (dá sa skúsiť znova). Výsledok sa dá poslať vývojárovi s hlásením. Jazykový balíček sa stiahne len po otázke."),
     "zk_start" to ("Spustit zkoušku" to "Spustiť skúšku"),
     "zk_again" to ("Spustit znovu" to "Spustiť znova"),
     "zk_stop" to ("Zastavit" to "Zastaviť"),
@@ -30,6 +30,7 @@ internal val ZK_S: Map<String, Pair<String, String>> = mapOf(
     "zk_dl_no" to ("Přeskočit" to "Preskočiť"),
     "zk_d_acc" to ("Usnadnění" to "Zjednodušenie ovládania"),
     "zk_d_over" to ("Přes jiné aplikace" to "Cez iné aplikácie"),
+    "zk_d_bar" to ("pruh" to "pruh"),
     "zk_s_zarizeni" to ("Zařízení a procesor" to "Zariadenie a procesor"),
     "zk_s_h264" to ("Dekodér H.264" to "Dekodér H.264"),
     "zk_s_h264_sw" to ("Softwarový dekodér H.264" to "Softvérový dekodér H.264"),
@@ -45,7 +46,7 @@ internal val ZK_S: Map<String, Pair<String, String>> = mapOf(
 internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     Lang.EN to mapOf(
         "zk_row" to "Device test",
-        "zk_desc" to "Tries the parts of the app on this device one by one – video decoder (H.264, software, H.265), reading the picture from the decoder, text reading, offline translation, everything at once like in a game (30 s), permission for the bar and the network – and shows the result and time of each. Starts only with the button. If the app crashes during the test, the next start shows in which step, and that step is skipped next time (it can be tried again). The result can be sent to the developer with a report. A language pack is downloaded only after asking.",
+        "zk_desc" to "Tries the parts of the app on this device one by one – video decoder (H.264, software, H.265), reading the picture from the decoder, text reading, offline translation, everything at once like in a game (60 s), permission for the bar and the network – and shows the result and time of each. Starts only with the button. If the app crashes during the test, the next start shows in which step, and that step is skipped next time (it can be tried again). The result can be sent to the developer with a report. A language pack is downloaded only after asking.",
         "zk_start" to "Start test",
         "zk_again" to "Run again",
         "zk_stop" to "Stop",
@@ -67,6 +68,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Skip",
         "zk_d_acc" to "Accessibility",
         "zk_d_over" to "Over other apps",
+        "zk_d_bar" to "bar",
         "zk_s_zarizeni" to "Device and processor",
         "zk_s_h264" to "H.264 decoder",
         "zk_s_h264_sw" to "Software H.264 decoder",
@@ -80,7 +82,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.PL to mapOf(
         "zk_row" to "Test urządzenia",
-        "zk_desc" to "Kolejno sprawdza części aplikacji na tym urządzeniu – dekoder obrazu (H.264, programowy, H.265), odczyt obrazu z dekodera, odczyt tekstu, tłumaczenie offline, wszystko naraz jak w grze (30 s), zezwolenie na pasek i sieć – i przy każdej pokazuje wynik i czas. Uruchamia się tylko przyciskiem. Gdy aplikacja w trakcie testu się zawiesi i zamknie, po następnym uruchomieniu pokaże, w którym kroku, i ten krok następnym razem pominie (można spróbować ponownie). Wynik można wysłać deweloperowi ze zgłoszeniem. Pakiet językowy pobiera się dopiero po pytaniu.",
+        "zk_desc" to "Kolejno sprawdza części aplikacji na tym urządzeniu – dekoder obrazu (H.264, programowy, H.265), odczyt obrazu z dekodera, odczyt tekstu, tłumaczenie offline, wszystko naraz jak w grze (60 s), zezwolenie na pasek i sieć – i przy każdej pokazuje wynik i czas. Uruchamia się tylko przyciskiem. Gdy aplikacja w trakcie testu się zawiesi i zamknie, po następnym uruchomieniu pokaże, w którym kroku, i ten krok następnym razem pominie (można spróbować ponownie). Wynik można wysłać deweloperowi ze zgłoszeniem. Pakiet językowy pobiera się dopiero po pytaniu.",
         "zk_start" to "Uruchom test",
         "zk_again" to "Uruchom ponownie",
         "zk_stop" to "Zatrzymaj",
@@ -102,6 +104,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Pomiń",
         "zk_d_acc" to "Ułatwienia dostępu",
         "zk_d_over" to "Nad innymi aplikacjami",
+        "zk_d_bar" to "pasek",
         "zk_s_zarizeni" to "Urządzenie i procesor",
         "zk_s_h264" to "Dekoder H.264",
         "zk_s_h264_sw" to "Programowy dekoder H.264",
@@ -115,7 +118,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.DE to mapOf(
         "zk_row" to "Gerätetest",
-        "zk_desc" to "Prüft die Teile der App auf diesem Gerät nacheinander – Videodecoder (H.264, Software, H.265), Bild aus dem Decoder lesen, Text lesen, Offline-Übersetzung, alles gleichzeitig wie im Spiel (30 s), Erlaubnis für den Balken und das Netzwerk – und zeigt bei jedem Ergebnis und Dauer. Startet nur per Taste. Stürzt die App während des Tests ab, zeigt der nächste Start, in welchem Schritt, und dieser Schritt wird beim nächsten Mal übersprungen (erneut versuchen ist möglich). Das Ergebnis lässt sich mit einem Bericht an den Entwickler senden. Ein Sprachpaket wird nur nach Rückfrage heruntergeladen.",
+        "zk_desc" to "Prüft die Teile der App auf diesem Gerät nacheinander – Videodecoder (H.264, Software, H.265), Bild aus dem Decoder lesen, Text lesen, Offline-Übersetzung, alles gleichzeitig wie im Spiel (60 s), Erlaubnis für den Balken und das Netzwerk – und zeigt bei jedem Ergebnis und Dauer. Startet nur per Taste. Stürzt die App während des Tests ab, zeigt der nächste Start, in welchem Schritt, und dieser Schritt wird beim nächsten Mal übersprungen (erneut versuchen ist möglich). Das Ergebnis lässt sich mit einem Bericht an den Entwickler senden. Ein Sprachpaket wird nur nach Rückfrage heruntergeladen.",
         "zk_start" to "Test starten",
         "zk_again" to "Erneut starten",
         "zk_stop" to "Stoppen",
@@ -137,6 +140,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Überspringen",
         "zk_d_acc" to "Bedienungshilfen",
         "zk_d_over" to "Über anderen Apps",
+        "zk_d_bar" to "Balken",
         "zk_s_zarizeni" to "Gerät und Prozessor",
         "zk_s_h264" to "H.264-Decoder",
         "zk_s_h264_sw" to "Software-Decoder H.264",
@@ -150,7 +154,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.HU to mapOf(
         "zk_row" to "Eszközteszt",
-        "zk_desc" to "Egymás után kipróbálja az alkalmazás részeit ezen az eszközön – videodekóder (H.264, szoftveres, H.265), a kép kiolvasása a dekóderből, szövegolvasás, offline fordítás, minden egyszerre, mint játék közben (30 s), a sáv engedélye és a hálózat –, és mindegyiknél megmutatja az eredményt és az időt. Csak gombbal indul. Ha az alkalmazás a teszt közben összeomlik, a következő indításkor megmutatja, melyik lépésben, és azt a lépést legközelebb kihagyja (újra lehet próbálni). Az eredmény jelentéssel elküldhető a fejlesztőnek. Nyelvi csomag csak rákérdezés után töltődik le.",
+        "zk_desc" to "Egymás után kipróbálja az alkalmazás részeit ezen az eszközön – videodekóder (H.264, szoftveres, H.265), a kép kiolvasása a dekóderből, szövegolvasás, offline fordítás, minden egyszerre, mint játék közben (60 s), a sáv engedélye és a hálózat –, és mindegyiknél megmutatja az eredményt és az időt. Csak gombbal indul. Ha az alkalmazás a teszt közben összeomlik, a következő indításkor megmutatja, melyik lépésben, és azt a lépést legközelebb kihagyja (újra lehet próbálni). Az eredmény jelentéssel elküldhető a fejlesztőnek. Nyelvi csomag csak rákérdezés után töltődik le.",
         "zk_start" to "Teszt indítása",
         "zk_again" to "Újraindítás",
         "zk_stop" to "Leállítás",
@@ -172,6 +176,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Kihagyás",
         "zk_d_acc" to "Kisegítő lehetőségek",
         "zk_d_over" to "Más alkalmazások felett",
+        "zk_d_bar" to "sáv",
         "zk_s_zarizeni" to "Eszköz és processzor",
         "zk_s_h264" to "H.264 dekóder",
         "zk_s_h264_sw" to "Szoftveres H.264 dekóder",
@@ -185,7 +190,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.UK to mapOf(
         "zk_row" to "Перевірка пристрою",
-        "zk_desc" to "Послідовно перевіряє частини застосунку на цьому пристрої – декодер відео (H.264, програмний, H.265), читання зображення з декодера, читання тексту, офлайн-переклад, усе одночасно, як у грі (30 с), дозвіл для смуги та мережу – і для кожної показує результат і час. Запускається лише кнопкою. Якщо застосунок під час перевірки аварійно завершиться, наступний запуск покаже, на якому кроці, і цей крок наступного разу буде пропущено (можна спробувати знову). Результат можна надіслати розробнику разом зі звітом. Мовний пакет завантажується лише після запиту.",
+        "zk_desc" to "Послідовно перевіряє частини застосунку на цьому пристрої – декодер відео (H.264, програмний, H.265), читання зображення з декодера, читання тексту, офлайн-переклад, усе одночасно, як у грі (60 с), дозвіл для смуги та мережу – і для кожної показує результат і час. Запускається лише кнопкою. Якщо застосунок під час перевірки аварійно завершиться, наступний запуск покаже, на якому кроці, і цей крок наступного разу буде пропущено (можна спробувати знову). Результат можна надіслати розробнику разом зі звітом. Мовний пакет завантажується лише після запиту.",
         "zk_start" to "Запустити перевірку",
         "zk_again" to "Запустити знову",
         "zk_stop" to "Зупинити",
@@ -207,6 +212,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Пропустити",
         "zk_d_acc" to "Спеціальні можливості",
         "zk_d_over" to "Поверх інших застосунків",
+        "zk_d_bar" to "смуга",
         "zk_s_zarizeni" to "Пристрій і процесор",
         "zk_s_h264" to "Декодер H.264",
         "zk_s_h264_sw" to "Програмний декодер H.264",
@@ -220,7 +226,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.ES to mapOf(
         "zk_row" to "Prueba del dispositivo",
-        "zk_desc" to "Prueba una tras otra las partes de la aplicación en este dispositivo – decodificador de vídeo (H.264, por software, H.265), lectura de la imagen del decodificador, lectura de texto, traducción sin conexión, todo a la vez como en un juego (30 s), permiso para la barra y la red – y muestra el resultado y el tiempo de cada una. Se inicia solo con el botón. Si la aplicación se cierra por un fallo durante la prueba, el siguiente inicio muestra en qué paso, y ese paso se omite la próxima vez (se puede volver a intentar). El resultado se puede enviar al desarrollador con un informe. El paquete de idioma se descarga solo tras preguntar.",
+        "zk_desc" to "Prueba una tras otra las partes de la aplicación en este dispositivo – decodificador de vídeo (H.264, por software, H.265), lectura de la imagen del decodificador, lectura de texto, traducción sin conexión, todo a la vez como en un juego (60 s), permiso para la barra y la red – y muestra el resultado y el tiempo de cada una. Se inicia solo con el botón. Si la aplicación se cierra por un fallo durante la prueba, el siguiente inicio muestra en qué paso, y ese paso se omite la próxima vez (se puede volver a intentar). El resultado se puede enviar al desarrollador con un informe. El paquete de idioma se descarga solo tras preguntar.",
         "zk_start" to "Iniciar prueba",
         "zk_again" to "Repetir",
         "zk_stop" to "Detener",
@@ -242,6 +248,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Omitir",
         "zk_d_acc" to "Accesibilidad",
         "zk_d_over" to "Sobre otras aplicaciones",
+        "zk_d_bar" to "barra",
         "zk_s_zarizeni" to "Dispositivo y procesador",
         "zk_s_h264" to "Decodificador H.264",
         "zk_s_h264_sw" to "Decodificador H.264 por software",
@@ -255,7 +262,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.FR to mapOf(
         "zk_row" to "Test de l'appareil",
-        "zk_desc" to "Essaie une à une les parties de l'application sur cet appareil – décodeur vidéo (H.264, logiciel, H.265), lecture de l'image du décodeur, lecture du texte, traduction hors ligne, tout à la fois comme en jeu (30 s), autorisation de la barre et réseau – et affiche le résultat et la durée de chacune. Démarre uniquement avec le bouton. Si l'application plante pendant le test, le démarrage suivant indique à quelle étape, et cette étape est ignorée la fois suivante (il est possible de réessayer). Le résultat peut être envoyé au développeur avec un rapport. Un pack de langue n'est téléchargé qu'après confirmation.",
+        "zk_desc" to "Essaie une à une les parties de l'application sur cet appareil – décodeur vidéo (H.264, logiciel, H.265), lecture de l'image du décodeur, lecture du texte, traduction hors ligne, tout à la fois comme en jeu (60 s), autorisation de la barre et réseau – et affiche le résultat et la durée de chacune. Démarre uniquement avec le bouton. Si l'application plante pendant le test, le démarrage suivant indique à quelle étape, et cette étape est ignorée la fois suivante (il est possible de réessayer). Le résultat peut être envoyé au développeur avec un rapport. Un pack de langue n'est téléchargé qu'après confirmation.",
         "zk_start" to "Lancer le test",
         "zk_again" to "Relancer",
         "zk_stop" to "Arrêter",
@@ -277,6 +284,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Ignorer",
         "zk_d_acc" to "Accessibilité",
         "zk_d_over" to "Par-dessus d'autres applis",
+        "zk_d_bar" to "barre",
         "zk_s_zarizeni" to "Appareil et processeur",
         "zk_s_h264" to "Décodeur H.264",
         "zk_s_h264_sw" to "Décodeur H.264 logiciel",
@@ -290,7 +298,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
     ),
     Lang.IT to mapOf(
         "zk_row" to "Test del dispositivo",
-        "zk_desc" to "Prova una dopo l'altra le parti dell'app su questo dispositivo – decoder video (H.264, software, H.265), lettura dell'immagine dal decoder, lettura del testo, traduzione offline, tutto insieme come in gioco (30 s), permesso per la barra e rete – e per ciascuna mostra il risultato e il tempo. Si avvia solo con il pulsante. Se l'app si blocca e si chiude durante il test, all'avvio successivo mostra in quale passo, e quel passo la volta dopo viene saltato (si può riprovare). Il risultato si può inviare allo sviluppatore con un rapporto. Il pacchetto lingua si scarica solo dopo una domanda.",
+        "zk_desc" to "Prova una dopo l'altra le parti dell'app su questo dispositivo – decoder video (H.264, software, H.265), lettura dell'immagine dal decoder, lettura del testo, traduzione offline, tutto insieme come in gioco (60 s), permesso per la barra e rete – e per ciascuna mostra il risultato e il tempo. Si avvia solo con il pulsante. Se l'app si blocca e si chiude durante il test, all'avvio successivo mostra in quale passo, e quel passo la volta dopo viene saltato (si può riprovare). Il risultato si può inviare allo sviluppatore con un rapporto. Il pacchetto lingua si scarica solo dopo una domanda.",
         "zk_start" to "Avvia test",
         "zk_again" to "Riavvia",
         "zk_stop" to "Ferma",
@@ -312,6 +320,7 @@ internal val ZK_X: Map<Lang, Map<String, String>> = mapOf(
         "zk_dl_no" to "Salta",
         "zk_d_acc" to "Accessibilità",
         "zk_d_over" to "Sopra altre app",
+        "zk_d_bar" to "barra",
         "zk_s_zarizeni" to "Dispositivo e processore",
         "zk_s_h264" to "Decoder H.264",
         "zk_s_h264_sw" to "Decoder H.264 software",
