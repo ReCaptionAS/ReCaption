@@ -2583,7 +2583,8 @@ class TranslatorService : Service() {
         if (demo) return
         for (s in en) {
             if (s.prompt) LineCollector.add(this, game, source.code, null, s.body, cz.recaption.core.LineBank.POKYN)
-            else LineCollector.add(this, game, source.code, s.speaker, s.body)
+            // barva jména jen naučená z obrazu (nic se kvůli sběru nečte navíc): „Lena «#E8C33A»“
+            else LineCollector.add(this, game, source.code, s.speaker?.let { cz.recaption.core.LineBank.speakerWithColor(it, cz.recaption.core.NameColor.learned(it)) }, s.body)
         }
     }
 
@@ -2674,7 +2675,12 @@ class TranslatorService : Service() {
                 collectTexts(cz.recaption.core.LineBank.UKOL, listOf(ch.text))
                 // pokus: barvy slov úkolu z obrazu (jen u nového úkolu, čtou se u nejbližšího snímku)
                 val words = l.words.take(OBJ_WORDS)
-                val colorsJob = if (objectiveColors) askObjectiveColors(words, x0, y0) else null
+                // sběr (Adam 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
+                // ukazují se dál jen s barevnými slovy. Do sběru úkol se značkami („Go to «Dunk's trailer».“).
+                val cg = collectGame?.takeIf { !demo }
+                val askJob = if (objectiveColors || cg != null) askObjectiveColors(words, x0, y0) else null
+                val colorsJob = askJob?.takeIf { objectiveColors }
+                if (askJob != null && cg != null) scope.launch { withTimeoutOrNull(3000) { askJob.await() }?.let { c -> cz.recaption.core.ObjectiveColors.marked(ch.text.trim(), words.map { it.text }, c)?.let { LineCollector.mark(this@TranslatorService, cg, source.code, it) } } }
                 scope.launch {
                     // okraj kolečka tlačítka („Hold (R1) over…“) do překladu nepouštět (od 1.4.2)
                     val src = cz.recaption.core.ButtonIcons.bare(ch.text)

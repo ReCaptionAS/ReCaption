@@ -41,7 +41,7 @@ voleb (bez hodnot). Slouží jen ke zjištění, kolik lidí aplikaci používá
 **Texty ze hry (sběr pro lepší překlad).** Výchozí zapnuto, jen u her s profilem; lze kdykoli vypnout v Nastavení
 → Čtení a překlad → Sbírání replik ze hry (vypnutím se smaže i vše nasbírané v zařízení). Občas se odešlou anglické
 texty, které hra ukázala (titulky, pokyny, úkoly, menu, tipy, texty telefonu ve hře), s druhem textu, jménem mluvčího
-z titulku, hrou, jazykem titulků, počtem výskytů a pořadím v rozhovoru. K odeslání se přidá jen verze aplikace – žádné
+z titulku i s jeho barvou, barevnou částí úkolu, hrou, jazykem titulků, počtem výskytů a pořadím v rozhovoru. K odeslání se přidá jen verze aplikace – žádné
 údaje o zařízení ani televizi. Bez snímků, zvuku, překladů, účtů a jména hráče.
 Slouží k přesnějšímu překladu her; na serveru se po 30 dnech smažou.
 
