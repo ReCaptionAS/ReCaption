@@ -6,6 +6,8 @@ package cz.recaption.ios
 
 import cz.recaption.core.LineBank
 import cz.recaption.core.MiniJson
+import cz.recaption.core.NameColor
+import cz.recaption.core.ObjectiveColors
 import cz.recaption.core.ReportUpload
 import cz.recaption.core.TextLogic
 
@@ -27,7 +29,9 @@ class SberReplik {
         var zmena = false
         for (s in TextLogic.segments(text)) {
             val k = if (s.prompt) LineBank.POKYN else LineBank.REPLIKA
-            if (bank.add(hraId, "en", if (s.prompt) null else s.speaker, s.body, nyni, k)) zmena = true
+            // mluvčí i s barvou jména naučenou z obrazu („Lena «#E8C33A»“, jako Android) – nic se kvůli tomu nečte navíc
+            val kdo = if (s.prompt) null else s.speaker?.let { LineBank.speakerWithColor(it, NameColor.learned(it)) }
+            if (bank.add(hraId, "en", kdo, s.body, nyni, k)) zmena = true
         }
         return zmena
     }
@@ -74,4 +78,15 @@ class SberReplik {
     /** Pro Swift bez konstant z Kotlinu: titulek (repliky a pokyny) a úkol pod titulky. */
     fun pridatTitulek(hraId: String, text: String, nyni: Long): Boolean = pridat(hraId, text, LineBank.REPLIKA, nyni)
     fun pridatUkol(hraId: String, text: String, nyni: Long): Boolean = pridat(hraId, text, LineBank.UKOL, nyni)
+
+    /**
+     * Úkol a barvy jeho slov z obrazu ([slova], [barvy] 0xRRGGBB, -1 = bílé): uloží se se značkami kolem barevné části
+     * („Go to «Dunk's trailer».“, ObjectiveColors.marked → LineBank.mark – tatáž položka, jako Android).
+     */
+    fun pridatUkolBarevne(hraId: String, text: String, slova: List<String>, barvy: List<Int>, nyni: Long): Boolean {
+        val zmena = pridat(hraId, text, LineBank.UKOL, nyni)
+        if (slova.isEmpty()) return zmena
+        val oznaceny = ObjectiveColors.marked(text.trim(), slova, barvy.map { if (it < 0) null else it }) ?: return zmena
+        return bank.mark(hraId, "en", oznaceny, LineBank.UKOL) || zmena
+    }
 }

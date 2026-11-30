@@ -59,17 +59,19 @@ enum Repliky {
     /// Ukázaný anglický titulek (repliky a pokyny pod ním).
     static func titulek(_ text: String) { pridat(text, ukol: false) }
 
-    /// Ukázaný anglický úkol pod titulky.
-    static func ukol(_ text: String) { pridat(text, ukol: true) }
+    /// Ukázaný anglický úkol pod titulky; se slovy a jejich barvami z obrazu (-1 = bílé) i se značkami barevné části.
+    static func ukol(_ text: String, slova: [String] = [], barvy: [Int] = []) { pridat(text, ukol: true, slova: slova, barvy: barvy) }
 
-    private static func pridat(_ text: String, ukol: Bool) {
+    private static func pridat(_ text: String, ukol: Bool, slova: [String] = [], barvy: [Int] = []) {
         guard zapnuto, !text.isEmpty else { return }
         let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
         guard !hra.isEmpty else { return }          // jen s profilem hry, ne univerzální
         fronta.async {
             nacistJednou()
             let nyni = ted()
-            let zmena = ukol ? sber.pridatUkol(hraId: hra, text: text, nyni: nyni) : sber.pridatTitulek(hraId: hra, text: text, nyni: nyni)
+            let zmena = ukol
+                ? sber.pridatUkolBarevne(hraId: hra, text: text, slova: slova, barvy: barvy.map { KotlinInt(int: Int32($0)) }, nyni: nyni)
+                : sber.pridatTitulek(hraId: hra, text: text, nyni: nyni)
             guard zmena else { return }
             prepocitat()
             if Date().timeIntervalSince(ulozenoV) > 30 { ulozit() }

@@ -606,7 +606,8 @@ final class TitulkyCteni {
                 // volba Titulky → Hra „Úkol pod titulky“ vypnutá = úkol se nečte (zobrazený se schová přes Hide trackeru)
                 let ukolText = UkolVolba.zapnuto(hra: hra) ? slozeny.ukol : ""
                 if let ukol, ukol.zapnuto, let zmenaUkolu = ukol.aktualizuj(text: ukolText, nahore: slozeny.ukolNahore) {
-                    if !zmenaUkolu.isEmpty, UkolVolba.barvy {
+                    // barvy i kvůli sběru textů (úkol se značkami barevné části), ukazují se jen s barevnými slovy
+                    if !zmenaUkolu.isEmpty, UkolVolba.barvy || Repliky.zapnuto {
                         let pozorovani = (vysledek.results as? [VNRecognizedTextObservation]) ?? []
                         let b = Self.barvySlov(pozorovani, slozeny: slozeny, ukol: ukol, pb: pixelBuffer,
                                                sirka: sirka, vyska: vyska, xo: xo, w: w, oblastY: oblastYd, h: h)
