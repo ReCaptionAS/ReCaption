@@ -64,7 +64,8 @@ object OfflineTranslator {
     }
 
     /** Surový překlad jednoho textu. */
-    suspend fun translateRaw(lang: Lang, text: String): String = client(lang).translate(text).await()
+    suspend fun translateRaw(lang: Lang, text: String): String =
+        NativeStopa.task(cz.recaption.core.NativeTrace.Part.TRANSLATE, lang.code) { client(lang).translate(text) }.await()
 
     /**
      * Načte jazykový model do paměti předem. Bez toho by ho načítal až první titulek ve hře –

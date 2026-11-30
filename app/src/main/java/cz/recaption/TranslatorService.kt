@@ -19,6 +19,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import cz.recaption.core.NativeTrace
 import cz.recaption.core.AutoReport
 import cz.recaption.core.AutoZone
 import cz.recaption.core.Console
@@ -1190,7 +1191,7 @@ class TranslatorService : Service() {
         val crop = reader?.grabMenu(if (menuShown) 1f else 0.6f) ?: return menuShown
         val gen = menuGen
         val t0 = SystemClock.uptimeMillis()
-        val result = try { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await() } catch (_: Exception) { return menuShown }
+        val result = try { NativeStopa.task(NativeTrace.Part.SIDE, "menu") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await() } catch (_: Exception) { return menuShown }
         menuReadTime(crop, SystemClock.uptimeMillis() - t0)
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1501,7 +1502,7 @@ class TranslatorService : Service() {
         val crop = reader?.grabCorner(cz.recaption.core.CornerPrompts.ZONE_LEFT, cz.recaption.core.CornerPrompts.ZONE_TOP) ?: return
         val gen = cornerGen
         val tracker = cornerTracker
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "roh") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != cornerGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1586,7 +1587,7 @@ class TranslatorService : Service() {
         val gen = worldGen
         val tracker = worldTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "svet") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != worldGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1756,7 +1757,7 @@ class TranslatorService : Service() {
         val gen = phoneGen
         val tracker = phoneTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "telefon") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != phoneGen) return
         val ocrMs = SystemClock.uptimeMillis() - t0
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { phoneLine(it, crop) }
@@ -2078,7 +2079,7 @@ class TranslatorService : Service() {
         val N = cz.recaption.core.PhoneNotice
         val crop = reader?.grabArea("upozorneni", N.ZONE_L, N.ZONE_T, N.ZONE_R, N.ZONE_B) ?: return
         val gen = noticeGen
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "oznameni") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != noticeGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -2167,7 +2168,7 @@ class TranslatorService : Service() {
         val gen = tipGen
         val tracker = tipTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "tip") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != tipGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -2410,7 +2411,7 @@ class TranslatorService : Service() {
         val src = if (band != null) Bitmap.createBitmap(crop, band.left, band.top, band.width, band.height) else crop
         val input = if (k > 1f) Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
         // s limitem: zaseknuté rozpoznání (viz OCR_TIMEOUT_MS) kolo jen přeskočí, místo aby čtení titulků zastavilo navždy
-        val task = recognizer.process(InputImage.fromBitmap(input, 0))
+        val task = NativeStopa.task(NativeTrace.Part.READ, "titulky") { recognizer.process(InputImage.fromBitmap(input, 0)) }
         val result = try { withTimeoutOrNull(OCR_TIMEOUT_MS) { task.await() } } finally {
             // zaseknuté čtení obrázek dál čte – nerecyklovat ho (uvolní se sám), jinak by čtečka sahala do uvolněné paměti
             if (task.isComplete) {

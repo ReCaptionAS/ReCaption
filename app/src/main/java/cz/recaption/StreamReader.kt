@@ -453,8 +453,11 @@ class StreamReader(private val width: Int, private val height: Int, private val 
                 o >= 0 -> {
                     if (bufferMode) {
                         if (info.size != 0) try {
-                            val img = c.getOutputImage(o)
-                            if (img != null) handleImage(img) else handleRaw(c, o)
+                            // stopa pro hlášení pádu v nativní části (NativeTrace): obraz z paměti dekodéru
+                            NativeStopa.run(cz.recaption.core.NativeTrace.Part.DECODE, "obraz") {
+                                val img = c.getOutputImage(o)
+                                if (img != null) handleImage(img) else handleRaw(c, o)
+                            }
                         } catch (e: Exception) { lastError = "obraz: " + e.javaClass.simpleName }
                         c.releaseOutputBuffer(o, false)
                     } else c.releaseOutputBuffer(o, info.size != 0)
