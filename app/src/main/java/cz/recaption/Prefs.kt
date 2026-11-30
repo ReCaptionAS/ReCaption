@@ -502,7 +502,10 @@ object Prefs {
         val game = GameProfiles.of(gameId(c))
         val terms = LinkedHashMap(game.termsFor(lang))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-        return Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        // hotové překlady zvolené hry a dvojice jazyků (od 1.4.x; načítá je GameListUpdate, bez nich jako dřív)
+        val ready = cz.recaption.core.ReadyStore.of(game.id.takeIf { it != GameProfiles.UNIVERSAL.id }, sourceLang(c).code, lang.code)
+        return Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) },
+            ready = ready, userSentences = user.keys.filter { Glossary.isSentence(it) })
     }
 
     /** Otisk nastavení slovníku – když se změní, paměť překladů se smaže. */
@@ -512,7 +515,9 @@ object Prefs {
             // stažený seznam her (postavy a rod se mohly změnit); s vestavěným podpis beze změny
             GameProfiles.catalog.let { if (it.downloaded) "|hry" + it.version else "" } +
             // jiný jazyk titulků → paměť překladů neplatí (u angličtiny podpis beze změny, paměť hráčům zůstane)
-            sourceLang(c).let { if (it.english) "" else "|" + it.code }
+            sourceLang(c).let { if (it.english) "" else "|" + it.code } +
+            // hotové překlady (od 1.4.x): nový soubor → paměť dřívějších překladů pryč, ať se hotové věty berou hned
+            cz.recaption.core.ReadyStore.version(gameId(c), sourceLang(c).code, lang(c).code).let { if (it == 0) "" else "|hot$it" }
     fun savedGlossarySignature(c: Context): String = p(c).getString("gloss_sig", "") ?: ""
     fun setSavedGlossarySignature(c: Context, v: String) = p(c).edit().putString("gloss_sig", v).apply()
 

@@ -10,6 +10,9 @@ import cz.recaption.core.GameListFetch
 import cz.recaption.core.GameGuess
 import cz.recaption.core.GameListJson
 import cz.recaption.core.GameProfiles
+import cz.recaption.core.ReadyKind
+import cz.recaption.core.ReadyLines
+import cz.recaption.core.ReadyStore
 import cz.recaption.core.I18n
 import cz.recaption.core.Lang
 import cz.recaption.core.MatchSize
@@ -789,6 +792,44 @@ object GameListBridge {
         GameListJson.parse(text, appVerze).catalog?.let { GameProfiles.use(it) }
     }
 
+    // ---- hotové překlady (od 1.4.x, core/ReadyLines; jako GameListUpdate na Androidu) ----
+    // Swift: soubor `hotove-<hotoveKlic>.txt` vedle `hry-profily.json`; po spuštění a po změně hry nebo jazyka
+    // hotoveNacti(uložený text), po stažení seznamu hotoveStahnout(…) a nový text uložit. Bez toho vše jako dřív.
+
+    /** Jméno souboru (bez přípony) pro hru [hraId] a dvojici [zdroj] → [cil]; "" = univerzální profil (nic). */
+    fun hotoveKlic(hraId: String, zdroj: String, cil: String): String =
+        if (hraId.isEmpty() || hraId == GameProfiles.UNIVERSAL.id) "" else ReadyLines.key(hraId, zdroj, cil)
+
+    /** Je pro hru a jazyky v seznamu her ohlášený soubor, který v paměti není? (→ přečíst uložený, jinak stáhnout) */
+    fun hotoveChybi(hraId: String, zdroj: String, cil: String): Boolean =
+        hotoveKlic(hraId, zdroj, cil).isNotEmpty() && GameProfiles.catalog.readyFor(hraId, zdroj, cil) != null &&
+            ReadyStore.of(hraId, zdroj, cil) == null
+
+    /** Uložený text hotových překladů do paměti (jiné dvojice z paměti pryč); false = neplatný / jiná hra či jazyk. */
+    fun hotoveNacti(text: String, hraId: String, zdroj: String, cil: String): Boolean {
+        val klic = hotoveKlic(hraId, zdroj, cil)
+        for (k in ReadyStore.keys()) if (k != klic) ReadyStore.remove(k)
+        if (klic.isEmpty()) return false
+        val r = ReadyLines.parse(text, hraId, zdroj, cil) ?: return false
+        ReadyStore.put(r)
+        return true
+    }
+
+    /**
+     * Stáhne hotové překlady, jsou-li v seznamu her ohlášené novější než v paměti (volá [get] nejvýš 2×, blokujícně);
+     * při úspěchu je rovnou použije. [VysledekStazeni.text] = k uložení do `hotove-<hotoveKlic>.txt`.
+     */
+    fun hotoveStahnout(hraId: String, zdroj: String, cil: String, get: (String, Int) -> String?): VysledekStazeni {
+        if (hotoveKlic(hraId, zdroj, cil).isEmpty()) return VysledekStazeni(null, "hotove zadne")
+        val r = GameListFetch.ready(GameProfiles.catalog, hraId, zdroj, cil, ReadyStore.version(hraId, zdroj, cil), get)
+        val nove = r.outcome == GameListFetch.Outcome.UPDATED
+        if (nove) r.lines?.let { ReadyStore.put(it) }
+        return VysledekStazeni(if (nove) r.text else null, r.detail)
+    }
+
+    /** Řádek do záznamu (`PREKLAD|hotovy|…`: kolik textů se vzalo z hotových překladů), "" = žádné načtené. */
+    fun hotoveZaznam(hraId: String, zdroj: String, cil: String): String = ReadyStore.of(hraId, zdroj, cil)?.logLine() ?: ""
+
     /**
      * Řádky přečtené z obrazu bez toho, co podle profilu hry není replika ([GameProfile.screen], jako
      * TextLogic.assemble(screen = …) na Androidu): obrazovka s aspoň dvěma nápisy menu = nic, hlášky hry
@@ -811,7 +852,10 @@ object GameListBridge {
  * tykání ([Natural]) a rod postav ([Glossary.genders]). Síť dělá Swift ([telo] → POST → [hotovo]).
  * Jen angličtina jako jazyk titulků (iPhone zatím jiný neumí).
  */
-class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: String, zdroj: String = "en", mluvci: String = "") {
+class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: String, zdroj: String = "en", mluvci: String = "",
+                     /** Druh textu pro hotové překlady ([ReadyKind.code]: „r“ replika, „u“ úkol, „t“ telefon, „i“ tip…); "" = kterýkoli. */
+                     druh: String = "") {
+    private val druhTextu: ReadyKind? = druh.firstOrNull()?.let { ReadyKind.of(it) }
     /** Mluvčí pro části bez jména v textu (příchozí SMS od kontaktu) – jen pro rod, do výsledku nejde (jako translateSegments). */
     private val mluvciMimo: String? = mluvci.ifBlank { null }
     /** Jazyk titulků ve hře („Překládat z“, core/SourceLang) – anglické úpravy (rychlá slovíčka, tykání, rod…) jen u angličtiny. */
@@ -827,7 +871,10 @@ class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: Str
         val sentences = LinkedHashMap(BuiltinPhrases.forLang(l))
         val terms = LinkedHashMap(game.termsFor(l))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-        Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        // hotové překlady hry pro tuto dvojici jazyků (od 1.4.x, načtené přes ReCaptionJadro.hotoveNacti / hotoveStahnout)
+        val ready = ReadyStore.of(game.id.takeIf { it != GameProfiles.UNIVERSAL.id }, zdrojJazyk.code, l.code)
+        Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) },
+            ready = ready, userSentences = user.keys.filter { Glossary.isSentence(it) })
     }
     /** Části s pevným překladem (index části → překlad). */
     private val pevne = HashMap<Int, String>()
@@ -840,6 +887,12 @@ class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: Str
     init {
         if (lang != null) segs.forEachIndexed { i, s ->
             val body = TextLogic.normalizeCase(s.body, en)
+            // hotový překlad hry (od 1.4.x) – přednost před rychlými slovíčky, offline i DeepL; rod a tečka v [slozit]
+            val hotovy = glossary?.readyLine(body, if (s.prompt) ReadyKind.PROMPT else druhTextu ?: ReadyKind.LINE, s.speaker ?: mluvciMimo)
+            if (hotovy != null) {
+                pevne[i] = TextLogic.finishTranslation(body, glossary.genders(lang, body, hotovy, s.speaker ?: mluvciMimo, en))
+                return@forEachIndexed
+            }
             val rychle = if (en) QuickWords.lookup(lang.code, body) else null
             if (rychle != null) { pevne[i] = rychle; return@forEachIndexed }
             // popisky zvuků v závorkách („[laughs]“, jako translateSegments na Androidu): jen popisky se známým překladem
@@ -854,7 +907,7 @@ class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: Str
                 return@forEachIndexed
             }
             val input = TextLogic.forTranslator(body)
-            val veta = glossary?.sentence(input)
+            val veta = glossary?.sentence(input, withReady = false)   // hotový překlad už hledal readyLine výš (s druhem a mluvčím)
             if (veta != null) { pevne[i] = veta; return@forEachIndexed }
             val p = glossary?.prepare(input, en) ?: OfflinePrep.prepare(input, en)
             index += i; tela += body; zdroje += Deepl.source(input, p); pripravy += p

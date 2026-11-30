@@ -15,6 +15,9 @@ import cz.recaption.core.MenuTerms
 import cz.recaption.core.MenuTracker
 import cz.recaption.core.MenuView
 import cz.recaption.core.MenuWord
+import cz.recaption.core.ReadyKind
+import cz.recaption.core.ReadyStore
+import cz.recaption.core.TextLogic
 import cz.recaption.core.TvLook
 import cz.recaption.core.TvSender
 
@@ -121,6 +124,10 @@ class MenuHry(val hraId: String) {
 
     private fun lang(kod: String) = Lang.targets.firstOrNull { it.code == kod }
 
+    /** Hotový překlad textu menu ze souboru hotových překladů hry (od 1.4.x, core/ReadyLines; iPhone čte jen anglické menu). */
+    private fun hotovy(l: Lang, x: String): String? =
+        ReadyStore.of(hraId, "en", l.code)?.find(x, ReadyKind.MENU)?.let { TextLogic.finishTranslation(x, it) }
+
     /** Anglické texty aktuálního menu, které profil hry nezná – přeloží je Swift (offline). */
     fun kPrekladu(langCode: String): List<String> {
         val v = view ?: return emptyList()
@@ -142,14 +149,14 @@ class MenuHry(val hraId: String) {
             }
             v.list.forEach { if (s.word(l, it) == null) out.add(it) }
         }
-        if (v.kind != "pause" && v.kind != "photo") return out.toList()
+        if (v.kind != "pause" && v.kind != "photo") return out.filter { hotovy(l, it) == null }  // texty s hotovým překladem Swift nepřekládá
         v.items.forEach { if (s.near(l, it) == null) out.add(it) }
         v.head?.first?.let { h -> if (s.word(l, h) == null) out.add(GameMenu.titleCase(h)) }
         v.side.forEach { (t, _) ->
             val ch = GameMenu.chapter(t)
             if (ch != null) { if (s.word(l, "Chapter 1") == null) out.add("Chapter $ch") } else if (s.word(l, t) == null) out.add(t)
         }
-        return out.toList()
+        return out.filter { hotovy(l, it) == null }  // texty s hotovým překladem Swift nepřekládá
     }
 
     /** Zpráva menupolozky pro TV: překlady [en] → [tr] (ze Swiftu) a vlastní překlady z profilu hry. Nic k ukázání = [MenuVolba.SKRYT]. */
@@ -158,7 +165,7 @@ class MenuHry(val hraId: String) {
         val s = spec ?: return MenuVolba.SKRYT
         val l = lang(langCode) ?: return MenuVolba.SKRYT
         val m = en.indices.associate { en[it] to tr.getOrElse(it) { "" } }
-        fun p(x: String): String = m[x]?.takeIf { it.isNotBlank() }?.let { MenuTerms.fix(it, l) } ?: x
+        fun p(x: String): String = hotovy(l, x) ?: m[x]?.takeIf { it.isNotBlank() }?.let { MenuTerms.fix(it, l) } ?: x
         // tlačítka v patičce (RESTORE ALL, BACK…) – verzálkami, vlevo od / nad původními (GameMenu.footerLabels)
         val pat = if (v.footer.isEmpty()) emptyList() else GameMenu.footerLabels(v.footer,
             v.footer.map { (n, _) -> (GameMenu.footerWord(l.code, n) ?: p(paticka(n))).uppercase() }, v.kind == "settings", s.layout.footerRight)
@@ -198,7 +205,7 @@ class MenuHry(val hraId: String) {
         val box = v.descBox ?: return POPIS_SKRYT
         if (v.title == null && v.description == null) return POPIS_SKRYT
         val m = en.indices.associate { en[it] to tr.getOrElse(it) { "" } }
-        fun p(x: String): String = m[x]?.takeIf { it.isNotBlank() }?.let { MenuTerms.fix(it, l) } ?: x
+        fun p(x: String): String = hotovy(l, x) ?: m[x]?.takeIf { it.isNotBlank() }?.let { MenuTerms.fix(it, l) } ?: x
         val title = v.title?.let { (s.word(l, it) ?: p(it)).uppercase() }
         val desc = v.description?.let { d -> s.word(l, d) ?: s.cover(l, d)?.joinToString(" ") { (e, t) -> t ?: p(e) } ?: p(d) }
         val list = v.list.map { s.word(l, it) ?: p(it) }

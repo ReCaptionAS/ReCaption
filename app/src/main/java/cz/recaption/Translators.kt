@@ -84,7 +84,9 @@ object OfflineTranslator {
      * Když se značky jmen při překladu poškodí, přeloží se text bez nich (nic se neztratí).
      */
     suspend fun translate(lang: Lang, text: String, glossary: Glossary? = null): String {
-        glossary?.sentence(text)?.let { return it }      // ručně zadaný překlad celé věty
+        // ručně zadaný překlad celé věty; hotové překlady hry ne – ty hledá volající s druhem textu a mluvčím
+        // (translateSegments / translateSubtitle), tady by se mohl vzít překlad jiného druhu nebo pro jiný rod
+        glossary?.sentence(text, withReady = false)?.let { return it }
         val en = source.english
         val p = glossary?.prepare(text, en) ?: OfflinePrep.prepare(text, en)
         if (p.names.isNotEmpty()) {
@@ -109,7 +111,8 @@ object OfflineTranslator {
         val en = source.english
         for (s in TextLogic.segments(text)) {
             val body = TextLogic.normalizeCase(s.body, en)
-            val raw = (if (en) QuickWords.lookup(lang.code, body) else null) ?: translate(lang, TextLogic.forTranslator(body), glossary)
+            val raw = glossary?.readyLine(body, cz.recaption.core.ReadyKind.LINE, s.speaker, count = false)
+                ?: (if (en) QuickWords.lookup(lang.code, body) else null) ?: translate(lang, TextLogic.forTranslator(body), glossary)
             val tr = glossary?.genders(lang, body, raw, s.speaker, en) ?: raw
             out.add((s.speaker?.let { TextLogic.normalizeName(it) + ": " } ?: "") + TextLogic.finishTranslation(body, tr))
         }

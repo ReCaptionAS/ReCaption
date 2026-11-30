@@ -3,6 +3,8 @@ package cz.recaption.pc
 import cz.recaption.core.GameListFetch
 import cz.recaption.core.GameListJson
 import cz.recaption.core.GameProfiles
+import cz.recaption.core.ReadyLines
+import cz.recaption.core.ReadyStore
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -43,6 +45,37 @@ object SeznamHer {
         } catch (_: Throwable) {}
         r.catalog?.let { GameProfiles.use(it) }
         log("Seznam her: ${r.detail}")
+    }
+
+    private fun souborHotovych(klic: String) = File(Nastroje.slozka, "hotove-$klic.txt")
+
+    /**
+     * Hotové překlady hry [hra] pro dvojici [zdroj] → [cil] (jako `GameListUpdate` na Androidu, [ReadyLines]): uložené
+     * se načtou hned (jiné dvojice z paměti pryč), novější ohlášené v seznamu her se stáhnou na pozadí – hned se
+     * použijí, je-li uložený žádný, jinak od příštího spuštění čtení. null = pro tuto hru a jazyky nejsou.
+     */
+    fun hotove(hra: String, zdroj: String, cil: String, log: (String) -> Unit = {}): ReadyLines? {
+        if (hra == GameProfiles.UNIVERSAL.id) return null
+        val klic = ReadyLines.key(hra, zdroj, cil)
+        for (k in ReadyStore.keys()) if (k != klic) ReadyStore.remove(k)
+        if (ReadyStore.of(hra, zdroj, cil) == null) try {
+            val f = souborHotovych(klic)
+            if (f.isFile && f.length() < ReadyLines.MAX_SIZE * 3L)
+                ReadyLines.parse(f.readText(Charsets.UTF_8), hra, zdroj, cil)?.let { ReadyStore.put(it) }
+        } catch (_: Throwable) {}
+        Thread({
+            val r = GameListFetch.ready(GameProfiles.catalog, hra, zdroj, cil, ReadyStore.version(hra, zdroj, cil), ::stahni)
+            if (r.outcome == GameListFetch.Outcome.UPDATED) try {
+                val f = souborHotovych(klic)
+                f.parentFile.mkdirs()
+                val tmp = File(f.path + ".part")
+                tmp.writeText(r.text!!, Charsets.UTF_8)
+                if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+                r.lines?.let { ReadyStore.put(it) }
+            } catch (_: Throwable) {}
+            log("Hotové překlady: ${r.detail}")
+        }, "hotove-preklady").apply { isDaemon = true; start() }
+        return ReadyStore.of(hra, zdroj, cil)
     }
 
     private fun stahni(url: String, max: Int): String? {
