@@ -8,7 +8,7 @@ package cz.recaption.core
  *
  * Co se ukládá: hra (id profilu), jazyk titulků, mluvčí z titulku, text repliky, kolikrát se přečetla, číslo
  * rozhovoru a pořadí v něm (kvůli překladu celých rozhovorů) a druh textu. Nic jiného – žádné snímky, překlady, čas, zařízení.
- * Osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlašovací obrazovka, přezdívka – [PersonalText]) se
+ * Osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlašovací obrazovka, oznámení konzole – [PersonalText]) se
  * neuloží ani neodešlou; co z dřívějška zůstalo v uloženém souboru, [load] zahodí.
  * Tady je jen logika bez Androidu (testy `LineBankTest`); ukládání a odesílání je `LineCollector`.
  *
@@ -71,8 +71,8 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
         if (!line && kind !in KINDS) return false
         val text = clean(body, if (line) MAX_TEXT else MAX_TEXT_OTHER) ?: return false
         val who = speaker?.let { clean(it) }?.takeIf { speakerName(it).length <= MAX_SPEAKER }
-        // osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlášení, přezdívka) se neuloží vůbec – ani s mluvčím
-        if (!PersonalText.allowed(text, who?.let { speakerName(it) })) return false
+        // osobní údaje a texty mimo hru (e-mail, telefon, web, účet, přihlášení, oznámení konzole) se neuloží vůbec – ani s mluvčím
+        if (!PersonalText.allowed(text, who?.let { speakerName(it) }, GameProfiles.of(game).names)) return false
         if (line) {
             if (now - lastAt > CONV_GAP_MS || game != lastGame) { conv = nextConv++; order = 0 }
             lastAt = now; lastGame = game
@@ -101,7 +101,7 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
      */
     fun mark(game: String, source: String, marked: String, kind: String = UKOL): Boolean {
         if (kind == REPLIKA || kind !in KINDS || !ObjectiveColors.hasMarks(marked)) return false
-        val text = clean(marked, MAX_TEXT_OTHER)?.takeIf { PersonalText.allowed(it) } ?: return false
+        val text = clean(marked, MAX_TEXT_OTHER)?.takeIf { PersonalText.allowed(it, null, GameProfiles.of(game).names) } ?: return false
         val e = byKey[key(game, source, text, kind)] ?: return false
         if (e.text == text) return false
         e.text = text
@@ -163,7 +163,7 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
             val text = clean(untsv(f[7]), if (line) MAX_TEXT else MAX_TEXT_OTHER) ?: continue
             val who = untsv(f[6]).ifEmpty { null }
             // uloženo starší verzí bez filtru: osobní údaj se zahodí a už se neodešle
-            if (!PersonalText.allowed(text, who?.let { speakerName(it) })) { dirty = true; continue }
+            if (!PersonalText.allowed(text, who?.let { speakerName(it) }, GameProfiles.of(untsv(f[0])).names)) { dirty = true; continue }
             val e = Entry(untsv(f[0]), untsv(f[1]), who, text, count, sent, c, o, kind)
             if (groupSize(line) < (if (line) maxLines else maxOther)) byKey[key(e.game, e.source, e.text, kind)] = e
         }
