@@ -193,6 +193,42 @@ object ObjectiveColors {
     /** Kus bez interpunkce na krajích („safehouse.“ → „safehouse“). */
     fun core(s: String): String = s.trim().trim { !it.isLetterOrDigit() }
 
+    /** Značky barevného kusu úkolu ve sběru textů („Go to «Dunk's trailer».“) – ve hrách nejsou. */
+    const val MARK_OPEN = '«'
+    const val MARK_CLOSE = '»'
+
+    fun hasMarks(s: String): Boolean = s.indexOf(MARK_OPEN) >= 0 || s.indexOf(MARK_CLOSE) >= 0
+
+    /**
+     * Úkol [text] pro sběr textů (`LineBank`, druh úkol) se značkami kolem barevných kusů ([runs] ze slov [words]
+     * a barev [colors]): překlad předem pak ví, který úsek musí zůstat vcelku a obarvit se. Kus se hledá v [text]
+     * doslova (bez ohledu na velikost písmen, celá slova, bez interpunkce na krajích); nenalezený se vynechá.
+     * null = nic barevného nenalezeno, nebo [text] značky už obsahuje.
+     */
+    fun marked(text: String, words: List<String>, colors: List<Int?>): String? {
+        if (hasMarks(text)) return null
+        val spans = ArrayList<IntRange>()
+        for (run in runs(words, colors)) {
+            val n = core(run.text)
+            if (n.count { it.isLetterOrDigit() } < 2) continue
+            var from = 0
+            while (true) {
+                val i = text.indexOf(n, from, ignoreCase = true)
+                if (i < 0) break
+                from = i + 1
+                val r = i until i + n.length
+                if (i > 0 && text[i - 1].isLetterOrDigit()) continue
+                if (r.last + 1 < text.length && text[r.last + 1].isLetterOrDigit()) continue
+                if (spans.any { it.first <= r.last && r.first <= it.last }) continue
+                spans.add(r); break
+            }
+        }
+        if (spans.isEmpty()) return null
+        val sb = StringBuilder(text)
+        for (r in spans.sortedByDescending { it.first }) { sb.insert(r.last + 1, MARK_CLOSE); sb.insert(r.first, MARK_OPEN) }
+        return sb.toString()
+    }
+
     /**
      * Kde je [needle] v [text] (bez ohledu na velikost písmen, i bez interpunkce na krajích): jen od začátku slova;
      * konec na hranici slova, nebo se protáhne do konce slova o nejvýš 3 písmena (české koncovky: úkryt → úkrytu).

@@ -2675,6 +2675,9 @@ class TranslatorService : Service() {
                 // pokus: barvy slov úkolu z obrazu (jen u nového úkolu, čtou se u nejbližšího snímku)
                 val words = l.words.take(OBJ_WORDS)
                 val colorsJob = if (objectiveColors) askObjectiveColors(words, x0, y0) else null
+                // sběr: úkol se značkami barevných kusů („Go to «Dunk's trailer».“), až jsou barvy známé (jen s barevnými slovy)
+                val cg = collectGame?.takeIf { !demo }
+                if (colorsJob != null && cg != null) scope.launch { withTimeoutOrNull(3000) { colorsJob.await() }?.let { c -> cz.recaption.core.ObjectiveColors.marked(ch.text.trim(), words.map { it.text }, c)?.let { LineCollector.mark(this@TranslatorService, cg, source.code, it) } } }
                 scope.launch {
                     // okraj kolečka tlačítka („Hold (R1) over…“) do překladu nepouštět (od 1.4.2)
                     val src = cz.recaption.core.ButtonIcons.bare(ch.text)
