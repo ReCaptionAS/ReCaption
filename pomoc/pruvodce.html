@@ -80,6 +80,11 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
 .panel ol,.panel ul{padding-left:1.3em;margin:8px 0}
 .panel li{margin:6px 0}
 .panel .pozn{color:var(--slaby);font-size:14px}
+.ucet{border:2px solid var(--modra);background:#13202f;border-radius:14px;padding:12px 16px;margin:0 0 14px;display:flex;flex-direction:column;gap:3px}
+.ucet small{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--modra)}
+.ucet b{font-size:17px;line-height:1.3;color:var(--text)}
+.ucet span{font-size:14px;color:#c8d3e6;line-height:1.4}
+.ucet.z{border-color:var(--zelena);background:#12251c}
 /* QR jen v počítači: odkaz, který se otevírá v telefonu – naskenovat místo opisování (v telefonu stačí klepnout) */
 .qr{float:right;margin:0 0 10px 16px;text-align:center;font-size:12px;color:var(--slaby)}
 .qr img{display:block;width:132px;height:132px;border-radius:8px}
@@ -343,10 +348,35 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     return h;
   }
   function podkrok(krok, d) {
-    var s = { n: tx(d.n), kde: d.kde ? tx(d.kde) : '' };
+    var s = { id: krok.id + '/' + d.id, n: tx(d.n), kde: d.kde ? tx(d.kde) : '' };
     s.klip = d.klip && plati(d.klip.kdy) ? klip(krok.id, d.klip.pod) : null;
     s.html = function () { return bloky(d, !!s.klip); };
     return s;
+  }
+
+  // ---- připomínka vedlejšího účtu PlayStation (přání majitele 30. 11. 2026: lidé se pletou a přihlašují herním účtem) ----
+  // Texty jen tady na webu; chybí-li jazyk, slovenština česky, ostatní anglicky (L).
+  var UCET = {
+    hlavni: { cs: 'Celá registrace a každé přihlášení k PlayStationu = 🔵 vedlejší účet, na kterém se NEHRAJE', sk: 'Celá registrácia a každé prihlásenie k PlayStationu = 🔵 vedľajší účet, na ktorom sa NEHRÁ', en: 'All registration and every PlayStation sign-in = the 🔵 secondary account that is NOT used for playing' },
+    hlavni_d: { cs: 'Nový účet s jiným e‑mailem jen pro ReCaption. Na 🟢 herní účet se během nastavení vůbec nesahá – zpět na něj až v kroku Hrát.', sk: 'Nový účet s iným e‑mailom len pre ReCaption. Na 🟢 herný účet sa počas nastavenia vôbec nesiaha – späť naň až v kroku Hrať.', en: 'A new account with a different e‑mail just for ReCaption. The 🟢 gaming account is not touched during setup – switch back to it only in the Play step.' },
+    'konzole/psn': { cs: 'Zakládá se NOVÝ účet s JINÝM e‑mailem než herní. Ten se pak používá ve všech dalších krocích.', sk: 'Zakladá sa NOVÝ účet s INÝM e‑mailom než herný. Ten sa potom používa vo všetkých ďalších krokoch.', en: 'Create a NEW account with a DIFFERENT e‑mail than the gaming one. It is used in all the following steps.' },
+    'konzole/uzivatel': { cs: 'Na PS5 se přihlásit 🔵 novým účtem – ne herním.', sk: 'Na PS5 sa prihlásiť 🔵 novým účtom – nie herným.', en: 'Sign in on the PS5 with the 🔵 new account – not the gaming one.' },
+    'konzole/rp': { cs: 'Na PS5 musí být přepnuto na 🔵 uživatele, na kterém se NEHRAJE.', sk: 'Na PS5 musí byť prepnuté na 🔵 používateľa, na ktorom sa NEHRÁ.', en: 'The PS5 must be switched to the 🔵 user that is NOT used for playing.' },
+    'pripojeni/ucet': { cs: 'Vybrat 🔵 účet, na kterém se NEHRAJE – nikdy herní.', sk: 'Vybrať 🔵 účet, na ktorom sa NEHRÁ – nikdy herný.', en: 'Choose the 🔵 account that is NOT used for playing – never the gaming one.' },
+    'pripojeni/prihlaseni': { cs: 'Přihlásit 🔵 účtem, na kterém se NEHRAJE. Když prohlížeč sám nabídne herní účet, odhlásit ho a přihlásit 🔵.', sk: 'Prihlásiť 🔵 účtom, na ktorom sa NEHRÁ. Keď prehliadač sám ponúkne herný účet, odhlásiť ho a prihlásiť 🔵.', en: 'Sign in with the 🔵 account that is NOT used for playing. If the browser offers the gaming account, sign it out and sign in with 🔵.' },
+    'pripojeni/rp': { cs: 'Na PS5 musí být přepnuto na 🔵 uživatele, na kterém se NEHRAJE.', sk: 'Na PS5 musí byť prepnuté na 🔵 používateľa, na ktorom sa NEHRÁ.', en: 'The PS5 must be switched to the 🔵 user that is NOT used for playing.' },
+    'pripojeni/cislo': { cs: 'Osmimístné číslo vytvořit pod 🔵 uživatelem, na kterém se NEHRAJE. Číslo z herního účtu nefunguje.', sk: 'Osemmiestne číslo vytvoriť pod 🔵 používateľom, na ktorom sa NEHRÁ. Číslo z herného účtu nefunguje.', en: 'Generate the eight‑digit number under the 🔵 user that is NOT used for playing. A number from the gaming account does not work.' },
+    'hotovo/hrat': { cs: 'Nastavení je hotové – teď zpět na 🟢 herní účet a hrát.', sk: 'Nastavenie je hotové – teraz späť na 🟢 herný účet a hrať.', en: 'Setup is done – now switch back to the 🟢 gaming account and play.' },
+    pozor: { cs: 'Pozor na účet', sk: 'Pozor na účet', en: 'Mind the account' }
+  };
+  function ucetPripominka(id) {
+    if (st.ko !== 'ps5' || !UCET[id]) return '';
+    var z = id === 'hotovo/hrat';
+    return '<div class="ucet' + (z ? ' z' : '') + '">' + (z ? '' : '<small>' + L(UCET.pozor) + '</small>') + '<b>' + L(UCET[id]) + '</b>' +
+      (z ? '' : '<span>' + L(UCET.hlavni) + '</span>') + '</div>';
+  }
+  function ucetUvod() {   // na přehledu „Co je potřeba“ a v kroku Konzole
+    return '<div class="ucet"><small>' + L(UCET.pozor) + '</small><b>' + L(UCET.hlavni) + '</b><span>' + L(UCET.hlavni_d) + '</span></div>';
   }
 
   // ---- přehled „Co je potřeba“ (data D.prehled ze šablony) ----
@@ -403,7 +433,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     document.getElementById('nadpis').innerHTML = U('prehled');
     document.getElementById('podtitul').textContent = U('prehled_uvod');
     var panel = document.getElementById('panel');
-    panel.innerHTML = kresliPrehled();
+    panel.innerHTML = ucetUvod() + kresliPrehled();
     odkazy(panel);
     document.getElementById('zpet').hidden = true;
     document.getElementById('zpet').textContent = U('zpet');
@@ -458,7 +488,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     document.getElementById('nadpis').innerHTML = (pody.length > 1 ? '<span style="color:var(--zluta)">' + pozice + '.' + (st.p + 1) + '</span> ' : '') + s.n;
     document.getElementById('podtitul').textContent = st.k === 0 && st.p === 0 ? U('uvod') : nazevKroku(st.k);
     var panel = document.getElementById('panel');
-    panel.innerHTML = kde(s.kde) + s.html() + (s.klip ? video(s.klip, nazevKroku(st.k) + ' · ' + s.n) : '');
+    panel.innerHTML = kde(s.kde) + (s.id === 'konzole/konzole' && st.ko === 'ps5' ? ucetUvod() : ucetPripominka(s.id)) + s.html() + (s.klip ? video(s.klip, nazevKroku(st.k) + ' · ' + s.n) : '');
     odkazy(panel);
 
     var zpet = document.getElementById('zpet');
