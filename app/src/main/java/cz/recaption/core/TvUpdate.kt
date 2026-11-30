@@ -44,6 +44,16 @@ object TvUpdate {
         return compare(a, b)!! > 0
     }
 
+    /**
+     * Kanál s nejvyšší platnou verzí z dvojic (kanál, obsah tv-verze.txt) v pořadí přednosti; při shodě vyhrává dřívější
+     * (stabilnější). Pokusník posílá i `pokusna` (od 29. 11. 2026). null = žádná platná verze.
+     */
+    fun <C> pick(channels: List<Pair<C, String?>>): Pair<C, String>? {
+        var best: Pair<C, String>? = null
+        for ((ch, v) in channels) if (v != null && v.matches(VERSION) && (best == null || newer(v, best.second))) best = ch to v
+        return best
+    }
+
     /** Vyšší z verzí ve kanálech (tester bere i zkušební); null = žádná platná. */
     fun best(vararg versions: String?): String? = versions.filter { it != null && it.matches(VERSION) }
         .fold(null as String?) { acc, v -> if (newer(v, acc)) v else acc }

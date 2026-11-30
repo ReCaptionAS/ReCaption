@@ -36,15 +36,26 @@ class App : Application() {
             listOfNotNull(Prefs.tvLastHost(app), try { LgVault(app).lastIp.takeIf { it.isNotEmpty() } } catch (_: Throwable) { null })
         }
         cz.recaption.core.TvHint.onTvHost = { h -> try { Prefs.setTvLastHost(app, h) } catch (_: Throwable) {} }
-        // čtvereček „Podpořit ReCaption“ pro aplikaci v TV LG/Samsung (zpráva podpora) – jednou, na pozadí
-        Thread({
-            try {
-                val bmp = QrImage.bitmap(cz.recaption.core.HelpLinks.SUPPORT) ?: return@Thread
-                val out = java.io.ByteArrayOutputStream()
-                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-                cz.recaption.core.TvSender.support = cz.recaption.core.TvSender.supportMessage("data:image/png;base64," +
-                    android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))
-            } catch (_: Throwable) {}
-        }, "tp-kafe").start()
+        refreshSupport(this)
+    }
+
+    companion object {
+        /**
+         * Čtvereček „Podpořit ReCaption“ pro aplikaci v TV LG/Samsung (zpráva podpora): rovnou QR platba podle jazyka
+         * aplikace (slovenština PAY by square na účet v eurech, jinak česká QR platba) – lidé ho skenují v aplikaci banky,
+         * odkaz na stránku by na témže telefonu nešel naskenovat. Na pozadí; znovu po změně jazyka aplikace.
+         */
+        fun refreshSupport(c: android.content.Context) {
+            val text = try { cz.recaption.core.SupportPayment.qrText(Prefs.uiLang(c)) } catch (_: Throwable) { return }
+            Thread({
+                try {
+                    val bmp = QrImage.bitmap(text) ?: return@Thread
+                    val out = java.io.ByteArrayOutputStream()
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                    cz.recaption.core.TvSender.support = cz.recaption.core.TvSender.supportMessage("data:image/png;base64," +
+                        android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))
+                } catch (_: Throwable) {}
+            }, "tp-kafe").start()
+        }
     }
 }

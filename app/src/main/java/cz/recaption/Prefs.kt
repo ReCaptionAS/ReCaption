@@ -85,7 +85,7 @@ object Prefs {
     fun uiLang(c: Context): Lang = (Lang.ui(p(c).getString("ui_lang", null))
         ?: p(c).getString("lang", null)?.let { Lang.of(it) }?.takeIf { it.ui }   // jazyk jen pro překlad texty nemá
         ?: Lang.ui(java.util.Locale.getDefault().language) ?: Lang.EN).also { cz.recaption.core.HelpLinks.lang = it.code }
-    fun setUiLang(c: Context, v: Lang) = p(c).edit().putString("ui_lang", v.code).apply()
+    fun setUiLang(c: Context, v: Lang) { p(c).edit().putString("ui_lang", v.code).apply(); App.refreshSupport(c) }
     fun uiLangChosen(c: Context) = p(c).contains("ui_lang") || p(c).contains("lang")
     /** Vybral si už uživatel jazyk (nebo se jen bere výchozí)? */
     fun langChosen(c: Context) = p(c).contains("lang")
@@ -253,8 +253,14 @@ object Prefs {
      */
     fun sporicLuna(c: Context) = bool(c, "sporic_luna", true)
     fun setSporicLuna(c: Context, v: Boolean) = setBool(c, "sporic_luna", v)
-    /** 0 vypnuto, 1 nehybné plátno, 2 plátno s měnícím se pixelem (LG only, Samsung ho ignoruje). */
+    /**
+     * 0 vypnuto, 1 nehybné plátno, 2 plátno s měnícím se pixelem (LG only, Samsung ho ignoruje). Kdo volbu nikdy neměnil
+     * ([sporicVideoDefault]), tomu ho od aplikace v TV 1.6.12 zapne TV LG s webOS 4 a novějším sama (přání majitele
+     * 29. 11. 2026, výslovná výjimka ze zásady „nové chování výchozí vypnuto“ – na webOS 3.5 se spořič při hře nespouští).
+     */
     fun sporicVideo(c: Context): Int = p(c).getInt("sporic_video", 0).coerceIn(0, 2)
+    /** Video proti spořiči nikdo nezměnil – rozhodne TV podle verze webOS (`sporicVychozi` v [cz.recaption.core.TvSettings.message]). */
+    fun sporicVideoDefault(c: Context): Boolean = !p(c).contains("sporic_video")
     fun setSporicVideo(c: Context, v: Int) = p(c).edit().putInt("sporic_video", v.coerceIn(0, 2)).apply()
 
     /**
@@ -388,6 +394,14 @@ object Prefs {
     /** Telefon jako čtečka: displej při překladu nezhasne, jen se ztlumí (od 0.97.85, výchozí vypnuto) – zhasnutý displej Samsung zpomalil čtení obrazu na ~1 s. */
     fun screenDim(c: Context): Boolean = bool(c, "displej_tlumeny", false)
     fun setScreenDim(c: Context, v: Boolean) = setBool(c, "displej_tlumeny", v)
+
+    /**
+     * Šetrný režim pro slabší TV (Android TV, výchozí vypnuto; tester se Sony KD-55XF7596 29. 11. 2026 – TV se při
+     * přepnutí na vstup HDMI restartovala): softwarový dekodér místo hardwarového (ten si TV bere pro obraz z HDMI),
+     * obraz z PS5 720p a méně čtení za sekundu. Platí od dalšího spuštění překladu.
+     */
+    fun gentleTv(c: Context): Boolean = bool(c, "setrny_rezim_tv", false)
+    fun setGentleTv(c: Context, v: Boolean) = setBool(c, "setrny_rezim_tv", v)
     /**
      * TV LG: vývojářský režim prodlužovat u služby LG jednou denně ([LgDevMode.renew]); výchozí ne (přání majitele
      * 23. 11. 2026). Vlastní nastavení zařízení – klíč relace TV má jen toto zařízení ([LgVault]).

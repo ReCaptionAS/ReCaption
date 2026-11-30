@@ -42,6 +42,9 @@ object HlaseniPc {
 
     private fun t(k: String) = I18n.t(TextyPc.lang, k)
 
+    /** Delší věta v okně zalomená na šířku formuláře (JLabel jinak okno roztáhne). */
+    private fun zalomit(text: String) = "<html><div style='width:420px'>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</div></html>"
+
     /** Text hlášení: aplikace a počítač, stav Domů, nastavení, záznam, chyby čtení a konec výpisu chiaki-ng. */
     fun text(stavDomu: List<String>, nastaveni: String, zaznam: String): String = buildString {
         appendLine("=== ReCaption pro ${Os.POCITAC} ===")
@@ -216,6 +219,8 @@ object HlaseniPc {
         nast.autoPosledni = ted
         nast.autoPosledniDuvod(duvod, ted)
         val a = runCatching { posli(obsah(), null, emptySet(), {}, duvod) }.getOrNull()
+        // i k automatickému hlášení může vývojář odpovědět (OdpovediPc)
+        a?.code?.let { OdpovediPc.pamatuj(nast, it) }
         log(if (a?.code != null) "Automatické hlášení ($duvod) odesláno · ${ReportUpload.display(a.code!!)}" else "Automatické hlášení ($duvod) se nepodařilo poslat.")
     }
 
@@ -241,7 +246,8 @@ object HlaseniPc {
      * Okno „Poslat vývojáři“: popis (nepovinný), Týká se (výchozí nic, nahoře Vše), Poslat → průběh → kód s Kopírovat.
      * Opakované odesílání brzdí [ReportThrottle] jako na Androidu (nad limit se ukáže kód naposledy odeslaného).
      */
-    fun otevri(okno: JFrame, nast: Nastaveni, obsah: () -> Obsah) {
+    /** [predvyplnit] = předvyplněný popis (Odpovědět na odpověď vývojáře: „Re: K7M2-QX9P“). */
+    fun otevri(okno: JFrame, nast: Nastaveni, obsah: () -> Obsah, predvyplnit: String? = null) {
         val d = JDialog(okno, t("snd_btn"), true)
         val telo = JPanel(BorderLayout()).apply { background = B.BG; border = EmptyBorder(22, 26, 20, 26) }
         d.contentPane = telo
@@ -265,6 +271,7 @@ object HlaseniPc {
                 popisek(t("snd_done"), 16, B.MUTED).vlevo(), Box.createVerticalStrut(8),
                 popisek(k, 40, B.OK, true).vlevo(), Box.createVerticalStrut(6),
                 popisek(t("snd_valid").replace("%d", dni.toString()), 14, B.MUTED).vlevo(),
+                Box.createVerticalStrut(4), popisek(zalomit(t("snd_reply")), 14, B.MUTED).vlevo(),
                 tlacitka = listOf(
                     Tlacitko("Kopírovat", hlavni = true) {
                         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(k), null); d.dispose()
@@ -283,6 +290,7 @@ object HlaseniPc {
         val popisPole = JTextArea(4, 40).apply {
             font = pismo(15); background = B.CARD2; foreground = B.TEXT; caretColor = B.TEXT
             lineWrap = true; wrapStyleWord = true; border = EmptyBorder(8, 10, 8, 10)
+            if (predvyplnit != null) text = predvyplnit
         }
         // snímky ze hry: poslední záznam hry (jako „Hlášení + snímky“ z telefonu), výchozí přidat
         val zaznam = posledniZaznam()
@@ -313,6 +321,7 @@ object HlaseniPc {
                 }.let { sloupec(Box.createVerticalStrut(10), it) } else Box.createVerticalStrut(1),
                 Box.createVerticalStrut(10),
                 popisek(t("snd_private"), 13, B.MUTED).vlevo(),
+                Box.createVerticalStrut(4), popisek(zalomit(t("snd_reply")), 13, B.MUTED).vlevo(),
                 tlacitka = listOf(
                     Tlacitko(t("snd_send"), hlavni = true) { odeslat(d, nast, obsah, popisPole.text, vybrane.toSet(), ::stranka, ::hotovo, ::chyba, zaznam?.takeIf { sSnimky }) },
                     Tlacitko("Zrušit") { d.dispose() },
@@ -363,6 +372,8 @@ object HlaseniPc {
                 if (kod != null) {
                     nast.hlaseniOdeslano = ReportThrottle.record(nast.hlaseniOdeslano, ted)
                     nast.hlaseniKod = kod
+                    // kód si aplikace pamatuje kvůli odpovědi vývojáře (OdpovediPc – ptá se jen na své kódy)
+                    OdpovediPc.pamatuj(nast, kod)
                     hotovo(kod, a.days)
                 } else chyba(a.error ?: ReportUpload.E_FAIL)
             }

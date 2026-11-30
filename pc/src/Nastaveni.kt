@@ -43,13 +43,19 @@ class Nastaveni(private val soubor: File = File(Nastroje.slozka, "aplikace.prope
 
     /** Nastavení do hlášení pro vývojáře: bez čísel a jmen účtů (zbytek ještě projde `Redact`). */
     fun vypis(): String = p.stringPropertyNames().sorted()
-        .filterNot { it == "kodUctu" || it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" }
+        .filterNot { it == "kodUctu" || it.startsWith("ucet") || it.startsWith("parovaniUcet") || it == "hlaseniOdeslano" || it == "pingId" || it == "odpovedi" }
         .joinToString("\n") { "$it = ${p.getProperty(it)}" }
 
     /** Časy ručně odeslaných hlášení za poslední den (`ReportThrottle`). */
     var hlaseniOdeslano: String get() = text("hlaseniOdeslano", ""); set(v) = nastav("hlaseniOdeslano", v)
     /** Kód naposledy odeslaného hlášení (nad limit se ukáže znovu, jako na Androidu). */
     var hlaseniKod: String get() = text("hlaseniKod", ""); set(v) = nastav("hlaseniKod", v)
+    /** Odpovědi vývojáře na hlášení (`OdpovediPc`, stejně jako `DevReplyCheck` na Androidu): kódy odeslaných hlášení,
+     *  uložené odpovědi (text `DevReplies`), čas posledního dotazu a jestli se nepovedl. */
+    var odpovediKody: String get() = text("odpovediKody", ""); set(v) = nastav("odpovediKody", v)
+    var odpovedi: String get() = text("odpovedi", ""); set(v) = nastav("odpovedi", v)
+    var odpovediDotaz: Long get() = text("odpovediDotaz", "0").toLongOrNull() ?: 0L; set(v) = nastav("odpovediDotaz", v)
+    var odpovediChyba: Boolean get() = text("odpovediChyba", "false") == "true"; set(v) = nastav("odpovediChyba", v)
 
     /** Část titulku okna s hrou. */
     var okno: String get() = text("okno", "chiaki"); set(v) = nastav("okno", v)

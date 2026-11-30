@@ -15,6 +15,7 @@ import cz.recaption.core.MenuLine
 import cz.recaption.core.PhoneCard
 import cz.recaption.core.PhoneFollow
 import cz.recaption.core.PhoneFreeSide
+import cz.recaption.core.PhoneLoading
 import cz.recaption.core.PhoneMotion
 import cz.recaption.core.PhoneRead
 import cz.recaption.core.PhoneNotice
@@ -51,6 +52,8 @@ class TelefonHry(val hraId: String) {
     private val tracker = PhoneTracker()
     /** Panel na volné straně obrazu (PhoneFreeSide – strana a výška s hysterezí, jako na Androidu od 1.0.5). */
     private val volnaStrana = PhoneFreeSide()
+    /** Konverzace se ještě načítá – „• • •“ pod zprávami (PhoneLoading jako Android od 1.4.3, aplikace v TV 1.6.15). */
+    private val nacitani = PhoneLoading()
     private var cteni: PhoneRead? = null
     private var odstavce: List<String> = emptyList()
     /** Obrázky bublin jen s emoji (data:image/jpeg;base64,…) po odstavcích; "" = žádný. */
@@ -84,7 +87,10 @@ class TelefonHry(val hraId: String) {
     /** Čeká obsah na potvrzující čtení (pak číst hned znovu, jako na Androidu)? */
     val ceka: Boolean get() = tracker.waiting
 
-    /** Přečtené řádky → 0 = beze změny, 1 = nový obsah (přeložit [kPrekladu], poslat [zprava]), 2 = telefon pryč (schovat). */
+    /**
+     * Přečtené řádky → 0 = beze změny, 1 = nový obsah (přeložit [kPrekladu], poslat [zprava]), 2 = telefon pryč (schovat),
+     * 3 = obsah stejný, jen zhasla indikace načítání „• • •“ (poslat [posunutaZprava]).
+     */
     fun precti(radky: List<RadekTelefonu>, sirka: Int, vyska: Int, nyni: Long): Int {
         if (spec == null) return 0
         val body = HashMap<MenuLine, IntArray>()
@@ -95,6 +101,7 @@ class TelefonHry(val hraId: String) {
         zona.found(read?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, nyni)
         val r = tracker.update(read?.paragraphs ?: emptyList())
         val base = zaklad
+        val nacitaZmena = nacitani.read(r.changed, tracker.waiting, nyni)
         if (!r.changed) {
             // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
             if (read != null && base != null && ukazany && !read.card && !base.card && sleduje()) {
@@ -102,10 +109,11 @@ class TelefonHry(val hraId: String) {
                 chciProfil = PhoneMotion.area(floatArrayOf(read.left, read.top, read.right, read.bottom)); cekaX = dx; cekaY = dy
                 sledovani.target(dx, dy)
             }
-            return 0
+            return if (nacitaZmena && ukazany) 3 else 0
         }
         if (r.paragraphs.isEmpty() || read == null) {
             cteni = null; odstavce = emptyList(); zaklad = null; ref = null; chciProfil = null; sledovani.reset()
+            nacitani.hidden()
             return if (ukazany) { ukazany = false; 2 } else 0
         }
         // nové místo překladu: dosavadní posun se přepočte, ať nic neskočí (překlad pak dojede plynule)
@@ -119,11 +127,14 @@ class TelefonHry(val hraId: String) {
         chciProfil = if (read.card) null else PhoneMotion.area(floatArrayOf(read.left, read.top, read.right, read.bottom))
         cekaX = 0f; cekaY = 0f
         cteni = read; odstavce = r.paragraphs; obrazky = emptyList()
+        // konverzace, do které hra ještě přidává zprávy: „• • •“, dokud se neustálí (seznam, karta a „přes text“ ne – viz zpráva)
+        if (read.card || read.names.count { it != null } >= PhoneScreen.LIST_MIN) nacitani.hidden()
+        else nacitani.shown(read.title, r.paragraphs.sumOf { it.length }, nyni)
         return 1
     }
 
     fun reset() {
-        tracker.reset(); cteni = null; odstavce = emptyList(); ukazany = false
+        tracker.reset(); cteni = null; odstavce = emptyList(); ukazany = false; nacitani.hidden()
         zaklad = null; ref = null; chciProfil = null; sledovani.reset(); posledni = null
     }
 
@@ -319,7 +330,9 @@ class TelefonHry(val hraId: String) {
         }
         // písmo a pozadí jako SubtitleOverlay.showPhone na Androidu (0,021 výšky, průhledné jako ostatní překlady menu)
         return "{\"typ\":\"telefon\",\"misto\":[$misto],\"pismo\":${kotlin.math.round(0.021f * 1080).toInt().coerceIn(12, 60)}," +
-            "\"pozadi\":${GameMenu.SETTINGS_BG.coerceIn(0, 100)}," + (if (volna != null) "\"volna\":true," else "") + (if (title.isNullOrBlank()) "" else "\"nadpis\":${TvSender.json(title)},") + "\"zpravy\":[$z]}"
+            "\"pozadi\":${GameMenu.SETTINGS_BG.coerceIn(0, 100)}," + (if (volna != null) "\"volna\":true," else "") +
+            // „nacita“ (aplikace v TV 1.6.15, jako TvSender.phoneMessage): konverzace se ještě načítá; starší TV pole přeskočí
+            (if (nacitani.on) "\"nacita\":true," else "") + (if (title.isNullOrBlank()) "" else "\"nadpis\":${TvSender.json(title)},") + "\"zpravy\":[$z]}"
     }
 
     private fun f(v: Float): String {

@@ -23,12 +23,13 @@ android {
         applicationId = "cz.recaption"
         minSdk = 26          // Android 8 a novější (prakticky všechny Android TV a boxy)
         targetSdk = 36
-        versionCode = 378
-        versionName = "1.4.2"
+        versionCode = 386
+        versionName = "1.4.3.2"
 
         // kanál APK (od 1.00-rc7, přání majitele – zkušební verze jen pro testery): „zkusebni“ = testerské APK z větví
         // (build.yml -Pkanal=zkusebni), jinak „latest“ (main, zaloha-…, místní sestavení). Čte Tester.kt z manifestu.
-        manifestPlaceholders["kanal"] = if ((project.findProperty("kanal") as String?) == "zkusebni") "zkusebni" else "latest"
+        // „pokusna“ (od 29. 11. 2026) = pokusné APK jen pro vybrané hráče, ručně -Pkanal=pokusna (skill vydani)
+        manifestPlaceholders["kanal"] = when (project.findProperty("kanal") as String?) { "zkusebni" -> "zkusebni"; "pokusna" -> "pokusna"; else -> "latest" }
 
         // televize a boxy mají procesory ARM; emulátor při zkoušce x86 (-Pabis=x86)
         val abis = ((project.findProperty("abis") as String?) ?: "armeabi-v7a,arm64-v8a").split(",")

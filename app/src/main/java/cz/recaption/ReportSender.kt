@@ -107,9 +107,10 @@ class ReportSender private constructor(
         /** Obrazovka zaniká: její dialog zavřít (jinak by po ní zůstalo viset okno). */
         fun closeFor(a: Activity) { open?.takeIf { it.a === a }?.let { it.close(); if (open === it) open = null } }
 
-        fun open(a: Activity, ui: Ui, reportText: String? = null, important: Boolean = false) {
+        /** [prefill] = předvyplněný popis (Odpovědět na odpověď vývojáře: „Re: K7M2-QX9P“). */
+        fun open(a: Activity, ui: Ui, reportText: String? = null, important: Boolean = false, prefill: String? = null) {
             if (busy(a)) return
-            ReportSender(a, ui, reportText, startImportant = important).also { open = it }.start()
+            ReportSender(a, ui, reportText, startImportant = important).also { open = it; if (prefill != null) it.descDraft = prefill }.start()
         }
 
         /**
@@ -296,6 +297,7 @@ class ReportSender private constructor(
         holdImportant(send) { if (!important) { important = true; log("podrženo – s hvězdičkou") }; descDraft = desc.text.toString(); send(b) }
         page(line(what), desc, line(t("snd_cat_h"), 14f, Theme.MUTED, top = 14),
             allRow, *catRows.toTypedArray(), line(t("snd_private"), 14f, Theme.MUTED, top = 8),
+            line(t("snd_reply"), 14f, Theme.MUTED, top = 4),
             buttons = listOf(send, cancelButton()), focus = desc)
     }
 
@@ -384,6 +386,8 @@ class ReportSender private constructor(
             try { packed.file.delete() } catch (_: Throwable) {}
             if (cancel.get()) return@Thread
             log(if (ans.ok) "ok ${packed.kind} $size B · snímky ${packed.sent}/${packed.total}" else "chyba ${ans.error}")
+            // kód si appka pamatuje kvůli odpovědi vývojáře (DevReplyCheck – ptá se jen na své kódy)
+            if (ans.ok) DevReplyCheck.remember(ctx, ans.code)
             if (ans.ok && b == null) sp.edit().putString("historie", cz.recaption.core.ReportThrottle.record(sp.getString("historie", null),
                 System.currentTimeMillis())).putString("posledni_kod", ans.code).apply()
             // odeslaná dávka v telefonu zůstávat nemá (přání majitele 22. 11. 2026) – vývojář ji má ve schránce
@@ -622,6 +626,7 @@ class ReportSender private constructor(
         }
         // zkopírovat = hotovo: okno se zavře (přání majitele 22. 11. 2026), kód je ve schránce a potvrdí ho krátká hláška
         if (deleted) rows += line(t("snd_deleted"), 14f, Theme.MUTED, top = 4)
+        rows += line(t("snd_reply"), 14f, Theme.MUTED, top = 4)
         val copy = ui.button(t("zz_copy"), primary = true) { copy(code); close() }
         val share = ui.button(t("zz_share")) { share(code) }
         page(*rows.toTypedArray(), buttons = listOf(copy, share, closeButton()), focus = copy)

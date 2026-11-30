@@ -44,7 +44,7 @@ object UpdateNotifier {
     fun check(c: Context) {
         val app = c.applicationContext
         if (Obchod.play || Updater.busy || UiState.visible) return       // s otevřenou aplikací to ukáže Domů
-        val offer = try { Updater.offer(Prefs.testChannel(app)) } catch (_: Throwable) { null } ?: return
+        val offer = try { Updater.offer(Tester.channels(app)) } catch (_: Throwable) { null } ?: return
         val sp = app.getSharedPreferences("aktualizace", Context.MODE_PRIVATE)
         if (sp.getInt(KEY_NOTIFIED, 0) >= offer.remote.code) return
         sp.edit().putInt(KEY_NOTIFIED, offer.remote.code).apply()

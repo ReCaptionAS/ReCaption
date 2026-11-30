@@ -36,7 +36,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Stažené knihovny z minulého sestavení (ci/klic-gradle.sh: klíč bez čísla verze, jinak by se nikdy nepoužily)
+      - name: Klíč mezipaměti knihoven
+        id: gk
+        shell: bash
+        run: echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-pc-${{ steps.gk.outputs.klic }}
+          restore-keys: gradle-${{ runner.os }}-pc-
 
       - uses: actions/setup-python@v7
         with:
@@ -45,6 +57,7 @@ jobs:
 
       - name: Sestavit ReCaption pro PC
         shell: pwsh
+        # --no-daemon: běžící Gradle na Windows držel zámky v ~/.gradle/caches a ukládání mezipaměti na konci padalo (tar.exe)
         run: .\gradlew.bat -p pc installDist --console=plain --no-daemon
 
       # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
@@ -111,6 +124,11 @@ jobs:
             --java-options '-Drecaption.pc=$APPDIR' --java-options '-Dfile.encoding=UTF-8' `
             --app-version $verze --vendor ReCaption --description "ReCaption pro PC" --icon pc/ReCaption.ico
           Copy-Item pc\cteni.py, pc\priprava.ps1 out\ReCaption\app\
+          # ostré okno na displeji se zvětšením Windows (125 %, 150 %…): spouštěč z jpackage má v manifestu
+          # PerMonitorV2 a Java pak kreslí okno i pruh ve skutečných bodech displeje (ověřeno 29. 11. 2026).
+          # Kdyby nová Java manifest změnila, Windows by okno jen roztáhl a bylo by rozmazané – proto kontrola.
+          $exe = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PWD\out\ReCaption\ReCaption.exe"))
+          if ($exe -notmatch '<[^>]*dpiAwareness>[^<]*PerMonitorV2') { throw "ReCaption.exe nemá v manifestu PerMonitorV2 (okno by bylo při zvětšení rozmazané)" }
 
       - name: Python s knihovnami pro čtení a překlad
         shell: pwsh

@@ -32,6 +32,7 @@ kotlin {
             // síť, soubory a balíčky pro TV – iPhone je má po svém (Swift)
             kotlin.exclude(
                 "TvSender.kt",
+                "TvHint.kt",          // UDP ohlášení telefonu do TV LG (java.net), jen Android/PC
                 "LoginServer.kt",
                 "LogShare.kt",
                 "SnapBatches.kt",
@@ -63,6 +64,8 @@ kotlin {
                 "HlaseniW8c273uvTest.kt",
                 // java.lang.Integer, assertSame a LgInstall.manifest jen z JVM (testy z ReCaption-data, 26. 11. 2026)
                 "LgInstallPrepisTest.kt",
+                // ProcessBuilder (porovnání QR platby s ci/qr-platba.py v Pythonu) jen z JVM
+                "SupportPaymentTest.kt",
                 "XboxPrepisTest.kt",
                 "LgWireTest.kt",
                 "SamsungWgtPrepisTest.kt",

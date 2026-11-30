@@ -17,7 +17,7 @@ import java.net.URL
 
 /**
  * Aplikace v TV LG / Samsung novější než ta v APK (od 1.0.3, přání majitele: vydat novou verzi pro TV bez nové verze
- * pro Android). Vydání `latest` (a pro testery `zkusebni`) nese `tv-verze.txt` a balíčky `ReCaption-LG.ipk`
+ * pro Android). Vydání `latest` (pro testery i `zkusebni`, pro pokusníky i `pokusna`) nese `tv-verze.txt` a balíčky `ReCaption-LG.ipk`
  * a `ReCaption-Samsung.wgt` (`build.yml`, samostatně `.github/workflows/tv.yml`). Když je tam novější verze než
  * v APK, stáhne se do `files/tv/<lg|samsung>` (ověřená – [TvUpdate.checkLg] / [TvUpdate.checkSamsung]) a nahrání
  * do TV („Aktualizovat v TV“, LgInstaller, průvodce Samsung) vezme ji. Offline nebo při jakékoli chybě platí
@@ -103,10 +103,9 @@ object TvPackages {
         val have = downloaded(c, type)?.let { versionOf(it.first) }
         // po aktualizaci APK je stažený balíček stejný nebo starší než přibalený → pryč (místo v telefonu)
         if (have == null && d.exists()) d.deleteRecursively()
-        val stable = fetchText(UpdateCheck.url(UpdateCheck.Channel.STABLE, TvUpdate.VERSION_FILE))
-        val test = if (Tester.active(c)) fetchText(UpdateCheck.url(UpdateCheck.Channel.TEST, TvUpdate.VERSION_FILE)) else null
-        val channel = if (TvUpdate.newer(test, stable)) UpdateCheck.Channel.TEST else UpdateCheck.Channel.STABLE
-        val remote = TvUpdate.best(stable, test)
+        // běžný hráč latest, tester i zkusebni, pokusník i pokusna – nejvyšší verze (při shodě stabilnější kanál)
+        val (channel, remote) = TvUpdate.pick(Tester.channels(c).map { it to fetchText(UpdateCheck.url(it, TvUpdate.VERSION_FILE)) })
+            ?: (UpdateCheck.Channel.STABLE to null)
         log("${type.key} kanál=${remote ?: "?"} apk=${bundled ?: "?"} stažená=${have ?: "-"}")
         if (remote == null || !TvUpdate.shouldDownload(remote, bundled, have)) return false
         val file = if (type == TvType.LG) TvUpdate.LG_FILE else TvUpdate.SAMSUNG_FILE

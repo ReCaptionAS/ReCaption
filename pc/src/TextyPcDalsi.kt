@@ -27,6 +27,7 @@ internal object TextyPcDalsi {
         "Zkusit znovu" to listOf("Erneut versuchen", "Spróbuj ponownie", "Újra", "Спробувати ще", "Reintentar", "Réessayer", "Riprova", "फिर से कोशिश करें"),
         "Pokračovat" to listOf("Weiter", "Dalej", "Tovább", "Далі", "Continuar", "Continuer", "Continua", "जारी रखें"),
         "Zpět" to listOf("Zurück", "Wstecz", "Vissza", "Назад", "Atrás", "Retour", "Indietro", "वापस"),
+        "Přečíst" to listOf("Lesen", "Przeczytaj", "Elolvasás", "Прочитати", "Leer", "Lire", "Leggi", "पढ़ें"),
         "Zrušit" to listOf("Abbrechen", "Anuluj", "Mégse", "Скасувати", "Cancelar", "Annuler", "Annulla", "रद्द करें"),
         "Zavřít" to listOf("Schließen", "Zamknij", "Bezárás", "Закрити", "Cerrar", "Fermer", "Chiudi", "बंद करें"),
         "Kopírovat" to listOf("Kopieren", "Kopiuj", "Másolás", "Копіювати", "Copiar", "Copier", "Copia", "कॉपी करें"),

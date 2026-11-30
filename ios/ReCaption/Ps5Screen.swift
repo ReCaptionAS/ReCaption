@@ -204,9 +204,17 @@ final class Ps5Model: ObservableObject {
         chceSpojeni = true
         bylPripojen = false
         opakovani.reset()
+        // ▶ krátce po ■: PS5 drží starou relaci ještě 7–8 s – hned by spojení odmítla jako obsazené
+        // a další pokus by přišel až za 20 s (hlášení iPhonu 28. 11. 2026); takhle se počká jen pár sekund
+        var odklad = odklad
+        var poZastaveni = false
+        if odklad == 0, !Konzole.jeXbox, let z = zastavenoKdy {
+            let o = opakovani.odkladPoOdpojeni(odpojeno: z, nyni: Self.ms())
+            if o > 0 { odklad = Double(o) / 1000; poZastaveni = true }
+        }
         if odklad > 0 {
             if spojeniStav == nil { spojeniStav = .pripojovani }
-            Zaznam.pis("PS5|po návratu do aplikace · pokus za \(Int(odklad * 1000)) ms")
+            Zaznam.pis("PS5|" + (poZastaveni ? "po zastavení" : "po návratu do aplikace") + " · pokus za \(Int(odklad * 1000)) ms")
             naplanovat(za: odklad)
         } else {
             spustit()
@@ -341,10 +349,13 @@ final class Ps5Model: ObservableObject {
                 for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
                 if !kod.isEmpty { Zaznam.pis("PS5|refusal \(kod)" + (bylPripojenTed ? " (po spojení)" : "")) }
                 self.odmitnuti = kod
-                // PS5 ještě drží minulou relaci: další pokus až za 20 s, ať ji stihne uvolnit (dřívější pokus by „in use“ jen opakoval)
+                // PS5 ještě drží minulou relaci: krátce po konci našeho spojení ji pustí za pár sekund (změřeno na PC:
+                // 7–8 s, odmítnuté pokusy to neprodlužují) – zkusit za 3 s; jinak (jiné zařízení) až za 20 s jako dřív
                 if kod == "IN_USE", self.chceSpojeni, self.spojeni == nil, case .znovu? = self.spojeniStav {
-                    Zaznam.pis("PS5|PS5 drží minulé spojení · další pokus za 20000 ms")
-                    self.naplanovat(za: 20)
+                    let od = self.zastavenoKdy.map { Self.ms() - $0 } ?? -1
+                    let za = self.opakovani.poObsazeno(odZastaveniMs: od)
+                    Zaznam.pis("PS5|PS5 drží minulé spojení · další pokus za \(za) ms")
+                    self.naplanovat(za: Double(za) / 1000)
                 }
             }
         }
@@ -642,6 +653,9 @@ final class Ps5Model: ObservableObject {
     }
 
     func odpojit() {
+        // konec běžícího spojení s PS5: od teď PS5 relaci ještě pár sekund drží (pripojit pak počká)
+        if spojeni is Ps5Connection, pripojenoOd != nil { zastavenoKdy = Self.ms() }
+        if chceSpojeni { Zaznam.pis("PS5|odpojeno") }
         pozastavit(false)
         schovatUkol()
         frontaVymazat()
@@ -662,8 +676,12 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení přerušené odchodem z aplikace – po návratu se obnoví samo.
     private var obnovitPoNavratu = false
-    /// Kdy se při odchodu z aplikace ukončilo běžící spojení s PS5 (ms, nil = nebylo) – další pokus až po 15 s.
+    /// Kdy se při odchodu z aplikace ukončilo běžící spojení s PS5 (ms, nil = nebylo) – další pokus až po 9 s.
     private var odpojenoOdchodem: Int64?
+    /// Kdy naposledy ReCaption sám čistě ukončil navázané spojení s PS5 (Zastavit, odchod z aplikace; ms, nil = nebylo)
+    /// – PS5 relaci pak ještě 7–8 s drží, další Připojit proto počká (Ps5Opakovani.odkladPoOdpojeni) a „obsazeno“
+    /// zkusí brzy znovu. Po pádu spojení se nenastavuje: tam PS5 drží relaci déle a platí dosavadní 15 s / 20 s.
+    private var zastavenoKdy: Int64?
 
     /// Aplikace jde na pozadí: iOS ji brzy zastaví, spojení se proto ukončí čistě (PS5 jinak čeká na mrtvé spojení).
     func doPozadi() {
@@ -674,7 +692,7 @@ final class Ps5Model: ObservableObject {
     }
 
     /// Zpět v aplikaci: spojit znovu, bylo-li spojeno před odchodem (napřed dotaz, jestli PS5 nespí). Po spojení,
-    /// které odchod ukončil, aspoň 15 s od odpojení (Ps5.AFTER_DROP_MS jako po pádu na Androidu).
+    /// které odchod ukončil, aspoň 9 s od odpojení (PS5 drží relaci 7–8 s, Ps5Opakovani.odkladPoOdpojeni).
     func zPozadi() {
         guard obnovitPoNavratu else { return }
         obnovitPoNavratu = false

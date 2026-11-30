@@ -76,7 +76,7 @@
 
   window.ReCaptionTv = {
     platforma: 'webos',
-    verze: '1.6.10',
+    verze: '1.6.15',
     // Zvláštní balíček pro obchod LG (úloha :app:lgObchod) tu má true: bez čtverečku Podpořit.
     // V repu a v běžných vydáních (APK, tv.yml, nahrání z telefonu) vždy false. Neměnit ručně.
     obchod: false,
@@ -90,6 +90,33 @@
             hotovo(o.modelName, 'webOS ' + (o.sdkVersion || '?') + ' (' + (o.firmwareVersion || '?') + ')');
           }
         });
+    },
+
+    // Hlavní číslo verze webOS (od 1.6.12, kvůli výchozímu videu proti spořiči jen od webOS 4). hotovo(číslo, odkud),
+    // 0 = neznámé. 1. sdkVersion ze služby systemproperty („3.5.0“, „4.1.0“, „7.3.1“…), 2. deviceInfo systému
+    // (platformVersionMajor), 3. verze prohlížeče: webOS 3.x má Chromium 38, webOS 4 Chromium 53 a novější víc.
+    verzeWebOS: function (hotovo) {
+      function zAgenta() {
+        var m = /Chrome\/([0-9]+)/.exec(navigator.userAgent || '');
+        var c = m ? parseInt(m[1], 10) : 0;
+        if (c >= 53) { hotovo(4, 'prohlížeč Chrome ' + c); }
+        else if (c >= 38) { hotovo(3, 'prohlížeč Chrome ' + c); }
+        else { hotovo(0, 'neznámá'); }
+      }
+      function zeZarizeni() {
+        try {
+          var s = window.webOSSystem || window.PalmSystem;
+          var info = s && s.deviceInfo ? JSON.parse(s.deviceInfo) : null;
+          var n = info ? parseInt(info.platformVersionMajor, 10) : 0;
+          if (n > 0) { hotovo(n, 'deviceInfo'); return; }
+        } catch (e) { /* bez deviceInfo */ }
+        zAgenta();
+      }
+      sluzba('luna://com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['sdkVersion'] }, function (o) {
+        var m = o && o.sdkVersion ? /^([0-9]+)/.exec(String(o.sdkVersion)) : null;
+        var n = m ? parseInt(m[1], 10) : 0;
+        if (n > 0) { hotovo(n, 'sdkVersion ' + o.sdkVersion); } else { zeZarizeni(); }
+      });
     },
 
     // Jazyk nabídky televize je spolehlivější než jazyk prohlížeče. hotovo(kod nebo '')

@@ -46,7 +46,34 @@ object UpdateCheck {
      * Odkud se nová verze bere. Běžný kanál dostávají všichni; zkušební jen ten, kdo si ho
      * v Nastavení zapne (verze sestavené z rozpracované větve, ještě neschválené pro všechny).
      */
-    enum class Channel(val tag: String) { STABLE("latest"), TEST("zkusebni") }
+    enum class Channel(val tag: String) { STABLE("latest"), TEST("zkusebni"), EXPERIMENT("pokusna") }
+
+    /**
+     * Kanály, ze kterých zařízení bere nové verze (od 29. 11. 2026 i pokusný kanál – přání majitele: pokusné přepisy
+     * jen pro vybrané hráče, ne pro všechny testery). Běžný hráč jen `latest`, tester i `zkusebni`, pokusník i `pokusna`
+     * (pokusník je vždy i tester). Pořadí = přednost při stejném čísle verze (stabilnější vyhrává).
+     */
+    fun channels(tester: Boolean, experimenter: Boolean): List<Channel> = when {
+        experimenter -> listOf(Channel.STABLE, Channel.TEST, Channel.EXPERIMENT)
+        tester -> listOf(Channel.STABLE, Channel.TEST)
+        else -> listOf(Channel.STABLE)
+    }
+
+    /** Nejpokusnější kanál zařízení – odkud brát soubory pro jiné zařízení hráče (APK do TV, do telefonu). */
+    fun ownChannel(channels: List<Channel>): Channel = channels.maxByOrNull { it.ordinal } ?: Channel.STABLE
+
+    /**
+     * Nejvyšší verze z kanálů [remotes] (v pořadí přednosti), která je novější než [currentCode] (s [allowSame] i stejná).
+     * Při shodě čísla vyhrává dřívější (stabilnější) kanál.
+     */
+    fun best(remotes: List<Pair<Channel, Remote?>>, currentCode: Int, allowSame: Boolean = false): Offer? {
+        var best: Offer? = null
+        for ((ch, r) in remotes) {
+            if (r == null || r.code < currentCode || (!allowSame && r.code == currentCode)) continue
+            if (best == null || r.code > best.remote.code) best = Offer(r, ch)
+        }
+        return best
+    }
 
     /** Nabídka nové verze: co a ze kterého kanálu. */
     data class Offer(val remote: Remote, val channel: Channel)
@@ -61,30 +88,16 @@ object UpdateCheck {
      * Která verze se má nabídnout. Zkušební jen tehdy, když je novější než běžná –
      * jakmile běžný kanál zkušební verzi dožene nebo předběhne, bere se zase běžný.
      */
-    fun pick(stable: Remote?, test: Remote?, currentCode: Int): Offer? {
-        val s = stable?.takeIf { isNewer(it, currentCode) }
-        val t = test?.takeIf { isNewer(it, currentCode) }
-        return when {
-            t != null && (s == null || t.code > s.code) -> Offer(t, Channel.TEST)
-            s != null -> Offer(s, Channel.STABLE)
-            else -> null
-        }
-    }
+    fun pick(stable: Remote?, test: Remote?, currentCode: Int, experiment: Remote? = null): Offer? =
+        best(listOf(Channel.STABLE to stable, Channel.TEST to test, Channel.EXPERIMENT to experiment), currentCode)
 
     /**
      * Odkud vzít správnou variantu appky (telefon / box) místo nainstalované špatné (od 1.3.28, oprava jedním tlačítkem
      * na Domů – 64bitové Android TV si s 1.3.1 stáhly variantu pro telefon): stejná nebo vyšší verze, nikdy nižší
      * (tu by systém nepustil a hráč by přišel o novinky). Při shodě běžný kanál, zkušební jen když je vyšší.
      */
-    fun pickSwitch(stable: Remote?, test: Remote?, currentCode: Int): Offer? {
-        val s = stable?.takeIf { it.code >= currentCode }
-        val t = test?.takeIf { it.code >= currentCode }
-        return when {
-            t != null && (s == null || t.code > s.code) -> Offer(t, Channel.TEST)
-            s != null -> Offer(s, Channel.STABLE)
-            else -> null
-        }
-    }
+    fun pickSwitch(stable: Remote?, test: Remote?, currentCode: Int, experiment: Remote? = null): Offer? =
+        best(listOf(Channel.STABLE to stable, Channel.TEST to test, Channel.EXPERIMENT to experiment), currentCode, allowSame = true)
 
     /**
      * Proč systém aktualizaci nenainstaloval → klíč textu pro uživatele.

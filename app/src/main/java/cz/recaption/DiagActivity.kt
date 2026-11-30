@@ -143,8 +143,20 @@ object DiagReport {
             ", telefon ve hře=" + yn(Prefs.phonePanel(c)) + (if (Prefs.phoneOver(c)) " přes" else if (Prefs.phoneFree(c)) " volná strana" else "") +
             ", z jazyka=" + Prefs.sourceLang(c).code + ", stav přes hru=" + Prefs.statusMode(c) + ", probouzet PS5=" + yn(Prefs.ps5Wake(c)) +
             ", tlačítko vzhledu=" + Prefs.quickKey(c) + ", zobrazovač=" + yn(Prefs.displayOnly(c)) + ", čtečka=" + yn(Prefs.readerDevice(c)) +
-            ", tester=" + yn(Prefs.testChannel(c)) +
+            ", tester=" + yn(Prefs.testChannel(c)) + ", pokusnik=" + yn(Tester.experimenter(c)) +
             ", sbírání textů=" + yn(Prefs.collectLines(c)) + ", auto hlášení=" + yn(Prefs.autoReport(c))
+    }
+
+    private const val BR = '\n'
+
+    /** Paměť zařízení a šetrný režim pro slabší TV (tester se Sony KD-55XF7596: restart TV při přepnutí na HDMI). */
+    private fun gentleLine(c: Context): String {
+        val am = try { c.getSystemService(android.app.ActivityManager::class.java) } catch (_: Throwable) { null }
+        val mi = android.app.ActivityManager.MemoryInfo()
+        val ok = try { am?.getMemoryInfo(mi); am != null } catch (_: Throwable) { false }
+        val mem = if (ok) "${mi.totalMem / 1_048_576} MB (volno ${mi.availMem / 1_048_576} MB, málo paměti: ${am?.isLowRamDevice})" else "?"
+        return "Paměť zařízení: $mem · šetrný režim TV: " + (if (Prefs.gentleTv(c)) "zapnuto" else "vypnuto") +
+            ", vestavěná TV: " + NetInfo.isBuiltInTv(c)
     }
 
     fun build(c: Context): Report {
@@ -166,6 +178,7 @@ object DiagReport {
             .append(", okna: ").append(OverlayWindows.count()).append(" (nepovedlo se ").append(OverlayWindows.failures).append(')')
             .append(", model: ").append(OfflineTranslator.isReady(lang)).append('\n')
             .append("Automatika: ").append(Prefs.autoZone(c)).append(", oblast: ").append(Prefs.layout(c).serialize()).append('\n')
+            .append(gentleLine(c)).append(BR)
             .append(optionsLine(c)).append('\n')
             .append("Licence: ").append(Prefs.license(c).kind).append(", televize: ").append(Prefs.tvType(c).key)
             .append(cz.recaption.core.TvSender.lastSeen?.announce?.let { a -> " (ohlásila se: ${a.platform ?: "?"} ${a.version ?: "?"})" } ?: "")

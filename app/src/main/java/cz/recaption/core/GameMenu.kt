@@ -552,6 +552,14 @@ object GameMenu {
     /** Pevný překlad tlačítka patičky (slovník ze seznamu her, [GameDictionaries.footer]), jinak null (přeloží překladač). */
     fun footerWord(lang: String, item: String): String? = GameProfiles.dict.footer[lang]?.get(item)
     private val FOOTER_KEYS = FOOTER.associateBy { TextLogic.simplify(it) }
+    /**
+     * Volnější klíč patičky (od 1.4.3, majitel: na mapě chyběl řádek „2D VIEW“ s R3): bez mezer a se sjednocenými znaky,
+     * které čtečka plete (Z/2, O/D/0, I/L/1, S/5, B/8) – „ZD VIEW“, „2DVIEW“, „2O VIEW“ najdou „2D VIEW“.
+     */
+    internal fun looseKey(s: String): String = TextLogic.simplify(s).replace(" ", "").map {
+        when (it) { 'z' -> '2'; 'o', 'd' -> '0'; 'i', 'l' -> '1'; 's' -> '5'; 'b' -> '8'; else -> it }
+    }.joinToString("")
+    private val FOOTER_LOOSE = FOOTER.associateBy { looseKey(it) }
 
     /** Ikona tlačítka u položky patičky na PS5: SELECT ×, BACK ○, RESTORE ALL △, RESTORE DEFAULT □), jinak null. */
     val FOOTER_ICONS = mapOf("SELECT" to "x", "CONFIRM" to "x", "BACK" to "o", "CANCEL" to "o", "EXIT" to "o",
@@ -567,13 +575,19 @@ object GameMenu {
         val out = ArrayList<Pair<String, FloatArray>>()
         // od 0.97.144 i svislý seznam vpravo dole na mapě (RECENTER … EXIT, od ~0,76 výšky); jen slova bez malých písmen
         for (l in lines.filter { (it.top > h * 0.9f && it.left > w * 0.5f) || (it.top > h * 0.72f && it.left > w * 0.78f) }.sortedBy { it.left }) {
-            val ws = l.words.filter { it.text.any { c -> c.isLetter() } && it.text.none { c -> c.isLowerCase() } }
+            // krátké slovo (≤ 2 znaky) i s malým písmenem – čtečka čte „2D“ občas jako „2d“ (od 1.4.3)
+            val ws = l.words.filter { it.text.any { c -> c.isLetter() } && (it.text.length <= 2 || it.text.none { c -> c.isLowerCase() }) }
             var i = 0
             while (i < ws.size) {
                 var hit: String? = null; var len = 0
                 for (n in 2 downTo 1) {
                     if (i + n > ws.size) continue
                     FOOTER_KEYS[TextLogic.simplify(ws.subList(i, i + n).joinToString(" ") { it.text })]?.let { hit = it; len = n }
+                    if (hit != null) break
+                }
+                if (hit == null) for (n in 2 downTo 1) {
+                    if (i + n > ws.size) continue
+                    FOOTER_LOOSE[looseKey(ws.subList(i, i + n).joinToString(" ") { it.text })]?.let { hit = it; len = n }
                     if (hit != null) break
                 }
                 val name = hit
@@ -954,10 +968,16 @@ object GameMenu {
         val rows = items.map { it.second[1] }.sorted().fold(ArrayList<Float>()) { acc, t -> if (acc.isEmpty() || t - acc.last() > hFrac * 0.8f) acc += t; acc }
         // svislý seznam: překlad vlevo od originálu i s ikonou hry (jako u ovládání vpravo dole), vlastní ikona se
         // nekreslí – u sebe by se oddělily dvě ikony téhož tlačítka (přání majitele)
-        if (rows.size >= 3) return items.map { (t, b, _) ->
-            val r = b[0] - 0.012f
-            MenuLabel(t, floatArrayOf(maxOf(0.3f, r - 0.4f), b[1] - hFrac * 0.15f, r, b[3] + hFrac * 0.15f),
-                Math.round(hFrac * 1080 * FOOTER_FONT), right = true, bg = SETTINGS_BG)
+        // od 1.4.3 stejná velikost, podklad, mezera i posun dolů jako ovládání vpravo dole ve hře (přání majitele – v menu se
+        // zmenšení a posun z 1.4.2 neprojevily): písmo a podklad z rozestupu řádků ([CornerPrompts.TEXT_FRAC], [CornerPrompts.BOX_HALF])
+        if (rows.size >= 3) {
+            val step = rows.zipWithNext { a, b -> b - a }.min()  // nejmenší rozestup – chybějící řádek by ho zdvojil
+            return items.map { (t, b, _) ->
+                val r = b[0] - CornerPrompts.BESIDE_GAP
+                val cy = (b[1] + b[3]) / 2f + CornerPrompts.BESIDE_DOWN * step
+                MenuLabel(t, floatArrayOf(maxOf(0.3f, r - 0.4f), cy - CornerPrompts.BOX_HALF * step, r, cy + CornerPrompts.BOX_HALF * step),
+                    Math.round(step * 1080 * CornerPrompts.TEXT_FRAC), right = true, bg = SETTINGS_BG)
+            }
         }
         // menu zleva (od 0.97.142, dávka GVFD-XYV8, přání majitele): jeden řádek NAD tlačítky vpravo dole, zarovnaný doprava
         // k poslednímu tlačítku – vlevo dole zakrýval text hry („Build …“ v podmenu Hra)

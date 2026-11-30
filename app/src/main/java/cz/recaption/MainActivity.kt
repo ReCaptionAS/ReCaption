@@ -26,6 +26,8 @@ import android.widget.Toast
 import cz.recaption.core.ScreenLayout
 import cz.recaption.core.Segment
 import cz.recaption.core.DiagLog
+import cz.recaption.core.DevReplies
+import cz.recaption.core.ReportUpload
 import cz.recaption.core.DisplayClient
 import cz.recaption.core.GameProfiles
 import cz.recaption.core.LoginClient
@@ -507,6 +509,12 @@ class MainActivity : Activity() {
         if (android.os.SystemClock.elapsedRealtime() - lastUpdateCheck > 5 * 60_000L) checkForUpdate()
         // seznam her: jen se zapnutou volbou „Seznam her automaticky“, nejvýš jednou za 6 h
         checkGameList(manual = false)
+        // odpovědi vývojáře na odeslaná hlášení: jen s nějakým kódem, nejvýš 1× za 30 min (DevReplyCheck)
+        devReplies = null
+        DevReplyCheck.maybeCheck(this) { runOnUiThread {
+            devReplies = null
+            if (!isFinishing && wizard < 0 && (section == Section.HOME || section == Section.SETTINGS) && currentFocus !is EditText) render(keepFocus = true)
+        } }
         // aplikace pro TV LG/Samsung novější než v APK (vydaná samostatně, od 1.0.3): nejvýš 1× za 6 h, Domů pak nabídne „Aktualizovat v TV“
         TvPackages.refresh(this, Prefs.tvType(this), page = false) { runOnUiThread { if (!isFinishing && section == Section.HOME && wizard < 0) render(keepFocus = true) } }
         // TV LG: prodloužit vývojářský režim (jen se zapnutou volbou, nejvýš jednou denně – LgDevMode.renew)
@@ -1495,7 +1503,10 @@ class MainActivity : Activity() {
         } else {
             // jako přehrávač (od 0.97.127, přání majitele): ▶ ❚❚ ■ vedle sebe, zeleně svítí to, co se právě děje
             // „Zpět do hry (HDMI)“ jen na Android TV / boxu (telefon jako čtečka do hry nepřepíná)
-            if (running && Prefs.isTv(this)) buttons.addView(tagged(ui.button(t("b_go_game"), primary = true) { moveTaskToBack(true) }, "start"))
+            // vedle řady přehrávače stejně vysoké a ve stejné výšce (dřív o kus výš a vyšší – „není vycentrované“, majitel 29. 11. 2026)
+            if (running && Prefs.isTv(this)) buttons.addView(tagged(ui.button(t("b_go_game"), primary = true) { moveTaskToBack(true) }, "start").apply {
+                if (!narrow) setPadding(paddingLeft, 0, paddingRight, 0)
+            }, if (narrow) ui.lp() else LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, ui.dp(56)))
             // barva podle toho, co tlačítko udělá: spustit zeleně, pozastavit žlutě, zastavit červeně; co teď nejde, ztlumeně.
             // Jedna řada stejně velkých tlačítek přes celou šířku (od 0.97.137, majitel: rozmístění „fuj“)
             val media = mediaRow(listOf(
@@ -1516,7 +1527,8 @@ class MainActivity : Activity() {
                 // i bez běžícího překladu – po zastavení se dají titulky dočíst (přání majitele)
                 startActivity(Intent(this, ReadFeedActivity::class.java))
             }.apply { textSize = 17f }, "readfeed"), ui.lp(h = ui.dp(48), top = 10))
-            buttons.addView(block, ui.lp(top = if (buttons.childCount > 0) 10 else 0))
+            buttons.addView(block, if (narrow || buttons.childCount == 0) ui.lp(top = if (buttons.childCount > 0) 10 else 0)
+                else LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(10) })
         }
         // telefon, který nastavuje TV, sám nepřekládá – Spustit je v TV
         // tlačítka nahoře nad přehledem (od 0.97.129, přání majitele)
@@ -1672,7 +1684,7 @@ class MainActivity : Activity() {
         if (NetInfo.wrongVariant(this)) {
             val sw = Updater.switching
             row(Theme.WARN, t("wv_row"), "wrongvariant", if (sw && Updater.busy) null else t("wv_fix"), onAction = {
-                Updater.switchVariant(this, Prefs.testChannel(this)) {
+                Updater.switchVariant(this, Tester.channels(this)) {
                     runOnUiThread { if (!isFinishing && !isDestroyed && section == Section.HOME && wizard < 0) render(true) }
                 }
                 render(true)
@@ -1696,6 +1708,10 @@ class MainActivity : Activity() {
                 }
                 else -> {}
             }
+        }
+        // odpověď vývojáře na hlášení (oranžově do přečtení, OK = okno s textem a Odpovědět)
+        DevReplies.unread(replies()).forEach { r ->
+            row(Theme.WARN, t("dr_row") + " · " + ReportUpload.display(r.code), "hreply_" + r.code, onClick = { showReply(r) })
         }
         // konzole a obraz
         val console = Prefs.console(this)
@@ -1872,21 +1888,30 @@ class MainActivity : Activity() {
                     row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", tvName) + " · " + t("lg_p_" + (LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).name.lowercase()), "htvapp")
                     card.addView(ui.progress(((LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).ordinal + 1f) / cz.recaption.core.LgPhase.values().size), ui.lp(h = ui.dp(8), top = 2))
                 }
-                old != null -> row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
-                    " · " + t("h_ver_new").replace("%s", old.second), "htvapp", t(if (type == TvType.LG) "lg_update" else "w_install"), {
+                old != null -> {
+                    val update: () -> Unit = {
                         // appka pro TV (box) do TV LG nahrát neumí – rovnou hláška „nahrát z telefonu nebo PC“ (openInstall),
                         // ne pokus, který skončí chybou spojení (krabička, která TV LG spárovala ještě s 1.3.1)
                         if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.direct(this)) LgUpdate.start(this) { runOnUiThread { if (!isFinishing && section == Section.HOME) render(keepFocus = true) } }
                         else TvChoice.openInstall(this, type, update = true)
-                    })
+                    }
+                    val failed = if (type == TvType.LG) LgUpdate.error else null
+                    val label = "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
+                        " · " + t("h_ver_new").replace("%s", old.second)
+                    if (failed == null) row(Theme.WARN, label, "htvapp", t(if (type == TvType.LG) "lg_update" else "w_install"), update)
+                    else {
+                        // aktualizace z Domů selhala (29. 11. 2026, přání majitele – dvě žlutá tlačítka vypadala stejně): krátký důvod,
+                        // hlavní „Zkusit znovu“ (tatáž akce) a nenápadný řádek na stránku s hledáním TV, adresou, kamerou a Passphrase
+                        row(Theme.WARN, label, "htvapp")
+                        card.addView(ui.text(if (LgUpdate.tvOff) t("lg_wait_tv") else t("lg_e_" + failed.name.lowercase()), 14f,
+                            if (LgUpdate.tvOff) Theme.WARN else Theme.BAD), ui.lp(top = 2).apply { leftMargin = ui.dp(30) })
+                        card.addView(tagged(ui.smallButton(t("lg_retry")) { update() }, "htvapp_fix"),
+                            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = ui.dp(30); topMargin = ui.dp(6); bottomMargin = ui.dp(4) })
+                        row(Theme.MUTED, t("lg_setup_row"), "htvfix", onClick = { LgUpdate.clearError(); TvChoice.openInstall(this, type) })
+                    }
+                }
                 current != null -> row(Theme.OK, "ReCaption " + t("h_ver_tv").replace("%s", "$tvName $current"), "htvapp")
                 bundled != null -> row(Theme.MUTED, "ReCaption " + t("h_ver_tv").replace("%s", tvName), "htvapp")
-            }
-            // aktualizace z Domů selhala: chyba a cesta na stránku s přípravou (tam je postup krok za krokem)
-            if (type == TvType.LG && !LgUpdate.running) LgUpdate.error?.let { e ->
-                card.addView(ui.text(t("lg_e_" + e.name.lowercase()), 14f, Theme.BAD), ui.lp(top = 2))
-                card.addView(tagged(ui.smallButton(t("lg_open")) { LgUpdate.clearError(); TvChoice.openInstall(this, type) }, "htvfix"),
-                    ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
             }
         }
         // rychlost čtení (o kolik se titulek opozdí za obrazem) – od 0.97.71 až úplně dole pod nenápadnou čarou (přání majitele:
@@ -2488,7 +2513,7 @@ class MainActivity : Activity() {
                 lang = { Prefs.uiLang(this) },
                 loginUrl = PsnAuth.LOGIN_URL,
                 // adresa jde na stránku, kterou otevírá telefon (přihlášení účtem) - vždy varianta "telefon", bez ohledu na tohle zařízení
-                apkUrl = { UpdateCheck.url(if (Prefs.testChannel(this)) UpdateCheck.Channel.TEST else UpdateCheck.Channel.STABLE, "ReCaption-telefon.apk") },
+                apkUrl = { UpdateCheck.url(Tester.channel(this), "ReCaption-telefon.apk") },
                 resolveCode = { PsnAuth.accountForCode(it) },
                 onAccount = { accountFromPhone(it) },
                 log = { android.util.Log.i("TP_TEST", "LOGIN|$it"); DiagLog.add("LOGIN|$it") },
@@ -2723,13 +2748,22 @@ class MainActivity : Activity() {
             // neznámá verze v TV (aplikace před 1.1.0) = bez čísla, ne „?“
             val from = if (old.first == "?") "" else old.first
             addView(tagged(ui.text(t("tv_ver_old").replace("%1", from).replace("%2", old.second).replace("  ", " "), 16f, Theme.WARN, bold = true), tag))
-            if (type == TvType.LG && !LgUpdate.running) LgUpdate.error?.let { e -> addView(ui.text(t("lg_e_" + e.name.lowercase()), 14f, Theme.BAD), ui.lp(top = 4)) }
-            addView(tagged(ui.smallButton(t("lg_update")) {
+            val failed = if (type == TvType.LG) LgUpdate.error else null
+            if (failed != null) addView(ui.text(if (LgUpdate.tvOff) t("lg_wait_tv") else t("lg_e_" + failed.name.lowercase()), 14f,
+                if (LgUpdate.tvOff) Theme.WARN else Theme.BAD), ui.lp(top = 4))
+            // po chybě „Zkusit znovu“ (tatáž akce) a pod ním nenápadný řádek na stránku s hledáním TV (29. 11. 2026, přání majitele)
+            addView(tagged(ui.smallButton(t(if (failed != null) "lg_retry" else "lg_update")) {
                 // appka pro TV (box) do TV nahrát neumí – openInstall ukáže hlášku „nahrát z telefonu nebo PC“
-                if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.error == null && LgUpdate.direct(this@MainActivity))
+                if (type == TvType.LG && !NetInfo.isBoxFlavor() && LgUpdate.direct(this@MainActivity))
                     LgUpdate.start(this@MainActivity) { runOnUiThread { if (!isFinishing) render(keepFocus = true) } }
                 else { LgUpdate.clearError(); TvChoice.openInstall(this@MainActivity, type, update = true, wizard = wizard) }
             }, tag + "upd"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
+            if (failed != null) addView(tagged(ui.text(t("lg_setup_row") + "  ›", 15f, Theme.MUTED).apply {
+                isFocusable = true; isClickable = true
+                background = ui.focusBg(android.graphics.Color.TRANSPARENT, radius = 10)
+                setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8))
+                setOnClickListener { LgUpdate.clearError(); TvChoice.openInstall(this@MainActivity, type, update = true, wizard = wizard) }
+            }, tag + "fix"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 6))
         }
     }
 
@@ -3442,6 +3476,10 @@ class MainActivity : Activity() {
         // tím schová hlouběji, patří tam věcně víc)
         updateRow(18)
         add(tagged(ui.settingRow(t("rep_btn"), "›") { makeReport() }, "sreport"), 8)
+        // odpovědi vývojáře na odeslaná hlášení (i přečtené) – jen když nějaká je
+        replies().takeIf { it.isNotEmpty() }?.let { list ->
+            add(tagged(ui.settingRow(t("dr_list"), list.size.toString()) { chooseReply(list) }, "sreplies"), 8)
+        }
         // licence a zdrojový kód (AGPL-3.0 §5d – chiaki-ng a další, 26. 11. 2026)
         add(tagged(ui.settingRow(t("lic_row"), "›") { openLicence() }, "licence"), 8)
         // od 1.0.05 (přání majitele: „jak můžu aplikaci zavřít? Zavřít všechny na Samsungu ji nechává otevřenou“) – telefon;
@@ -3484,6 +3522,11 @@ class MainActivity : Activity() {
             add(tagged(ui.settingRow(t("so_row"), modes[sm]) {
                 choose(t("so_row"), modes, sm) { i -> Prefs.setStatusMode(this, i); render(true) }
             }, "statusov"), 8)
+            // šetrný režim pro slabší TV (29. 11. 2026, Sony KD-55XF7596 se při přepnutí na HDMI restartovala) – jen v TV samé
+            if (NetInfo.isTvDevice(this)) add(tagged(ui.settingRow(t("gt_row"), onOff(Prefs.gentleTv(this))) {
+                if (Prefs.gentleTv(this)) { Prefs.setGentleTv(this, false); render(true) }
+                else confirmOn(t("gt_row"), t("gt_desc")) { Prefs.setGentleTv(this, true); render(true) }
+            }, "gentletv"), 8)
         }
         closeNests()
     }
@@ -3561,6 +3604,10 @@ class MainActivity : Activity() {
         if (Tester.active(this)) add(tagged(ui.settingRow(t("s_test"), t("on")) {
             Prefs.setTestChannel(this, false); checkForUpdate(); render(true)
         }, "testch"), 18)
+        // pokusný kanál (od 29. 11. 2026, Tester.experimenter): vypnutí = jen zkušební a ostré verze, řádek pak zmizí
+        if (Tester.experimenter(this)) add(tagged(ui.settingRow(t("s_exp"), t("on")) {
+            Tester.setExperimenter(this, false); checkForUpdate(); render(true)
+        }, "expch"), 8)
     }
 
     /**
@@ -3730,7 +3777,9 @@ class MainActivity : Activity() {
         add(tagged(ui.settingRow(t("sp_luna"), onOff(Prefs.sporicLuna(this))) {
             Prefs.setSporicLuna(this, !Prefs.sporicLuna(this)); applyToService(); render(true)
         }, "sporicluna"), 8)
-        val sv = Prefs.sporicVideo(this)
+        // bez vlastní volby rozhoduje TV podle verze webOS (4+ = měnící se pixel) – řádek ukáže, co TV udělá
+        val sv = if (Prefs.sporicVideoDefault(this)) TvSender.lastSeen?.announce.let { a -> cz.recaption.core.TvSettings.sporicVideoFor(a?.system, a?.version) }
+            else Prefs.sporicVideo(this)
         val modes = listOf(t("off"), t("sp_video_1"), t("sp_video_2"))
         add(tagged(ui.settingRow(t("sp_video"), modes[sv]) {
             choose(t("sp_video"), modes, sv) { i -> Prefs.setSporicVideo(this, i); applyToService(); render(true) }
@@ -3794,6 +3843,35 @@ class MainActivity : Activity() {
     }
 
     /** Licence a zdrojový kód: telefon text + Otevřít stránku, TV text vedle čtverečku na stránku licencí. */
+    /** Uložené odpovědi vývojáře – načtené jednou, ne při každém vykreslení (null = načíst znovu). */
+    private var devReplies: List<DevReplies.Reply>? = null
+    private fun replies(): List<DevReplies.Reply> = devReplies ?: DevReplyCheck.all(this).also { devReplies = it }
+
+    /** Okno s odpovědí vývojáře: text, kód hlášení, Odpovědět (Poslat vývojáři s „Re: KÓD“) a OK. Otevřením je přečtená. */
+    private fun showReply(r: DevReplies.Reply) {
+        if (!r.read) { DevReplyCheck.markRead(this, r.code); devReplies = null }
+        try {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("dr_row") + " · " + ReportUpload.display(r.code))
+                .setMessage(r.text)
+                .setPositiveButton(t("dr_answer")) { d, _ -> d.dismiss(); ReportSender.open(this, ui, prefill = DevReplies.prefill(r.code)) }
+                .setNegativeButton(t("ok")) { d, _ -> d.dismiss() }
+                .setOnDismissListener { if (!isFinishing) render(keepFocus = true) }
+                .show()
+        } catch (_: Exception) {}
+    }
+
+    private fun chooseReply(list: List<DevReplies.Reply>) {
+        val labels = list.map { (if (it.read) "" else "● ") + ReportUpload.display(it.code) + " · " + it.text.lineSequence().first().take(60) }
+        try {
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("dr_list"))
+                .setItems(labels.toTypedArray()) { d, i -> d.dismiss(); list.getOrNull(i)?.let { showReply(it) } }
+                .setNegativeButton(t("ok")) { d, _ -> d.dismiss() }
+                .show()
+        } catch (_: Exception) {}
+    }
+
     private fun openLicence() {
         val url = cz.recaption.core.HelpLinks.LICENCE
         try {
@@ -3807,11 +3885,12 @@ class MainActivity : Activity() {
 
     private fun openSupport() {
         val url = cz.recaption.core.HelpLinks.SUPPORT
+        // telefon: stránka (čísla účtů s Kopírovat, payme.sk); TV / box: rovnou QR platba ke skenování v aplikaci banky
         if (narrow) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}; return }
         try {
             AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(t("sup_row"))
-                .setView(qrRow(url, t("sup_qr")).apply { setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0) })
+                .setView(qrRow(cz.recaption.core.SupportPayment.qrText(Prefs.uiLang(this)), t("sup_qr")).apply { setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0) })
                 .setPositiveButton(t("ok")) { d, _ -> d.dismiss() }
                 .show()
         } catch (_: Exception) {}
@@ -4011,10 +4090,11 @@ class MainActivity : Activity() {
         chapters += Triple("hc8", null, {
             ui.card().apply {
                 // v pořadí Nastavení: Obecné, Titulky, Čtení a překlad, Experimentální (zkušební verze jen pro testery)
-                listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
+                listOfNotNull("ps_wake_row" to "ps_wake_desc", "qk_row" to "qk_desc", "so_row" to "so_desc", "gt_row" to "gt_desc", "dm_row" to "dm_desc", "lg_renew" to "lg_renew_desc",
                     "t_game" to "t_game_desc", "gp_corner" to "gp_corner_desc", "gp_world" to "gp_world_desc", "gp_phone" to "gp_phone_desc", "l_cover_all" to "l_cover_all_desc",
                     "s_quality" to "q_desc", "fr_row" to "fr_desc", "t_mode" to "t_offline_desc", "ln_row" to "ln_help", "t_dict" to "t_dict_desc",
-                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) }).forEachIndexed { i, (k, d) ->
+                    "nr_row" to "nr_desc", "asend_row" to "asend_desc", "dr_list" to "dr_help", ("s_test" to "s_test_desc").takeIf { Tester.active(this@MainActivity) },
+                    ("s_exp" to "s_exp_desc").takeIf { Tester.experimenter(this@MainActivity) }).forEachIndexed { i, (k, d) ->
                     addView(ui.text(t(k), 16f, Theme.TEXT, bold = true), ui.lp(top = if (i == 0) 0 else 14))
                     addView(ui.text(t(d), 15f, Theme.MUTED), ui.lp(top = 4))
                 }
@@ -4227,11 +4307,10 @@ class MainActivity : Activity() {
         // spolu s novou verzí appky i nová aplikace pro TV LG/Samsung (vydaná samostatně): při otevřené aplikaci
         // stejně často jako kontrola verze (každých 10 min), ne jen 1× za 6 h (přání majitele 26. 11. 2026)
         TvPackages.refresh(this, Prefs.tvType(this), page = true) { runOnUiThread { if (!isFinishing && section == Section.HOME && wizard < 0) render(keepFocus = true) } }
-        val test = Prefs.testChannel(this)
+        val channels = Tester.channels(this)
         scope.launch {
             val offer = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                UpdateCheck.pick(remoteVersion(UpdateCheck.Channel.STABLE),
-                    if (test) remoteVersion(UpdateCheck.Channel.TEST) else null, BuildInfo.VERSION_CODE)
+                UpdateCheck.best(channels.map { it to remoteVersion(it) }, BuildInfo.VERSION_CODE)
             }
             updateChecking = false
             updateChecked = true
@@ -4360,6 +4439,6 @@ class MainActivity : Activity() {
 }
 
 object BuildInfo {
-    const val VERSION = "verze 1.4.2"
-    const val VERSION_CODE = 378
+    const val VERSION = "verze 1.4.3.2"
+    const val VERSION_CODE = 386
 }

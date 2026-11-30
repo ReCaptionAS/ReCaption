@@ -198,7 +198,7 @@ object TvChoice {
 object TvLookPrefs {
     fun message(c: android.content.Context): String = TvSettings.message(Prefs.opacity(c), Prefs.textSize(c), Prefs.matchSize(c),
         Prefs.layout(c).position, Prefs.showOriginal(c), Prefs.barPad(c), Prefs.coloredSpeaker(c), Prefs.origSp(c), Prefs.textColorIndex(c),
-        Prefs.sporicLuna(c), Prefs.sporicVideo(c))
+        Prefs.sporicLuna(c), Prefs.sporicVideo(c), Prefs.sporicVideoDefault(c))
 
     fun apply(c: android.content.Context, ch: TvSettings.Change) {
         when (ch) {

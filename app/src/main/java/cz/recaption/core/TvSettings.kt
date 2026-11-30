@@ -8,8 +8,10 @@ package cz.recaption.core
  *
  * Zprávy (viz TvSender):
  *  - Android → televize `{"typ":"nastaveni","pruhlednost":90,"velikost":22,"podleHry":true,"poloha":"tesne","original":false,
- *    "okraj":1,"jmena":true,"velikostOrig":0,"barvaPisma":0,"sporicLuna":true,"sporicVideo":0}` (poslední dvě od 1.5.60, jen
- *    jednorázově spustí/nespustí zkušební volby proti spořiči v TV - ne kolečkem v televizi, staré TV je přeskočí)
+ *    "okraj":1,"jmena":true,"velikostOrig":0,"barvaPisma":0,"sporicLuna":true,"sporicVideo":0,"sporicVychozi":true}` (sporic… od 1.5.60, jen
+ *    jednorázově spustí/nespustí zkušební volby proti spořiči v TV - ne kolečkem v televizi, staré TV je přeskočí;
+ *    `sporicVychozi` od aplikace v TV 1.6.12 = video proti spořiči nikdo nezměnil – TV LG s webOS 4 a novějším ho pak
+ *    zapne sama (měnící se pixel), webOS 3.x a neznámá verze ne; starší TV pole přeskočí a řídí se `sporicVideo` jako dřív)
  *    po připojení a po každé změně (z telefonu i z televize),
  *  - televize → Android `{"typ":"zmen","klic":"pruhlednost","hodnota":80}`.
  *
@@ -50,13 +52,37 @@ object TvSettings {
 
     fun message(opacity: Int, textSize: Int, matchSize: Boolean, position: ScreenLayout.Position, showOriginal: Boolean,
                 pad: Int = 1, coloredNames: Boolean = true, origSp: Int = 0, colorIndex: Int = 0,
-                sporicLuna: Boolean = true, sporicVideo: Int = 0): String {
+                sporicLuna: Boolean = true, sporicVideo: Int = 0, sporicDefault: Boolean = true): String {
         val pos = POSITIONS.entries.firstOrNull { it.value == position }?.key ?: "vlastni"
         return "{\"typ\":\"nastaveni\",\"pruhlednost\":$opacity,\"velikost\":$textSize,\"podleHry\":$matchSize," +
             "\"poloha\":\"$pos\",\"original\":$showOriginal,\"okraj\":${pad.coerceIn(0, PADS - 1)},\"jmena\":$coloredNames," +
             "\"velikostOrig\":$origSp,\"barvaPisma\":${colorIndex.coerceIn(0, COLORS - 1)}," +
-            "\"sporicLuna\":$sporicLuna,\"sporicVideo\":${sporicVideo.coerceIn(0, 2)}}"
+            "\"sporicLuna\":$sporicLuna,\"sporicVideo\":${sporicVideo.coerceIn(0, 2)},\"sporicVychozi\":$sporicDefault}"
     }
+
+    /**
+     * Výchozí video proti spořiči podle ohlášení TV LG (`system` = „webOS 4.1.0 (03.20.10)“, viz platforma.js): webOS 4
+     * a novější 2 (měnící se pixel), jinak – i neznámá verze – 0. Jen k zobrazení v telefonu, rozhoduje TV sama (`sporicVychozi`).
+     */
+    fun sporicVideoFor(system: String?, tvVersion: String?): Int =
+        if ((webosMajor(system) ?: 0) >= 4 && versionAtLeast(tvVersion, SPORIC_DEFAULT_TV)) 2 else 0
+
+    /** Aplikace v TV, která `sporicVychozi` zná (starší se řídí jen `sporicVideo`). */
+    const val SPORIC_DEFAULT_TV = "1.6.12"
+
+    private fun versionAtLeast(v: String?, min: String): Boolean {
+        val a = v?.split('.')?.map { it.toIntOrNull() ?: return false } ?: return false
+        val b = min.split('.').map { it.toInt() }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return true
+    }
+
+    /** Hlavní číslo verze webOS z ohlášení TV („webOS 6.3.1 (…)“ → 6); null = neznámé. */
+    fun webosMajor(system: String?): Int? =
+        system?.let { Regex("webOS ([0-9]{1,2})(?:\\.[0-9]+)*", RegexOption.IGNORE_CASE).find(it) }?.groupValues?.get(1)?.toIntOrNull()
 
     /** Žádost televize o změnu; null = není to žádost, neznámá volba nebo nepovolená hodnota. */
     fun parse(text: String): Change? {

@@ -79,7 +79,7 @@
       np_sony: 'Aplikace není produktem společnosti Sony Interactive Entertainment. „PlayStation“ a „PS5“ jsou jejich ochranné známky.',
       pn_nadpis: 'Vzhled titulků',
       kafe: 'Podpořit ReCaption',
-      kafe_pod: 'Dobrovolný příspěvek',
+      kafe_pod: 'Naskenovat v aplikaci banky',
       pn_pruhlednost: 'Pozadí pruhu',
       pn_velikost: 'Velikost písma',
       pn_poloha: 'Poloha pruhu',
@@ -158,7 +158,7 @@
       np_sony: 'This app is not a product of Sony Interactive Entertainment. “PlayStation” and “PS5” are their trademarks.',
       pn_nadpis: 'Subtitle look',
       kafe: 'Support ReCaption',
-      kafe_pod: 'Voluntary tip',
+      kafe_pod: 'Scan in a banking app',
       pn_pruhlednost: 'Bar background',
       pn_velikost: 'Text size',
       pn_poloha: 'Bar position',
@@ -1216,6 +1216,13 @@
     if (bubliny.length > TELEFON_MAX) { bubliny = bubliny.slice(bubliny.length - TELEFON_MAX); }
     if (!bubliny.length) { telefonSkryj(); return; }
     for (i = 0; i < bubliny.length; i++) { seznam.appendChild(bubliny[i]); }
+    // konverzace se ještě načítá (ReCaption 1.4.3, TV 1.6.15): nenápadné „• • •“ pod poslední zprávou
+    if (z.nacita === true) {
+      d = document.createElement('div');
+      d.className = 'tel-nacita';
+      d.textContent = '• • •';
+      seznam.appendChild(d);
+    }
     u.appendChild(seznam);
     u.className = z.volna === true ? 'tel-volna' : '';
     s = u.style;
@@ -1877,7 +1884,8 @@
         if (panelRadek >= 0) { panelKresli(); }
         stavKresli(false);
         // zkušební volby proti spořiči (od 1.5.60) – jednorázově, viz blokujSporic
-        blokujSporic({ luna: z.sporicLuna !== false, video: z.sporicVideo === 2 ? 2 : (z.sporicVideo === 1 ? 1 : 0) });
+        blokujSporic({ luna: z.sporicLuna !== false, video: z.sporicVideo === 2 ? 2 : (z.sporicVideo === 1 ? 1 : 0),
+          vychozi: z.sporicVychozi === true });
         return;
       }
       if (z.typ === 'podpora') {
@@ -2069,12 +2077,24 @@
   // (⚙ → Experimentální → Vypnutí spořiče) ve zprávě nastaveni jako sporicLuna (bool) a sporicVideo
   // (0 vypnuto, 1 nehybné plátno, 2 plátno s měnícím se pixelem) - start jen jednou, při první zprávě
   // nastaveni po připojení (vypnutí za běhu appka v TV neumí, projeví se při příštím spojení).
+  // Výchozí hodnota (od 1.6.12, přání majitele 29. 11. 2026): když video v telefonu nikdo nezměnil (sporicVychozi),
+  // zapne ho TV LG s webOS 4 a novějším sama (měnící se pixel); webOS 3.x („na 3.5 se to nestává“) a neznámá verze ne.
   var sporicSpusteno = false;
   function blokujSporic(volby) {
     if (sporicSpusteno) { return; }
     sporicSpusteno = true;
     if (!volby || volby.luna !== false) { blokujSporicLuna(); }
-    var video = volby && volby.video ? volby.video : 0;
+    if (volby && volby.vychozi && P.platforma === 'webos' && P.verzeWebOS) {
+      P.verzeWebOS(function (hlavni, odkud) {
+        var v = hlavni >= 4 ? 2 : 0;
+        zapis('SPORIC|výchozí|webOS ' + (hlavni || '?') + ' (' + odkud + ') → video ' + (v ? 'zapnuto' : 'vypnuto'));
+        sporicVideo(v);
+      });
+      return;
+    }
+    sporicVideo(volby && volby.video ? volby.video : 0);
+  }
+  function sporicVideo(video) {
     if (!video) { return; }
     // Tenhle trik je mířený jen na LG (předpoklad „na Samsungu (Chromium 38) captureStream není, neděje se nic“ byl
     // špatný – novější Tizen captureStream má, trik se spustil i tam a bez object-fit na čtvercovém plátně vznikl

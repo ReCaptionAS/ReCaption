@@ -103,9 +103,9 @@ class PhoneHelperActivity : Activity() {
     /** Na pozadí zjistí, jestli není ke stažení novější verze (se zapnutým zkušebním kanálem i v něm). */
     private fun checkForUpdate() {
         lastUpdateCheck = android.os.SystemClock.elapsedRealtime()
-        val test = Prefs.testChannel(this)
+        val channels = Tester.channels(this)
         Thread({
-            val offer = Updater.offer(test)
+            val offer = Updater.offer(channels)
             runOnUiThread { if (!isFinishing && offer != update && !Updater.busy) { update = offer; if (web == null) render() } }
         }, "tp-helper-update").start()
     }
@@ -209,7 +209,7 @@ class PhoneHelperActivity : Activity() {
         update?.let { o ->
             val st = Updater.state
             add(ui.card().apply {
-                addView(ui.text(t("upd_new") + " (${o.remote.name}" + (if (o.channel == UpdateCheck.Channel.TEST) " · " + t("upd_test") else "") + ")", 17f, Theme.ACCENT, bold = true))
+                addView(ui.text(t("upd_new") + " (${o.remote.name}" + (when (o.channel) { UpdateCheck.Channel.TEST -> " · " + t("upd_test"); UpdateCheck.Channel.EXPERIMENT -> " · " + t("upd_exp"); else -> "" }) + ")", 17f, Theme.ACCENT, bold = true))
                 val line = when {
                     st == Updater.State.DOWNLOADING -> t("upd_down") + (if (Updater.percent >= 0) " ${Updater.percent} %" else "…")
                     st == Updater.State.INSTALLING -> Updater.text(this@PhoneHelperActivity, "upd_inst")
@@ -269,6 +269,9 @@ class PhoneHelperActivity : Activity() {
         // zkušební verze jen pro testery (Tester.kt): vypnutí = konec testování, řádek pak zmizí
         if (Tester.active(this)) add(ui.settingRow(t("s_test"), t("on")) {
             Prefs.setTestChannel(this, false); render(); checkForUpdate()
+        }, 8)
+        if (Tester.experimenter(this)) add(ui.settingRow(t("s_exp"), t("on")) {
+            Tester.setExperimenter(this, false); render(); checkForUpdate()
         }, 8)
         add(ui.button(t("hp_is_tv")) {
             if (RemoteClient.on(this)) RemoteClient.disconnect(this)

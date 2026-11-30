@@ -291,7 +291,12 @@ class TranslatorService : Service() {
         } catch (_: Exception) { Perf.forDevice(0, false) }.withQuality(
             // automatika: když s obrazem 1080p spojení na tomto zařízení nedrželo, zůstává u 720p
             Prefs.readQuality(this).let { q -> if (q == "auto" && Prefs.highResFailed(this)) "std" else q })
+            // šetrný režim pro slabší TV: 720p a méně čtení za sekundu, ať má TV paměť a výkon i pro sebe
+            .let { if (gentle) it.gentle() else it }
     }
+
+    /** Šetrný režim pro slabší TV ([Prefs.gentleTv]) – jen Android TV / box, platí po celé spuštění překladu. */
+    private val gentle: Boolean by lazy { Prefs.gentleTv(this) && NetInfo.isTvDevice(this) }
 
     /** Kdy schovat pruh (překlad zůstane chvíli po zmizení angličtiny, ať se dá dočíst). 0 = nic. */
     private var hideAt = 0L
@@ -451,7 +456,16 @@ class TranslatorService : Service() {
         if (!wantDemo && !Prefs.consoleReady(this)) { startError = if (console == Console.XBOX) "xbox" else "ps5"; stopSelf(); return START_NOT_STICKY }
 
         setupScreenSize()
-        val r = StreamReader(perf.captureWidth, perf.captureHeight)
+        // softwarový dekodér napřed jen v šetrném režimu (volba hráče). V 1.4.3 se zapínal sám na každé TV Philips
+        // (NetInfo.sharedHdmiDecoder, kvůli černému obrazu po návratu do hry), ale slabá TV pak dekódovala obraz
+        // procesorem a čtení titulků trvalo 3–8 s místo ~0,3 s (hlášení DZHU-V85D, Philips TPM191E, 1.4.3.1) – překlad
+        // chodil pozdě. Philips s černým obrazem si zapne šetrný režim (softwarový dekodér + uvolnění při odchodu).
+        val r = StreamReader(perf.captureWidth, perf.captureHeight, softwareFirst = gentle, gentle = gentle)
+        if (gentle) {
+            // šetrný režim: když by zbyl jen hardwarový dekodér, při odchodu z aplikace (TV přepíná na HDMI) ho uvolnit
+            UiState.onAllHidden = { if (!demo && !xbox) reader?.releaseFor(StreamReader.GENTLE_HOLD_MS, "aplikace v pozadí") }
+            tp("PERF|šetrný režim|video=${perf.captureWidth}x${perf.captureHeight}|interval=${perf.intervalMs}|paměť zařízení=${totalRamMb()}MB")
+        }
         // Xbox posílá hotové snímky (WebRTC) – dekodér H.264 se otevře, až by byl potřeba (ukázka)
         if (!r.start(openDecoder = wantDemo || console != Console.XBOX)) {
             startError = "video: " + (r.lastError ?: "?")
@@ -1019,7 +1033,8 @@ class TranslatorService : Service() {
             tp("PS5|stall: data zase chodí")
         }
         when (Ps5.watchdog(l.connectedForMs, noFrames, noInput)) {
-            Ps5.Watchdog.DECODER -> l.restart("no video")
+            // šetrný režim: dekodér byl záměrně chvíli uvolněný pro TV – kvůli tomu spojení neobnovovat (PS5 by hlásila odpojení)
+            Ps5.Watchdog.DECODER -> if (!r.heldRecently(now)) l.restart("no video")
             Ps5.Watchdog.NETWORK -> l.restart("no data")
             Ps5.Watchdog.OK -> {}
         }
@@ -1072,7 +1087,10 @@ class TranslatorService : Service() {
         // že je na tomto zařízení (typicky telefonu) vidět aplikace.
         val allowed = tv != null || (if (demo) UiState.testCard else !UiState.visible)
         if (!allowed && !hiddenForOtherApp) {
-            hideAt = 0; overlay?.hide(); resetReading()
+            // přes aplikaci nesmí zůstat nic ze hry – ani telefon, menu, úkol, nápovědy tlačítek a upozornění
+            // (dřív se schoval jen pruh s titulky a otevřený telefon ze hry svítil přes aplikaci, majitel 29. 11. 2026)
+            hideAt = 0; clearQueue(); overlay?.hide(); resetReading()
+            dropObjective(); dropMenu(); dropCorner(); dropWorld(); dropPhone(); dropNotice(); dropTip()
         }
         hiddenForOtherApp = !allowed
         return allowed
@@ -1603,6 +1621,7 @@ class TranslatorService : Service() {
     private var phoneReadAt = 0L
     private var phoneGrid: IntArray? = null
     @Volatile private var phoneDiag = ""
+    private val phoneLoading = cz.recaption.core.PhoneLoading()
     /** Pevné překlady profilu hry (REMINDERS → Připomínky) pro kartu upozornění ([cz.recaption.core.PhoneCard]). */
     @Volatile private var phoneSpec: cz.recaption.core.CornerSpec? = null
     /** Kde telefon hledat (od 1.00-rc21): kolem posledního nalezeného, polohy z profilu hry, jinak široký pás. */
@@ -1702,7 +1721,7 @@ class TranslatorService : Service() {
         val prev = phoneGrid
         phoneGrid = grid
         // rozpracovaný obsah (čeká na potvrzující čtení) se čte znovu hned – dřív až po 3 s a překlad se o to zpozdil
-        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && now - phoneReadAt < 3000) return
+        if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && !phoneTracker.waiting && !phoneTracker.missing && now - phoneReadAt < 3000) return
         phoneReadAt = now
         phoneJob = sideLaunch(cz.recaption.core.SideReads.PHONE, now) { checkPhone(ov, zone) }
     }
@@ -1762,6 +1781,7 @@ class TranslatorService : Service() {
                 r.names.count { it != null } >= cz.recaption.core.PhoneScreen.LIST_MIN -> "seznam"
                 r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "")
         if (diag != phoneDiag) { phoneDiag = diag; tp(diag) }
+        if (phoneLoading.read(changed, tracker.waiting, SystemClock.uptimeMillis())) { ov.phoneLoading(phoneLoading.on); tp("PHONEP|nacita|${phoneLoading.on}") }
         // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
         if (!changed) {
             val base = phoneBase
@@ -1790,6 +1810,7 @@ class TranslatorService : Service() {
         phoneBlankImages = emptyList()
         val read = read0?.let { r -> if (r.card || r.feed) r else withPhoneColors(r) }
         if (paras.isEmpty() || read == null) {
+            phoneLoading.hidden()
             if (phoneShown) { phoneShown = false; ov.hidePhone(); tp("PHONEP|off") }
             resetPhoneFollow()
             return
@@ -1827,6 +1848,10 @@ class TranslatorService : Service() {
         phoneRefX = 0f; phoneRefY = 0f
         ov.phoneShift(phoneFollow.x, phoneFollow.y)
         phoneShown = true; noticePanel = false
+        // konverzace, do které hra ještě přidává zprávy: „• • •“, dokud se neustálí (od 1.4.3; seznam a karta ne)
+        if (read.card || isList || phoneOver) phoneLoading.hidden()
+        else if (phoneLoading.shown(read.title, paras.sumOf { it.length }, SystemClock.uptimeMillis())) tp("PHONEP|nacita|${phoneLoading.on}")
+        ov.phoneLoadingQuiet(phoneLoading.on)
         if (display != null) {
             // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
             val pics = phoneBlankImages
@@ -3061,6 +3086,13 @@ class TranslatorService : Service() {
         } catch (_: Throwable) {}
     }
 
+    /** Celková paměť zařízení v MB (0 = nezjištěno) – do záznamu šetrného režimu. */
+    private fun totalRamMb(): Long = try {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+        mi.totalMem / (1024 * 1024)
+    } catch (_: Throwable) { 0L }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // jen opravdový nedostatek paměti (ne odchod z aplikace – úrovně 20 a 40), ať záznam nemate
@@ -3085,6 +3117,7 @@ class TranslatorService : Service() {
         tvStatusHandler.removeCallbacks(updateTick); tvStatusHandler.removeCallbacks(panelTick); tvStatusHandler.removeCallbacks(gamesTick)
         tvStatusHandler.removeCallbacks(usageTick)
         StatusPanel.reset()
+        UiState.onAllHidden = null
         if (self === this) self = null
         QuickLook.close()
         try { netCallback?.let { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it) } } catch (_: Throwable) {}
@@ -3119,7 +3152,10 @@ class TranslatorService : Service() {
         try { dimLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
         dimLock = null
         activeReader = null
-        reader?.stop(); reader = null
+        // dekodér zavřít mimo hlavní vlákno: na pomalé televizi čekal na rozpracovaný snímek a aplikace (i televize)
+        // se při zastavení překladu na chvíli zasekla
+        reader?.let { r -> Thread({ try { r.stop() } catch (_: Throwable) {} }, "tp-video-konec").start() }
+        reader = null
         try { recognizer.close() } catch (_: Exception) {}
         super.onDestroy()
     }

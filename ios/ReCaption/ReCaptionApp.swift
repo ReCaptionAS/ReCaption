@@ -45,6 +45,8 @@ struct ReCaptionApp: App {
                 Ps5Model.shared.zPozadi()
                 Repliky.start()
                 NovaVerze.shared.zjistit()
+                // odpovědi vývojáře na odeslaná hlášení: jen s nějakým kódem, nejvýš 1× za 30 min
+                OdpovediVyvojare.shared.zjistit()
                 Pocitadlo.start()
                 ZaznamVSiti.shared.obnovit()
             case .background:

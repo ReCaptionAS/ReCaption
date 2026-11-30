@@ -12,6 +12,9 @@
 # web      = <ReCaption-data>/testy/web: pruvodce-web.test.js (všechny stránky průvodce) a web-jazyky.test.js (úplnost překladů webu)
 # tv       = <ReCaption-data>/testy/tv/prijimac.test.js (aplikace v TV; časově citlivý – při selhání se jednou zopakuje)
 # Výstupy do ci/build-zkousky/<název>.log; na konci souhrn a kód 1, když něco neprošlo.
+# Každá pracovní kopie má vlastní výsledky: přeložené třídy a výsledky testů „aplikace“ a „hry“ jdou do
+# ci/build-zkousky/testy a ci/build-zkousky/hry TÉTO kopie (nastavuje build.gradle.kts v ReCaption-data), ne do sdílené
+# Recaption-data/testy/build – souběžná sezení si je dřív přepisovala. I pomocné soubory Gradle (--project-cache-dir).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 KOREN="$PWD"
@@ -34,23 +37,24 @@ spust() { # název, příkaz…
 }
 for c in "${CO[@]}"; do
   case "$c" in
-    aplikace) spust aplikace "$GW" -q -p "$DATA/testy" test -Pverejne="$KOREN" ;;
+    aplikace) spust aplikace "$GW" -q -p "$DATA/testy" --project-cache-dir "$LOGY/gradle-testy" test -Pverejne="$KOREN" ;;
     android)
       [ -z "${ANDROID_HOME:-}" ] && [ -n "${LOCALAPPDATA:-}" ] && export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
       mkdir -p ci/build-zkousky/nativni/arm64-v8a
       NZ="$KOREN/ci/build-zkousky/nativni"; command -v cygpath >/dev/null && NZ=$(cygpath -w "$NZ")
       spust android "$GW" -q testTelefonDebugUnitTest testBoxDebugUnitTest "-PnativniZ=$NZ" -Pabis=arm64-v8a ;;
-    hry) spust hry "$GW" -q -p "$DATA/hry" test -Pverejne="$KOREN" ;;
+    hry) spust hry "$GW" -q -p "$DATA/hry" --project-cache-dir "$LOGY/gradle-hry" test -Pverejne="$KOREN" ;;
     pc) spust pc "$GW" -q -p pc installDist -Dorg.gradle.jvmargs=-Xmx3g ;;
-    web) spust web bash -c 'node "$1/pruvodce-web.test.js" && node "$1/web-jazyky.test.js"' _ "$DATA/testy/web" ;;
+    web) spust web bash -c 'node "$1/pruvodce-web.test.js" && node "$1/web-jazyky.test.js" && { [ ! -f "$1/pokusna.test.js" ] || node "$1/pokusna.test.js"; }' _ "$DATA/testy/web" ;;
     tv) spust tv bash -c 'node "$1" || node "$1"' _ "$DATA/testy/tv/prijimac.test.js" ;;
     *) echo "neznámá zkouška: $c"; CHYBA=1 ;;
   esac
 done
 echo "zkoušky:$SOUHRN"
 if [ $CHYBA -ne 0 ]; then
-  echo "--- co neprošlo (konec logů; neúspěšné unit testy: $DATA/testy/build/test-results/test/*.xml) ---"
+  VYSL="$LOGY/testy/test-results/test"; [ -d "$VYSL" ] || VYSL="$DATA/testy/build/test-results/test"   # starší ReCaption-data
+  echo "--- co neprošlo (konec logů; neúspěšné unit testy: $VYSL/*.xml) ---"
   for f in "$LOGY"/*.log; do n=$(basename "$f" .log); case "$SOUHRN" in *"$n=CHYBA"*) echo "## $n"; tail -15 "$f";; esac; done
-  [ -d "$DATA/testy/build/test-results/test" ] && grep -h "<failure message" "$DATA"/testy/build/test-results/test/*.xml 2>/dev/null | cut -c1-300 | head -8
+  [ -d "$VYSL" ] && grep -h "<failure message" "$VYSL"/*.xml 2>/dev/null | cut -c1-300 | head -8
 fi
 exit $CHYBA

@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.6.10';
+  var VERZE = '1.6.15';
 
   var OBRAZOVKA = ['0px', '0px', '1920px', '1080px'];
   var ADRESA_IPV4 = /^\d+\.\d+\.\d+\.\d+$/;
@@ -171,6 +171,9 @@
         hotovo(String(b.model), 'Tizen ' + (verze || '?') + ' (' + (b.buildVersion || '?') + ')');
       });
     },
+
+    // Jen kvůli stejnému rozhraní jako LG (výchozí video proti spořiči od webOS 4, app.js ho volá jen na LG).
+    verzeWebOS: function (hotovo) { hotovo(0, 'tizen'); },
 
     // hotovo(kód jazyka nabídky televize nebo '')
     jazykTelevize: function (hotovo) {
