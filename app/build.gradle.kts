@@ -8,6 +8,13 @@ plugins {
 // Na GitHubu se nepoužívá, tam se nativní část překládá vždy.
 val nativniZ: String? = (project.findProperty("nativniZ") as String?)?.takeIf { it.isNotBlank() }
 
+// Sestavení pro Google Play (příprava, navrhy/google-play.md v soukromém repu): jen s -Pobchod=play přibude třetí
+// druh sestavení „play“ vedle debug a release – bez vlastních aktualizací a bez oprávnění k instalaci balíčků
+// (app/src/play/AndroidManifest.xml, Obchod.kt). Balíčky pro obchod (AAB):
+//   ./gradlew bundleTelefonPlay bundleBoxPlay -Pobchod=play   → app/build/outputs/bundle/<varianta>Play/*.aab
+// Bez -Pobchod=play se nic z toho nevytvoří a sestavení pro web (assemble…Release, build.yml) je stejné jako dřív.
+val proPlay: Boolean = (project.findProperty("obchod") as String?) == "play"
+
 android {
     namespace = "cz.recaption"
     compileSdk = 36
@@ -96,6 +103,8 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName(if (stableSigning) "stable" else "debug")
         }
+        // stejné jako release (i podpis), liší se jen manifestem ze src/play
+        if (proPlay) create("play") { initWith(getByName("release")) }
     }
 
     compileOptions {
@@ -129,6 +138,17 @@ android {
     lint {
         abortOnError = false
         checkReleaseBuilds = false
+    }
+}
+
+// Google Play chce pro každý balíček téže aplikace jiné číslo verze (telefon a TV jsou dva balíčky jedné aplikace
+// cz.recaption) a číslo nesmí být nižší než u verze z webu, ať jde z webu přejít bez odinstalace:
+// číslo pro Play = versionCode × 10, TV o jedna víc (378 → telefon 3780, TV 3781). Aplikace sama dál počítá
+// s BuildInfo.VERSION_CODE. Týká se jen sestavení „play“.
+if (proPlay) androidComponents {
+    onVariants(selector().withBuildType("play")) { v ->
+        val kod = android.defaultConfig.versionCode!! * 10 + (if (v.flavorName == "box") 1 else 0)
+        v.outputs.forEach { it.versionCode.set(kod) }
     }
 }
 

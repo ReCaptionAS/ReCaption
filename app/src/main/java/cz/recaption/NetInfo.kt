@@ -22,7 +22,7 @@ object NetInfo {
      * jako stahuje aktualizace [Updater.flavorPrefix]. Krabička jako čtečka pro TV LG/Samsung je tedy také „box“
      * (aplikaci do TV nahraje telefon nebo PC, [TvChoice.openInstall]).
      */
-    fun wrongVariant(ctx: Context): Boolean = isBoxFlavor() != isTvDevice(ctx)
+    fun wrongVariant(ctx: Context): Boolean = !Obchod.play && isBoxFlavor() != isTvDevice(ctx)
 
     fun kind(ctx: Context): Ps5.Net = try {
         val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

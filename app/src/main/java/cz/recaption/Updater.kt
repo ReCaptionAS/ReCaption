@@ -137,7 +137,7 @@ object Updater {
     }
 
     /** Číslo nejnovější verze v daném kanálu; null, když se nedá zjistit. Volat mimo hlavní vlákno. */
-    fun remoteVersion(channel: UpdateCheck.Channel): UpdateCheck.Remote? = try {
+    fun remoteVersion(channel: UpdateCheck.Channel): UpdateCheck.Remote? = if (Obchod.play) null else try {
         val c = java.net.URL(UpdateCheck.url(channel, "version.txt")).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 5000; c.readTimeout = 5000
         // vždy čerstvé číslo verze, ne uložené z minula (nová verze se jinak ukázala až po pár spuštěních)
@@ -171,7 +171,7 @@ object Updater {
     @Volatile var switching = false; private set
 
     fun switchVariant(ctx: Context, channels: List<UpdateCheck.Channel>, onChange: () -> Unit) {
-        if (busy) return
+        if (busy || Obchod.play) return
         val app = ctx.applicationContext
         switching = true
         state = State.DOWNLOADING; percent = -1; problem = null
@@ -186,7 +186,7 @@ object Updater {
     }
 
     fun start(ctx: Context, source: String, force: Boolean, sameVersion: Boolean = false, onChange: () -> Unit) {
-        if (busy) return
+        if (busy || Obchod.play) return   // verzi z Google Play aktualizuje obchod
         if (!sameVersion) switching = false
         sameOk = sameVersion
         val app = ctx.applicationContext

@@ -198,7 +198,7 @@ class SamsungInstallActivity : Activity() {
     private fun <V : View> tagged(v: V, tag: String): V { v.tag = tag; return v }
 
     private fun open(url: String): Boolean = try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        WebOdkaz.otevrit(this@SamsungInstallActivity, url, Intent.FLAG_ACTIVITY_NEW_TASK); true
     } catch (_: Exception) { false }
 
     /** Čtvereček pro telefon (na televizi/boxu) s popiskem vedle. */
