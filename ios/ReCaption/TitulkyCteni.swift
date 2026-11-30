@@ -710,9 +710,9 @@ enum UkolVolba {
         set { UserDefaults.standard.set(newValue, forKey: "ukol_pozadi") }
     }
 
-    /// Barevná slova úkolu (pokus jako Prefs.objColors na Androidu, výchozí vypnuto).
+    /// Barevná slova úkolu (jako Prefs.objColors na Androidu, od 30. 11. 2026 výchozí zapnuto; kdo vypnul, má vypnuto).
     static var barvy: Bool {
-        get { UserDefaults.standard.bool(forKey: "ukol_barvy") }
+        get { UserDefaults.standard.object(forKey: "ukol_barvy") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "ukol_barvy") }
     }
 }
