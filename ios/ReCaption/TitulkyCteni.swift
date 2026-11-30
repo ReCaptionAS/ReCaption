@@ -606,7 +606,8 @@ final class TitulkyCteni {
                 // volba Titulky → Hra „Úkol pod titulky“ vypnutá = úkol se nečte (zobrazený se schová přes Hide trackeru)
                 let ukolText = UkolVolba.zapnuto(hra: hra) ? slozeny.ukol : ""
                 if let ukol, ukol.zapnuto, let zmenaUkolu = ukol.aktualizuj(text: ukolText, nahore: slozeny.ukolNahore) {
-                    if !zmenaUkolu.isEmpty, UkolVolba.barvy {
+                    // barvy i kvůli sběru textů (úkol se značkami barevné části), ukazují se jen s barevnými slovy
+                    if !zmenaUkolu.isEmpty, UkolVolba.barvy || Repliky.zapnuto {
                         let pozorovani = (vysledek.results as? [VNRecognizedTextObservation]) ?? []
                         let b = Self.barvySlov(pozorovani, slozeny: slozeny, ukol: ukol, pb: pixelBuffer,
                                                sirka: sirka, vyska: vyska, xo: xo, w: w, oblastY: oblastYd, h: h)
@@ -710,9 +711,9 @@ enum UkolVolba {
         set { UserDefaults.standard.set(newValue, forKey: "ukol_pozadi") }
     }
 
-    /// Barevná slova úkolu (pokus jako Prefs.objColors na Androidu, výchozí vypnuto).
+    /// Barevná slova úkolu (jako Prefs.objColors na Androidu, od 30. 11. 2026 výchozí zapnuto; kdo vypnul, má vypnuto).
     static var barvy: Bool {
-        get { UserDefaults.standard.bool(forKey: "ukol_barvy") }
+        get { UserDefaults.standard.object(forKey: "ukol_barvy") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "ukol_barvy") }
     }
 }

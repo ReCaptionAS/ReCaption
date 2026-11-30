@@ -193,7 +193,7 @@ class LgInstallActivity : Activity() {
         // naše stránka s pomocí: odkaz na registraci LG + záložní odkazy, kdyby LG stránku přesunulo
         val url = cz.recaption.core.HelpLinks.LG_ACCOUNT
         if (LgScanActivity.available(this)) return tagged(ui.button(t("lg_s_account")) {
-            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}
+            try { WebOdkaz.otevrit(this@LgInstallActivity, url) } catch (_: Exception) {}
         }, "lgacc")
         val row = ui.hbox()
         QrImage.bitmap(url)?.let { qr ->

@@ -42,9 +42,9 @@ der am weitesten erreichte Schritt des Assistenten, einige eingeschaltete Option
 Das dient nur dazu, festzustellen, wie viele Menschen die App nutzen und wo sie bei der Einrichtung aufhören.
 
 **Texte aus dem Spiel (Sammlung für bessere Übersetzung).** Standardmäßig eingeschaltet, nur bei Spielen mit Profil; jederzeit abschaltbar unter Einstellungen
-→ Lesen und Übersetzung → Sammeln von Spieltexten (beim Ausschalten wird auch alles auf dem Gerät Gesammelte gelöscht). Gelegentlich werden die englischen
+→ Lesen und Übersetzung → Sammeln von Spieltexten (beim Ausschalten wird auch alles auf dem Gerät Gesammelte gelöscht). Gelegentlich werden die
 Texte gesendet, die das Spiel gezeigt hat (Untertitel, Hinweise, Aufgaben, Menüs, Tipps, Texte des Handys im Spiel), mit der Art des Textes, dem Namen des Sprechers
-aus dem Untertitel, dem Spiel, der Sprache der Untertitel, der Häufigkeit und der Reihenfolge im Gespräch. Zum Versand kommt nur die App-Version hinzu – keine
+aus dem Untertitel samt Farbe, dem farbigen Teil einer Aufgabe, dem Spiel, der Sprache der Untertitel, der Häufigkeit und der Reihenfolge im Gespräch. Zum Versand kommt nur die App-Version hinzu – keine
 Angaben zu Gerät oder Fernseher. Keine Bildschirmfotos, kein Ton, keine Übersetzungen, Konten oder Spielernamen.
 Dient der genaueren Übersetzung von Spielen; auf dem Server wird nach 30 Tagen gelöscht.
 

@@ -220,13 +220,16 @@ object Prefs {
     /** Pozadí úkolu 0–100 % (-1 = jako pruh s titulky; výchozí od 1.00 40 %) a barevná slova úkolu (pokus, výchozí vypnuto), od 0.97.50. */
     fun objBg(c: Context): Int = p(c).getInt("obj_bg", DEFAULT_OBJ_BG).let { v -> if (v < 0) -1 else OPACITIES.minByOrNull { kotlin.math.abs(it - v) } ?: -1 }
     fun setObjBg(c: Context, v: Int) = p(c).edit().putInt("obj_bg", v).apply()
-    fun objColors(c: Context) = bool(c, "obj_colors", false)
+    /** Barevná slova úkolu: od 30. 11. 2026 výchozí zapnuto (přání majitele); kdo volbu sám vypnul, má ji dál vypnutou. */
+    fun objColors(c: Context) = bool(c, "obj_colors", true)
     fun setObjColors(c: Context, v: Boolean) = setBool(c, "obj_colors", v)
     fun setObjPos(c: Context, v: Int) = p(c).edit().putInt("obj_pos", v).apply()
     /** Vlastní výška pruhu / úkolu: střed v % výšky obrazovky. */
     val HEIGHTS = (0..100 step 5).toList()
 
-    fun coloredSpeaker(c: Context) = bool(c, "colored_speaker", true)
+    /** Barevná jména mluvčích: od 30. 11. 2026 vždy zapnutá (přání majitele, volba z nastavení zmizela); uložené `colored_speaker` se nečte. */
+    @Suppress("UNUSED_PARAMETER") fun coloredSpeaker(c: Context) = true
+    /** Změna z TV LG/Samsung (řádek Jména barevně) – uloží se, ale nečte se ([coloredSpeaker]). */
     fun setColoredSpeaker(c: Context, v: Boolean) = setBool(c, "colored_speaker", v)
 
     /** Jak dlouho nechat překlad na obrazovce po zmizení anglického titulku (ms). */
@@ -475,6 +478,17 @@ object Prefs {
      */
     fun gameGuess(c: Context): String? = p(c).getString("game_guess", null)
         ?.takeIf { it != gameId(c) && it != gameGuessNo(c) && cz.recaption.core.GameProfiles.of(it).id == it }
+    /**
+     * Hra pro hotové překlady ([cz.recaption.core.ReadyLines]): zvolená hra, s univerzálním profilem odhadnutá hra
+     * (i když hráč nabídku přepnout odmítl – odhad podle jmen v titulcích platí dál; přání Adama 30. 11. 2026).
+     * null = univerzální profil bez odhadu.
+     */
+    fun readyGame(c: Context): String? {
+        val all = GameProfiles.UNIVERSAL.id
+        val id = gameId(c)
+        if (id != all && GameProfiles.of(id).id == id) return id
+        return (p(c).getString("game_guess", null) ?: gameGuessNo(c))?.takeIf { it != all && GameProfiles.of(it).id == it }
+    }
     /** Hráč nabídku odmítl („Nechat“) – stejná hra se už nenabízí. */
     fun gameGuessNo(c: Context): String? = p(c).getString("game_guess_no", null)
     fun dismissGameGuess(c: Context) = p(c).edit().putString("game_guess_no", p(c).getString("game_guess", null)).remove("game_guess").apply()
@@ -499,7 +513,10 @@ object Prefs {
         val game = GameProfiles.of(gameId(c))
         val terms = LinkedHashMap(game.termsFor(lang))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
-        return Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        // hotové překlady zvolené hry a dvojice jazyků (od 1.4.x; načítá je GameListUpdate, bez nich jako dřív)
+        val ready = cz.recaption.core.ReadyStore.of(readyGame(c), sourceLang(c).code, lang.code)
+        return Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) },
+            ready = ready, userSentences = user.keys.filter { Glossary.isSentence(it) })
     }
 
     /** Otisk nastavení slovníku – když se změní, paměť překladů se smaže. */
@@ -509,7 +526,9 @@ object Prefs {
             // stažený seznam her (postavy a rod se mohly změnit); s vestavěným podpis beze změny
             GameProfiles.catalog.let { if (it.downloaded) "|hry" + it.version else "" } +
             // jiný jazyk titulků → paměť překladů neplatí (u angličtiny podpis beze změny, paměť hráčům zůstane)
-            sourceLang(c).let { if (it.english) "" else "|" + it.code }
+            sourceLang(c).let { if (it.english) "" else "|" + it.code } +
+            // hotové překlady (od 1.4.x): nový soubor → paměť dřívějších překladů pryč, ať se hotové věty berou hned
+            cz.recaption.core.ReadyStore.version(readyGame(c), sourceLang(c).code, lang(c).code).let { if (it == 0) "" else "|hot$it" }
     fun savedGlossarySignature(c: Context): String = p(c).getString("gloss_sig", "") ?: ""
     fun setSavedGlossarySignature(c: Context, v: String) = p(c).edit().putString("gloss_sig", v).apply()
 

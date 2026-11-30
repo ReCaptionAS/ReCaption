@@ -44,8 +44,8 @@ settings (without values). It is used only to know how many people use the app a
 
 **Game texts (collected to improve translation).** On by default, only for games with a profile; can be turned off
 at any time in Settings → Reading and translation → Collect game lines (turning it off also deletes everything
-collected on the device). From time to time the English texts the game showed (subtitles, prompts, objectives, menus,
-tips, in-game phone texts) are sent, with the kind of text, the speaker name from the subtitle, the game, subtitle
+collected on the device). From time to time the texts the game showed (subtitles, prompts, objectives, menus,
+tips, in-game phone texts) are sent, with the kind of text, the speaker name from the subtitle with its colour, the coloured part of an objective, the game, subtitle
 language, how often they appeared and their order in a conversation. Only the app version is added to the upload –
 no device or TV details. No screenshots, audio, translations, accounts or
 player name. Used for more accurate game translation; deleted from the server after 30 days.

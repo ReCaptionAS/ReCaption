@@ -25,7 +25,7 @@ import cz.recaption.core.TvType
  * Změny jdou stejnou cestou jako z TV LG ([TvSettings.Change] → [TranslatorService.quickChange]).
  */
 object QuickLook {
-    private enum class Row { OPACITY, SIZE, COLOR, PAD, POSITION, ORIGINAL, ORIG_SIZE, NAMES }
+    private enum class Row { OPACITY, SIZE, COLOR, PAD, POSITION, ORIGINAL, ORIG_SIZE }
 
     /** Řádky nabídky – velikost originálu jen se zapnutým originálem (jako v TV LG/Samsung). */
     private fun rows(c: android.content.Context): List<Row> =
@@ -96,7 +96,6 @@ object QuickLook {
             Row.POSITION -> TvSettings.Change.Position(next(TvSettings.POSITIONS.values.toList(), Prefs.layout(svc).position, step))
             Row.ORIGINAL -> TvSettings.Change.Original(!Prefs.showOriginal(svc))
             Row.ORIG_SIZE -> TvSettings.Change.OrigSize(next(sizes, Prefs.origSp(svc), step))
-            Row.NAMES -> TvSettings.Change.Names(!Prefs.coloredSpeaker(svc))
         }
         TranslatorService.quickChange(ch)
         // změna se uloží na hlavním vlákně až po tomto stisku – překreslit za ní (pořadí zpráv), ať nabídka ukazuje novou hodnotu
@@ -116,12 +115,11 @@ object QuickLook {
         Row.POSITION -> svc.tx("pos_" + Prefs.layout(svc).position.name.lowercase())
         Row.ORIGINAL -> svc.tx(if (Prefs.showOriginal(svc)) "on" else "off")
         Row.ORIG_SIZE -> Prefs.origSp(svc).let { if (it == 0) svc.tx("orig_auto") else it.toString() }
-        Row.NAMES -> svc.tx(if (Prefs.coloredSpeaker(svc)) "on" else "off")
     }
 
     private fun label(svc: TitulkyAccessibility, r: Row): String = svc.tx(when (r) {
         Row.OPACITY -> "l_opacity"; Row.SIZE -> "l_size"; Row.COLOR -> "l_color"; Row.PAD -> "l_pad"
-        Row.POSITION -> "l_pos"; Row.ORIGINAL -> "l_original"; Row.ORIG_SIZE -> "l_orig_size"; Row.NAMES -> "l_speaker"
+        Row.POSITION -> "l_pos"; Row.ORIGINAL -> "l_original"; Row.ORIG_SIZE -> "l_orig_size"
     })
 
     /** Nakreslí (nebo překreslí) nabídku vpravo nahoře přes hru. */

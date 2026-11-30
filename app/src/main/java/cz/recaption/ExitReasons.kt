@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import cz.recaption.core.AutoReport
+import cz.recaption.core.NativeTrace
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -41,9 +42,19 @@ object ExitReasons {
         val sb = StringBuilder()
         sb.append(time).append(" · ").append(if (native) "pád v nativní části" else "aplikace neodpovídá")
             .append(" · proces ").append(e.processName.substringAfter(':', "hlavní").take(30))
-            .append(" · stav ").append(e.status).append('\n')
+            .append(" · stav ").append(e.status)
+        // číslo signálu slovy (TV TCL: vždy 4 = nedovolená instrukce, HONOR: 11)
+        if (native) NativeTrace.signalName(e.status)?.let { sb.append(" (").append(it).append(')') }
+        sb.append('\n')
         e.description?.takeIf { it.isNotBlank() }?.let { sb.append(it.take(300)).append('\n') }
+        // proces skončil během zkoušky zařízení (spustil ji hráč) – ve kterém kroku
+        cz.recaption.core.DeviceCheck.parse(DeviceCheckRunner.Files.read(DeviceCheckRunner.Files.journal(ctx)))?.takeIf { it.pid == e.pid }?.let { j ->
+            (j.crashed ?: j.results.firstOrNull { it.outcome == cz.recaption.core.DeviceCheck.Outcome.CRASH }?.step)
+                ?.let { sb.append("zkouška zařízení: krok ").append(it.id).append('\n') }
+        }
         if (native) {
+            // co v tu chvíli běželo v nativní části (čtení textu, překlad, dekodér) – Android 11 knihovnu neprozradí
+            NativeTrace.describe(NativeStopa.previous, e.pid, e.timestamp).forEach { sb.append(it).append('\n') }
             // poslední chyby knihovny pro spojení – bez klíčů a výpisů dat
             val lib = try {
                 Ps5Link.logFile(ctx).takeIf { it.exists() }?.readLines()?.takeLast(200).orEmpty()

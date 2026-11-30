@@ -33,8 +33,9 @@ enum VzhledNastaveni {
         get { cislo("okraj", Int(VzhledTv.shared.OKRAJ)) }
         set { d.set(newValue, forKey: "tv_okraj") }
     }
+    /// Barevná jména: od 30. 11. 2026 vždy zapnutá jako na Androidu (přání majitele); uložená hodnota se nečte.
     static var jmena: Bool {
-        get { ano("jmena", true) }
+        get { true }
         set { d.set(newValue, forKey: "tv_jmena") }
     }
     static var velikostOrig: Int {

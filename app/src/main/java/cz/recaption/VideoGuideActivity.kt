@@ -117,7 +117,7 @@ class VideoGuideActivity : Activity() {
             visibility = View.GONE
             // v telefonu jde adresa otevřít v prohlížeči klepnutím
             if (!tv) setOnClickListener {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+                try { WebOdkaz.otevrit(this@VideoGuideActivity, url) } catch (_: Exception) {}
             }
         }
         root.addView(error, FrameLayout.LayoutParams(match, wrap, Gravity.CENTER))

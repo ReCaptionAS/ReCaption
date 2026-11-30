@@ -438,11 +438,13 @@ final class Ps5Model: ObservableObject {
             self.poradiUkolu += 1
             let poradi = self.poradiUkolu
             guard !en.isEmpty else { self.naTvUkol?(ukol.schovat()); return }
-            Repliky.ukol(en)
+            // barvy slov úkolu se čtou i kvůli sběru (Sláva 30. 11. 2026) – do sběru vždy, ukazují se jen s barevnými slovy
+            let barevne = UkolBarvy.vezmi()
+            Repliky.ukol(en, slova: barevne.slova, barvy: barevne.barvy)
+            let ukazatBarvy = UkolVolba.barvy
             let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
             let anglicky = JazykTitulku.anglicky
             let vstup = ukol.offlineTextZ(en: en, langCode: cil, anglicky: anglicky)
-            let barevne = UkolBarvy.vezmi()
             let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
             // DeepL jako u titulků, jen úkol-rozkaz offline („Jeď k jachtě“, ne „Cesta autem k jachtě“ – jako Android)
             let deepl = !(DeeplUlozeni.nactiKlic() ?? "").isEmpty && !ukol.jeRozkaz(en: en, langCode: cil, anglicky: anglicky)
@@ -465,7 +467,7 @@ final class Ps5Model: ObservableObject {
                 self.naTvUkol?(zprava(""))
                 let barvy = barevne.barvy.map { KotlinInt(int: Int32($0)) }
                 let kusy = ukol.kusy(slova: barevne.slova, barvy: barvy)
-                guard !kusy.isEmpty, hotovo != en else { return }
+                guard ukazatBarvy, !kusy.isEmpty, hotovo != en else { return }
                 let prekladyKusu = await OfflinePreklad.shared.preloz(kusy.map { ukol.jadroKusu(kus: $0) })
                 guard poradi == self.poradiUkolu else { return }
                 let casti = ukol.casti(preklad: hotovo, kusy: kusy, barvy: ukol.barvyKusu(slova: barevne.slova, barvy: barvy),

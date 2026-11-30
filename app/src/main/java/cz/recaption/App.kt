@@ -14,6 +14,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // stopa „co běží v nativní části“ (NativeStopa): přečíst tu z minulého procesu dřív, než se začne nová
+        NativeStopa.init(this)
         // pád v nativní části / zamrznutí od minulého spuštění (Android 11+) → automatické hlášení, na pozadí
         try { ExitReasons.check(this) } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 35) registerActivityLifecycleCallbacks(SystemBarsPadding)
@@ -23,6 +25,8 @@ class App : Application() {
         cz.recaption.core.ReadFeed.load()
         // testerské APK ze zkušebního kanálu zapne testera (Tester.kt)
         try { Tester.refresh(this) } catch (_: Throwable) {}
+        // verze z Google Play se sama neaktualizuje (Obchod.kt); ve verzi z webu se tím nic nemění
+        Obchod.init(this)
         // z čeho se překládá (volba „Překládat z“, výchozí angličtina) – offline překladač ho potřebuje od začátku
         try { OfflineTranslator.source = Prefs.sourceLang(this) } catch (_: Throwable) {}
         try { NetLogShare.resume(this) } catch (_: Throwable) {}

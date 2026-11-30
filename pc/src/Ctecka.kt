@@ -22,6 +22,7 @@ import cz.recaption.core.OcrBlock
 import cz.recaption.core.OcrLine
 import cz.recaption.core.Picked
 import cz.recaption.core.QuickWords
+import cz.recaption.core.ReadyKind
 import cz.recaption.core.RecentLines
 import cz.recaption.core.ShowQueue
 import cz.recaption.core.StableLines
@@ -434,7 +435,9 @@ class Ctecka(
         val vety = LinkedHashMap(BuiltinPhrases.forLang(lang))
         val pojmy = LinkedHashMap(profil.termsFor(lang))
         for ((k, v) in user) if (Glossary.isSentence(k)) vety[k] = v else pojmy[k] = v
-        Glossary(profil.keepNames, pojmy, vety, profil.cast, user.keys.filterNot { Glossary.isSentence(it) })
+        // hotové překlady hry (od 1.4.x; PC čte jen anglické titulky) – přednost před offline i DeepL
+        Glossary(profil.keepNames, pojmy, vety, profil.cast, user.keys.filterNot { Glossary.isSentence(it) },
+            ready = SeznamHer.hotove(profil.id, "en", jazyk, log), userSentences = user.keys.filter { Glossary.isSentence(it) })
     }
     private val menuSpec = if (menu) profil.menuSpec else null
 
@@ -463,7 +466,8 @@ class Ctecka(
      */
     private fun prelozOffline(helper: Helper, text: String): String? {
         pamet.get(text)?.let { pocitej(true); return it }
-        slovnik.sentence(text)?.let { pocitej(true); return it }
+        // hotové překlady hry hledá volající s druhem textu a mluvčím (translateSegments), tady jen ručně zadané věty
+        slovnik.sentence(text, withReady = false)?.let { pocitej(true); return it }
         val p = slovnik.prepare(text)
         var vysledek: String? = null
         if (p.names.isNotEmpty()) helper.translate(p.protectedText)?.let { vysledek = OfflinePrep.finish(p, it) }
@@ -508,14 +512,17 @@ class Ctecka(
 
         // Jako na Androidu od 0.97.2: s DeepL se počká na jeho překlad (nejvýš ~2,5 s) a ukáže se jen
         // jedna varianta; offline jen když DeepL nepomůže. Krátká slova ze slovníčku zůstávají offline.
-        fun translateSegments(text: String): List<Segment>? {
+        fun translateSegments(text: String, druh: ReadyKind = ReadyKind.LINE): List<Segment>? {
             val parts = TextLogic.segments(text).let { if (profil.prompts) TextLogic.markPrompt(it) else it }
             val bodies = parts.map { TextLogic.normalizeCase(it.body) }
+            // hotové překlady hry (od 1.4.x) s druhem textu a mluvčím – přednost před vším, do DeepL nejdou
+            val hotove = parts.indices.map { slovnik.readyLine(bodies[it], if (parts[it].prompt) ReadyKind.PROMPT else druh, parts[it].speaker) }
             val quick = bodies.map { QuickWords.lookup(jazyk, it) }
             // popisky zvuků v závorkách („[laughs]“) zvlášť jako na Androidu od 0.97.116: vlastní slovník, jinak offline, zpátky do závorek
             val pieces = bodies.map { Captions.pieces(it) }
             val ask = bodies.indices.filter {
-                quick[it] == null && pieces[it].none { p -> p.second } && slovnik.sentence(TextLogic.forTranslator(bodies[it])) == null
+                hotove[it] == null && quick[it] == null && pieces[it].none { p -> p.second } &&
+                    slovnik.sentence(TextLogic.forTranslator(bodies[it]), withReady = false) == null
             }
             val online = if (deepl && ask.isNotEmpty()) {
                 val t0 = System.currentTimeMillis()
@@ -528,6 +535,10 @@ class Ctecka(
             val result = ArrayList<Segment>()
             parts.forEachIndexed { i, s ->
                 val body = bodies[i]
+                hotove[i]?.let { h ->
+                    result.add(Segment(s.speaker?.let { TextLogic.normalizeName(it) }, TextLogic.finishTranslation(body, slovnik.genders(lang, body, h, s.speaker)), s.choice, s.prompt, caption = s.caption))
+                    return@forEachIndexed
+                }
                 if (pieces[i].any { it.second }) {
                     val kusy = ArrayList<String>()
                     for ((t, cap) in pieces[i]) {
@@ -536,7 +547,7 @@ class Ctecka(
                             val w = Captions.word(inner, lang) ?: (if (inner.isEmpty()) "" else prelozOffline(helper, TextLogic.forTranslator(inner)) ?: return null)
                             kusy += if (inner.isEmpty()) t else Captions.wrap(TextLogic.finishTranslation(inner, w), music)
                         } else {
-                            val tr0 = QuickWords.lookup(jazyk, t) ?: prelozOffline(helper, TextLogic.forTranslator(t)) ?: return null
+                            val tr0 = slovnik.readyLine(t, druh, s.speaker) ?: QuickWords.lookup(jazyk, t) ?: prelozOffline(helper, TextLogic.forTranslator(t)) ?: return null
                             kusy += TextLogic.finishTranslation(t, slovnik.genders(lang, t, tr0, s.speaker))
                         }
                     }
@@ -596,7 +607,7 @@ class Ctecka(
                 is ObjectiveTracker.Change.Show -> {
                     val l = line ?: return
                     if (!ukol) return
-                    val segs = translateSegments(ch.text) ?: return
+                    val segs = translateSegments(ch.text, ReadyKind.OBJECTIVE) ?: return
                     val text = segs.joinToString(" ") { it.body }.trim()
                     if (text.isEmpty()) return
                     val vyska = TextLogic.fontSizeOf(l).toFloat() / r.h

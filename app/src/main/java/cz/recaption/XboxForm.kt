@@ -85,7 +85,7 @@ class XboxForm(
         val r = row()
         // telefon: stránku rovnou otevřít (čtvereček by si sám nenačetl)
         if (NetInfo.isHandheld(a)) r.addView(tagged(ui.button(t("xb_login_open"), primary = true) {
-            runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.verificationUri))) }
+            runCatching { WebOdkaz.otevrit(a, c.verificationUri) }
         }, "pnext"))
         r.addView(tagged(ui.button(t("xb_login_cancel"), primary = r.childCount == 0) { cancel(); rerender() },
             if (r.childCount == 0) "pnext" else "xcancel"), if (r.childCount == 0) ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT) else wrapLp())

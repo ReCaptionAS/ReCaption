@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sestavení pro Google Play (jen s -Pobchod=play, viz app/build.gradle.kts): aktualizace dělá obchod, ne aplikace.
+     Proto tu není předání nové verze systému k instalaci ani kontrola nové verze na pozadí – pravidla Play
+     zakazují aplikaci z obchodu aktualizovat se jinudy a oprávnění k instalaci balíčků povolují jen prohlížečům,
+     správcům souborů apod. Běžné sestavení pro web tenhle soubor vůbec nepoužije. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
+
+    <application>
+        <!-- odkud aplikace je: čte Obchod.kt (stejně jako Tester.kt čte recaption.kanal) -->
+        <meta-data android:name="recaption.obchod" android:value="play" />
+
+        <!-- po aktualizaci z obchodu (často v noci, sama) se aplikace nemá sama otevírat -->
+        <receiver android:name=".UpdatedReceiver" tools:node="remove" />
+        <service android:name=".UpdateJob" tools:node="remove" />
+    </application>
+</manifest>

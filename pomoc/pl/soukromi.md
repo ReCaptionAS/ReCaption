@@ -42,9 +42,9 @@ język tłumaczenia, czy wybrano grę, najdalszy osiągnięty krok kreatora, kil
 ustawień (bez wartości). Służy tylko do ustalenia, ile osób używa aplikacji i gdzie kończą konfigurację.
 
 **Teksty z gry (zbieranie dla lepszego tłumaczenia).** Domyślnie włączone, tylko przy grach z profilem; można w każdej chwili wyłączyć w Ustawienia
-→ Czytanie i tłumaczenie → Zbieranie kwestii z gry (wyłączenie usuwa też wszystko zebrane w urządzeniu). Od czasu do czasu wysyłane są angielskie
+→ Czytanie i tłumaczenie → Zbieranie kwestii z gry (wyłączenie usuwa też wszystko zebrane w urządzeniu). Od czasu do czasu wysyłane są
 teksty, które pokazała gra (napisy, polecenia, zadania, menu, wskazówki, teksty telefonu w grze), z rodzajem tekstu, imieniem mówiącego
-z napisu, grą, językiem napisów, liczbą wystąpień i kolejnością w rozmowie. Do wysyłki dołączana jest tylko wersja aplikacji – żadnych
+z napisu wraz z kolorem, kolorową częścią zadania, grą, językiem napisów, liczbą wystąpień i kolejnością w rozmowie. Do wysyłki dołączana jest tylko wersja aplikacji – żadnych
 danych o urządzeniu ani telewizorze. Bez zrzutów ekranu, dźwięku, tłumaczeń, kont i imienia gracza.
 Służy do dokładniejszego tłumaczenia gier; na serwerze są usuwane po 30 dniach.
 

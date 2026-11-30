@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verze pro Google Play (-Pobchod=play): služba nedostává od systému žádné zprávy o oknech (bez accessibilityEventTypes)
+     – nesleduje, co je na obrazovce, jen drží pruh s překladem nad hrou (TYPE_ACCESSIBILITY_OVERLAY) a případně hlídá
+     jedno tlačítko ovladače pro rychlou nabídku vzhledu (QuickLook). Verze z webu má dál app/src/main/res/xml. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/a11y_desc"
+    android:notificationTimeout="100" />

@@ -42,9 +42,9 @@ jazyk prekladu, či je vybraná hra, najďalej dosiahnutý krok sprievodcu, niek
 volieb (bez hodnôt). Slúži len na zistenie, koľko ľudí aplikáciu používa a kde v nastavení končia.
 
 **Texty z hry (zber pre lepší preklad).** Predvolene zapnuté, len pri hrách s profilom; možno kedykoľvek vypnúť v Nastaveniach
-→ Čítanie a preklad → Zbieranie replík z hry (vypnutím sa zmaže aj všetko nazbierané v zariadení). Občas sa odošlú anglické
+→ Čítanie a preklad → Zbieranie replík z hry (vypnutím sa zmaže aj všetko nazbierané v zariadení). Občas sa odošlú
 texty, ktoré hra ukázala (titulky, pokyny, úlohy, menu, tipy, texty telefónu v hre), s druhom textu, menom hovoriaceho
-z titulku, hrou, jazykom titulkov, počtom výskytov a poradím v rozhovore. K odoslaniu sa pridá len verzia aplikácie – žiadne
+z titulku aj s jeho farbou, farebnou časťou úlohy, hrou, jazykom titulkov, počtom výskytov a poradím v rozhovore. K odoslaniu sa pridá len verzia aplikácie – žiadne
 údaje o zariadení ani televízore. Bez snímok, zvuku, prekladov, účtov a mena hráča.
 Slúži na presnejší preklad hier; na serveri sa po 30 dňoch zmažú.
 

@@ -18,7 +18,15 @@ class Glossary(
     val cast: Cast = Cast.EMPTY,
     /** Výrazy z vlastního slovníku hráče – mají přednost i před jménem z profilu hry (od 0.97.54). */
     userTerms: Collection<String> = emptyList(),
+    /**
+     * Hotové překlady zvolené hry a dvojice jazyků ([ReadyLines], od 1.4.x) – mají přednost před hláškami ze seznamu her,
+     * offline překladem i DeepL; přednost před nimi mají jen celé věty z vlastního slovníku hráče ([userSentences]).
+     */
+    val ready: ReadyLines? = null,
+    /** Celé věty z vlastního slovníku hráče (jsou i v [sentences]) – přednost i před hotovými překlady. */
+    userSentences: Collection<String> = emptyList(),
 ) {
+    private val userSentenceKeys = userSentences.map { TextLogic.simplify(it) }.toHashSet()
     private val userKeys = userTerms.map { it.trim().lowercase() }.toHashSet()
     private val nameList = names.map { it.trim() }.filter { it.length >= 2 }.distinct()
     private val termMap = terms.entries
@@ -55,8 +63,29 @@ class Glossary(
             else -> translated
         }
 
-    /** Ručně zadaný překlad celé věty, pokud existuje. */
-    fun sentence(text: String): String? = sentenceMap[TextLogic.simplify(text)]
+    /**
+     * Ručně zadaný nebo hotový překlad celé věty, pokud existuje: věta z vlastního slovníku hráče, hotový překlad hry
+     * ([ready], druh [kind], null = kterýkoli), hláška ze seznamu her. [speaker] = jméno mluvčího (rod pro hotový překlad).
+     * Do počtů v záznamu se nepočítá (volá se i z plánu DeepL) – to dělá [readyLine]. [withReady] = false: bez hotových
+     * překladů (Android je hledá sám s druhem textu a mluvčím, `translateSegments` → [readyLine]).
+     */
+    fun sentence(text: String, kind: ReadyKind? = null, speaker: String? = null, withReady: Boolean = true): String? {
+        val k = TextLogic.simplify(text)
+        if (k in userSentenceKeys) sentenceMap[k]?.let { return it }
+        if (withReady) ready?.findKey(k, kind, cast.genderOf(speaker), count = false)?.let { return it }
+        return sentenceMap[k]
+    }
+
+    /**
+     * Hotový překlad textu hry ([ready]) jako druhu [kind] pro mluvčího [speaker], započítaný do záznamu
+     * (`PREKLAD|hotovy`, [count] = false: nepočítat – plán DeepL); věta z vlastního slovníku hráče má přednost. null = není.
+     */
+    fun readyLine(text: String, kind: ReadyKind, speaker: String? = null, count: Boolean = true): String? {
+        val r = ready ?: return null
+        val k = TextLogic.simplify(text)
+        if (k in userSentenceKeys) return null
+        return r.findKey(k, kind, cast.genderOf(speaker), count)
+    }
 
     fun prepare(text: String, english: Boolean = true): OfflinePrep.Prepared {
         val plain = if (english) OfflinePrep.standardize(text) else text

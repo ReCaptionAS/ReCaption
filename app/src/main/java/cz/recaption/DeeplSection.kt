@@ -229,7 +229,7 @@ class DeeplSection(
     }
 
     private fun open(url: String) {
-        try { a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+        try { WebOdkaz.otevrit(a, url) }
         catch (_: Exception) { note(t("dl_qr_nolan"), Theme.WARN); rerender() }
     }
 

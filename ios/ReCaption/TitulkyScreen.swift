@@ -153,7 +153,6 @@ struct TitulkyScreen: View {
                         set: { VzhledNastaveni.zakrytVse = $0; model.objectWillChange.send() }))
                 }
                 Toggle(Texty.t("tvp_original"), isOn: $model.tvOriginal)
-                Toggle(Texty.t("tvp_jmena"), isOn: $model.tvJmena)
                 // časování jako na Androidu: Nechat déle (+1 s) a Nejkratší doba titulku (1 s)
                 Picker(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "l_hold"), selection: Binding(
                     get: { Ps5Model.nechatDele }, set: { Ps5Model.nechatDele = $0; model.objectWillChange.send() })) {
@@ -224,7 +223,7 @@ struct TitulkyScreen: View {
                                                                         set: { UkolVolba.pozadi = $0; model.objectWillChange.send() })) {
                             ForEach(model.pruhlednosti, id: \.self) { Text("\($0) %").tag($0) }
                         }
-                        // barevná slova úkolu (jako Android, výchozí vypnuto)
+                        // barevná slova úkolu (jako Android, od 30. 11. 2026 výchozí zapnuto)
                         Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "obj_colors"), isOn: Binding(
                             get: { UkolVolba.barvy }, set: { UkolVolba.barvy = $0; model.objectWillChange.send() }))
                     }

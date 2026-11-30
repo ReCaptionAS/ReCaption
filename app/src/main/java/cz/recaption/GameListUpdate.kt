@@ -6,6 +6,8 @@ import cz.recaption.core.DiagLog
 import cz.recaption.core.GameListFetch
 import cz.recaption.core.GameListJson
 import cz.recaption.core.GameProfiles
+import cz.recaption.core.ReadyLines
+import cz.recaption.core.ReadyStore
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -35,6 +37,84 @@ object GameListUpdate {
 
     private fun file(c: Context) = File(c.filesDir, FILE)
 
+    /** Soubor hotových překladů pro hru a dvojici jazyků ([ReadyLines], od 1.4.x). */
+    private fun readyFile(c: Context, key: String) = File(c.filesDir, "hotove-$key.txt")
+
+    /** Klíč hotových překladů podle nastavení (zvolená nebo odhadnutá hra, „Překládat z“, jazyk překladu); null = žádná hra. */
+    private fun readyKey(c: Context): Triple<String, String, String>? {
+        val game = Prefs.readyGame(c) ?: return null
+        return Triple(game, Prefs.sourceLang(c).code, Prefs.lang(c).code)
+    }
+
+    /** Hotové překlady jsou pro tuto hru a jazyky ohlášené, ale v paměti nejsou (ani uložené) → stáhnout hned. */
+    private fun readyMissing(c: Context): Boolean {
+        val (g, s, t) = readyKey(c) ?: return false
+        return GameProfiles.catalog.readyFor(g, s, t) != null && ReadyStore.of(g, s, t) == null
+    }
+
+    /**
+     * Načte uložené hotové překlady pro současné nastavení do paměti (jiné dvojice z paměti pustí). Volat mimo
+     * hlavní vlákno (čtení souboru ~stovky ms). true = v paměti se něco změnilo (slovník se má sestavit znovu).
+     */
+    fun loadReady(c: Context): Boolean {
+        val k = readyKey(c)
+        val key = k?.let { ReadyLines.key(it.first, it.second, it.third) }
+        var changed = false
+        // jiná hra nebo jazyk → ostatní soubory z paměti pryč (desítky tisíc vět)
+        for (r in ReadyStore.keys()) if (r != key) { ReadyStore.remove(r); changed = true }
+        if (k == null || key == null || ReadyStore.of(k.first, k.second, k.third) != null) return changed
+        val f = readyFile(c, key)
+        if (!f.exists() || f.length() > ReadyLines.MAX_SIZE * 3L) return changed
+        val t0 = System.currentTimeMillis()
+        val r = try { ReadyLines.parse(f.readText(Charsets.UTF_8), k.first, k.second, k.third) } catch (_: Throwable) { null }
+        if (r == null) { log("hotove ulozene neplatne $key"); return changed }
+        ReadyStore.put(r)
+        log("hotove nacteno $key v${r.version} (${r.size}) ${System.currentTimeMillis() - t0}ms")
+        return true
+    }
+
+    /** Hotové překlady pro současné nastavení na pozadí (po otevření aplikace, změně hry nebo jazyka); běžící překlad je převezme. */
+    fun loadReadyAsync(c: Context) {
+        if (readyLoading) return
+        readyLoading = true
+        val app = c.applicationContext
+        Thread({
+            val changed = try { loadReady(app) } catch (_: Throwable) { false } finally { readyLoading = false }
+            if (changed) reloadService(app)
+        }, "hotove-preklady").start()
+    }
+    @Volatile private var readyLoading = false
+
+    /** Jsou hotové překlady pro současné nastavení v paměti tak, jak mají (nic k načtení ani k puštění)? */
+    fun readyLoaded(c: Context): Boolean {
+        val k = readyKey(c)
+        val key = k?.let { ReadyLines.key(it.first, it.second, it.third) }
+        if (ReadyStore.keys().any { it != key }) return false
+        return k == null || ReadyStore.of(k.first, k.second, k.third) != null || !readyFile(c, key!!).exists()
+    }
+
+    private fun reloadService(app: Context) {
+        if (TranslatorService.running) try {
+            app.startService(android.content.Intent(app, TranslatorService::class.java).setAction(TranslatorService.ACTION_RELOAD))
+        } catch (_: Throwable) {}
+    }
+
+    /** Nové hotové překlady ze serveru, jsou-li ohlášené novější než uložené (běží ve vlákně [check]). true = nové. */
+    private fun syncReady(c: Context): Boolean {
+        loadReady(c)
+        val (g, s, t) = readyKey(c) ?: return false
+        val r = GameListFetch.ready(GameProfiles.catalog, g, s, t, ReadyStore.version(g, s, t), ::get)
+        log(r.detail)
+        if (r.outcome != GameListFetch.Outcome.UPDATED) return false
+        val lines = r.lines ?: return false
+        val f = readyFile(c, lines.key)
+        val tmp = File(c.filesDir, f.name + ".part")
+        tmp.writeText(r.text!!, Charsets.UTF_8)
+        if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) throw java.io.IOException("rename") }
+        ReadyStore.put(lines)
+        return true
+    }
+
     /** Při spuštění aplikace: uložený stažený seznam, když je novější než vestavěný a jde přečíst. */
     fun load(c: Context) {
         try {
@@ -45,6 +125,7 @@ object GameListUpdate {
             if (cat != null && cat.version > GameProfiles.BUILTIN.version) GameProfiles.use(cat)
             else log("ulozeny nepouzit: ${r.problem ?: "verze ${r.version}"}")
         } catch (t: Throwable) { log("load ${t.javaClass.simpleName}") }
+        loadReadyAsync(c)
     }
 
     /**
@@ -54,7 +135,13 @@ object GameListUpdate {
     fun maybeAuto(c: Context, done: (Boolean) -> Unit) {
         if (state == State.CHECKING) return
         val now = System.currentTimeMillis()
-        if (!GameProfiles.catalog.downloaded) {
+        // hotové překlady ohlášené pro zvolenou hru a jazyky, ale nestažené (nová hra / jazyk) → hned, jen ne častěji než za 2 min
+        if (GameProfiles.catalog.downloaded && readyMissing(c)) {
+            // uložený soubor jen načíst (bez sítě); stahuje se, jen když uložený není
+            val key = readyKey(c)?.let { ReadyLines.key(it.first, it.second, it.third) }
+            if (key != null && readyFile(c, key).exists()) { loadReadyAsync(c); return }
+            if (now - lastTry in 0 until NEEDED_EVERY_MS) return
+        } else if (!GameProfiles.catalog.downloaded) {
             if (now - lastTry in 0 until NEEDED_EVERY_MS) return
         } else {
             if (now - Prefs.gamesChecked(c) in 0 until AUTO_EVERY_MS) return
@@ -89,6 +176,8 @@ object GameListUpdate {
                     }
                 }
             } catch (t: Throwable) { state = State.FAILED; log("chyba ${t.javaClass.simpleName}") }
+            // hotové překlady zvolené hry (soubor zvlášť, jen když je ohlášený novější)
+            if (state != State.FAILED) try { if (syncReady(app)) changed = true } catch (t: Throwable) { log("hotove chyba ${t.javaClass.simpleName}") }
             // běžící překlad si nový seznam načte hned (jména, rod, menu…), i když aplikace není otevřená
             if (changed && TranslatorService.running) try {
                 app.startService(android.content.Intent(app, TranslatorService::class.java).setAction(TranslatorService.ACTION_RELOAD))

@@ -129,6 +129,11 @@ class GameGuess(games: List<GameProfile> = GameProfiles.GAMES, ambiguous: Set<St
     companion object { const val MIN_NAMES = 3 }
 }
 
+/** Ohlášení souboru hotových překladů v seznamu her (pole `hotovePreklady`, [GameListJson]). */
+data class ReadyInfo(val game: String, val source: String, val target: String, val version: Int) {
+    val key: String get() = ReadyLines.key(game, source, target)
+}
+
 /**
  * Seznam her: profily a běžná slova, která se do univerzálního profilu nedávají. Vestavěný je v APK
  * ([GameProfiles.BUILTIN]), novější se dá stáhnout ([GameListJson], aplikace `GameListUpdate`).
@@ -138,7 +143,13 @@ class GameCatalog(
     val games: List<GameProfile>, extraAmbiguous: Collection<String>, val version: Int, val downloaded: Boolean = false,
     /** Herní slovníky překladu (obraty, hlášky, popisky zvuků…), stahují se se seznamem. */
     val dict: GameDictionaries = GameDictionaries.EMPTY,
+    /** Ohlášené soubory hotových překladů (hra, zdroj → cíl, verze; stahují se zvlášť – [ReadyLines]). */
+    val ready: List<ReadyInfo> = emptyList(),
 ) {
+    /** Ohlášený soubor hotových překladů pro hru [game] a dvojici [source] → [target], nebo null. */
+    fun readyFor(game: String?, source: String, target: String): ReadyInfo? =
+        ready.firstOrNull { it.game == game && it.source == source && it.target == target }
+
     /** Běžná slova mimo profily her (pro zápis seznamu). */
     val extraAmbiguous: List<String> = extraAmbiguous.distinct()
     /** Slova, která jsou zároveň běžná anglická slova – do univerzálního profilu nepatří. */

@@ -20,6 +20,8 @@ final class NovaVerze: ObservableObject {
 
     func zjistit() {
         // nepodepsané sestavení ze zkoušky (číslo 1) se nehlásí; nejvýš jednou za hodinu
+        // z TestFlightu / App Storu aktualizuje obchod – návod na nové nahrání se neukazuje (Obchod.swift)
+        guard !Obchod.zObchodu else { return }
         guard Self.moje > 1, !ProcessInfo.processInfo.arguments.contains("-zkouska") else { return }
         if let z = zjistenoV, Date().timeIntervalSince(z) < 3600 { return }
         zjistenoV = Date()

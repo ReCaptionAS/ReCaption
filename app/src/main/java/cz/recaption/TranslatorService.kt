@@ -19,6 +19,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import cz.recaption.core.NativeTrace
 import cz.recaption.core.AutoReport
 import cz.recaption.core.AutoZone
 import cz.recaption.core.Console
@@ -217,7 +218,7 @@ class TranslatorService : Service() {
 
         /** Události, které se ukládají i do souboru (viz [EventFile]). */
         private val KEEP = listOf("START|", "LINK|", "VIDEO|", "PERF|", "VEDLE|", "SLOW|", "SOURCE|", "STOP|", "SCALE|", "WARM|", "IMAGE|",
-            "NET|", "SCREEN|", "MEM|", "TVSET|", "OCRHANG|", "KONTEXT|")
+            "NET|", "SCREEN|", "MEM|", "TVSET|", "OCRHANG|", "KONTEXT|", "PREKLAD|")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -387,6 +388,8 @@ class TranslatorService : Service() {
     /** Text, který je právě v oblasti, a od kdy tam beze změny stojí (viz [STALE_MS]). */
     private var steadyText = ""
     private var steadySince = 0L
+    /** Poslední řádek `PREKLAD|hotovy|…` (stejný se nepíše znovu). */
+    private var lastReadyLog = ""
 
     /** Záznam pro automatickou zkoušku i pro hlášení chyby. */
     private fun tp(msg: String, file: Boolean = true) {
@@ -669,6 +672,8 @@ class TranslatorService : Service() {
         if (autoFind != wasAuto) autoZone.reset()
         if (autoFind) layout = layout.copy(read = autoZone.current)
         glossary = Prefs.glossary(this)
+        // hotové překlady jiné hry nebo jazyka → načíst na pozadí (po načtení přijde znovu ACTION_RELOAD)
+        if (!GameListUpdate.readyLoaded(this)) GameListUpdate.loadReadyAsync(this)
         source = Prefs.sourceLang(this); OfflineTranslator.source = source
         if (guessCatalog !== cz.recaption.core.GameProfiles.catalog) {
             guessCatalog = cz.recaption.core.GameProfiles.catalog; gameGuess = cz.recaption.core.GameGuess()
@@ -981,6 +986,8 @@ class TranslatorService : Service() {
             // ať jde z hlášení poznat, jestli dál přichází obraz, i když čtení titulků dlouho nepokročilo
             // (tester 5HZ4-XSEF, 24. 11. 2026: čtení 14 min neběželo, bez jediné chyby v záznamu).
             tp("PERF|čtení=${ocrRuns}|průměr=${ocrMsSum / ocrRuns}ms|poslední=${lastOcrMs}ms|titulků=${shows}|fed=${r.fed}|decoded=${r.decoded}|menu=$menuShown|video=${r.frameWidth}x${r.frameHeight}|oblast=${(layout.read.height * 100).toInt()}%|paměť=${heapMb}+${nativeMb}MB|fronta=$queueMax" + (wifiNow()?.let { (f, rssi) -> "|wifi=${f}MHz/${rssi}dBm" } ?: ""))
+            // hotové překlady (od 1.4.x): kolik textů se vzalo z nich a kolik šlo k překladači – jen když přibylo
+            glossary?.ready?.let { r -> val line = r.logLine(); if (line != lastReadyLog) { lastReadyLog = line; tp(line) } }
             // vedlejší čtení (ovládání, telefon, tipy, menu…): jak dlouho čekala za titulky – sleduje se, jestli čekání neškodí
             queueMax = 0
             sideReads.summary()?.let {
@@ -1190,7 +1197,7 @@ class TranslatorService : Service() {
         val crop = reader?.grabMenu(if (menuShown) 1f else 0.6f) ?: return menuShown
         val gen = menuGen
         val t0 = SystemClock.uptimeMillis()
-        val result = try { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await() } catch (_: Exception) { return menuShown }
+        val result = try { NativeStopa.task(NativeTrace.Part.SIDE, "menu") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await() } catch (_: Exception) { return menuShown }
         menuReadTime(crop, SystemClock.uptimeMillis() - t0)
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1501,7 +1508,7 @@ class TranslatorService : Service() {
         val crop = reader?.grabCorner(cz.recaption.core.CornerPrompts.ZONE_LEFT, cz.recaption.core.CornerPrompts.ZONE_TOP) ?: return
         val gen = cornerGen
         val tracker = cornerTracker
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "roh") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != cornerGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1524,7 +1531,7 @@ class TranslatorService : Service() {
         val l = lang
         val texts = view.items.map { item ->
             // verzálkami jako ve hře (od 0.97.124, přání majitele)
-            val tr = (spec.word(l, item.text) ?: cz.recaption.core.CornerPrompts.action(l, item.text) ?: menuTranslate(cz.recaption.core.CornerPrompts.titleCase(item.text))).uppercase(java.util.Locale.forLanguageTag(l.code))
+            val tr = (spec.word(l, item.text) ?: cz.recaption.core.CornerPrompts.action(l, item.text) ?: menuTranslate(cz.recaption.core.CornerPrompts.titleCase(item.text), kind = cz.recaption.core.ReadyKind.CORNER)).uppercase(java.util.Locale.forLanguageTag(l.code))
             cz.recaption.core.CornerPrompts.line(tr, item) to item.dim
         }
         if (paused || gen != cornerGen) return
@@ -1586,7 +1593,7 @@ class TranslatorService : Service() {
         val gen = worldGen
         val tracker = worldTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "svet") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != worldGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -1601,7 +1608,7 @@ class TranslatorService : Service() {
         if (!changed) return
         if (prompts.isEmpty()) { worldItems = emptyList(); showWorldAll(ov); tp("WORLD|off"); return }
         val texts = prompts.map { p ->
-            menuTranslate(cz.recaption.core.CornerPrompts.titleCase(p.text)).uppercase(java.util.Locale.ROOT) to p
+            menuTranslate(cz.recaption.core.CornerPrompts.titleCase(p.text), kind = cz.recaption.core.ReadyKind.CORNER).uppercase(java.util.Locale.ROOT) to p
         }
         if (paused || gen != worldGen || (ov.isShown && lastOcrMs > WORLD_SLOW_MS)) return
         worldItems = texts
@@ -1756,7 +1763,7 @@ class TranslatorService : Service() {
         val gen = phoneGen
         val tracker = phoneTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "telefon") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != phoneGen) return
         val ocrMs = SystemClock.uptimeMillis() - t0
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { phoneLine(it, crop) }
@@ -1893,18 +1900,18 @@ class TranslatorService : Service() {
     private suspend fun phoneParagraph(read: cz.recaption.core.PhoneRead, i: Int, p: String): String {
         val name = read.names.getOrNull(i)
         // seznam konverzací: jméno kontaktu zůstává, překládá se jen náhled zprávy (náhled jen z emoji = samotné jméno)
-        if (name != null) return if (p.isBlank()) name else name + ": " + menuTranslate(p)
+        if (name != null) return if (p.isBlank()) name else name + ": " + menuTranslate(p, kind = cz.recaption.core.ReadyKind.PHONE)
         if (p.isBlank()) return p   // prázdný = čára místo obrázku nebo bublina jen s emoji
         // zpráva jen z otazníků / vykřičníků („??“) zůstává, jak je
         if (cz.recaption.core.PhoneScreen.marks(p)) return p.trim()
         // příloha pod zprávou (místo na mapě, odkaz na článek): bez rodu mluvčího, v panelu se značkou
-        if (read.attach.getOrNull(i) == true) return (if (phoneOver) "" else "› ") + menuTranslate(p)
+        if (read.attach.getOrNull(i) == true) return (if (phoneOver) "" else "› ") + menuTranslate(p, kind = cz.recaption.core.ReadyKind.PHONE)
         // příspěvek v sociální síti: hashtagy se nepřekládají (z „#Neco“ vznikala nesmyslná slova), zůstanou za překladem
         if (read.feed) return cz.recaption.core.PhoneScreen.hashtags(p).let { (body, tags) ->
-            listOf(if (body.count { it.isLetter() } >= 3) menuTranslate(body) else body, tags).filter { it.isNotBlank() }.joinToString(" ") }
+            listOf(if (body.count { it.isLetter() } >= 3) menuTranslate(body, kind = cz.recaption.core.ReadyKind.PHONE) else body, tags).filter { it.isNotBlank() }.joinToString(" ") }
         // příchozí zprávy (bublina vlevo) píše kontakt z nadpisu → rod v 1. osobě podle něj („Nora: …neviděla“);
         // vlastní zprávy píše postava hráče – rod neznáme, zůstanou jak je překladač napsal
-        return menuTranslate(p, speaker = read.title?.takeIf { read.sides.getOrNull(i) == 'l' })
+        return menuTranslate(p, speaker = read.title?.takeIf { read.sides.getOrNull(i) == 'l' }, kind = cz.recaption.core.ReadyKind.PHONE)
     }
 
     /**
@@ -2024,7 +2031,7 @@ class TranslatorService : Service() {
     /** Část karty upozornění: pevně („4 oznámení“, „Připomínky“, značka aplikace), jinak překladačem; „Název · N …“ po částech. */
     private suspend fun cardTranslate(text: String): String =
         text.split(cz.recaption.core.PhoneCard.SEP).map { part ->
-            cz.recaption.core.PhoneCard.fixed(part, lang, phoneSpec) ?: menuTranslate(part)
+            cz.recaption.core.PhoneCard.fixed(part, lang, phoneSpec) ?: menuTranslate(part, kind = cz.recaption.core.ReadyKind.PHONE)
         }.joinToString(cz.recaption.core.PhoneCard.SEP)
 
     /** Telefon pryč (pauza, menu hry, nová volba): schovat a začít znovu. */
@@ -2078,7 +2085,7 @@ class TranslatorService : Service() {
         val N = cz.recaption.core.PhoneNotice
         val crop = reader?.grabArea("upozorneni", N.ZONE_L, N.ZONE_T, N.ZONE_R, N.ZONE_B) ?: return
         val gen = noticeGen
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "oznameni") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != noticeGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -2088,7 +2095,7 @@ class TranslatorService : Service() {
         if (!changed) return
         if (n == null) { noticeItem = null; hideNoticePanel(ov); showWorldAll(ov); tp("NOTICE|off"); return }
         // SMS: jméno odesílatele zůstává, rod v 1. osobě podle něj (jako příchozí zpráva v telefonu)
-        val tr = if (n.sms) menuTranslate(n.text, speaker = n.app) else menuTranslate(n.text)
+        val tr = if (n.sms) menuTranslate(n.text, speaker = n.app, kind = cz.recaption.core.ReadyKind.PHONE) else menuTranslate(n.text, kind = cz.recaption.core.ReadyKind.PHONE)
         if (paused || gen != noticeGen) return
         if (!phoneShown) {
             // od 1.4.2 panel jako překlad telefonu nad náhledem nebo vlevo od něj (přání majitele – ne přes originál)
@@ -2167,7 +2174,7 @@ class TranslatorService : Service() {
         val gen = tipGen
         val tracker = tipTracker
         val t0 = SystemClock.uptimeMillis()
-        val result = recognizer.process(InputImage.fromBitmap(crop.bmp, 0)).await()
+        val result = NativeStopa.task(NativeTrace.Part.SIDE, "tip") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
         if (paused || gen != tipGen) return
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
@@ -2181,7 +2188,7 @@ class TranslatorService : Service() {
             return
         }
         // jako telefon: DeepL, když ho hráč má (delší věty), jinak offline
-        val tr = menuTranslate(tip.text)
+        val tr = menuTranslate(tip.text, kind = cz.recaption.core.ReadyKind.TIP)
         if (paused || gen != tipGen || menuShown) return
         tipShown = true
         // tipy světle žlutě jako překlad menu (od 1.0.1, přání majitele; dřív bíle)
@@ -2283,19 +2290,21 @@ class TranslatorService : Service() {
 
     /** Překlad textu z menu (offline, případně DeepL jako titulky); výsledek se pamatuje. */
     /** [speaker] = kdo text píše (příchozí zpráva v telefonu = kontakt z nadpisu) – jen pro rod v 1. osobě („neviděla“). */
-    private suspend fun menuTranslate(text0: String, deepl: Boolean = true, speaker: String? = null): String {
+    /** [kind] = druh textu pro hotové překlady ([cz.recaption.core.ReadyLines]): menu, telefon, tip, menu vpravo dole. */
+    private suspend fun menuTranslate(text0: String, deepl: Boolean = true, speaker: String? = null,
+                                      kind: cz.recaption.core.ReadyKind = cz.recaption.core.ReadyKind.MENU): String {
         // okraj kolečka tlačítka přečtený jako závorka („(R1)“) do překladu nepouštět (od 1.4.2)
         val text = cz.recaption.core.ButtonIcons.bare(text0)
         val key = if (speaker == null) text else "$speaker\u0001$text"
         menuWords[key]?.let { return it }
-        val offline = try { translateSegments(text, speaker = speaker) } catch (_: Exception) { null }
+        val offline = try { translateSegments(text, speaker = speaker, kind = kind) } catch (_: Exception) { null }
         // DeepL i pro menu, telefon a pokyny hry, když ho hráč má (od 0.97.112, majitel: „v překladu menu dost často nesmysly“) –
         // paměť DeepL i [menuWords], takže každý text jen jednou; nepřijde-li do 2,5 s, zůstane offline
         // odstavce telefonu jdou souběžně: na volné místo pro dotaz se počká (dřív dostaly všechny kromě prvních tří jen
         // offline překlad, hlášení PDDJ-V277) a offline náhrada se nepamatuje, ať příští čtení zkusí DeepL znovu
         var missed = false
         val viaDeepl = offline?.takeIf { deepl }?.let { off ->
-            deeplKey?.let { DeeplTranslator.plan(it, lang, text, glossary, source) }?.let { job ->
+            deeplKey?.let { DeeplTranslator.plan(it, lang, text, glossary, source, kind = kind, prompts = prompts, speaker = speaker) }?.let { job ->
                 val t0 = SystemClock.uptimeMillis()
                 val wait = cz.recaption.core.Deepl.WAIT_MS
                 val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.awaitStart(wait))
@@ -2410,7 +2419,7 @@ class TranslatorService : Service() {
         val src = if (band != null) Bitmap.createBitmap(crop, band.left, band.top, band.width, band.height) else crop
         val input = if (k > 1f) Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
         // s limitem: zaseknuté rozpoznání (viz OCR_TIMEOUT_MS) kolo jen přeskočí, místo aby čtení titulků zastavilo navždy
-        val task = recognizer.process(InputImage.fromBitmap(input, 0))
+        val task = NativeStopa.task(NativeTrace.Part.READ, "titulky") { recognizer.process(InputImage.fromBitmap(input, 0)) }
         val result = try { withTimeoutOrNull(OCR_TIMEOUT_MS) { task.await() } } finally {
             // zaseknuté čtení obrázek dál čte – nerecyklovat ho (uvolní se sám), jinak by čtečka sahala do uvolněné paměti
             if (task.isComplete) {
@@ -2508,7 +2517,7 @@ class TranslatorService : Service() {
                 val nowCtx = SystemClock.uptimeMillis()
                 val ctx = deeplContext.before(action.text, nowCtx)
                 deeplContext.add(action.text, nowCtx, correction)
-                val deeplJob = deeplKey?.let { DeeplTranslator.plan(it, lang, action.text, glossary, source, ctx) }
+                val deeplJob = deeplKey?.let { DeeplTranslator.plan(it, lang, action.text, glossary, source, ctx, prompts = prompts) }
                 val fromDeepl = deeplJob?.let { DeeplTranslator.cached(it) }
                 val segs = if (deeplJob != null && fromDeepl != null) {
                     DeeplTranslator.stats.fromCache(); tp(cz.recaption.core.Deepl.logLine(0, "cache", 0))
@@ -2553,7 +2562,12 @@ class TranslatorService : Service() {
                 if (autoFind && autoZone.onSubtitle(top, bottom, SystemClock.uptimeMillis())) zoneChanged()
                 gameGuess.onText(action.text)
                 gameGuess.guess()?.let { g ->
-                    if (g.id != Prefs.gameId(this) && g.id != Prefs.gameGuess(this) && g.id != Prefs.gameGuessNo(this)) { Prefs.setGameGuess(this, g.id); tp("GAME|guess ${g.id}") }
+                    if (g.id != Prefs.gameId(this) && g.id != Prefs.gameGuess(this) && g.id != Prefs.gameGuessNo(this)) {
+                        Prefs.setGameGuess(this, g.id); tp("GAME|guess ${g.id}")
+                        // hotové překlady odhadnuté hry (s univerzálním profilem): načíst, chybí-li, stáhnout (nejvýš 1× za 2 min)
+                        if (!GameListUpdate.readyLoaded(this)) GameListUpdate.loadReadyAsync(this)
+                        GameListUpdate.maybeAuto(this) { }
+                    }
                 }
             }
             // anglický titulek zmizel – překlad nech chvíli dočíst
@@ -2583,7 +2597,8 @@ class TranslatorService : Service() {
         if (demo) return
         for (s in en) {
             if (s.prompt) LineCollector.add(this, game, source.code, null, s.body, cz.recaption.core.LineBank.POKYN)
-            else LineCollector.add(this, game, source.code, s.speaker, s.body)
+            // barva jména jen naučená z obrazu (nic se kvůli sběru nečte navíc): „Lena «#E8C33A»“
+            else LineCollector.add(this, game, source.code, s.speaker?.let { cz.recaption.core.LineBank.speakerWithColor(it, cz.recaption.core.NameColor.learned(it)) }, s.body)
         }
     }
 
@@ -2674,11 +2689,20 @@ class TranslatorService : Service() {
                 collectTexts(cz.recaption.core.LineBank.UKOL, listOf(ch.text))
                 // pokus: barvy slov úkolu z obrazu (jen u nového úkolu, čtou se u nejbližšího snímku)
                 val words = l.words.take(OBJ_WORDS)
-                val colorsJob = if (objectiveColors) askObjectiveColors(words, x0, y0) else null
+                // sběr (Adam 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
+                // ukazují se dál jen s barevnými slovy. Do sběru úkol se značkami („Go to «Dunk's trailer».“).
+                val cg = collectGame?.takeIf { !demo }
+                val askJob = if (objectiveColors || cg != null) askObjectiveColors(words, x0, y0) else null
+                val colorsJob = askJob?.takeIf { objectiveColors }
+                if (askJob != null && cg != null) scope.launch { withTimeoutOrNull(3000) { askJob.await() }?.let { c -> cz.recaption.core.ObjectiveColors.marked(ch.text.trim(), words.map { it.text }, c)?.let { LineCollector.mark(this@TranslatorService, cg, source.code, it) } } }
                 scope.launch {
                     // okraj kolečka tlačítka („Hold (R1) over…“) do překladu nepouštět (od 1.4.2)
                     val src = cz.recaption.core.ButtonIcons.bare(ch.text)
-                    val offline = translateSegments(src, imperative = true) ?: return@launch
+                    // hotový překlad úkolu (od 1.4.x): bez DeepL, paměti úkolů i úprav slovesa – je přeložený ručně jako rozkaz
+                    val readyObj = glossary?.readyLine(src, cz.recaption.core.ReadyKind.OBJECTIVE)
+                        ?.let { TextLogic.finishTranslation(src, it) }
+                    val offline = if (readyObj != null) listOf(cz.recaption.core.Segment(null, readyObj))
+                        else translateSegments(src, imperative = true) ?: return@launch
                     // DeepL jako u titulků (paměť, nejvýš 2,5 s), jinak offline. Pokyn („Drive to the harbor“) ne:
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
@@ -2688,10 +2712,10 @@ class TranslatorService : Service() {
                     val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(src) else src
                     // paměť úkolů z DeepL (od 1.4-rc20): stejný úkol po návratu ani po novém spuštění znovu neplatí znaky
                     val pair = source.code + ">" + lang.code
-                    val remembered = deeplKey?.let { objMemory.get(pair, ch.text) }
+                    val remembered = if (readyObj != null) null else deeplKey?.let { objMemory.get(pair, ch.text) }
                     if (remembered != null) tp("OBJ|pamet")
                     val fromDeepl = remembered?.let { listOf(cz.recaption.core.Segment(null, it)) }
-                        ?: deeplKey?.let { DeeplTranslator.plan(it, lang, ask, glossary, source) }?.let { job ->
+                        ?: deeplKey?.takeIf { readyObj == null }?.let { DeeplTranslator.plan(it, lang, ask, glossary, source, kind = null) }?.let { job ->
                         val texts = DeeplTranslator.cached(job) ?: if (DeeplTranslator.tryStart())
                             withTimeoutOrNull(cz.recaption.core.Deepl.WAIT_MS) { DeeplTranslator.fetch(job) }?.texts else null
                         texts?.let { t ->
@@ -2705,7 +2729,8 @@ class TranslatorService : Service() {
                     // sloveso podle anglického úkolu („Drive to“ = Jeď, „Pick up <osoba>“ = Vyzvedni – od 1.4.2, hlášení WPUF-PCK3)
                     val oi = cz.recaption.core.ObjectiveImperative
                     val joined = segs.joinToString(" ") { it.body }.trim()
-                    val text = cz.recaption.core.ButtonIcons.bare(oi.leave(ch.text, oi.verbs(src,
+                    val text = if (readyObj != null) cz.recaption.core.ButtonIcons.bare(joined)
+                        else cz.recaption.core.ButtonIcons.bare(oi.leave(ch.text, oi.verbs(src,
                         oi.accusativeTitled(src, oi.accusative(ch.text, joined, lang) { cast[it] }, lang) { cast[it] }, lang), lang))
                     if (text.isEmpty() || seq != objectiveSeq || overlay !== ov) return@launch
                     tp("OBJ|tr|" + text.take(60))
@@ -2800,14 +2825,26 @@ class TranslatorService : Service() {
     /** Přeloží text po částech; jména mluvčích se nepřekládají. */
     /** [imperative] = úkol ve hře: pokyn přeložit jako rozkaz ([cz.recaption.core.ObjectiveImperative], „Jeď k jachtě“, ne „Cesta k jachtě“). */
     /** [speaker] = mluvčí pro části bez jména v textu (zpráva v telefonu od kontaktu) – jen pro rod, do výsledku nejde. */
-    private suspend fun translateSegments(text: String, imperative: Boolean = false, speaker: String? = null): List<Segment>? {
+    /** [kind] = druh textu pro hotové překlady ([cz.recaption.core.ReadyLines]; úkol = [imperative]). */
+    private suspend fun translateSegments(text: String, imperative: Boolean = false, speaker: String? = null,
+                                          kind: cz.recaption.core.ReadyKind = cz.recaption.core.ReadyKind.LINE): List<Segment>? {
         val l = lang   // jazyk se může během překladu změnit – celý text se překládá do jednoho
         val en = source.english
         val out = ArrayList<Segment>()
+        val g = glossary
         // okraj kolečka tlačítka („Press (R1) to…“) jako závorka do překladu nepatří (od 1.4.2)
         val segs = TextLogic.segments(cz.recaption.core.ButtonIcons.bare(text)).let { if (prompts) TextLogic.markPrompt(it) else it }
         for (s in segs) {
             val body = TextLogic.normalizeCase(s.body, en)
+            // hotový překlad hry (od 1.4.x) – přednost před vším ostatním (rychlá slovíčka, offline, DeepL); rod a velké
+            // písmeno / tečka podle originálu jako u každého překladu (DeepL tuto část přeskočí, [DeeplTranslator.plan])
+            val segKind = when { imperative -> cz.recaption.core.ReadyKind.OBJECTIVE; s.prompt -> cz.recaption.core.ReadyKind.PROMPT; else -> kind }
+            val readyTr = g?.readyLine(body, segKind, s.speaker ?: speaker)
+            if (readyTr != null) {
+                val tr = g.genders(l, body, readyTr, s.speaker ?: speaker, en)
+                out.add(Segment(s.speaker?.let { TextLogic.normalizeName(it) }, TextLogic.finishTranslation(body, tr), s.choice, s.prompt, caption = s.caption))
+                continue
+            }
             // rychlá slovíčka jsou anglická – u jiného jazyka titulků jde všechno překladači
             val asCommand = imperative && cz.recaption.core.ObjectiveImperative.applies(body, l, en)
             // popisky zvuků v závorkách („[laughs]“) zvlášť: vlastní slovník, jinak překladač, a zpátky do závorek (od 0.97.116)
@@ -2820,7 +2857,8 @@ class TranslatorService : Service() {
                         val w = cz.recaption.core.Captions.word(inner, l) ?: (if (inner.isEmpty()) "" else translate(l, TextLogic.forTranslator(inner)) ?: return null)
                         parts += if (inner.isEmpty()) t else cz.recaption.core.Captions.wrap(TextLogic.finishTranslation(inner, w), music)
                     } else {
-                        val tr0 = (if (en) QuickWords.lookup(l.code, t) else null) ?: translate(l, TextLogic.forTranslator(t)) ?: return null
+                        val tr0 = g?.readyLine(t, segKind, s.speaker ?: speaker)
+                            ?: (if (en) QuickWords.lookup(l.code, t) else null) ?: translate(l, TextLogic.forTranslator(t)) ?: return null
                         parts += TextLogic.finishTranslation(t, glossary?.genders(l, t, tr0, s.speaker ?: speaker, en) ?: tr0)
                     }
                 }

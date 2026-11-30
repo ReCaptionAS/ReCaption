@@ -67,6 +67,14 @@ object LineCollector {
         }
     }
 
+    /** Úkol se značkami barevných kusů ([LineBank.mark]): jen nahradí text už sebrané položky – počet ani odeslání se nemění. */
+    fun mark(c: Context, game: String, source: String, marked: String, kind: String = LineBank.UKOL) {
+        val app = c.applicationContext
+        if (!loaded) { worker.execute { ensureLoaded(app); mark(app, game, source, marked, kind) }; return }
+        val now = System.currentTimeMillis()
+        if (synchronized(bank) { bank.mark(game, source, marked, kind) } && now - lastSave > SAVE_EVERY_MS) { lastSave = now; worker.execute { save(app) } }
+    }
+
     /** Konec překladu: uložit, co je v paměti. */
     fun flush(c: Context) {
         if (!loaded) return
