@@ -40,9 +40,9 @@ object GameListUpdate {
     /** Soubor hotových překladů pro hru a dvojici jazyků ([ReadyLines], od 1.4.x). */
     private fun readyFile(c: Context, key: String) = File(c.filesDir, "hotove-$key.txt")
 
-    /** Klíč hotových překladů podle nastavení (zvolená hra, „Překládat z“, jazyk překladu); null = univerzální profil. */
+    /** Klíč hotových překladů podle nastavení (zvolená nebo odhadnutá hra, „Překládat z“, jazyk překladu); null = žádná hra. */
     private fun readyKey(c: Context): Triple<String, String, String>? {
-        val game = Prefs.gameId(c).takeIf { it != GameProfiles.UNIVERSAL.id } ?: return null
+        val game = Prefs.readyGame(c) ?: return null
         return Triple(game, Prefs.sourceLang(c).code, Prefs.lang(c).code)
     }
 

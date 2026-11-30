@@ -872,7 +872,9 @@ class PrekladTitulku(text: String, langCode: String, hraId: String, slovnik: Str
         val terms = LinkedHashMap(game.termsFor(l))     // pojmy hry; vlastní slovník je přepíše
         for ((k, v) in user) if (Glossary.isSentence(k)) sentences[k] = v else terms[k] = v
         // hotové překlady hry pro tuto dvojici jazyků (od 1.4.x, načtené přes ReCaptionJadro.hotoveNacti / hotoveStahnout)
-        val ready = ReadyStore.of(game.id.takeIf { it != GameProfiles.UNIVERSAL.id }, zdrojJazyk.code, l.code)
+        // s univerzálním profilem hotové překlady odhadnuté hry, je-li načtený (Swift: hotoveNacti s id odhadu)
+        val ready = if (game.id == GameProfiles.UNIVERSAL.id) ReadyStore.single(zdrojJazyk.code, l.code)
+            else ReadyStore.of(game.id, zdrojJazyk.code, l.code)
         Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { Glossary.isSentence(it) },
             ready = ready, userSentences = user.keys.filter { Glossary.isSentence(it) })
     }

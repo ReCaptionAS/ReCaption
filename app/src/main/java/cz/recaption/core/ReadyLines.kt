@@ -266,6 +266,13 @@ object ReadyStore {
 
     fun put(r: ReadyLines) { all = all + (r.key to r) }
 
+    /**
+     * Jediné načtené hotové překlady pro dvojici [source] → [target] (kterékoli hry), nebo null – pro univerzální profil,
+     * když platforma načetla soubor odhadnuté hry (iPhone: Swift předá `hotoveNacti` s id odhadu).
+     */
+    fun single(source: String, target: String): ReadyLines? =
+        all.values.filter { it.source == source && it.target == target }.singleOrNull()
+
     fun remove(key: String) { all = all - key }
 
     /** Klíče načtených souborů ([ReadyLines.key]). */

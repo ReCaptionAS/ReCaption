@@ -2561,7 +2561,12 @@ class TranslatorService : Service() {
                 if (autoFind && autoZone.onSubtitle(top, bottom, SystemClock.uptimeMillis())) zoneChanged()
                 gameGuess.onText(action.text)
                 gameGuess.guess()?.let { g ->
-                    if (g.id != Prefs.gameId(this) && g.id != Prefs.gameGuess(this) && g.id != Prefs.gameGuessNo(this)) { Prefs.setGameGuess(this, g.id); tp("GAME|guess ${g.id}") }
+                    if (g.id != Prefs.gameId(this) && g.id != Prefs.gameGuess(this) && g.id != Prefs.gameGuessNo(this)) {
+                        Prefs.setGameGuess(this, g.id); tp("GAME|guess ${g.id}")
+                        // hotové překlady odhadnuté hry (s univerzálním profilem): načíst, chybí-li, stáhnout (nejvýš 1× za 2 min)
+                        if (!GameListUpdate.readyLoaded(this)) GameListUpdate.loadReadyAsync(this)
+                        GameListUpdate.maybeAuto(this) { }
+                    }
                 }
             }
             // anglický titulek zmizel – překlad nech chvíli dočíst
