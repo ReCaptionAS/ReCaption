@@ -2992,7 +2992,7 @@ class MainActivity : Activity() {
                         Prefs.setObjBg(this, bgs[i]); applyToService(); render(true)
                     }
                 }, "objbg"), 8)
-                // barevná slova úkolu z obrazu (pokus, výchozí vypnuto)
+                // barevná slova úkolu z obrazu (od 30. 11. 2026 výchozí zapnuto)
                 add(tagged(ui.settingRow(t("obj_colors"), onOff(Prefs.objColors(this))) {
                     Prefs.setObjColors(this, !Prefs.objColors(this)); applyToService(); render(true)
                 }, "objcolors"), 8)
@@ -3205,11 +3205,7 @@ class MainActivity : Activity() {
                 }
             }, "origsize"), 6)
         }
-        // profil hry má barvy postav (jako ve hře, např. jedna postava žlutě, druhá tyrkysově) – je vidět, odkud barvy jsou
-        val profColors = Prefs.coloredSpeaker(this) && GameProfiles.of(Prefs.gameId(this)).colors.isNotEmpty()
-        add(tagged(ui.settingRow(t("l_speaker"), onOff(Prefs.coloredSpeaker(this)) + if (profColors) " · " + t("gp_mark") else "") {
-            Prefs.setColoredSpeaker(this, !Prefs.coloredSpeaker(this)); applyToService(); render(true); showDemo()
-        }, "speaker"), 6)
+        // barevná jména mluvčích jsou od 30. 11. 2026 vždy zapnutá (přání majitele) – řádek v nastavení už není
     }
 
     /** Pruh s překladem: poloha, šířka, průhlednost, jak dlouho zůstane (u LG/Samsungu pro kterou televizi). */

@@ -220,13 +220,16 @@ object Prefs {
     /** Pozadí úkolu 0–100 % (-1 = jako pruh s titulky; výchozí od 1.00 40 %) a barevná slova úkolu (pokus, výchozí vypnuto), od 0.97.50. */
     fun objBg(c: Context): Int = p(c).getInt("obj_bg", DEFAULT_OBJ_BG).let { v -> if (v < 0) -1 else OPACITIES.minByOrNull { kotlin.math.abs(it - v) } ?: -1 }
     fun setObjBg(c: Context, v: Int) = p(c).edit().putInt("obj_bg", v).apply()
-    fun objColors(c: Context) = bool(c, "obj_colors", false)
+    /** Barevná slova úkolu: od 30. 11. 2026 výchozí zapnuto (přání majitele); kdo volbu sám vypnul, má ji dál vypnutou. */
+    fun objColors(c: Context) = bool(c, "obj_colors", true)
     fun setObjColors(c: Context, v: Boolean) = setBool(c, "obj_colors", v)
     fun setObjPos(c: Context, v: Int) = p(c).edit().putInt("obj_pos", v).apply()
     /** Vlastní výška pruhu / úkolu: střed v % výšky obrazovky. */
     val HEIGHTS = (0..100 step 5).toList()
 
-    fun coloredSpeaker(c: Context) = bool(c, "colored_speaker", true)
+    /** Barevná jména mluvčích: od 30. 11. 2026 vždy zapnutá (přání majitele, volba z nastavení zmizela); uložené `colored_speaker` se nečte. */
+    @Suppress("UNUSED_PARAMETER") fun coloredSpeaker(c: Context) = true
+    /** Změna z TV LG/Samsung (řádek Jména barevně) – uloží se, ale nečte se ([coloredSpeaker]). */
     fun setColoredSpeaker(c: Context, v: Boolean) = setBool(c, "colored_speaker", v)
 
     /** Jak dlouho nechat překlad na obrazovce po zmizení anglického titulku (ms). */
