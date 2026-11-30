@@ -11,7 +11,9 @@ package cz.recaption.core
  * obecně nemažou (jména postav jsou žádoucí) – vypadne celý řádek, ve kterém je s jménem e-mail, telefon či adresa.
  * Jazyk textu nerozhoduje – pravidla platí pro texty ve všech jazycích stejně.
  *
- * Co projde (rozhodnutí, viz testy): částky („$2,320“, „$1,250,000“), skóre a čísla s čárkami po tisících, data a časy,
+ * Adresy webů projdou (herní weby, texty vydavatele) – vypadne jen odkaz na profil člověka a stránky konzole; e-mail
+ * projde jen na doméně se jménem z profilu hry (Adam 30. 11. 2026: osobní údaj nesmí projít, herní prvky se nesmí zablokovat).
+ * Co projde (rozhodnutí, viz testy): částky („$2,320“, „$1,250,000“), skóre a čísla s čárkami po tisících, data, časy a roky v copyrightu,
  * krátká čísla, smyšlená čísla 555 z filmů a her („Vice City 555-0100“, „(305) 555-0123“), věty s „password“ v rozhovoru
  * („What's the password?“), jména postav („Call Lucia“), účty postav ve hře („@ViceCityLove“, „BigDave99“).
  * Přezdívky podle tvaru se nevyřazují – jen oznámení konzole a online hry se jmény hráčů ([OZNAMENI]).
@@ -25,18 +27,25 @@ object PersonalText {
     const val PRIHLASENI = "prihlaseni/profil"
     const val OZNAMENI = "oznameni konzole"
 
-    /** Druh osobního údaje v [text], nebo null = text může do sběru. */
-    fun find(text: String): String? {
-        val t = text.replace(' ', ' ')
-        if (EMAIL_RE.containsMatchIn(t) || EMAIL_AT.containsMatchIn(t)) return EMAIL
-        if (WEB_RE.containsMatchIn(t) || DOMAIN_RE.containsMatchIn(t)) return WEB
+    /**
+     * Druh osobního údaje v [text], nebo null = text může do sběru. [names] = jména z profilu hry (místa, postavy –
+     * [GameProfile.names]): e-mail na doméně se jménem z hry („…@leonidagov.org“) a smyšlené číslo u jména z hry
+     * („Vice City 305 555 012“) jsou text hry.
+     */
+    fun find(text: String, names: Collection<String> = emptyList()): String? {
+        val t = text.replace('\u00A0', ' ')
+        if (EMAIL_AT.containsMatchIn(t)) return EMAIL
+        for (m in EMAIL_RE.findAll(t)) if (!hasGameName(m.value.substringAfter('@'), names)) return EMAIL
+        // adresy webů samy osobní údaj nejsou (herní weby, právní texty vydavatele) – jen odkaz na profil člověka
+        if (PROFILE_URL.containsMatchIn(t)) return WEB
+        if (PLATFORM_URL.containsMatchIn(t)) return OZNAMENI
         if (IBAN_RE.findAll(t).any { m -> m.value.count { it.isDigit() } >= 10 } || ACCOUNT_RE.containsMatchIn(t) ||
             MASKED_CARD.containsMatchIn(t)) return KARTA
         // čísla: napřed pryč částky, čísla s čárkami po tisících, data a časy – ty nejsou telefon
-        val n = t.replace(MONEY_RE, " ").replace(THOUSANDS_RE, " ").replace(DATE_RE, " ").replace(TIME_RE, " ")
+        val n = t.replace(MONEY_RE, " ").replace(THOUSANDS_RE, " ").replace(DATE_RE, " ").replace(TIME_RE, " ").replace(YEARS_RE, " ")
         for (m in NUMBER_RUN.findAll(n)) {
             val digits = m.value.count { it.isDigit() }
-            if (FICTION_555.containsMatchIn(m.value)) continue
+            if (FICTION_555.containsMatchIn(m.value) || fiction555(m.value, t, names)) continue
             if (digits in 13..19 && cardLike(m.value)) return KARTA
             if (phoneLike(m.value, digits)) return TELEFON
         }
@@ -46,8 +55,28 @@ object PersonalText {
         return null
     }
 
-    /** true = text (a mluvčí, když je) smí do sběru. */
-    fun allowed(text: String, speaker: String? = null): Boolean = find(text) == null && (speaker == null || find(speaker) == null)
+    /** true = text (a mluvčí, když je) smí do sběru; [names] viz [find]. */
+    fun allowed(text: String, speaker: String? = null, names: Collection<String> = emptyList()): Boolean =
+        find(text, names) == null && (speaker == null || find(speaker, names) == null)
+
+    /** Obsahuje [s] (bez mezer a interpunkce) některé jméno z hry aspoň o 5 písmenech? */
+    private fun hasGameName(s: String, names: Collection<String>): Boolean {
+        if (names.isEmpty()) return false
+        val k = s.lowercase().filter { it.isLetterOrDigit() }
+        return names.any { n -> val m = n.lowercase().filter { it.isLetterOrDigit() }; m.length >= 5 && m in k }
+    }
+
+    /**
+     * Useknuté nebo špatně přečtené smyšlené číslo („305 555 01“, „305 555 012“): 555 jako druhá skupina po trojmístné
+     * předvolbě, bez +. Poslední skupina jiné délky než 3 = americký tvar; 3-3-3 (jako české číslo) jen u jména z hry.
+     */
+    private fun fiction555(run: String, line: String, names: Collection<String>): Boolean {
+        if (run.startsWith("+")) return false
+        val g = run.split(Regex("""[^0-9]+""")).filter { it.isNotEmpty() }
+        val i = g.indexOf("555")
+        if (i < 1 || g[i - 1].length != 3) return false
+        return i == g.lastIndex || g.last().length != 3 || hasGameName(line, names)
+    }
 
     // ---------------- pravidla ----------------
 
@@ -56,11 +85,15 @@ object PersonalText {
     // „jmeno at gmail dot com“, „(at)“
     private val EMAIL_AT = Regex("""[A-Za-z0-9._\-]+ ?[(\[]at[)\]] ?[A-Za-z0-9\-]+""", RegexOption.IGNORE_CASE)
 
-    private val WEB_RE = Regex("""https?://|\bwww\.[a-z0-9]""", RegexOption.IGNORE_CASE)
-    // doména bez www: písmena/číslice, tečka a známá koncovka malými písmeny (věta „now.Come“ ani „Mr.Net“ ne);
-    // krátké koncovky, které jsou i slova (me, to, it, at, be, us, co, es), ne – „Trust.me“ s chybějící mezerou je věta
-    private val DOMAIN_RE = Regex(
-        """\b[A-Za-z0-9][A-Za-z0-9\-]*\.(com|net|org|cz|sk|pl|de|eu|io|tv|gg|uk|info|biz|app|ru|fr|hu|ua|ly|xyz)\b(?!\.?[A-Za-z0-9])""")
+    // odkaz na profil člověka na sociální síti / herní platformě („instagram.com/jan.novak“, „twitch.tv/hrac“, „discord.gg/…“)
+    private val PROFILE_URL = Regex(
+        """\b(?:facebook|fb|instagram|twitter|x|tiktok|youtube|twitch|psnprofiles|steamcommunity|linkedin|discord|discordapp|threads|snapchat|reddit)\.(?:com|tv|gg|net) ?/ ?[@A-Za-z0-9_.\-]{2,}""" +
+            """|\b(?:discord\.gg|t\.me|youtu\.be) ?/""",
+        RegexOption.IGNORE_CASE)
+    // stránky konzole a obchodu (ne hra): podmínky PlayStation Store, zrušení předplatného…
+    private val PLATFORM_URL = Regex(
+        """\b(?:playstation|playstationnetwork|sony|xbox|microsoft|steampowered|nintendo|epicgames)\.(?:com|net)\b|\bplay\. ?st ?/""",
+        RegexOption.IGNORE_CASE)
 
     // IBAN: kód země, kontrolní číslice a skupiny po 4 (s mezerami i bez), aspoň 10 číslic
     private val IBAN_RE = Regex("""\b[A-Z]{2}[0-9]{2} ?(?:[A-Z0-9]{4} ?){2,7}[A-Z0-9]{1,4}\b""")
@@ -72,6 +105,8 @@ object PersonalText {
     private val MONEY_RE = Regex("""[$€£¥] ?[0-9][0-9,. ]*[0-9]|[0-9][0-9,.]* ?(?:[$€£¥]|Kč|USD|EUR|CZK)""")
     private val THOUSANDS_RE = Regex("""\b[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?\b""")
     private val DATE_RE = Regex("""\b[0-9]{1,4}[./\-][0-9]{1,2}[./\-][0-9]{2,4}\b""")
+    // rozsah let v copyrightu („© 2012-2026 Rockstar Games“)
+    private val YEARS_RE = Regex("""\b(?:19|20)[0-9]{2} ?[\-–] ?(?:19|20)[0-9]{2}\b""")
     private val TIME_RE = Regex("""\b[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\b""")
     // souvislá řada číslic s oddělovači telefonních čísel (mezera, pomlčka, tečka, závorky), případně s + na začátku
     private val NUMBER_RUN = Regex("""\+?\(?[0-9](?:[0-9]|[ .\-()]{1,3}(?=[0-9(]))*[0-9]""")
