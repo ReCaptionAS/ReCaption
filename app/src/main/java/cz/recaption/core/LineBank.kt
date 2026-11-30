@@ -19,6 +19,8 @@ package cz.recaption.core
  * **Barevné kusy úkolu** (jen se zapnutými barevnými slovy úkolu): až jsou barvy známé, [mark] nahradí text úkolu
  * variantou se značkami („Go to «Dunk's trailer».“, [ObjectiveColors.marked]). Klíč značky pomíjí, takže je to pořád
  * tatáž položka – počet se nemění, tvar souborů taky ne a nic se neposílá navíc.
+ * **Barva jména mluvčího** (jen naučená z obrazu, [speakerWithColor]): ve sloupci mluvčího „Lena «#E8C33A»“ – z barev od
+ * hráčů se doplní barvy postav do profilu hry.
  */
 class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int = MAX_OTHER) {
 
@@ -66,7 +68,7 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
         val line = kind == REPLIKA
         if (!line && kind !in KINDS) return false
         val text = clean(body, if (line) MAX_TEXT else MAX_TEXT_OTHER) ?: return false
-        val who = speaker?.let { clean(it) }?.takeIf { it.length <= MAX_SPEAKER }
+        val who = speaker?.let { clean(it) }?.takeIf { speakerName(it).length <= MAX_SPEAKER }
         if (line) {
             if (now - lastAt > CONV_GAP_MS || game != lastGame) { conv = nextConv++; order = 0 }
             lastAt = now; lastGame = game
@@ -77,7 +79,9 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
             // stejná replika znovu: počet, a čistší čtení nahradí zkomolené
             e.count++
             if (!ObjectiveColors.hasMarks(e.text) && StableLines.noise(text) < StableLines.noise(e.text)) e.text = text
-            if (e.speaker == null && who != null) e.speaker = who
+            // mluvčí: první známý; barva jména (naučená později) doplní tentýž
+            val had = e.speaker
+            if (who != null && (had == null || (who != had && who != speakerName(who) && speakerName(who) == speakerName(had)))) e.speaker = who
         } else {
             if (groupSize(line) >= (if (line) maxLines else maxOther) && !evict(line)) return false
             byKey[k] = if (line) Entry(game, source, who, text, 1, 0, conv, order++)
@@ -188,6 +192,16 @@ class LineBank(private val maxLines: Int = MAX_LINES, private val maxOther: Int 
         fun key(game: String, source: String, text: String, kind: String = REPLIKA): String =
             game + "|" + source + "|" + TextLogic.simplify(text).split(' ').filter { it.isNotEmpty() }.joinToString(" ") +
                 (if (kind == REPLIKA) "" else "|" + kind)
+
+        /** Barva jména za jménem mluvčího ve sběru: „ «#RRGGBB»“. */
+        private val SPEAKER_COLOR = Regex(" «#[0-9A-F]{6}»$")
+
+        /** Mluvčí s barvou jména naučenou z obrazu ([rgb], null = neznámá): „Lena «#E8C33A»“, bez barvy jen jméno. */
+        fun speakerWithColor(name: String, rgb: Int?): String =
+            if (rgb == null) name else name.trim() + " " + ObjectiveColors.MARK_OPEN + SpeakerColors.hex(rgb) + ObjectiveColors.MARK_CLOSE
+
+        /** Jméno mluvčího bez barvy ([speakerWithColor]). */
+        fun speakerName(s: String): String = s.replace(SPEAKER_COLOR, "")
 
         /** Text k uložení: jeden řádek bez tabulátorů, aspoň 2 písmena, nejvýš [max] znaků; jinak null. */
         fun clean(s: String, max: Int = MAX_TEXT): String? {
