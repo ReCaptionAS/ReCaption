@@ -272,9 +272,11 @@ class DeviceCheckActivity : Activity() {
             r.outcome == Outcome.CRASH -> "✗ " + t("zk_crashed") to Theme.BAD
             else -> "– " + t("zk_skipped") to Theme.MUTED
         }
+        // „current“ uvnitř GradientDrawable().apply by znamenalo Drawable.current, ne právě běžící krok zkoušky
+        val probiha = s == current
         return ui.vbox().apply {
             background = GradientDrawable().apply {
-                setColor(if (s == current) Theme.CARD else Color.TRANSPARENT)
+                setColor(if (probiha) Theme.CARD else Color.TRANSPARENT)
                 cornerRadius = ui.dp(12).toFloat()
                 setStroke(ui.dp(1), Theme.CARD)
             }
@@ -283,8 +285,8 @@ class DeviceCheckActivity : Activity() {
                 addView(ui.text(name(s), 16f, Theme.TEXT), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(ui.text(value, 16f, color, bold = true).apply { setPadding(ui.dp(14), 0, 0, 0) })
             })
-            if (s == current && s == Step.PLAY) addView(ui.progress(playProgress), ui.lp(top = 8))
-            else if (s == current) addView(ui.waiting(0).apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = ui.dp(6) })
+            if (probiha && s == Step.PLAY) addView(ui.progress(playProgress), ui.lp(top = 8))
+            else if (probiha) addView(ui.waiting(0).apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = ui.dp(6) })
             r?.detail?.takeIf { it.isNotBlank() }?.let { addView(ui.text(it, 13f, Theme.MUTED), ui.lp(top = 4)) }
         }
     }
