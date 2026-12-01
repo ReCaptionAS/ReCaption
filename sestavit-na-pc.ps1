@@ -45,10 +45,10 @@ if (-not (Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $vydani) {
     Write-Host "Stahuji nativní část z vydání latest ($vydani)…"
     Remove-Item -Recurse -Force $nativni -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force "$nativni\apk" | Out-Null
-    & gh release download latest -p TestPreklad.apk -D "$nativni\apk" --clobber
+    & gh release download latest -p ReCaption-telefon.apk -D "$nativni\apk" --clobber
     if ($LASTEXITCODE -ne 0) { throw "Stažení vydaného APK selhalo." }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $zip = [IO.Compression.ZipFile]::OpenRead("$nativni\apk\TestPreklad.apk")
+    $zip = [IO.Compression.ZipFile]::OpenRead("$nativni\apk\ReCaption-telefon.apk")
     try {
         # jen naše nativní část; knihovny ML Kit přidá sestavení samo ze svých závislostí
         $nase = 'libchiaki-jni.so', 'libc++_shared.so'
