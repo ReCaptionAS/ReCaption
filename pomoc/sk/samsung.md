@@ -40,10 +40,10 @@ Je potrebná verzia **3.3.1 alebo novšia** (vie odkaz na pridanie ReCaptionu). 
 V sprievodcovi ReCaptionu stlačiť **Pridať ReCaption do Apps2Samsungu** (na televízore načítať štvorček
 telefónom) a v Apps2Samsungu pridanie potvrdiť. Alebo tento odkaz:
 
-👉 [Pridať ReCaption do Apps2Samsungu](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption)
+👉 [Pridať ReCaption do Apps2Samsungu](https://apps2samsung.com/source?url=https%3A%2F%2Frecaption.pages.dev%2Fd%2Flatest%2Fapps2samsung.json)
 
 Ručne: v Apps2Samsungu **⋯ → Add a source** a vložiť adresu
-`https://github.com/ReCaptionAS/ReCaption`
+`https://recaption.pages.dev/d/latest/apps2samsung.json`
 
 <a id="instalace"></a>
 ## 4. Nainštalovať
@@ -128,7 +128,7 @@ s Androidom nie je potrebný.
    Wi‑Fi alebo Ethernet → Vlastnosti → Adresa IPv4; Mac: Nastavenia systému → Wi‑Fi → Podrobnosti → TCP/IP → Adresa IP).
 2. Najjednoduchšie: [Apps2Samsung pre počítač](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
    (Windows, macOS, Linux) – zdroj ReCaption pridať ako v bode 3 (**⋯ → Add a source** a adresa
-   `https://github.com/ReCaptionAS/ReCaption`) a ďalej ako v bode 4.
+   `https://recaption.pages.dev/d/latest/apps2samsung.json`) a ďalej ako v bode 4.
 3. Inak Tizen Studio: stiahnuť [ReCaption-Samsung.wgt](https://recaption.pages.dev/d/latest/ReCaption-Samsung.wgt)
    (v ReCaptione pre Android aj sprievodca Samsung → **Bez telefónu s Androidom: počítač** → Uložiť súbor) a
    👉 [nainštalovať Tizen Studio (Samsung)](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html)

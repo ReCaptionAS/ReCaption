@@ -40,10 +40,10 @@ Nötig ist Version **3.3.1 oder neuer** (sie kennt den Link zum Hinzufügen von 
 Im Assistenten von ReCaption **ReCaption zu Apps2Samsung hinzufügen** drücken (auf einem Fernseher den QR-Code
 mit dem Handy scannen) und das Hinzufügen in Apps2Samsung bestätigen. Oder dieser Link:
 
-👉 [ReCaption zu Apps2Samsung hinzufügen](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption)
+👉 [ReCaption zu Apps2Samsung hinzufügen](https://apps2samsung.com/source?url=https%3A%2F%2Frecaption.pages.dev%2Fd%2Flatest%2Fapps2samsung.json)
 
 Manuell: in Apps2Samsung **⋯ → Add a source** und die Adresse einfügen
-`https://github.com/ReCaptionAS/ReCaption`
+`https://recaption.pages.dev/d/latest/apps2samsung.json`
 
 <a id="instalace"></a>
 ## 4. Installieren
@@ -130,7 +130,7 @@ Lesegerät ist dann ReCaption auf dem Computer ([Windows](pc.md) / [Mac](mac.md)
    WLAN oder Ethernet → Eigenschaften → IPv4-Adresse; Mac: Systemeinstellungen → WLAN → Details → TCP/IP → IP-Adresse).
 2. Am einfachsten: [Apps2Samsung für Computer](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
    (Windows, macOS, Linux) – die Quelle ReCaption wie in Punkt 3 hinzufügen (**⋯ → Add a source** und die Adresse
-   `https://github.com/ReCaptionAS/ReCaption`) und weiter wie in Punkt 4.
+   `https://recaption.pages.dev/d/latest/apps2samsung.json`) und weiter wie in Punkt 4.
 3. Sonst Tizen Studio: [ReCaption-Samsung.wgt](https://recaption.pages.dev/d/latest/ReCaption-Samsung.wgt) herunterladen
    (in ReCaption für Android auch über den Samsung-Assistenten → **Ohne Android-Handy: Computer** → Datei speichern) und
    👉 [Tizen Studio installieren (Samsung)](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html)

@@ -6,9 +6,16 @@ import java.net.URLEncoder
  * Průvodce ReCaptionem pro televizi Samsung přes Apps2Samsung (od 0.97.52, SamsungInstallActivity):
  * aplikace Apps2Samsung (zdarma, Android; https://github.com/Apps2Samsung/Apps2Samsung) sama najde televizi,
  * jedním přihlášením účtem Samsung vyrobí podpis pro tu televizi a nahraje do ní libovolný soubor .wgt.
- * ReCaption jí předá zdroj = naše vydání `latest` na GitHubu, ve kterém je `ReCaption-Samsung.wgt`
- * (přidává ho `.github/workflows/build.yml` z APK). Odkaz `apps2samsung://source?url=…` (a webová podoba na
- * apps2samsung.com, která ho předá aplikaci) umí Apps2Samsung od 3.3.1; sám nic neinstaluje, hráč potvrdí.
+ * ReCaption jí předá zdroj a pak rovnou otevře instalaci ReCaptionu (1. 12. 2026, navrhy/vse-v-aplikaci.md bod 5):
+ *  - zdroj [SOURCE_URL] = „feed“ na recaption.pages.dev (ne GitHub), skládá ho `ReCaption-data/cloudflare/_worker.js`
+ *    z `ReCaption-Samsung.wgt` a `tv-verze.txt` v kanálu `latest` – s id aplikace a verzí, takže Apps2Samsung pozná
+ *    ReCaption nainstalovaný v TV a nabídne Update; feed (ručně Add a source) umí Apps2Samsung od [FEED_FROM],
+ *  - odkazy `apps2samsung://source?url=…` a `apps2samsung://install?app=ReCaption` ([installLink], otevře rovnou
+ *    ReCaption, nic se nehledá) od [LINKS_FROM]; sám nic neinstaluje, hráč potvrdí,
+ *  - Apps2Samsung starší než [FEED_FROM] feed nezná: pak jen ručně dosavadní zdroj na GitHubu [GITHUB_SOURCE_URL]
+ *    (ten se neruší – starší aplikace ReCaption ho dál předávají).
+ * Rozhoduje [plan] podle verze Apps2Samsungu v telefonu. Ověřeno v kódu Apps2Samsungu (Core/Catalog/InstallLink.cs,
+ * UserSources.cs, AddLatestRelease.cs, InstalledAppUpdates.cs), na skutečné TV zatím ne.
  *
  * Kroky se odškrtávají samy, kde to jde (vývojářský režim podle REST API televize a portu SDB 26101 na nalezené
  * TV Samsung, Apps2Samsung v tomto telefonu, ReCaption z TV se ohlásilo), jinak tlačítkem „Hotovo“.
@@ -28,10 +35,28 @@ object SamsungSetup {
     /** Balíček aplikace Apps2Samsung v Androidu. */
     const val INSTALLER_PACKAGE = "nl.madebypatrick.apps2samsung"
 
-    /** Zdroj pro Apps2Samsung: holý odkaz na repozitář (ne `/releases/tag/latest` – tester 24. 11. 2026 dostal
-     *  „use a github repository or release link .wgt or .tpk file", odkaz na stránku vydání appka odmítla;
-     *  Apps2Samsung si v repozitáři sám najde nejnovější vydání s `.wgt`). Na skutečné TV ověřil jen tenhle tvar. */
-    const val SOURCE_URL = "https://github.com/ReCaptionAS/ReCaption"
+    /** Zdroj pro Apps2Samsung (od 1. 12. 2026): feed ve tvaru `third-party-apps.json` na našem webu, žádný GitHub.
+     *  Apps2Samsung ho pozná podle koncovky `.json`; v něm je jeden poskytovatel s vydáním ve tvaru GitHub API
+     *  (`apps2samsung-vydani.json`, .wgt z `recaption.pages.dev/d/latest/`). */
+    const val SOURCE_URL = "https://recaption.pages.dev/d/latest/apps2samsung.json"
+
+    /** Dosavadní zdroj (holý odkaz na repozitář – tester 24. 11. 2026: odkaz na stránku vydání tehdejší Apps2Samsung
+     *  odmítl; tenhle tvar jediný ověřený na skutečné TV). Jen pro Apps2Samsung starší než [FEED_FROM], ručně. */
+    const val GITHUB_SOURCE_URL = "https://github.com/ReCaptionAS/ReCaption"
+
+    /** Id aplikace v TV (`tizen/app/config.xml`) = `app_id` ve vydání pro Apps2Samsung (feed) – podle něj Apps2Samsung
+     *  pozná ReCaption nainstalovaný v TV a nabídne Update. Odkaz install jde podle jména ([CATALOG_NAME]). */
+    const val APP_ID = "ReCaption1.ReCaption"
+
+    /** Apps2Samsung, od kterého jde zdroj = feed .json (ručně ⋯ → Add a source), a od kterého zná odkazy apps2samsung://. */
+    const val FEED_FROM = "3.2.0"
+    const val LINKS_FROM = "3.3.1"
+
+    /**
+     * Pořadí zdrojů: kdo ReCaption přidal dřív (GitHub, revize 1, nebo nic uloženého = 0), ten má při aktualizaci
+     * jednou přidat nový zdroj – GitHub už ReCaption nevydává. Ukládá průvodce po předání zdroje (`Prefs`).
+     */
+    const val SOURCE_REV = 2
 
     /** Název souboru ve vydání (Apps2Samsung bere soubory .wgt). */
     const val WGT_ASSET = "ReCaption-Samsung.wgt"
@@ -39,15 +64,54 @@ object SamsungSetup {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     /** Odkaz, který otevře Apps2Samsung s předvyplněným zdrojem ReCaption. */
-    fun sourceLink(): String = "apps2samsung://source?url=" + enc(SOURCE_URL)
+    fun sourceLink(url: String = SOURCE_URL): String = "apps2samsung://source?url=" + enc(url)
 
     /** Totéž přes web (čtvereček pro telefon; stránka předá odkaz aplikaci, jinak nabídne její stažení). */
-    fun sourceWebLink(): String = "https://apps2samsung.com/source?url=" + enc(SOURCE_URL)
+    fun sourceWebLink(url: String = SOURCE_URL): String = "https://apps2samsung.com/source?url=" + enc(url)
+
+    /**
+     * Co průvodce Apps2Samsungu předá: [url] = zdroj, [links] = odkazy apps2samsung:// tahle verze otevře (jinak jen
+     * ručně ⋯ → Add a source a adresa), [installLink] = po přidání zdroje jde otevřít rovnou instalaci ReCaptionu,
+     * [outdated] = verze Apps2Samsungu je známá a starší než [LINKS_FROM] (průvodce poradí aktualizovat ho).
+     */
+    data class SourcePlan(val url: String, val links: Boolean, val installLink: Boolean, val outdated: Boolean)
+
+    /**
+     * Rozhodnutí podle verze Apps2Samsungu v tomto telefonu ([installerVersion] = versionName, null = neví se:
+     * není tady, průvodce běží v TV/boxu, nebo verze nejde přečíst). Neznámá verze = dnešní Apps2Samsung (stahuje se
+     * nejnovější), odkazy se zkusí a při neúspěchu převezme web apps2samsung.com.
+     */
+    fun plan(installerVersion: String?): SourcePlan {
+        val v = installerVersion?.let { version(it) } ?: return SourcePlan(SOURCE_URL, links = true, installLink = true, outdated = false)
+        return when {
+            compare(v, version(LINKS_FROM)!!) >= 0 -> SourcePlan(SOURCE_URL, links = true, installLink = true, outdated = false)
+            compare(v, version(FEED_FROM)!!) >= 0 -> SourcePlan(SOURCE_URL, links = false, installLink = false, outdated = true)
+            else -> SourcePlan(GITHUB_SOURCE_URL, links = false, installLink = false, outdated = true)
+        }
+    }
+
+    /** Má hráč při aktualizaci nejdřív znovu přidat zdroj? (Zdroj uložený dřív než [SOURCE_REV], tedy GitHub nebo nic.) */
+    fun sourceOutdated(storedRev: Int): Boolean = storedRev < SOURCE_REV
+
+    /** „3.3.3“, „3.3.3-beta“, „v3.4“ → čísla; null = nejde přečíst. */
+    internal fun version(s: String): List<Int>? {
+        val m = Regex("^v?(\\d{1,4}(?:\\.\\d{1,6}){0,3})").find(s.trim()) ?: return null
+        return m.groupValues[1].split('.').map { it.toInt() }
+    }
+
+    private fun compare(a: List<Int>, b: List<Int>): Int {
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val d = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+            if (d != 0) return d
+        }
+        return 0
+    }
 
     /**
      * Jméno ReCaptionu v seznamu Apps2Samsungu. Zdroj z GitHubu bez vlastního jména se v Apps2Samsungu jmenuje podle
-     * repozitáře („ReCaption“, `UserSources.DefaultName`) a odkaz `install?app=` hledá přesnou shodu jména bez ohledu
-     * na velikost písmen (`InstallLink.Resolve`, Apps2Samsung 3.3.1+, #1066).
+     * repozitáře („ReCaption“, `UserSources.DefaultName`), feed na našem webu má `displayName` / `name` „ReCaption“
+     * (`ReCaption-data/cloudflare/_worker.js`). Odkaz `install?app=` hledá nejdřív přesnou shodu jména bez ohledu
+     * na velikost písmen, pak `app_id` (`InstallLink.Resolve`, Apps2Samsung 3.3.1+, #1066) – jméno tak sedí na oba zdroje.
      */
     const val CATALOG_NAME = "ReCaption"
 

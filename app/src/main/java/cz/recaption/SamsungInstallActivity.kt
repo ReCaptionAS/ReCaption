@@ -29,8 +29,10 @@ import cz.recaption.core.TvType
  *  1. vývojářský režim v TV (Host PC IP = adresa telefonu; stav z REST API TV `:8001/api/v2/` – vypnutý, jiná / obrácená
  *     Host PC IP, chybí restart – a odškrtne se, když nalezená TV Samsung otevře port SDB; rozhodování [SamsungSetup.devState]),
  *  2. Apps2Samsung v telefonu (pozná se sám; na TV/boxu čtvereček na naši stránku s pomocí),
- *  3. přidat ReCaption jako zdroj (odkaz `apps2samsung://source?url=…` na vydání `latest` s `ReCaption-Samsung.wgt`),
- *  4. nainstalovat v Apps2Samsungu (napoprvé přihlášení účtem Samsung = podpis),
+ *  3. přidat ReCaption jako zdroj (odkaz `apps2samsung://source?url=…` na feed `recaption.pages.dev/d/latest/apps2samsung.json`,
+ *     pro Apps2Samsung starší než 3.2.0 ručně GitHub – [SamsungSetup.plan] podle verze Apps2Samsungu v telefonu),
+ *  4. nainstalovat v Apps2Samsungu – od 3.3.1 tlačítko otevře rovnou instalaci ReCaptionu (`apps2samsung://install?app=…`),
+ *     nic se nehledá (napoprvé přihlášení účtem Samsung = podpis),
  *  5. hotovo = aplikace z televize se opravdu připojila a ohlásila verzi ([TvSender.lastSeen], [TvCheck]);
  *     pak pošle do televize zkušební větu.
  * Záloha bez telefonu s Androidem (rozbalovací skupina): uložit nepodepsaný .wgt a Tizen Studio v počítači.
@@ -163,6 +165,41 @@ class SamsungInstallActivity : Activity() {
         sender?.let { it.show(t("ss_test_bar")); testSent = true }
     }
 
+    /** Verze Apps2Samsungu v tomto zařízení (versionName, „3.3.3“), null = není nebo nejde přečíst. */
+    private fun installerVersion(): String? = try {
+        @Suppress("DEPRECATION") packageManager.getPackageInfo(SamsungSetup.INSTALLER_PACKAGE, 0).versionName
+    } catch (_: Exception) { null }
+
+    /** Co předat Apps2Samsungu (zdroj, odkazy) – v TV/boxu verze Apps2Samsungu v telefonu není známá. */
+    private fun sourcePlan(): SamsungSetup.SourcePlan = SamsungSetup.plan(if (Prefs.isTv(this)) null else installerVersion())
+
+    /** Zdroj předaný Apps2Samsungu: zapamatovat revizi (aktualizace pak už nový zdroj nenabízí). */
+    private fun sourceGiven(plan: SamsungSetup.SourcePlan) {
+        okSource = true
+        if (plan.url == SamsungSetup.SOURCE_URL) Prefs.setSamsungSourceRev(this, SamsungSetup.SOURCE_REV)
+    }
+
+    /** Otevřít v Apps2Samsungu rovnou ReCaption (Install / Update, od 3.3.1), jinak jen Apps2Samsung jako dřív;
+     *  bez Apps2Samsungu v telefonu web apps2samsung.com (předá odkaz nebo nabídne stažení). */
+    private fun openInstaller(plan: SamsungSetup.SourcePlan) {
+        if (plan.installLink && open(SamsungSetup.installLink())) return
+        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i); return } catch (_: Exception) {} }
+        open(if (plan.installLink) SamsungSetup.installWebLink() else SamsungSetup.sourceWebLink(plan.url))
+    }
+
+    /**
+     * ReCaption přidaný do Apps2Samsungu dřív ze zdroje na GitHubu (ten nové verze nedostává a nenese id aplikace, takže
+     * by ho odkaz install nenašel): věta a tlačítko pro jednorázové přidání nového zdroje do [card]. True = přidáno.
+     */
+    private fun addNewSource(card: LinearLayout, plan: SamsungSetup.SourcePlan): Boolean {
+        if (!plan.links || !SamsungSetup.sourceOutdated(Prefs.samsungSourceRev(this))) return false
+        card.addView(ui.text(t("sa_src_new"), 15f, Theme.WARN), ui.lp(top = 10))
+        card.addView(tagged(ui.button(t("sa_src_btn"), primary = true) {
+            if (open(SamsungSetup.sourceLink(plan.url))) { sourceGiven(plan); render(true) }
+        }, "sssrc"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
+        return true
+    }
+
     /** Apps2Samsung v tomto zařízení? (Android 11+: viditelný díky `<queries>` v manifestu.) */
     private fun installerInstalled(): Boolean = try {
         packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE) != null ||
@@ -222,17 +259,10 @@ class SamsungInstallActivity : Activity() {
         return row
     }
 
-    /** Otevře v Apps2Samsungu rovnou ReCaption (Install / Update); bez odkazu aspoň Apps2Samsung samotný. */
-    private fun openInstaller() {
-        if (open(SamsungSetup.installLink())) return
-        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i); return } catch (_: Exception) {} }
-        open(SamsungSetup.installWebLink())
-    }
-
     /** Spustí Apps2Samsung bez odkazu (když odkaz na ReCaption nenajde – např. zdroj přejmenovaný). */
     private fun launchInstaller() {
         packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i) } catch (_: Exception) {} }
-            ?: open(SamsungSetup.sourceLink())
+            ?: open(SamsungSetup.sourceLink(sourcePlan().url))
     }
 
     /**
@@ -291,8 +321,14 @@ class SamsungInstallActivity : Activity() {
                     NetInfo.homeAddress(this@SamsungInstallActivity)?.let { me ->
                         addView(ui.text(t("sa_upd_ip").replace("%s", me), 15f, Theme.WARN).apply { tag = "ssdm" }, ui.lp(top = 10))
                     }
-                if (!Prefs.isTv(this@SamsungInstallActivity) && installerHere)
-                    addView(tagged(ui.button(t("sa_open_rc"), primary = true) { openInstaller() }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 12))
+                if (!Prefs.isTv(this@SamsungInstallActivity) && installerHere) {
+                    val plan = sourcePlan()
+                    // kdo měl zdroj z GitHubu, přidá jednou nový zdroj z našeho webu
+                    val novy = addNewSource(this, plan)
+                    addView(tagged(ui.button(t(if (plan.installLink) "sa_open_rc" else "sa_open"), primary = !novy) {
+                        openInstaller(plan)
+                    }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 12))
+                }
                 if (Prefs.isTv(this@SamsungInstallActivity))
                     addView(qrRow(SamsungSetup.installWebLink(), t("sa_open_rc")), ui.lp(top = 12))
                 addErrors(this)
@@ -304,7 +340,8 @@ class SamsungInstallActivity : Activity() {
         }
         add(tagged(ui.button(t("wz_back")) { finish() }, "ssback"), if (done) 22 else 10)
         val target = focused?.let { content.findViewWithTag<View>(it) }
-            ?: content.findViewWithTag<View>(if (done) "ssback" else "ssact") ?: content.findViewWithTag<View>("sslater")
+            ?: content.findViewWithTag<View>(if (done) "ssback" else "sssrc") ?: content.findViewWithTag<View>("ssact")
+            ?: content.findViewWithTag<View>("sslater")
         ui.restoringFocus()
         target?.requestFocus()
     }
@@ -398,28 +435,38 @@ class SamsungInstallActivity : Activity() {
                         if (tv) defaultFocus = "ssok"
                     }
                     SamsungSetup.Step.SOURCE -> {
+                        val plan = sourcePlan()
+                        // starý Apps2Samsung (verze z telefonu): odkazy nezná, poradit aktualizaci nebo ruční přidání
+                        if (plan.outdated) installerVersion()?.let { v ->
+                            addView(ui.text(t("sa_a2s_old").replace("%s", v), 15f, Theme.WARN, bold = true), ui.lp(top = 4))
+                        }
                         addView(ui.text(t("sa_src_how"), 15f, Theme.TEXT), ui.lp(top = 4))
-                        addView(ui.text(SamsungSetup.SOURCE_URL, 14f, Theme.ACCENT), ui.lp(top = 4))
+                        addView(ui.text(plan.url, 14f, Theme.ACCENT), ui.lp(top = 4))
                         addView(ui.text(t("sa_src_dup"), 14f, Theme.MUTED), ui.lp(top = 4))
-                        if (tv) addView(qrRow(SamsungSetup.sourceWebLink(), t("sa_src_btn")), ui.lp(top = 10))
+                        if (tv) addView(qrRow(SamsungSetup.sourceWebLink(plan.url), t("sa_src_btn")), ui.lp(top = 10))
                         else {
                             addView(tagged(ui.button(t("sa_src_btn"), primary = true) {
                                 // Apps2Samsung 3.3.1+ přijme odkaz rovnou; jinak web, který ho předá nebo nabídne stažení
-                                if (!open(SamsungSetup.sourceLink())) open(SamsungSetup.sourceWebLink())
-                                okSource = true
+                                if (!plan.links || !open(SamsungSetup.sourceLink(plan.url))) open(SamsungSetup.sourceWebLink(plan.url))
+                                sourceGiven(plan)
                             }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
                             defaultFocus = "ssact"
                         }
-                        addView(tagged(ui.smallButton(t("sa_done")) { okSource = true; render() }, "ssok"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
+                        addView(tagged(ui.smallButton(t("sa_done")) { sourceGiven(plan); render() }, "ssok"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
                         if (tv) defaultFocus = "ssok"
                     }
                     SamsungSetup.Step.INSTALL -> {
                         addView(ui.text(t(if (update) "sa_update_how" else "sa_install_how"), 15f, Theme.TEXT), ui.lp(top = 4))
                         if (!tv) {
+                            val plan = sourcePlan()
+                            // aktualizace starší aplikace v TV přeskočí krok zdroje – kdo měl zdroj z GitHubu, přidá nový tady
+                            val novy = update && installerHere && addNewSource(this, plan)
                             // odkaz install?app= otevře v Apps2Samsungu rovnou kartu ReCaptionu (3.3.1+, #1066)
-                            addView(tagged(ui.button(t("sa_open_rc"), primary = true) { openInstaller() }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
-                            if (installerHere) addView(tagged(ui.smallButton(t("sa_open")) { launchInstaller() }, "ssopen"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 8))
-                            defaultFocus = "ssact"
+                            addView(tagged(ui.button(t(if (plan.installLink) "sa_open_rc" else "sa_open"), primary = !novy) { openInstaller(plan) },
+                                "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
+                            if (installerHere && plan.installLink)
+                                addView(tagged(ui.smallButton(t("sa_open")) { launchInstaller() }, "ssopen"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 8))
+                            defaultFocus = if (novy) "sssrc" else "ssact"
                         } else addView(qrRow(SamsungSetup.installWebLink(), t("sa_open_rc")), ui.lp(top = 10))
                         addView(ui.progress(null), ui.lp(h = ui.dp(8), top = 10))
                         // kde se hráč zasekl: síť → TV → vývojářský režim (jen v telefonu)
