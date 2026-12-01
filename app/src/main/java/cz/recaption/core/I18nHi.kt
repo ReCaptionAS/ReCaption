@@ -1045,6 +1045,11 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "zk_s_soubeh" to "सब एक साथ जैसे गेम में",
     "zk_s_pruh" to "चित्र पर पट्टी",
     "zk_s_sit" to "नेटवर्क और सर्वर",
+    "zk_sum" to "डिवाइस क्या कर सकता है",
+    "zk_sum_cores" to "%1 कोर · %2 GB RAM",
+    "zk_sum_load" to "लोड %s ms",
+    "zk_sum_match" to "मेल %s %",
+    "zk_sum_read" to "पढ़ा गया",
     // ruční povolení pruhu (core/I18nAtv.kt)
     "a11y_man_title" to "पट्टी की अनुमति मैन्युअल रूप से दें",
     "a11y_man_text" to "सेटिंग → सुलभता (Accessibility) → %s → चालू करें।",

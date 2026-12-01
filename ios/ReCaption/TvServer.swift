@@ -211,6 +211,10 @@ final class TvServer {
                 _ = VzhledNastaveni.zTv(text)
                 self.rozesli(VzhledNastaveni.zprava())
             } else if meta?.opcode == .text, let data, let text = String(data: data, encoding: .utf8),
+               let radek = TvZpravy.schopnosti(text) {
+                // zkouška schopností TV (aplikace v TV 1.6.18) – jeden řádek do záznamu pro hlášení
+                Zaznam.pis(radek)
+            } else if meta?.opcode == .text, let data, let text = String(data: data, encoding: .utf8),
                let o = TvZpravy.ohlaseni(text) {
                 self.ohlaseni[ObjectIdentifier(c)] = o
                 Zaznam.pis("TV|ohlášení \(o.nazev) \(o.platforma ?? "") \(o.verze ?? "")")

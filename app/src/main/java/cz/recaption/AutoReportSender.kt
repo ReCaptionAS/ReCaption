@@ -5,6 +5,7 @@ import android.os.Build
 import cz.recaption.core.AutoReport
 import cz.recaption.core.DiagLog
 import cz.recaption.core.ReportUpload
+import cz.recaption.core.TvSchop
 import cz.recaption.core.TvSender
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -84,7 +85,7 @@ object AutoReportSender {
             crash,
             events.takeLast(400),
             names,
-        ) + AutoReport.beforeSection(before, crashClock.orEmpty())
+        ) + AutoReport.beforeSection(before, crashClock.orEmpty()) + AutoReport.tvSchopSection(cz.recaption.core.TvSchop.read())
     }
 
     private fun send(ctx: Context, reason: String, crash: String?, crashClock: String?) {
@@ -114,6 +115,24 @@ object AutoReportSender {
         }
         return out.toByteArray()
     }
+
+    /**
+     * Zkouška TV / Zkouška zařízení (aplikace v TV 1.6.18, Android TV): hráč zmáčkl Poslat → hned malé hlášení s řádkem
+     * `TVSCHOP|…` (důvod [TvSchop.REASON]; bez limitů automatických hlášení – ty hlídají chyby, tohle je výslovná žádost).
+     * [details] = čitelný výpis pod řádkem. Vrací kód hlášení, nebo null. Volat mimo hlavní vlákno.
+     */
+    fun sendCheck(c: Context, line: String, details: String = ""): String? = try {
+        val ctx = c.applicationContext
+        val cfg = ReportUpload.config(get(ReportUpload.CONFIG_URL))
+        if (cfg == null) null else {
+            val text = ("Zkouška schopností (" + TvSchop.REASON + ")\n" + AutoReport.tvSchopSection(line) +
+                (if (details.isNotBlank()) "\n" + AutoReport.scrub(details, emptyList()).take(4000) + "\n" else "")).toByteArray(Charsets.UTF_8)
+            val zip = pack(text, info(ctx, TvSchop.REASON).toByteArray(Charsets.UTF_8))
+            if (zip.size.toLong() > cfg.maxBytes) null
+            else upload(ctx, cfg, zip, TvSchop.REASON, tvInfo = listOfNotNull(TvSchop.value(line, "platforma"), TvSchop.value(line, "aplikace")).joinToString(" "))
+                ?.also { DiagLog.add("AUTOSEND|${TvSchop.REASON}|ok") }
+        }
+    } catch (_: Throwable) { null }
 
     /** `info.json`: jen to, co je v hlášení nahoře (verze, systém, model zařízení, typ TV), navíc `auto`/`duvod`. */
     private fun info(c: Context, reason: String): String = ReportUpload.infoJson(listOf(
@@ -148,7 +167,7 @@ object AutoReportSender {
     }
 
     /** Odeslat; vrátí kód hlášení ze serveru, nebo null. */
-    private fun upload(c: Context, cfg: ReportUpload.Config, zip: ByteArray, reason: String): String? {
+    private fun upload(c: Context, cfg: ReportUpload.Config, zip: ByteArray, reason: String, tvInfo: String? = null): String? {
         val h = URL(cfg.uploadUrl).openConnection() as HttpURLConnection
         return try {
             h.requestMethod = "POST"
@@ -166,6 +185,8 @@ object AutoReportSender {
             // jen model zařízení a typ TV (ne model TV ani hra) – stejné údaje jako v hlášení
             headerSafe(Build.MANUFACTURER + " " + Build.MODEL)?.let { h.setRequestProperty(ReportUpload.HEADER_DEVICE, it) }
             headerSafe(Prefs.tvType(c).key)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_TYPE, it) }
+            // Zkouška TV: platforma a verze aplikace v TV (sloupec TV na /hlaseni, filtr v ci/tv-schopnosti.py)
+            headerSafe(tvInfo)?.let { h.setRequestProperty(ReportUpload.HEADER_TV_INFO, it) }
             h.outputStream.use { it.write(zip) }
             val status = h.responseCode
             if (status != 200 && status != 201) null

@@ -10,11 +10,16 @@
  * Adresa se bere jen z odesílatele zprávy (nejde podvrhnout jinou) a jen z domácí sítě. Služba běží, jen dokud
  * má aplikace odběr otevřený (zavřená aplikace = služba zavře port a skončí).
  *
+ * Od 1.6.18 ještě Zkouška TV (obrazovka z Nápovědy, nic se nespouští samo): „schopnosti“ (verze Node, procesor, paměť,
+ * jestli jde otevřít UDP) a „odeslat“ (hlášení s výsledkem do schránky ReCaptionu, jen na její adresu).
+ *
  * Schválně postaru (ES5, bez Buffer.from) – starší TV mají starý Node.
  */
 'use strict';
 var Service = require('webos-service');
 var dgram = require('dgram');
+var os = require('os');
+var https = require('https');
 
 var PORT = 8788;
 var PREFIX = 'RECAPTION1 TELEFON ';
@@ -101,4 +106,56 @@ service.register('poslouchej', function (zprava) {
   delete odberatele[zprava.uniqueToken];
   for (k in odberatele) { if (Object.prototype.hasOwnProperty.call(odberatele, k)) { zbyva = true; } }
   if (!zbyva) { zastav(); }
+});
+
+// Zkouška TV (od aplikace v TV 1.6.18): verze Node, procesor, paměť, WebAssembly a jestli jde otevřít
+// UDP soket (otevřít na volném portu a hned zavřít, nic se neposílá ani nepřijímá). Odpověď nejpozději do 2 s.
+service.register('schopnosti', function (zprava) {
+  var o = { returnValue: true, node: String(process.version || '?'), arch: String(process.arch || '?'), udp: 'ne' };
+  var hotovo = false, s = null;
+  function odpovez(udp) {
+    if (hotovo) { return; }
+    hotovo = true;
+    o.udp = udp;
+    if (s) { try { s.close(); } catch (e) { /* už zavřený */ } }
+    zprava.respond(o);
+  }
+  try { o.jader = os.cpus().length; } catch (e) { o.jader = '?'; }
+  try { o.pametMB = Math.round(os.totalmem() / 1048576); } catch (e) { o.pametMB = '?'; }
+  o.wasm = typeof WebAssembly === 'object' ? 'ano' : 'ne';
+  try {
+    s = dgram.createSocket('udp4');
+    s.on('error', function () { odpovez('ne'); });
+    s.bind(0, function () { odpovez('ano'); });
+  } catch (e) { odpovez('ne'); }
+  setTimeout(function () { odpovez('bez odpovědi'); }, 2000);
+});
+
+// Zkouška TV (od aplikace v TV 1.6.18): hlášení s výsledkem do schránky ReCaptionu, když telefon není připojený
+// (stránka z file:// narazí na CORS, Node ne). Jen POST na adresu schránky (SCHRANKA), nejvýš 256 kB, odpověď do 20 s.
+var SCHRANKA = 'https://recaption-hlaseni.recaption.workers.dev/v1/nahrat';
+service.register('odeslat', function (zprava) {
+  var p = zprava.payload || {}, hotovo = false, telo, h = {}, k, poz;
+  function odpovez(o) { if (!hotovo) { hotovo = true; zprava.respond(o); } }
+  if (p.url !== SCHRANKA || typeof p.data !== 'string' || p.data.length > 350000) {
+    odpovez({ returnValue: false, errorText: 'nepovolené' });
+    return;
+  }
+  try { telo = Buffer.from(p.data, 'base64'); } catch (e) { telo = new Buffer(p.data, 'base64'); }
+  for (k in (p.hlavicky || {})) {
+    if (Object.prototype.hasOwnProperty.call(p.hlavicky, k) && /^x-recaption-[a-z]+$/.test(k)) { h[k] = String(p.hlavicky[k]).substring(0, 80); }
+  }
+  h['content-type'] = 'application/zip';
+  h['content-length'] = telo.length;
+  try {
+    poz = https.request({ method: 'POST', hostname: 'recaption-hlaseni.recaption.workers.dev', path: '/v1/nahrat', headers: h }, function (r) {
+      var kusy = '';
+      r.setEncoding('utf8');
+      r.on('data', function (d) { if (kusy.length < 4000) { kusy += d; } });
+      r.on('end', function () { odpovez({ returnValue: true, status: r.statusCode, telo: kusy }); });
+    });
+    poz.on('error', function (e) { odpovez({ returnValue: false, errorText: String((e && e.code) || e) }); });
+    poz.end(telo);
+  } catch (e) { odpovez({ returnValue: false, errorText: String(e) }); }
+  setTimeout(function () { try { if (poz) { poz.abort(); } } catch (e) { /* nic */ } odpovez({ returnValue: false, errorText: 'bez odpovědi' }); }, 20000);
 });

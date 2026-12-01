@@ -56,6 +56,8 @@ class DeviceCheckRunner(
     companion object {
         /** Věta vzorku videa i připraveného obrázku (DemoGame – ukázková hra ji má taky). */
         const val SENTENCE = "Get on your horse, we ride at dawn."
+        /** Co čtení textu naposledy přečetlo (souhrn schopností na konci zkoušky, od 1.6.18). */
+        @Volatile var lastOcrText = ""
         private const val W = 1280
         private const val H = 720
         private const val AVC = "video/avc"
@@ -282,6 +284,7 @@ class DeviceCheckRunner(
                 } ?: return Result(Step.OCR, Outcome.FAIL, -1, "čtení visí > ${OCR_TIMEOUT_MS * 2 / 1000} s")
                 times += SystemClock.uptimeMillis() - t0
                 best = maxOf(best, DeviceCheck.match(SENTENCE, text))
+                lastOcrText = text.replace('\n', ' ').trim().take(120)
             }
             return Result(Step.OCR, if (best >= DeviceCheck.MATCH_OK) Outcome.OK else Outcome.FAIL, -1,
                 "$best % · ${times.joinToString(" / ") { "$it ms" }}")

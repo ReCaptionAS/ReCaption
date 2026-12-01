@@ -3773,8 +3773,11 @@ class MainActivity : Activity() {
         add(tagged(ui.settingRow(t("snd_btn"), "›") { ReportSender.open(this, ui) }
             .also { v -> ReportSender.holdImportant(v) { ReportSender.open(this, ui, important = true) } }, "rsend"), 12)
         add(tagged(ui.settingRow(t("snap_row"), "›") { SnapSaver.open(this) }, "snapsave"), 8)
-        // zkouška zařízení: části aplikace jedna po druhé, pád v kroku se pozná při dalším otevření (DeviceCheckActivity)
-        add(tagged(ui.settingRow(t("zk_row"), "›") { startActivity(Intent(this, DeviceCheckActivity::class.java)) }, "devcheck"), 8)
+        // zkouška zařízení: části aplikace jedna po druhé, pád v kroku se pozná při dalším otevření (DeviceCheckActivity).
+        // Od 1.6.18 aplikace v TV (Adam 1. 12. 2026) jen na TV (varianta box nebo zařízení v režimu TV) – v telefonu nic neříká;
+        // otevření po pádu během zkoušky (crashPending v onCreate) zůstává všude
+        if (NetInfo.isBoxFlavor() || NetInfo.isTvDevice(this))
+            add(tagged(ui.settingRow(t("zk_row"), "›") { startActivity(Intent(this, DeviceCheckActivity::class.java)) }, "devcheck"), 8)
         // destruktivní akce úplně naposled v celé skupině (přání majitele 25. 11. 2026)
         snapDeleteRow()
         closeNests()

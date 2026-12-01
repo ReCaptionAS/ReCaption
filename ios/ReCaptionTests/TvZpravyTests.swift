@@ -22,6 +22,15 @@ final class TvZpravyTests: XCTestCase {
         XCTAssertEqual(o?["text"] as? String, "Řekl: \"Jdeme!\"\nNina: Ok")
     }
 
+    func testSchopnostiTv() {
+        // stejný řádek jako Android (core/TvSchop.kt, TvSchopTest); adresa se skryje, cizí klíč se nevezme
+        let r = TvZpravy.schopnosti("{\"typ\":\"schopnosti\",\"udaje\":{\"platforma\":\"webos\",\"tv\":\"OLED55B7\",\"jader\":4,\"wasm\":\"ne\",\"node\":\"v8.12.0 10.0.0.5\",\"heslo\":\"x\",\"js\":1234.0}}")
+        XCTAssertEqual(r, "TVSCHOP|platforma=webos|tv=OLED55B7|jader=4|wasm=ne|js=1234|node=v8.12.0 •••")
+        XCTAssertNil(TvZpravy.schopnosti("{\"typ\":\"zaznam\",\"radky\":[\"a\"]}"))
+        // starší cesta: ohlášení zkoušku schopností nebere
+        XCTAssertNil(TvZpravy.ohlaseni("{\"typ\":\"schopnosti\",\"udaje\":{}}"))
+    }
+
     func testOhlaseniTv() {
         let o = TvZpravy.ohlaseni("{\"typ\":\"pripojeno\",\"televize\":\"LG OLED55B7\",\"aplikace\":\"ReCaption\",\"platforma\":\"webos\",\"verze\":\"1.5.38\",\"hdmi\":1}")
         XCTAssertEqual(o, TvZpravy.Ohlaseni(televize: "LG OLED55B7", platforma: "webos", verze: "1.5.38"))

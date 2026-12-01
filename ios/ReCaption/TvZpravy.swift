@@ -74,6 +74,39 @@ enum TvZpravy {
                         verze: obj["verze"] as? String)
     }
 
+    /// Zkouška TV (aplikace v TV 1.6.18): `{"typ":"schopnosti","poslat":true,"udaje":{…}}` → řádek `TVSCHOP|klíč=hodnota|…`
+    /// do záznamu (stejné klíče a čištění jako `core/TvSchop.kt` na Androidu). Jiná zpráva = nil. iPhone výsledek sám
+    /// neodesílá ani nevrací kód – TV po 15 s bez odpovědi pošle hlášení sama.
+    static let schopnostiKlice = ["zdroj", "platforma", "tv", "system", "aplikace", "chromium", "jader", "pamet", "wasm", "simd", "vlakna",
+        "vd264", "vd265", "mse264", "mse265", "js", "sluzba", "node", "arch", "jaderSluzba", "pametSluzba", "wasmSluzba",
+        "udp", "dek", "dekMs", "ocr", "ocrNacteniMs", "ocrMs", "ocrShoda", "stazeniKB", "stazeniMs", "ms", "konec"]
+
+    static func schopnosti(_ text: String) -> String? {
+        guard text.count <= 16 * 1024, text.contains("\"schopnosti\""),
+              let data = text.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              obj["typ"] as? String == "schopnosti",
+              let u = obj["udaje"] as? [String: Any] else { return nil }
+        let casti: [String] = schopnostiKlice.compactMap { k in
+            guard let v = u[k] else { return nil }
+            var s: String
+            if let n = v as? NSNumber {
+                s = CFGetTypeID(n) == CFBooleanGetTypeID() ? (n.boolValue ? "ano" : "ne")
+                    : (n.doubleValue == n.doubleValue.rounded() && abs(n.doubleValue) < 1e15 ? String(n.int64Value) : n.stringValue)
+            } else if let t = v as? String { s = t } else { return nil }
+            if k != "aplikace" {   // verze aplikace („1.4.3.6“) vypadá jako adresa
+                s = s.replacingOccurrences(of: #"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"#, with: "•••", options: .regularExpression)
+            }
+            s = String(s.unicodeScalars.map { c in
+                CharacterSet.letters.contains(c) || CharacterSet.decimalDigits.contains(c) || " ._()/+:,?–-•".unicodeScalars.contains(c) ? Character(c) : " "
+            })
+            s = s.split(separator: " ").joined(separator: " ")
+            s = String(s.prefix(k == "tv" || k == "system" ? 60 : 40)).trimmingCharacters(in: .whitespaces)
+            return s.isEmpty ? nil : "\(k)=\(s)"
+        }
+        return casti.isEmpty ? nil : "TVSCHOP|" + casti.joined(separator: "|")
+    }
+
     /// Titulky patří jen do domácí sítě (jako `PhoneLogin.isHomeAddress` + loopback na Androidu).
     static func jeDomaci(_ adresa: String) -> Bool {
         var a = adresa
