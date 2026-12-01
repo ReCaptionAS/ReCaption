@@ -3521,7 +3521,7 @@ class MainActivity : Activity() {
         replies().takeIf { it.isNotEmpty() }?.let { list ->
             add(tagged(ui.settingRow(t("dr_list"), list.size.toString()) { chooseReply(list) }, "sreplies"), 8)
         }
-        // licence a zdrojový kód (AGPL-3.0 §5d – chiaki-ng a další, 26. 11. 2026)
+        // licence a zdrojový kód (AGPL-3.0 §5d, 26. 11. 2026)
         add(tagged(ui.settingRow(t("lic_row"), "›") { openLicence() }, "licence"), 8)
         // od 1.0.05 (přání majitele: „jak můžu aplikaci zavřít? Zavřít všechny na Samsungu ji nechává otevřenou“) – telefon;
         // od 1.4-rc11 vždy (majitel řádek neviděl – schovával se při běžícím překladu): překlad se nejdřív zastaví
