@@ -15,7 +15,7 @@
   'use strict';
 
   // Zavolá službu televize. Odpověď (nebo chybu) vrátí vždy přesně jednou.
-  function sluzba(adresa, parametry, hotovo) {
+  function sluzba(adresa, parametry, hotovo, limit) {
     var Most = window.WebOSServiceBridge || window.PalmServiceBridge;
     var vyrizeno = false;
     function konec(odpoved) {
@@ -38,7 +38,7 @@
     } catch (e) {
       konec({ returnValue: false, errorText: String(e && e.message || e) });
     }
-    setTimeout(function () { konec({ returnValue: false, errorText: 'bez odpovědi' }); }, 5000);
+    setTimeout(function () { konec({ returnValue: false, errorText: 'bez odpovědi' }); }, limit || 5000);
   }
 
   // Spořič obrazovky (od 1.5.44, přání majitele – testerovi LG pouštěla spořič přes hru, protože se ovladačem nic
@@ -76,7 +76,7 @@
 
   window.ReCaptionTv = {
     platforma: 'webos',
-    verze: '1.6.17',
+    verze: '1.6.18',
     // Zvláštní balíček pro obchod LG (úloha :app:lgObchod) tu má true: bez čtverečku Podpořit.
     // V repu a v běžných vydáních (APK, tv.yml, nahrání z telefonu) vždy false. Neměnit ručně.
     obchod: false,
@@ -168,6 +168,18 @@
         };
         most.call('luna://cz.recaption.tv.sluzba/poslouchej', JSON.stringify({ subscribe: true }));
       } catch (e) { fn({ returnValue: false, errorText: String(e) }); }
+    },
+
+    // Zkouška TV (od 1.6.18): služba na pozadí vrátí verzi Node, procesor, paměť a jestli jde otevřít
+    // UDP (jen otevřít a zavřít, nic se neposílá). hotovo(odpověď služby) nejpozději do 3 s.
+    schopnostiSluzby: function (hotovo) {
+      sluzba('luna://cz.recaption.tv.sluzba/schopnosti', {}, hotovo, 3000);
+    },
+
+    // Zkouška TV (od 1.6.18): hlášení do schránky službou (Node nemá omezení CORS jako stránka z file://).
+    // data = ZIP v base64; hotovo({returnValue, status, telo}) nejpozději do 25 s. Služba pošle jen na adresu schránky.
+    odeslatSluzbou: function (adresa, data, hlavicky, hotovo) {
+      sluzba('luna://cz.recaption.tv.sluzba/odeslat', { url: adresa, data: data, hlavicky: hlavicky }, hotovo, 25000);
     },
 
     jeZpet: function (klavesa) { return klavesa === 461 || klavesa === 27 || klavesa === 8; },

@@ -6,7 +6,9 @@
       "name": "cz.recaption.tv.sluzba",
       "description": "Přijme od telefonu zprávu „tady je telefon“ a předá jeho adresu aplikaci v TV",
       "commands": [
-        { "name": "poslouchej", "description": "Odběr adres telefonu (subscribe: true)", "public": true }
+        { "name": "poslouchej", "description": "Odběr adres telefonu (subscribe: true)", "public": true },
+        { "name": "schopnosti", "description": "Zkouška TV: verze Node, procesor, paměť, UDP", "public": true },
+        { "name": "odeslat", "description": "Zkouška TV: hlášení s výsledkem do schránky ReCaptionu (jen tam)", "public": true }
       ]
     }
   ]

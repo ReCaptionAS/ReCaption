@@ -38,8 +38,8 @@ html, body {
 html.s-hra, body.s-hra { background: transparent; }
 
 .strana { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; box-sizing: border-box; }
-body.s-domu #domu, body.s-hra #hra, body.s-ukazka #ukazka, body.s-napoveda #napoveda, body.s-licence #licence { display: block; }
-#domu, #napoveda, #licence { padding: 90px 140px 0 140px; }
+body.s-domu #domu, body.s-hra #hra, body.s-ukazka #ukazka, body.s-napoveda #napoveda, body.s-licence #licence, body.s-zkouska #zkouska { display: block; }
+#domu, #napoveda, #licence, #zkouska { padding: 90px 140px 0 140px; }
 .hlavicka { display: flex; align-items: baseline; margin-bottom: 60px; }
 .hlavicka .znacka { font-size: 64px; letter-spacing: 3px; text-transform: none; }
 .podnadpis { margin-left: 30px; font-size: 34px; color: #8C887F; }
@@ -525,6 +525,25 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 /* příspěvek v síti: @účet vlevo jako ve hře, text na kartě */
 #telefon.sek-sit .tel-nadpis { text-align: left; border-bottom: 0; }
 #telefon.sek-sit .tel-s:not(.tel-d-stitek) { background: rgba(255, 255, 255, 0.18); border-radius: 8px; padding: 0.3em 0.5em; }
+
+/* Zkouška TV v nápovědě (od 1.6.18) vlevo od Licence */
+#np-zkouska {
+  position: absolute;
+  right: 910px;
+  top: 30px;
+  width: 260px;
+  height: 90px;
+  margin: 0;
+  line-height: 90px;
+  font-size: 34px;
+}
+
+/* Zkouška TV (od 1.6.18): popis, Změřit / Poslat, stav a výsledky po řádcích */
+#zkouska .zk-popis { width: 1500px; margin: 10px 0 20px 0; font-size: 28px; line-height: 1.4; color: #B9B5AC; }
+#zkouska .rada { margin-bottom: 10px; }
+#zkouska .tl.sede { opacity: 0.45; }
+#zk-stav { margin: 14px 0 10px 0; font-size: 34px; color: #F2C14E; }
+#zk-vysledky .zk-radek { width: 1640px; font-size: 27px; line-height: 1.42; color: #E9E6DF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Licence v nápovědě (od 1.6.3) vlevo od Ukázky */
 #np-licence {

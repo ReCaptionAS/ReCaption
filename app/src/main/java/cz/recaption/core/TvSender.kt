@@ -38,6 +38,8 @@ import java.util.concurrent.Executors
  * `{"typ":"zaznam","radky":["…"]}` (po připojení a pak po dávkách) – ukládá ho [TvLog].
  * Od 0.89 Android posílá `{"typ":"nastaveni",…}` a televize (od 1.4.0) smí poslat `{"typ":"zmen",…}` –
  * pár voleb vzhledu z ovladače, viz [TvSettings].
+ * Od aplikace v TV 1.6.18 Zkouška TV pošle `{"typ":"schopnosti","poslat":true,"udaje":{…}}` – co umí ([TvSchop]);
+ * telefon výsledek odešle do hlášení a vrátí `{"typ":"schopnostiKod","kod":"…"}`.
  * Ostatní zprávy od televize (`hotovo`) se jen přečtou a zahodí.
  * Bez Androidu, aby šlo vyzkoušet v unit testech.
  */
@@ -661,6 +663,17 @@ class TvSender(private val log: (String) -> Unit = {}) {
                 }
                 // záznam událostí z televize (od verze 1.2.0) – do souboru pro hlášení
                 TvLog.parse(msg)?.let { TvLog.add(it) }
+                // Zkouška TV (od aplikace v TV 1.6.18) – řádek TVSCHOP|… do hlášení; Poslat = hned odeslat a vrátit TV kód
+                TvSchop.parse(msg)?.let { line ->
+                    log("schopnosti")
+                    TvSchop.add(line)
+                    val send = TvSchop.onSend
+                    if (send != null && TvSchop.wantsSend(msg)) {
+                        try {
+                            send(line) { code -> val b = frame(TvSchop.codeMessage(code)); try { sendQueue?.execute { write(c, b) } } catch (_: Throwable) {} }
+                        } catch (_: Throwable) {}
+                    }
+                }
                 // změna vzhledu z ovladače televize (od aplikace v televizi 1.4.0) – jen povolené volby a hodnoty
                 TvSettings.parse(msg)?.let { ch ->
                     log("tv change ${ch.javaClass.simpleName}")

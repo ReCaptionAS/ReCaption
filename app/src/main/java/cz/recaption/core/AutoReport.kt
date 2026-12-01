@@ -180,6 +180,15 @@ object AutoReport {
     fun beforeSection(lines: List<String>, crashClock: String): String =
         if (lines.isEmpty()) "" else "\n=== před pádem (do $crashClock) ===\n" + lines.joinToString("") { it + "\n" }
 
+    /**
+     * Schopnosti televize (řádky `TVSCHOP|…` ze zkoušky v aplikaci v TV 1.6.18, viz TvSchop) – model a čísla, nic osobního;
+     * model TV se tu neskrývá (jinak by rozbor po modelech nešel), adresy ano. Jen řádky TVSCHOP, nejvýš 5. Prázdné = nic.
+     */
+    fun tvSchopSection(lines: String): String {
+        val l = lines.lines().filter { it.startsWith("TVSCHOP|") }.takeLast(5).map { scrub(it, emptyList()).take(600) }
+        return if (l.isEmpty()) "" else "\n=== schopnosti televize ===\n" + l.joinToString("") { it + "\n" }
+    }
+
     /** Poslední dekodér videa zmíněný v záznamu (`dec=` / `decoder=` v řádcích VIDEO, LINK, START), nebo null. */
     fun lastDecoder(lines: List<String>): String? = lines.asReversed().firstNotNullOfOrNull { l ->
         DECODER.find(l)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() && it != "?" && it != "null" }

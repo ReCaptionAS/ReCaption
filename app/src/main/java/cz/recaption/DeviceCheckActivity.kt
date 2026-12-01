@@ -19,6 +19,7 @@ import cz.recaption.core.DeviceCheck.Step
 import cz.recaption.core.I18n
 import cz.recaption.core.Lang
 import cz.recaption.core.Redact
+import cz.recaption.core.TvSchop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -168,6 +169,8 @@ class DeviceCheckActivity : Activity() {
             }
             DeviceCheckRunner.Files.append(this@DeviceCheckActivity, DeviceCheck.endLine())
             current = null; finished = true
+            // souhrn schopností jako ze Zkoušky TV LG / Samsung (řádek TVSCHOP do záznamu a hlášení, od 1.6.18)
+            capabilityLine()?.let { TvSchop.add(it) }
             render()
         }
     }
@@ -198,12 +201,52 @@ class DeviceCheckActivity : Activity() {
         cont.invokeOnCancellation { try { d?.dismiss() } catch (_: Throwable) {} }
     }
 
+    /** Paměť zařízení v GB (zaokrouhleno), nebo null. */
+    private fun ramGb(): Long? = try {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(mi)
+        if (mi.totalMem > 0) (mi.totalMem + 536_870_912L) / 1_073_741_824L else null
+    } catch (_: Throwable) { null }
+
+    /**
+     * Řádek TVSCHOP ze zkoušky (od 1.6.18, Adam 1. 12. 2026): stejné klíče jako Zkouška TV v aplikaci pro TV LG / Samsung,
+     * zdroj „androidtv“ (v telefonu po pádu „android“), ať jde všechno porovnat v jedné tabulce (ci/tv-schopnosti.py).
+     */
+    private fun capabilityLine(): String? = if (results.isEmpty()) null else TvSchop.fromDeviceCheck(results.values, mapOf(
+        "zdroj" to if (NetInfo.isBoxFlavor() || NetInfo.isTvDevice(this)) "androidtv" else "android",
+        "platforma" to "android",
+        "tv" to "${Build.MANUFACTURER} ${Build.MODEL}",
+        "system" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+        "aplikace" to BuildInfo.VERSION.removePrefix("verze "),
+        "jader" to Runtime.getRuntime().availableProcessors(),
+        "pamet" to ramGb(),
+    ))
+
+    /** Souhrn nahoře po zkoušce: zařízení, procesor, rozbalení obrázku, čtení textu a co se přečetlo. */
+    private fun summary() {
+        val line = capabilityLine() ?: return
+        fun v(k: String) = TvSchop.value(line, k)
+        head.addView(ui.text(t("zk_sum"), 17f, Theme.TEXT, bold = true), ui.lp(top = 10))
+        val rows = mutableListOf<Pair<String, String>>()
+        rows += t("zk_s_zarizeni") to listOfNotNull(v("tv"), v("system"),
+            t("zk_sum_cores").replace("%1", v("jader") ?: "?").replace("%2", v("pamet") ?: "?")).joinToString(" · ")
+        v("dek")?.let { d -> rows += t("zk_s_h264") to (if (d == "mediacodec") "MediaCodec" else "✗") + (v("dekMs")?.let { " · $it ms" } ?: "") }
+        v("ocr")?.let { o ->
+            rows += t("zk_s_cteni") to listOfNotNull(if (o == "mlkit") "ML Kit" else "✗", v("ocrMs")?.let { "$it ms" },
+                v("ocrNacteniMs")?.let { t("zk_sum_load").replace("%s", it) }, v("ocrShoda")?.let { t("zk_sum_match").replace("%s", it) }).joinToString(" · ")
+        }
+        DeviceCheckRunner.lastOcrText.takeIf { it.isNotBlank() && v("ocr") != null }?.let { rows += t("zk_sum_read") to "„$it“" }
+        for ((k, value) in rows) head.addView(ui.text("$k · $value", 14f, Theme.MUTED), ui.lp(top = 2))
+    }
+
     /** Výsledek jako příloha hlášení přes „Poslat vývojáři“ (česky jako ostatní hlášení, vše přes [Redact]). */
     private fun send() {
         val date = SimpleDateFormat("d. M. yyyy HH:mm", Locale.US).format(Date(shownAt))
         val header = "ReCaption ${BuildInfo.VERSION} (${BuildInfo.VERSION_CODE}) · ${Build.MANUFACTURER} ${Build.MODEL} · " +
             "Android ${Build.VERSION.RELEASE} · zkouška $date"
-        val text = DeviceCheck.report(header, results.values.toList(), crashStep, crashDetail) { I18n.t(Lang.CS, it.key) }
+        // řádek TVSCHOP (od 1.6.18) nahoře – rozbor ci/tv-schopnosti.py ho najde v hlášení
+        val text = (capabilityLine()?.let { it + "\n\n" } ?: "") +
+            DeviceCheck.report(header, results.values.toList(), crashStep, crashDetail) { I18n.t(Lang.CS, it.key) }
         val full = Redact.clean(text, DiagReport.secrets(this)) + "\n\n" + DiagReport.build(this).full
         ReportSender.open(this, ui, full, prefill = t("zk_row"))
     }
@@ -231,6 +274,7 @@ class DeviceCheckActivity : Activity() {
         if (!running && shownAt > 0 && results.isNotEmpty()) {
             val d = SimpleDateFormat("d. M. yyyy HH:mm", Locale.US).format(Date(shownAt))
             head.addView(ui.text(t("zk_last").replace("%s", d), 14f, Theme.MUTED), ui.lp(top = 4))
+            if (finished) summary()
         }
         // kroky, které minule spadly: dají se zkusit znovu (jinak se přeskočí)
         if (!running) for (s in Step.entries.filter { it in crashed }) {

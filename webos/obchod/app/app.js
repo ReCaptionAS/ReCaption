@@ -55,6 +55,25 @@
       ss_sl_ok: 'poslouchá',
       ss_sl_chyba: 'nejde',
       ss_zesite: 'Telefon se ohlásil z',
+      tl_zkouska: 'Zkouška TV',
+      zk_nadpis: 'Zkouška TV',
+      zk_popis: 'Změří, co tahle televize umí (prohlížeč, procesor, rozbalení obrázku, čtení textu). Pomůže vývoji: podle výsledků z různých televizí poznáme, kde by ReCaption mohl časem běžet i bez telefonu. Nic osobního se neměří ani neposílá.',
+      zk_zmerit: 'Změřit',
+      zk_poslat: 'Poslat',
+      zk_uvod: 'OK na Změřit spustí zkoušku (do minuty; stáhne asi 7 MB).',
+      zk_meri: 'Měří se…',
+      zk_snimek: 'Rozbalení vzorového obrázku…',
+      zk_cteni: 'Čtení vzorového titulku…',
+      zk_stahuji: 'Stahuje se %s MB…',
+      zk_hotovo: 'Hotovo. Poslat výsledek vývojářům?',
+      zk_posilam: 'Posílá se…',
+      zk_poslano: 'Odesláno. Kód: %s',
+      zk_poslano_tel: 'Odesláno přes telefon. Kód: %s',
+      zk_neposlano: 'Odeslat se nepodařilo',
+      zk_ano: 'ano', zk_ne: 'ne', zk_jader: 'jader', zk_vlakna: 'vlákna', zk_nacteni: 'načtení', zk_shoda: 'shoda',
+      zk_r_tv: 'Televize', zk_r_prohlizec: 'Prohlížeč', zk_r_js: 'Výpočet (skóre)', zk_r_sluzba: 'Služba v TV',
+      zk_r_snimek: 'Rozbalení obrázku 720p', zk_r_cteni: 'Čtení textu', zk_r_precteno: 'Přečteno',
+      zk_r_stazeni: 'Staženo', zk_r_celkem: 'Celkem',
       kd_otazka: 'Ukončit ReCaption?',
       kd_ano: 'Ukončit',
       kd_ne: 'Zůstat',
@@ -134,6 +153,25 @@
       ss_sl_ok: 'listening',
       ss_sl_chyba: 'not available',
       ss_zesite: 'Phone announced from',
+      tl_zkouska: 'TV check',
+      zk_nadpis: 'TV check',
+      zk_popis: 'Measures what this TV can do (browser, processor, image decoding, text reading). It helps development: results from different TVs show where ReCaption could one day run without a phone. Nothing personal is measured or sent.',
+      zk_zmerit: 'Measure',
+      zk_poslat: 'Send',
+      zk_uvod: 'OK on Measure starts the check (under a minute; downloads about 7 MB).',
+      zk_meri: 'Measuring…',
+      zk_snimek: 'Decoding a sample image…',
+      zk_cteni: 'Reading a sample subtitle…',
+      zk_stahuji: 'Downloading %s MB…',
+      zk_hotovo: 'Done. Send the result to the developers?',
+      zk_posilam: 'Sending…',
+      zk_poslano: 'Sent. Code: %s',
+      zk_poslano_tel: 'Sent via the phone. Code: %s',
+      zk_neposlano: 'Sending failed',
+      zk_ano: 'yes', zk_ne: 'no', zk_jader: 'cores', zk_vlakna: 'threads', zk_nacteni: 'loading', zk_shoda: 'match',
+      zk_r_tv: 'TV', zk_r_prohlizec: 'Browser', zk_r_js: 'Computation (score)', zk_r_sluzba: 'TV service',
+      zk_r_snimek: 'Decoding a 720p image', zk_r_cteni: 'Reading text', zk_r_precteno: 'Read',
+      zk_r_stazeni: 'Downloaded', zk_r_celkem: 'Total',
       kd_otazka: 'Exit ReCaption?',
       kd_ano: 'Exit',
       kd_ne: 'Stay',
@@ -1796,26 +1834,36 @@
     // i na <html>: Samsung kreslí obraz ze vstupu pod celou stránku, takže musí být průhledná celá
     document.documentElement.className = 's-' + kam;
     document.body.className = 's-' + kam;
-    ukazZpet(kam === 'ukazka' || kam === 'napoveda' || kam === 'licence');
-    // po návratu z Licence / Ukázky zůstane vybrané tlačítko, odkud se přišlo (jinak Zpět)
-    if (kam === 'napoveda') { napOznac(byla === 'licence' ? 0 : byla === 'ukazka' ? 1 : 2); }
+    ukazZpet(kam === 'ukazka' || kam === 'napoveda' || kam === 'licence' || kam === 'zkouska');
+    // po návratu z Licence / Ukázky / Zkoušky TV zůstane vybrané tlačítko, odkud se přišlo (jinak Zpět)
+    if (kam === 'napoveda') { napOznac(byla === 'licence' ? 0 : byla === 'ukazka' ? 1 : byla === 'zkouska' ? 3 : 2); }
     if (kam === 'ukazka' || kam === 'licence') { el('zpet').className = 'tl vybrane'; }
+    if (kam === 'zkouska') { zkKresli(); zkOznac(zk.u && !zk.bezi && !zk.poslano ? 1 : 0); }
     domuStavKresli();
     kafeKresli();
   }
 
   // Nápověda (od 1.5.17): tlačítka vpravo nahoře zleva – Licence (0, od 1.6.3), Ukázka (1) a Zpět (2), výchozí Zpět.
   // Licence = informace podle AGPL-3.0 (licence, bez záruky, kde je zdrojový kód); smí být i v balíčku pro obchod LG.
+  // Zkouška TV (3, od 1.6.18) je v řadě nahoře úplně vlevo, šipkou ◀ z Licence (pořadí čísel nechává Licence–Zpět beze změny).
+  // V balíčku pro obchod LG není (stahuje a spouští knihovny z webu – to by kontrola obchodu nemusela vzít).
   var napVybrane = 2;
+  var NAP_PORADI = P.obchod ? [0, 1, 2] : [3, 0, 1, 2];   // zleva doprava
   function napOznac(i) {
-    napVybrane = Math.max(0, Math.min(2, i));
+    napVybrane = NAP_PORADI.indexOf(i) >= 0 ? i : 2;
+    el('np-zkouska').className = 'tl' + (napVybrane === 3 ? ' vybrane' : '');
     el('np-licence').className = 'tl' + (napVybrane === 0 ? ' vybrane' : '');
     el('np-ukazka').className = 'tl' + (napVybrane === 1 ? ' vybrane' : '');
     el('zpet').className = 'tl' + (napVybrane === 2 ? ' vybrane' : '');
   }
+  function napPosun(smer) {
+    var i = NAP_PORADI.indexOf(napVybrane) + smer;
+    napOznac(NAP_PORADI[Math.max(0, Math.min(NAP_PORADI.length - 1, i))]);
+  }
   function napPotvrd() {
     if (napVybrane === 0) { prejdi('licence'); }
     else if (napVybrane === 1) { spustUkazku(); }
+    else if (napVybrane === 3) { prejdi('zkouska'); }
     else { prejdi('domu'); }
   }
 
@@ -1962,6 +2010,11 @@
         return;
       }
       zivyNaposledy = Date.now();
+      if (z.typ === 'schopnostiKod') {
+        // telefon poslal výsledek Zkoušky TV do hlášení (od 1.6.18) – kód nebo chyba
+        zkKodZTelefonu(z);
+        return;
+      }
       if (z.typ === 'zivy') {
         // telefon je naživu (od 1.6.7, každých 5 s) – hlídání zapne až první taková zpráva, starší Android ji neposílá
         zivyHlidat = true;
@@ -2530,8 +2583,16 @@
     if (strana === 'hra' && panelKlavesa(klavesa, zpet)) { udalost.preventDefault(); return; }
     if (strana === 'napoveda' && !zpet) {
       // Nápověda: ◀ ▶ mezi Licence, Ukázka a Zpět, OK potvrdí vybrané
-      if (klavesa === 37 || klavesa === 39) { napOznac(napVybrane + (klavesa === 37 ? -1 : 1)); udalost.preventDefault(); }
+      if (klavesa === 37 || klavesa === 39) { napPosun(klavesa === 37 ? -1 : 1); udalost.preventDefault(); }
       else if (klavesa === 13) { napPotvrd(); udalost.preventDefault(); }
+      return;
+    }
+    if (strana === 'zkouska') {
+      // Zkouška TV (od 1.6.18): ◀ ▶ mezi Změřit, Poslat a Zpět, OK potvrdí, Zpět do nápovědy
+      if (zpet) { prejdi('napoveda'); }
+      else if (klavesa === 37 || klavesa === 39) { zkOznac(zk.vybrane + (klavesa === 37 ? -1 : 1)); }
+      else if (klavesa === 13) { zkPotvrd(); }
+      udalost.preventDefault();
       return;
     }
     if (strana === 'ukazka' || strana === 'licence') {
@@ -2561,8 +2622,14 @@
       });
     }
     for (i = 0; i < tlacitka.length; i++) { pripoj(i); }
-    el('zpet').addEventListener('click', function () { prejdi(strana === 'ukazka' || strana === 'licence' ? 'napoveda' : 'domu'); });
-    el('zpet').addEventListener('mouseover', function () { if (strana === 'napoveda') { napOznac(2); } });
+    el('zpet').addEventListener('click', function () { prejdi(strana === 'ukazka' || strana === 'licence' || strana === 'zkouska' ? 'napoveda' : 'domu'); });
+    el('zpet').addEventListener('mouseover', function () { if (strana === 'napoveda') { napOznac(2); } if (strana === 'zkouska') { zkOznac(2); } });
+    el('np-zkouska').addEventListener('mouseover', function () { if (strana === 'napoveda') { napOznac(3); } });
+    el('np-zkouska').addEventListener('click', function () { if (strana === 'napoveda') { prejdi('zkouska'); } });
+    el('zk-zmerit').addEventListener('mouseover', function () { if (strana === 'zkouska') { zkOznac(0); } });
+    el('zk-poslat').addEventListener('mouseover', function () { if (strana === 'zkouska') { zkOznac(1); } });
+    el('zk-zmerit').addEventListener('click', function () { if (strana === 'zkouska') { zkOznac(0); zkPotvrd(); } });
+    el('zk-poslat').addEventListener('click', function () { if (strana === 'zkouska') { zkOznac(1); zkPotvrd(); } });
     el('np-ukazka').addEventListener('mouseover', function () { if (strana === 'napoveda') { napOznac(1); } });
     el('np-licence').addEventListener('mouseover', function () { if (strana === 'napoveda') { napOznac(0); } });
     el('np-licence').addEventListener('click', function () { if (strana === 'napoveda') { prejdi('licence'); } });
@@ -2582,6 +2649,553 @@
     });
   })();
 
+  // ---- Zkouška TV (od 1.6.18, Adam 1. 12. 2026) -------------------------------------------------------------
+  // Obrazovka z Nápovědy (tlačítko Zkouška TV): co televize umí – kvůli rozboru „TV bez telefonu“ (navrhy/lg-bez-telefonu.md).
+  // Nic se nespouští samo: Změřit změří, Poslat pošle. Měří se: model a systém, prohlížeč, jádra, paměť, WebAssembly
+  // (SIMD, vlákna), WebCodecs a MSE pro H.264/H.265 (jen dotaz), krátký výpočet v JS, u LG služba na pozadí (Node, UDP –
+  // jen otevřít a zavřít), rozbalení přibaleného vzorového snímku 720p (zkouska/, WebCodecs, jinak dekodér ve WebAssembly)
+  // a čtení přibaleného vzorového pásu titulků (Tesseract.js). Dekodér a čtečka nejsou v balíčku – stáhnou se až po
+  // Změřit z ZK_WEB (bez nich se změří jen zbytek). Poslat: připojený telefon výsledek pošle do hlášení a vrátí kód
+  // (zpráva „schopnosti“ s poslat: true → „schopnostiKod“); bez telefonu, se starším telefonem nebo když telefon
+  // neodpoví do ZK_CEKANI ms, pošle TV hlášení do schránky sama (LG napřed službou – Node nemá CORS). Řádek TVSCHOP|…
+  // má stejné klíče jako core/TvSchop.kt v telefonu. Nic osobního: žádné adresy v síti ani jména.
+  var ZK_WEB = 'https://recaption.pages.dev/d/tv-zkouska/';
+  var ZK_SCHRANKA = 'https://recaption-hlaseni.recaption.workers.dev';
+  var ZK_TEXT = 'ALEX: Keep driving, I will tell you where to turn.';
+  var ZK_CEKANI = 15000;
+  var ZK_KLICE = ['zdroj', 'platforma', 'tv', 'system', 'aplikace', 'chromium', 'jader', 'pamet', 'wasm', 'simd', 'vlakna',
+    'vd264', 'vd265', 'mse264', 'mse265', 'js', 'sluzba', 'node', 'arch', 'jaderSluzba', 'pametSluzba', 'wasmSluzba', 'udp',
+    'dek', 'dekMs', 'ocr', 'ocrNacteniMs', 'ocrMs', 'ocrShoda', 'stazeniKB', 'stazeniMs', 'ms', 'konec'];
+  var zk = { cislo: 0, bezi: false, u: null, vybrane: 0, stav: '', poslano: '', posila: false, ocrText: '', cekaKod: null };
+
+  function zkChyba(e) { return String(e && (e.message || e.name) || e).substring(0, 120); }
+
+  // Řádek TVSCHOP|klíč=hodnota|… (stejné pořadí a čištění jako core/TvSchop.kt – bez | = a adres)
+  function zkRadek(u) {
+    var r = [], i, k, v;
+    for (i = 0; i < ZK_KLICE.length; i++) {
+      k = ZK_KLICE[i];
+      if (u[k] === undefined || u[k] === null || u[k] === '') { continue; }
+      v = String(u[k]).replace(k === 'aplikace' ? /^$/ : /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, '•••').replace(/[|=\s\u0000-\u001f]+/g, ' ')
+        .replace(/^\s+|\s+$/g, '').substring(0, k === 'tv' || k === 'system' ? 60 : 40);
+      if (v) { r.push(k + '=' + v); }
+    }
+    return 'TVSCHOP|' + r.join('|');
+  }
+
+  // XHR: typ 'text' | 'arraybuffer'; prubeh(bajty) při stahování; hotovo(chyba, data, bajty)
+  function zkNacti(adresa, typ, hotovo, prubeh) {
+    var x, vyrizeno = false;
+    function k(ch, d, n) { if (!vyrizeno) { vyrizeno = true; hotovo(ch, d, n || 0); } }
+    if (typeof XMLHttpRequest === 'undefined') { k('XMLHttpRequest není'); return; }
+    try {
+      x = new XMLHttpRequest();
+      x.open('GET', adresa, true);
+      x.responseType = typ;
+      x.onload = function () {
+        var d = x.response;
+        if ((x.status === 200 || x.status === 0) && d && (typ !== 'arraybuffer' || d.byteLength > 0)) { k(null, d, typ === 'arraybuffer' ? d.byteLength : d.length); }
+        else { k('HTTP ' + x.status); }
+      };
+      x.onerror = function () { k('nelze stáhnout'); };
+      if (prubeh) { x.onprogress = function (e) { prubeh(e.loaded || 0); }; }
+      x.send();
+    } catch (e) { k(zkChyba(e)); return; }
+    setTimeout(function () { try { x.abort(); } catch (e) { /* nic */ } k('vypršel čas'); }, 90000);
+  }
+
+  function zkPostupne(kroky, hotovo) {
+    var i = 0;
+    function dalsi() {
+      var f = kroky[i++], hot = false;
+      if (!f) { hotovo(); return; }
+      f(function () { if (!hot) { hot = true; setTimeout(dalsi, 0); } });
+    }
+    dalsi();
+  }
+
+  function zkKodek(fn) { try { return fn() ? 'ano' : 'ne'; } catch (e) { return 'chyba'; } }
+
+  // VideoDecoder.isConfigSupported pro 720p (jen dotaz). hotovo('ano' | 'ne' | 'chyba' | 'není' | 'bez odpovědi')
+  function zkPodpora(kodek, hotovo) {
+    var vyrizeno = false;
+    function k(v) { if (!vyrizeno) { vyrizeno = true; hotovo(v); } }
+    if (typeof window.VideoDecoder === 'undefined' || !window.VideoDecoder.isConfigSupported) { k('není'); return; }
+    try {
+      window.VideoDecoder.isConfigSupported({ codec: kodek, codedWidth: 1280, codedHeight: 720 })
+        .then(function (s) { k(s && s.supported ? 'ano' : 'ne'); }, function () { k('chyba'); });
+    } catch (e) { k('chyba'); }
+    setTimeout(function () { k('bez odpovědi'); }, 3000);
+  }
+
+  // Rozbalení celého snímku přes WebCodecs 3× (snímek je IDR, každý jde rozbalit sám). hotovo(chyba, časy ms)
+  function zkWebCodecs(data, hotovo) {
+    var cfg = { codec: 'avc1.64001f', codedWidth: 1280, codedHeight: 720 }, casy = [], n = 0, t0 = 0, konec = false, dec = null;
+    function skonci(ch) {
+      if (konec) { return; }
+      konec = true;
+      try { if (dec) { dec.close(); } } catch (e) { /* nic */ }
+      hotovo(ch, casy);
+    }
+    function jeden() {
+      t0 = Date.now();
+      try {
+        dec.decode(new window.EncodedVideoChunk({ type: 'key', timestamp: n * 33333, data: data }));
+        dec.flush()['catch'](function (e) { skonci('flush: ' + zkChyba(e)); });
+      } catch (e) { skonci('decode: ' + zkChyba(e)); }
+    }
+    try {
+      dec = new window.VideoDecoder({
+        output: function (f) {
+          casy.push(Date.now() - t0);
+          try { f.close(); } catch (e) { /* nic */ }
+          n++;
+          if (n < 3) { setTimeout(jeden, 0); } else { skonci(null); }
+        },
+        error: function (e) { skonci('dekodér: ' + zkChyba(e)); }
+      });
+      dec.configure(cfg);
+    } catch (e) { skonci('configure: ' + zkChyba(e)); return; }
+    jeden();
+    setTimeout(function () { skonci('vypršel čas'); }, 15000);
+  }
+
+  // Annex B → jednotky NAL (se startovacím kódem)
+  function zkNaly(b) {
+    var zac = [], i, v = [];
+    for (i = 0; i + 3 < b.length; i++) {
+      if (b[i] === 0 && b[i + 1] === 0 && (b[i + 2] === 1 || (b[i + 2] === 0 && b[i + 3] === 1))) { zac.push(i); i += 2; }
+    }
+    for (i = 0; i < zac.length; i++) { v.push(b.subarray(zac[i], i + 1 < zac.length ? zac[i + 1] : b.length)); }
+    return v;
+  }
+
+  // TinyH264 (h264decoder 1.0.0, ISC; jen H.264 Baseline) – obal z pokusné aplikace (ES5, modul přeložený předem)
+  function zkTinyH264(modul, hotovo) {
+    var PAGE = 65536, mem, M;
+    function pohledy() { M.HEAP8 = new Int8Array(mem.buffer); M.HEAPU8 = new Uint8Array(mem.buffer); M.HEAP32 = new Int32Array(mem.buffer); }
+    function resize(chci) {
+      var stara = M.HEAPU8.length, nova = Math.max(16777216, chci, Math.min(stara * 1.2, chci + 100663296));
+      nova = Math.ceil(nova / PAGE) * PAGE;
+      try { mem.grow((nova - mem.buffer.byteLength + 65535) >>> 16); pohledy(); return true; } catch (e) { return false; }
+    }
+    try {
+      mem = new WebAssembly.Memory({ initial: 16777216 / PAGE, maximum: 2147483648 / PAGE });
+      M = {};
+      pohledy();
+      M.HEAP32[8752 >> 2] = 5251792;
+    } catch (e) { hotovo(zkChyba(e)); return; }
+    WebAssembly.instantiate(modul, { h264: { memory: mem, memcpy: function (d, z, n) { M.HEAPU8.copyWithin(d, z, z + n); }, resize: resize } })
+      .then(function (inst) {
+        var a = inst.exports;
+        var st = a.h264alloc(), pw = a.malloc(4), ph = a.malloc(4), pp = a.malloc(4), buf = a.malloc(1024 * 1024);
+        a.init(st, 0);
+        hotovo(null, function (nal) {
+          M.HEAPU8.set(nal, buf);
+          return a.decode(st, buf, nal.byteLength, pp, pw, ph);
+        });
+      }, function (e) { hotovo(zkChyba(e)); });
+  }
+
+  function zkTiny(modul, data, hotovo) {
+    var naly = zkNaly(new Uint8Array(data)), casy = [];
+    function kolo() {
+      zkTinyH264(modul, function (ch, dekoduj) {
+        var t, r = 0, i;
+        if (ch) { hotovo(ch, casy); return; }
+        t = Date.now();
+        for (i = 0; i < naly.length; i++) { r = dekoduj(naly[i]); if (r === 1) { break; } }
+        casy.push(Date.now() - t);
+        if (r !== 1) { hotovo('bez obrázku', casy); return; }
+        if (casy.length < 3) { setTimeout(kolo, 0); } else { hotovo(null, casy); }
+      });
+    }
+    kolo();
+  }
+
+  function zkBase64(b) {
+    var s = '', i, kus = 0x8000;
+    for (i = 0; i < b.length; i += kus) { s += String.fromCharCode.apply(null, b.subarray(i, i + kus)); }
+    return window.btoa(s);
+  }
+
+  function zkPodobnost(a, b) {
+    var d = [], i, j;
+    a = String(a || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    b = String(b || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!a.length || !b.length) { return 0; }
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 1; j <= b.length; j++) { d[0][j] = j; }
+    for (i = 1; i <= a.length; i++) {
+      for (j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+    }
+    return Math.round((1 - d[a.length][b.length] / Math.max(a.length, b.length)) * 100);
+  }
+
+  // jádro Tesseract.js 7 je psané novějším JavaScriptem (??=, ?.) – Chromium 85+
+  function zkNovyJs() {
+    try { new Function('var a = {}; a.b ??= 1; return a?.b;'); return true; } catch (e) { return false; }
+  }
+
+  // Stažení souborů z ZK_WEB s průběhem; hotovo(chyba, {jméno: data})
+  function zkStahni(soubory, plati, hotovo) {
+    var vysl = {}, i = 0, celkem = 0, t0 = Date.now();
+    function dalsi() {
+      var f = soubory[i++];
+      if (!f) { zk.u.stazeniKB = Math.round(celkem / 1024); zk.u.stazeniMs = Date.now() - t0; hotovo(null, vysl); return; }
+      zkNacti(ZK_WEB + f[0], f[1], function (ch, d, n) {
+        if (!plati()) { return; }
+        if (ch) { hotovo(f[0] + ': ' + ch); return; }
+        celkem += n;
+        vysl[f[0]] = d;
+        dalsi();
+      }, function (n) {
+        if (!plati()) { return; }
+        zkStav(T.zk_stahuji.replace('%s', String(Math.round((celkem + n) / 1024 / 102.4) / 10)));
+      });
+    }
+    dalsi();
+  }
+
+  function zkStav(text) {
+    zk.stav = text;
+    if (strana === 'zkouska') { zkKresli(); }
+  }
+
+  function zkMer() {
+    var moje = ++zk.cislo, u = {}, z = Date.now(), m;
+    function plati() { return zk.cislo === moje; }
+    zk.bezi = true;
+    zk.u = u;
+    zk.poslano = '';
+    zk.ocrText = '';
+    zapis('TVSCHOP|změřit');
+    u.zdroj = P.platforma;
+    u.platforma = P.platforma;
+    u.aplikace = P.verze;
+    u.tv = udaje.model;
+    u.system = udaje.system;
+    m = /Chrome\/([0-9]+)/.exec(String(navigator.userAgent || ''));
+    u.chromium = m ? m[1] : '?';
+    u.jader = navigator.hardwareConcurrency || '?';
+    u.pamet = navigator.deviceMemory || '?';
+    u.wasm = typeof WebAssembly === 'object' ? 'ano' : 'ne';
+    // SIMD: stejný zkušební modul jako wasm-feature-detect (jen ověření, nic se nespouští)
+    u.simd = u.wasm === 'ano' ? zkKodek(function () {
+      return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+    }) : 'ne';
+    u.vlakna = typeof SharedArrayBuffer !== 'undefined' && typeof Atomics !== 'undefined' ? 'ano' : 'ne';
+    u.mse264 = typeof window.MediaSource !== 'undefined' ? zkKodek(function () { return window.MediaSource.isTypeSupported('video/mp4; codecs="avc1.640028"'); }) : 'ne';
+    u.mse265 = typeof window.MediaSource !== 'undefined' ? zkKodek(function () { return window.MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"'); }) : 'ne';
+    u.sluzba = P.platforma === 'webos' ? 'ne' : '–';
+    zkStav(T.zk_meri);
+    zkPostupne([
+      // výpočet v JS po kouscích 25 ms s přestávkou (obrazovka se mezitím překreslí); skóre = tisíce kroků za ms
+      function (dalsi) {
+        var kroku = 0, casu = 0, kus = 0, x = 1;
+        function pocitej() {
+          var a, i;
+          if (!plati()) { return; }
+          a = Date.now();
+          do {
+            for (i = 0; i < 1000; i++) { x = (x * 1.000001 + i) % 1000003; }
+            kroku += 1000;
+          } while (Date.now() - a < 25);
+          casu += Date.now() - a;
+          if (++kus < 8) { setTimeout(pocitej, 40); return; }
+          u.js = Math.round(kroku / Math.max(1, casu));
+          dalsi();
+        }
+        pocitej();
+      },
+      function (dalsi) { zkPodpora('avc1.640028', function (v) { u.vd264 = v; zkPodpora('hvc1.1.6.L120.90', function (w) { u.vd265 = w; if (plati()) { dalsi(); } }); }); },
+      // služba na pozadí v TV LG: Node, procesor, paměť, UDP (otevřít a zavřít)
+      function (dalsi) {
+        if (typeof P.schopnostiSluzby !== 'function') { dalsi(); return; }
+        P.schopnostiSluzby(function (o) {
+          if (o && o.returnValue && o.node) {
+            u.sluzba = 'ano'; u.node = o.node; u.arch = o.arch; u.udp = o.udp;
+            u.jaderSluzba = o.jader; u.pametSluzba = o.pametMB; u.wasmSluzba = o.wasm;
+          }
+          if (plati()) { dalsi(); }
+        });
+      },
+      // rozbalení vzorového snímku: WebCodecs (H.264 High), jinak TinyH264 ve WebAssembly (H.264 Baseline, stáhne se)
+      function (dalsi) {
+        zkStav(T.zk_snimek);
+        u.dek = 'nejde';
+        function wasm() {
+          if (u.wasm !== 'ano' || typeof Promise === 'undefined') { dalsi(); return; }
+          zkStahni([['h264.wasm', 'arraybuffer']], plati, function (ch, f) {
+            if (ch) { u.dek = 'nejde – stažení'; zapis('TVSCHOP|stažení dekodéru: ' + ch); dalsi(); return; }
+            zkNacti('zkouska/snimek-720-baseline.h264', 'arraybuffer', function (ch2, data) {
+              if (!plati()) { return; }
+              if (ch2) { u.dek = 'nejde – vzorek'; dalsi(); return; }
+              WebAssembly.compile(f['h264.wasm']).then(function (modul) {
+                zkTiny(modul, data, function (ch3, casy) {
+                  if (!plati()) { return; }
+                  if (ch3) { u.dek = 'wasm – chyba'; zapis('TVSCHOP|TinyH264: ' + ch3); }
+                  else { u.dek = 'wasm'; u.dekMs = Math.min(casy[1], casy[2]); }
+                  dalsi();
+                });
+              }, function (e) { if (plati()) { u.dek = 'wasm – chyba'; zapis('TVSCHOP|WebAssembly.compile: ' + zkChyba(e)); dalsi(); } });
+            });
+          });
+        }
+        if (u.vd264 !== 'ano') { wasm(); return; }
+        zkNacti('zkouska/snimek-720.h264', 'arraybuffer', function (ch, data) {
+          if (!plati()) { return; }
+          if (ch) { wasm(); return; }
+          zkWebCodecs(data, function (ch2, casy) {
+            if (!plati()) { return; }
+            if (ch2) { zapis('TVSCHOP|WebCodecs: ' + ch2); wasm(); return; }
+            u.dek = 'webcodecs';
+            u.dekMs = Math.min(casy[1], casy[2]);
+            dalsi();
+          });
+        });
+      },
+      // čtení vzorového pásu titulků: Tesseract.js (stáhne se: skript, vlákno, jádro WASM, angličtina)
+      function (dalsi) {
+        var jadro;
+        u.ocr = 'nejde';
+        if (u.wasm !== 'ano' || typeof Worker === 'undefined' || typeof Promise === 'undefined' || typeof Blob === 'undefined') { dalsi(); return; }
+        if (!zkNovyJs()) { u.ocr = 'nejde – starý prohlížeč'; dalsi(); return; }
+        zkStav(T.zk_cteni);
+        jadro = u.simd === 'ano' ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
+        zkStahni([['tesseract.min.js', 'text'], ['worker.min.js', 'text'], [jadro, 'text'], ['eng.traineddata.gz', 'arraybuffer']], plati, function (ch, f) {
+          var t0 = Date.now(), skript, vlakno;
+          if (ch) { u.ocr = 'nejde – stažení'; zapis('TVSCHOP|stažení čtečky: ' + ch); dalsi(); return; }
+          zkStav(T.zk_cteni);
+          try {
+            // skript Tesseract.js ze staženého textu
+            skript = document.createElement('script');
+            skript.src = URL.createObjectURL(new Blob([f['tesseract.min.js']], { type: 'application/javascript' }));
+            // vlákno: jazyková data + jádro + vlákno Tesseract.js v jednom blobu (nic dalšího nestahuje; fetch dat podvržený)
+            vlakno = URL.createObjectURL(new Blob(['var ZK_JAZYK = "' + zkBase64(new Uint8Array(f['eng.traineddata.gz'])) + '";\n' +
+              '(function () { var puvodni = self.fetch; self.fetch = function (u) {\n' +
+              '  if (String(u).indexOf("pribaleno/eng.traineddata") >= 0) { var s = atob(ZK_JAZYK), b = new Uint8Array(s.length), i;\n' +
+              '    for (i = 0; i < s.length; i++) { b[i] = s.charCodeAt(i); } return Promise.resolve(new Response(b)); }\n' +
+              '  return puvodni.apply(self, arguments); }; })();\n', f[jadro], '\n;\n', f['worker.min.js']], { type: 'application/javascript' }));
+          } catch (e) { u.ocr = 'chyba'; zapis('TVSCHOP|Tesseract: ' + zkChyba(e)); dalsi(); return; }
+          skript.onerror = function () { if (plati()) { u.ocr = 'chyba'; dalsi(); } };
+          skript.onload = function () {
+            var tess = null, hlidac;
+            if (!plati()) { return; }
+            hlidac = setTimeout(function () { if (plati()) { u.ocr = 'vypršel čas'; dalsi(); } }, 180000);
+            window.Tesseract.createWorker('eng', 1, { workerPath: vlakno, workerBlobURL: false, corePath: 'zkouska/', langPath: 'pribaleno', cacheMethod: 'none', gzip: true })
+              .then(function (w) { tess = w; return w.setParameters({ tessedit_pageseg_mode: '6' }); })
+              .then(function () {
+                u.ocrNacteniMs = Date.now() - t0;
+                var img = new Image();
+                img.onerror = function () { clearTimeout(hlidac); u.ocr = 'nejde – vzorek'; dalsi(); };
+                img.onload = function () {
+                  var c = document.createElement('canvas'), casy = [];
+                  c.width = img.naturalWidth; c.height = img.naturalHeight;
+                  c.getContext('2d').drawImage(img, 0, 0);
+                  function kolo() {
+                    var t = Date.now();
+                    tess.recognize(c).then(function (r) {
+                      if (!plati()) { return; }
+                      casy.push(Date.now() - t);
+                      zk.ocrText = String(r && r.data && r.data.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+                      if (casy.length < 2) { kolo(); return; }
+                      clearTimeout(hlidac);
+                      u.ocr = 'tesseract';
+                      u.ocrMs = casy[1];
+                      u.ocrShoda = zkPodobnost(zk.ocrText, ZK_TEXT);
+                      try { tess.terminate(); } catch (e) { /* nic */ }
+                      dalsi();
+                    }, function (e) { clearTimeout(hlidac); u.ocr = 'chyba'; zapis('TVSCHOP|čtení: ' + zkChyba(e)); dalsi(); });
+                  }
+                  kolo();
+                };
+                img.src = 'zkouska/pas.png';
+              })['catch'](function (e) { clearTimeout(hlidac); if (plati()) { u.ocr = 'chyba'; zapis('TVSCHOP|Tesseract: ' + zkChyba(e)); dalsi(); } });
+          };
+          document.body.appendChild(skript);
+        });
+      }
+    ], function () {
+      if (!plati()) { return; }
+      zk.bezi = false;
+      u.ms = Date.now() - z;
+      zapis('TVSCHOP|hotovo za ' + u.ms + ' ms · ' + zkRadek(u).substring(8, 160));
+      zkStav(T.zk_hotovo);
+      if (strana === 'zkouska') { zkOznac(1); }
+    });
+  }
+
+  // Výsledky na obrazovku: [popis, hodnota]
+  function zkRadky() {
+    var u = zk.u, r = [];
+    function ano(v) { return v === 'ano' ? T.zk_ano : (v === 'ne' ? T.zk_ne : String(v === undefined ? '–' : v)); }
+    if (!u) { return r; }
+    r.push([T.zk_r_tv, (u.tv || '?') + ' · ' + (u.system || '?')]);
+    r.push([T.zk_r_prohlizec, 'Chromium ' + u.chromium + ' · ' + T.zk_jader + ' ' + u.jader + (u.pamet !== '?' ? ' · ' + u.pamet + ' GB' : '')]);
+    r.push(['WebAssembly', ano(u.wasm) + ' · SIMD ' + ano(u.simd) + ' · ' + T.zk_vlakna + ' ' + ano(u.vlakna)]);
+    if (u.vd264 !== undefined) { r.push(['WebCodecs H.264 / H.265', ano(u.vd264) + ' / ' + ano(u.vd265)]); }
+    r.push(['MSE H.264 / H.265', ano(u.mse264) + ' / ' + ano(u.mse265)]);
+    if (u.js !== undefined) { r.push([T.zk_r_js, String(u.js)]); }
+    if (P.platforma === 'webos') {
+      r.push([T.zk_r_sluzba, u.sluzba === 'ano' ? 'Node ' + u.node + ' · ' + u.arch + ' · UDP ' + ano(u.udp) : ano(u.sluzba)]);
+    }
+    if (u.dek !== undefined) { r.push([T.zk_r_snimek, u.dek + (u.dekMs !== undefined ? ' · ' + u.dekMs + ' ms' : '')]); }
+    if (u.ocr !== undefined) {
+      r.push([T.zk_r_cteni, u.ocr + (u.ocrMs !== undefined ? ' · ' + u.ocrMs + ' ms (' + T.zk_nacteni + ' ' + u.ocrNacteniMs + ' ms) · ' + T.zk_shoda + ' ' + u.ocrShoda + ' %' : '')]);
+      if (zk.ocrText) { r.push([T.zk_r_precteno, '„' + zk.ocrText.substring(0, 90) + '“']); }
+    }
+    if (u.stazeniKB !== undefined) { r.push([T.zk_r_stazeni, String(Math.round(u.stazeniKB / 102.4) / 10).replace('.', jazyk === 'cs' ? ',' : '.') + ' MB · ' + u.stazeniMs + ' ms']); }
+    if (u.ms !== undefined) { r.push([T.zk_r_celkem, u.ms + ' ms']); }
+    return r;
+  }
+
+  function zkKresli() {
+    var o = el('zk-vysledky'), r = zkRadky(), i, d;
+    o.textContent = '';
+    for (i = 0; i < r.length; i++) {
+      d = document.createElement('div');
+      d.className = 'zk-radek';
+      d.textContent = r[i][0] + ' · ' + r[i][1];
+      o.appendChild(d);
+    }
+    el('zk-stav').textContent = zk.poslano || zk.stav || T.zk_uvod;
+  }
+
+  // Tlačítka zleva: Změřit (0), Poslat (1), Zpět (2)
+  function zkOznac(i) {
+    zk.vybrane = Math.max(0, Math.min(2, i));
+    el('zk-zmerit').className = 'tl mensi' + (zk.vybrane === 0 ? ' vybrane' : '');
+    el('zk-poslat').className = 'tl mensi' + (zk.vybrane === 1 ? ' vybrane' : '') + (zk.u && !zk.bezi ? '' : ' sede');
+    el('zpet').className = 'tl' + (zk.vybrane === 2 ? ' vybrane' : '');
+  }
+  function zkPotvrd() {
+    if (zk.vybrane === 0) { if (!zk.bezi && !zk.posila) { zkMer(); } }
+    else if (zk.vybrane === 1) { zkPosli(); }
+    else { prejdi('napoveda'); }
+  }
+
+  // Vlastní hlášení přímo do schránky (bez telefonu): ZIP se dvěma soubory bez komprese
+  var ZK_CRC = null;
+  function zkCrc(b) {
+    var c, i, n, k;
+    if (!ZK_CRC) {
+      ZK_CRC = [];
+      for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) { c = c & 1 ? (0xedb88320 ^ (c >>> 1)) : c >>> 1; } ZK_CRC[n] = c >>> 0; }
+    }
+    c = 0xffffffff;
+    for (i = 0; i < b.length; i++) { c = ZK_CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function zkUtf8(text) {
+    var s = unescape(encodeURIComponent(text)), b = new Uint8Array(s.length), i;
+    for (i = 0; i < s.length; i++) { b[i] = s.charCodeAt(i); }
+    return b;
+  }
+  function zkZip(soubory) {
+    var casti = [], adresar = [], o = 0, i, jm, d, crc, lok, cd, kon, delka = 0, vysl, p = 0, cdDelka = 0;
+    for (i = 0; i < soubory.length; i++) {
+      jm = zkUtf8(soubory[i][0]); d = soubory[i][1]; crc = zkCrc(d);
+      lok = new DataView(new ArrayBuffer(30));
+      lok.setUint32(0, 0x04034b50, true); lok.setUint16(4, 20, true); lok.setUint16(6, 0x0800, true);
+      lok.setUint32(14, crc, true); lok.setUint32(18, d.length, true); lok.setUint32(22, d.length, true); lok.setUint16(26, jm.length, true);
+      cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, d.length, true); cd.setUint32(24, d.length, true); cd.setUint16(28, jm.length, true);
+      cd.setUint32(42, o, true);
+      casti.push(new Uint8Array(lok.buffer), jm, d);
+      adresar.push(new Uint8Array(cd.buffer), jm);
+      o += 30 + jm.length + d.length;
+      cdDelka += 46 + jm.length;
+    }
+    kon = new DataView(new ArrayBuffer(22));
+    kon.setUint32(0, 0x06054b50, true); kon.setUint16(8, soubory.length, true); kon.setUint16(10, soubory.length, true);
+    kon.setUint32(12, cdDelka, true); kon.setUint32(16, o, true);
+    casti = casti.concat(adresar, [new Uint8Array(kon.buffer)]);
+    for (i = 0; i < casti.length; i++) { delka += casti[i].length; }
+    vysl = new Uint8Array(delka);
+    for (i = 0; i < casti.length; i++) { vysl.set(casti[i], p); p += casti[i].length; }
+    return vysl;
+  }
+
+  function zkAscii(s) { return String(s || '').replace(/[^\x20-\x7e]/g, '').replace(/^\s+|\s+$/g, '').substring(0, 80); }
+
+  function zkHotovo(text) {
+    zk.posila = false;
+    zk.poslano = text;
+    zapis('TVSCHOP|' + text);
+    if (strana === 'zkouska') { zkKresli(); zkOznac(zk.vybrane); }
+  }
+
+  function zkKod(kod) {
+    var k = String(kod || '').replace(/[^A-Z0-9]/g, '');
+    return k.length === 8 ? k.substring(0, 4) + '-' + k.substring(4) : k;
+  }
+
+  function zkPrimo() {
+    var u = zk.u, radek = zkRadek(u), r = zkRadky(), text, info, data, h, i, k;
+    text = 'Zkouška TV (zkouska-tv) · ReCaption v TV ' + P.verze + '\n\n' + radek + '\n\n';
+    for (i = 0; i < r.length; i++) { text += r[i][0] + ': ' + r[i][1] + '\n'; }
+    info = { zdroj: 'zkouska-tv', druh: 'hlaseni', poznamka: 'zkouska-tv', auto: true, duvod: 'zkouska-tv', cas: new Date().toISOString(),
+      zarizeni: 'TV ' + (P.platforma === 'tizen' ? 'Samsung' : 'LG') + ' – ' + (u.tv || '?'), tvPlatforma: P.platforma, tvVerze: P.verze,
+      vysledky: u, radek: radek };
+    data = zkZip([['hlaseni.txt', zkUtf8(text)], ['info.json', zkUtf8(JSON.stringify(info, null, 1))]]);
+    h = { 'x-recaption-verze': '0', 'x-recaption-druh': 'hlaseni', 'x-recaption-auto': '1', 'x-recaption-duvod': 'zkouska-tv',
+      'x-recaption-zarizeni': zkAscii('TV ' + (P.platforma === 'tizen' ? 'Samsung' : 'LG') + ' - ' + (u.tv || '?')),
+      'x-recaption-typtv': P.platforma === 'tizen' ? 'samsung' : 'lg', 'x-recaption-tv': zkAscii(P.platforma + ' ' + P.verze) };
+    function vysledek(status, telo) {
+      var o = {};
+      try { o = JSON.parse(telo); } catch (e) { /* nic */ }
+      if (status === 201 && o.kod) { zkHotovo(T.zk_poslano.replace('%s', zkKod(o.kod))); }
+      else { zkHotovo(T.zk_neposlano + ' (' + (status || '?') + ')'); }
+    }
+    function prohlizecem() {
+      var x;
+      try {
+        x = new XMLHttpRequest();
+        x.open('POST', ZK_SCHRANKA + '/v1/nahrat', true);
+        x.setRequestHeader('content-type', 'application/zip');
+        for (k in h) { if (Object.prototype.hasOwnProperty.call(h, k)) { x.setRequestHeader(k, h[k]); } }
+        x.onload = function () { vysledek(x.status, x.responseText); };
+        x.onerror = function () { vysledek(0, ''); };
+        x.send(data);
+      } catch (e) { vysledek(0, ''); }
+    }
+    // LG napřed službou na pozadí (Node nemá omezení CORS jako stránka z file://), jinak sama stránka
+    if (typeof P.odeslatSluzbou === 'function') {
+      P.odeslatSluzbou(ZK_SCHRANKA + '/v1/nahrat', zkBase64(data), h, function (o) {
+        if (o && o.returnValue && o.status) { vysledek(o.status, o.telo); } else { prohlizecem(); }
+      });
+    } else { prohlizecem(); }
+  }
+
+  function zkPosli() {
+    if (!zk.u || zk.bezi || zk.posila) { return; }
+    zk.posila = true;
+    zk.poslano = T.zk_posilam;
+    if (strana === 'zkouska') { zkKresli(); }
+    // přes telefon: pošle do hlášení a vrátí kód; starší telefon neodpoví → po ZK_CEKANI ms sama TV
+    if (spojeni) {
+      try {
+        spojeni.send(JSON.stringify({ typ: 'schopnosti', poslat: true, udaje: zk.u }));
+        zk.cekaKod = setTimeout(function () { zk.cekaKod = null; zapis('TVSCHOP|telefon kód neposlal, posílá TV'); zkPrimo(); }, ZK_CEKANI);
+        return;
+      } catch (e) { /* spojení spadlo – posílá TV sama */ }
+    }
+    zkPrimo();
+  }
+
+  // odpověď telefonu na „schopnosti“ s poslat: true – {"typ":"schopnostiKod","kod":"…"} nebo {"chyba":"…"}
+  function zkKodZTelefonu(z) {
+    if (!zk.posila || !zk.cekaKod) { return; }
+    clearTimeout(zk.cekaKod);
+    zk.cekaKod = null;
+    if (typeof z.kod === 'string' && z.kod) { zkHotovo(T.zk_poslano_tel.replace('%s', zkKod(z.kod))); }
+    else { zapis('TVSCHOP|telefon neposlal, posílá TV'); zkPrimo(); }
+  }
+
   // ---- Start --------------------------------------------------------------
 
   // Značka v adrese je jen pro snímky obrazovky a zkoušení v počítači:
@@ -2597,6 +3211,7 @@
   nastavJazyk(zvoleny || navigator.language);
   zapis('jazyk: ' + jazyk + (zvoleny ? ' (zvolený)' : ''));
   nactiVzhled();
+  if (P.obchod) { el('np-zkouska').style.display = 'none'; }
   prejdi('domu');
   oznac((pametHdmi() || 1) - 1);
   zjistiTelevizi();
@@ -2617,6 +3232,7 @@
   if (znacka.indexOf('ukazka') >= 0) { spustUkazku(); }
   else if (znacka.indexOf('napoveda') >= 0) { prejdi('napoveda'); }
   else if (znacka.indexOf('licence') >= 0) { prejdi('licence'); }
+  else if (znacka.indexOf('zkouska') >= 0 && !P.obchod) { prejdi('zkouska'); }
   else if (znacka.indexOf('hra') >= 0) { spustHru(1, null, true); }
   else if (znacka.indexOf('domu') < 0 && pametHdmi()) { spustHru(pametHdmi()); }
 

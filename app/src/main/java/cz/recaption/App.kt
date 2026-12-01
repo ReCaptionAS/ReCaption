@@ -20,6 +20,14 @@ class App : Application() {
         try { ExitReasons.check(this) } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 35) registerActivityLifecycleCallbacks(SystemBarsPadding)
         TvLog.file = File(filesDir, TvLog.FILE)
+        val appCtx = this
+        // Zkouška TV (aplikace v TV 1.6.18) a Zkouška zařízení: soubor s posledními výsledky a řádek do záznamu událostí
+        cz.recaption.core.TvSchop.file = File(filesDir, cz.recaption.core.TvSchop.FILE)
+        cz.recaption.core.TvSchop.onLine = { l -> cz.recaption.core.DiagLog.add(l); EventFile.init(appCtx); EventFile.add(l) }
+        // Poslat ve Zkoušce TV: telefon výsledek hned odešle do schránky a TV vrátí kód (na vlastním vlákně – volá se ze spojení s TV)
+        cz.recaption.core.TvSchop.onSend = { line, done ->
+            Thread({ done(AutoReportSender.sendCheck(appCtx, line)) }, "tp-zkouska-tv").apply { isDaemon = true; start() }
+        }
         // titulky ke čtení v telefonu: historie v souboru, posledních pár do paměti na pozadí
         cz.recaption.core.ReadFeed.file = File(filesDir, cz.recaption.core.ReadFeed.FILE)
         cz.recaption.core.ReadFeed.load()

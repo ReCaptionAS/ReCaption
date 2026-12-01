@@ -247,6 +247,8 @@ object DiagReport {
                 .joinToString("\n").takeLast(6000)
         } catch (_: Exception) {}
         parts += "televize (záznam z aplikace v televizi)" to tvSection(tvLog).ifBlank { "nic nepřišlo" }
+        // co televize umí (zkouška schopností, aplikace v TV 1.6.18) – řádky TVSCHOP|… pro rozbor „TV bez telefonu“
+        parts += "schopnosti televize" to cz.recaption.core.TvSchop.read().ifBlank { "zkouška zatím nepřišla" }
         // ladění profilů her: titulky s překladem a co bylo v oblasti čtení (jen text ze hry, nic osobního)
         val hm = SimpleDateFormat("HH:mm:ss", Locale.US)
         parts += "titulky ze hry (hra: ${Prefs.gameId(c)}, odhad: ${Prefs.gameGuess(c) ?: "–"})" to
