@@ -504,7 +504,7 @@ object Prefs {
         ?.takeIf { it != gameId(c) && it != gameGuessNo(c) && cz.recaption.core.GameProfiles.of(it).id == it }
     /**
      * Hra pro hotové překlady ([cz.recaption.core.ReadyLines]): zvolená hra, s univerzálním profilem odhadnutá hra
-     * (i když hráč nabídku přepnout odmítl – odhad podle jmen v titulcích platí dál; přání Adama 30. 11. 2026).
+     * (i když hráč nabídku přepnout odmítl – odhad podle jmen v titulcích platí dál; rozhodnutí 30. 11. 2026).
      * null = univerzální profil bez odhadu.
      */
     fun readyGame(c: Context): String? {

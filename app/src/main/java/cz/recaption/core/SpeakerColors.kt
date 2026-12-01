@@ -46,8 +46,8 @@ class SpeakerColors(
         }
 
         /**
-         * Barva [c] odsunutá od blízkých barev jiných postav [others] (od 1.4.2, přání majitele – hlášení JZ4D-6KNR: Dunk je
-         * ve hře broskvový #F2C472, Jason žlutý #F2C14E; v pruhu vypadali stejně). Ve hře „ta samá“ barva ([SAME]) zůstává;
+         * Barva [c] odsunutá od blízkých barev jiných postav [others] (od 1.4.2, přání majitele – hlášení JZ4D-6KNR: jedna postava
+         * je ve hře broskvová #F2C472, jiná žlutá #F2C14E; v pruhu vypadaly stejně). Ve hře „ta samá“ barva ([SAME]) zůstává;
          * blízká, ale jiná ([MIN_DIST]) se posune ve směru od té druhé, až je rozdíl vidět. Výsledek zůstává světlý.
          */
         fun separate(c: Int, others: Collection<Int>): Int {
