@@ -175,6 +175,7 @@ internal object PruvodcePrekladyHi {
         "The first time, sign in with a Samsung account (free)." to "पहली बार Samsung खाते से साइन इन करें (मुफ़्त)।",
         "Start ReCaption on the TV." to "TV पर ReCaption शुरू करें।",
         "New version: <b>Update</b> in Apps2Samsung." to "नया संस्करण: Apps2Samsung में <b>Update</b>।",
+        "Have ReCaption on the TV from before version 1.6.19? The new TV app has a different identifier. Press <b>Update</b> at ReCaption in Apps2Samsung. If it ends with an error, delete the old ReCaption on the TV (Apps → ReCaption → Delete) and press <b>Install</b> in Apps2Samsung. Only needed once – later updates work through Update again." to "क्या आपके TV में ReCaption संस्करण 1.6.19 से पहले का है? TV के नए ऐप का पहचानकर्ता अलग है। Apps2Samsung में ReCaption के आगे <b>Update</b> दबाएँ। अगर यह त्रुटि के साथ रुक जाए, तो TV में पुराना ReCaption हटाएँ (Apps → ReCaption → Delete) और Apps2Samsung में <b>Install</b> दबाएँ। यह केवल एक बार करना है – आगे के अपडेट फिर से Update से होंगे।",
         "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>." to "काम नहीं कर रहा? चरण-दर-चरण जाँच और Apps2Samsung के आम संदेश: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">गाइड</a>।",
         "Choose <b>Xbox</b> → <b>Continue</b>." to "<b>Xbox</b> चुनें → <b>आगे बढ़ें</b>।",
         "Choose <b>PlayStation 5</b> → <b>Continue</b>." to "<b>PlayStation 5</b> चुनें → <b>आगे बढ़ें</b>।",

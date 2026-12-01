@@ -28,12 +28,12 @@ Mac (Apple Silicon): **[ReCaption for Mac](mac.md)** – the same app, its own s
 - Windows provides the game window's picture without any further permission.
 
 <a id="priprava"></a>
-## 3. Preparation (first time only)
+## 3. Setup (first time only)
 
-On the **Home** page:
+On the first start the guide in the app leads the way (Language → Usage → Setup → …). Then on the **Home** page:
 
 - **Translation · missing → Prepare** – downloads the translation model for the chosen language (about a minute).
-- **chiaki-ng · missing → Download** – the Remote Play program the computer uses to connect to the PS5 (about 120 MB).
+  The PS5 connection is part of the app, nothing else is downloaded.
 
 <a id="ctecka"></a>
 ## 4. TV reader
@@ -43,20 +43,29 @@ On the **Home** page:
    sign in with a phone (an iPhone works too) via the square, then on the PS5 under the 🔵 user go to **Settings → System →
    Remote Play → Pair Device** (in older system software Link Device) and type the eight-digit number into ReCaption.
    Then switch the PS5 back to the 🟢 gaming account.
-3. ReCaption on the TV: with an Android phone follow [LG](lg.md) / [Samsung](samsung.md); from the computer only:
-   [LG via webOS Dev Manager](lg.md#pocitac) / [Samsung via Apps2Samsung for computers](samsung.md#pocitac).
+3. ReCaption on the TV:
+   - **LG straight from the computer:** ⚙ → LG TV → **Install ReCaption on LG TV** (or the button on Home). The window guides you
+     through Developer Mode and Key Server on the TV, finds the TV's address by itself, you only type in the **Passphrase**
+     from the Developer Mode app → **Install on TV**. The option **Extend Developer Mode** then extends it once a day
+     (the computer has to run now and then). Fallback: [webOS Dev Manager](lg.md#pocitac).
+   - **Samsung:** [Apps2Samsung for computers](samsung.md#pocitac) (in **Host PC IP** on the TV the computer's address: Settings →
+     Network & internet → Properties → **IPv4 address**), or from an Android phone following [Samsung](samsung.md).
 4. On the TV start **ReCaption** and select the HDMI input with the PS5 – the TV finds the computer on the network by itself.
-5. **Start.** Then turn the PS5 on with the controller – the computer connects by itself; it doesn't wake the PS5 on its own. The chiaki-ng window can stay
-   behind other windows, just **don't minimise it** (ReCaption reports a minimised window on Home with a Restore window button).
-   Sound from the computer is muted.
+5. **Start.** Then turn the PS5 on with the controller – the computer connects by itself; it doesn't wake the PS5 on its own (can be turned on in
+   ⚙ → **Wake the PlayStation**). The PS5 picture isn't shown on the computer, only the subtitles are read from it.
+   If the PS5 asks for the account code (4 digits), the ReCaption window asks for it.
 6. The computer must not go to sleep: keep it plugged in and in ReCaption set **⚙ → Usage → Keep PC awake while translating · Yes** (while translation is running,
    the PC won't sleep and the display won't turn off; after Stop the Windows settings apply again).
+
+On Home: **❚❚ Pause** (translation stops, the connection to the PS5 and the TV stays) and **≡ Subtitles to read** (all lines in order).
 
 <a id="hrani"></a>
 ## 5. Playing directly on the computer
 
-**⚙ → Usage → Play on PC** and the **Play** button: the game runs in the chiaki-ng window on the computer with the 🟢 gaming account
-and the translation appears in a bar over the game window (⚙ → Output: bar on the PC, the TV, or both).
+**⚙ → Usage → Playing on PC** and the **Play** button: the game runs in the ReCaption window on the computer with the 🟢 gaming account, with sound
+(⚙ → Game volume), and the translation appears in a bar over the game window (⚙ → Output: bar on the PC, the TV, or both).
+An Xbox, DualSense or DualShock 4 controller (vibration too), or the keyboard: WASD left stick, arrows d-pad, IJKL right stick,
+Enter ×, Backspace ○, Q □, E △, Tab touchpad, P PS button. **F11** or double-click = full screen.
 
 ---
 

@@ -175,6 +175,7 @@ internal object PruvodcePrekladySk {
         "The first time, sign in with a Samsung account (free)." to "Prvýkrát sa prihlásiť účtom Samsung (zadarmo).",
         "Start ReCaption on the TV." to "V TV spustiť ReCaption.",
         "New version: <b>Update</b> in Apps2Samsung." to "Nová verzia: v Apps2Samsungu <b>Update</b>.",
+        "Have ReCaption on the TV from before version 1.6.19? The new TV app has a different identifier. Press <b>Update</b> at ReCaption in Apps2Samsung. If it ends with an error, delete the old ReCaption on the TV (Apps → ReCaption → Delete) and press <b>Install</b> in Apps2Samsung. Only needed once – later updates work through Update again." to "Máte v TV ReCaption z obdobia pred verziou 1.6.19? Nová aplikácia v TV má iné označenie. V Apps2Samsungu dajte pri ReCaptione <b>Update</b>. Keď skončí chybou, v TV starý ReCaption odstráňte (Aplikácie → ReCaption → Odstrániť) a v Apps2Samsungu dajte <b>Install</b>. Stačí raz, ďalšie aktualizácie pôjdu zase cez Update.",
         "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>." to "Nejde to? Kontrola krok za krokom a najčastejšie hlášky Apps2Samsungu: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">návod</a>.",
         "Choose <b>Xbox</b> → <b>Continue</b>." to "Zvoliť <b>Xbox</b> → <b>Pokračovať</b>.",
         "Choose <b>PlayStation 5</b> → <b>Continue</b>." to "Zvoliť <b>PlayStation 5</b> → <b>Pokračovať</b>.",

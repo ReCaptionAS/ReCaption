@@ -30,10 +30,10 @@ Mac (Apple Silicon): **[ReCaption na Maca](mac.md)** – ta sama aplikacja, wła
 <a id="priprava"></a>
 ## 3. Przygotowanie (tylko za pierwszym razem)
 
-Na stronie **Start**:
+Przy pierwszym uruchomieniu prowadzi przewodnik w aplikacji (Język → Użycie → Przygotowanie → …). Potem na stronie **Start**:
 
 - **Tłumaczenie · brak → Przygotuj** – pobiera model tłumaczenia dla wybranego języka (ok. minuty).
-- **chiaki-ng · brak → Pobierz** – program do Remote Play, przez który komputer łączy się z PS5 (ok. 120 MB).
+  Połączenie z PS5 jest w aplikacji, nic więcej się nie pobiera.
 
 <a id="ctecka"></a>
 ## 4. Czytnik dla TV
@@ -43,20 +43,29 @@ Na stronie **Start**:
    zalogować się telefonem (także iPhone’em) przez kod QR, potem na PS5 pod 🔵 użytkownikiem **Settings → System →
    Remote Play → Pair Device** (w starszym systemie Link Device) i przepisać ośmiocyfrowy numer do ReCaption.
    Potem na PS5 wrócić na 🟢 konto do gry.
-3. ReCaption na TV: z telefonem z Androidem według [LG](lg.md) / [Samsung](samsung.md); tylko z komputera
-   [LG przez webOS Dev Manager](lg.md#pocitac) / [Samsung przez Apps2Samsung na komputer](samsung.md#pocitac).
+3. ReCaption na TV:
+   - **LG prosto z komputera:** ⚙ → Telewizor LG → **Wgraj ReCaption do TV LG** (albo przycisk na Start). Okno przeprowadzi
+     przez tryb dewelopera i Key Server w TV, adres TV znajdzie samo, wystarczy przepisać **Passphrase** z aplikacji Developer Mode
+     → **Wgraj do TV**. Opcja **Przedłużaj tryb dewelopera** przedłuży go potem raz dziennie (komputer musi choć czasem działać).
+     Droga zapasowa: [webOS Dev Manager](lg.md#pocitac).
+   - **Samsung:** [Apps2Samsung na komputer](samsung.md#pocitac) (w **Host PC IP** w TV adres komputera: Ustawienia →
+     Sieć i Internet → Właściwości → **Adres IPv4**), albo z telefonu z Androidem według [Samsung](samsung.md).
 4. Na TV uruchomić **ReCaption** i wybrać HDMI z PS5 – TV sam znajdzie komputer w sieci.
-5. **Uruchomić.** Potem włączyć PS5 kontrolerem – komputer połączy się sam, PS5 sam nie budzi. Okno chiaki-ng może zostać
-   za innymi oknami, tylko go **nie minimalizować** (zminimalizowane okno ReCaption zgłosi na ekranie Start z przyciskiem Przywróć okno).
-   Dźwięk z komputera jest wyłączony.
+5. **Uruchomić.** Potem włączyć PS5 kontrolerem – komputer połączy się sam, PS5 sam nie budzi (można włączyć
+   ⚙ → **Budź PlayStation**). Obraz z PS5 nie jest pokazywany na komputerze, czytane są z niego tylko napisy.
+   Gdy PS5 chce kod konta (4 cyfry), zapyta okno ReCaption.
 6. Komputer nie może zasnąć: podłączony do zasilania, a w ReCaption **⚙ → Użycie → Nie usypiać PC podczas tłumaczenia · Tak** (dopóki trwa tłumaczenie,
    PC nie zaśnie, a ekran nie zgaśnie; po Zatrzymaj znowu obowiązują ustawienia Windows).
+
+Na Start: **❚❚ Wstrzymaj** (tłumaczenie stoi, połączenie z PS5 i TV zostaje) i **≡ Napisy do czytania** (wszystkie kwestie po kolei).
 
 <a id="hrani"></a>
 ## 5. Gra bezpośrednio na komputerze
 
-**⚙ → Użycie → Gram na PC** i przycisk **Graj**: gra działa w oknie chiaki-ng na komputerze 🟢 kontem do gry,
-a tłumaczenie pojawia się w pasku nad oknem gry (⚙ → Wyjście: pasek na PC, TV albo jedno i drugie).
+**⚙ → Użycie → Gram na PC** i przycisk **Graj**: gra działa w oknie ReCaption na komputerze 🟢 kontem do gry, z dźwiękiem
+(⚙ → Głośność gry), a tłumaczenie pojawia się w pasku nad oknem gry (⚙ → Wyjście: pasek na PC, TV albo jedno i drugie).
+Kontroler Xbox, DualSense lub DualShock 4 (także wibracje), albo klawiatura: WASD lewa gałka, strzałki krzyżak, IJKL prawa gałka,
+Enter ×, Backspace ○, Q □, E △, Tab touchpad, P przycisk PS. **F11** lub dwuklik = pełny ekran.
 
 ---
 

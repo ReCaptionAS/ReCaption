@@ -727,6 +727,8 @@ object Pruvodce {
                 i("Napoprvé se přihlásit účtem Samsung (zdarma).", "The first time, sign in with a Samsung account (free)."),
                 i("V TV spustit ReCaption.", "Start ReCaption on the TV.")),
             pozn("Nová verze: v Apps2Samsungu <b>Update</b>.", "New version: <b>Update</b> in Apps2Samsung."),
+            pozn("Máte v TV ReCaption z doby před verzí 1.6.19? Nová aplikace v TV má jiné označení. V Apps2Samsungu dejte u ReCaptionu <b>Update</b>. Když skončí chybou, v TV starý ReCaption odstraňte (Aplikace → ReCaption → Odstranit) a v Apps2Samsungu dejte <b>Install</b>. Stačí jednou, další aktualizace půjdou zase přes Update.",
+                "Have ReCaption on the TV from before version 1.6.19? The new TV app has a different identifier. Press <b>Update</b> at ReCaption in Apps2Samsung. If it ends with an error, delete the old ReCaption on the TV (Apps → ReCaption → Delete) and press <b>Install</b> in Apps2Samsung. Only needed once – later updates work through Update again."),
             pozn("Nejde to? Kontrola krok za krokem a nejčastější hlášky Apps2Samsungu: <a href=\"https://recaption.pages.dev/samsung.html#nejde\">návod</a>.", "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>."),
         ), kdy = k(tv = "samsung", na = "telefon,iphone")),
         // PC: po vývojářském režimu (krok dev) už jen nainstalovat v Apps2Samsungu připraveném v podkroku „pocitac“ výš
@@ -734,6 +736,8 @@ object Pruvodce {
             ol(i("Vybrat TV → u ReCaptionu <b>Install</b> (napoprvé přihlásit účtem Samsung, zdarma).", "Pick the TV → <b>Install</b> next to ReCaption (the first time, sign in with a Samsung account, free)."),
                 i("V TV spustit ReCaption.", "Start ReCaption on the TV.")),
             pozn("Nová verze: v Apps2Samsungu <b>Update</b>.", "New version: <b>Update</b> in Apps2Samsung."),
+            pozn("Máte v TV ReCaption z doby před verzí 1.6.19? Nová aplikace v TV má jiné označení. V Apps2Samsungu dejte u ReCaptionu <b>Update</b>. Když skončí chybou, v TV starý ReCaption odstraňte (Aplikace → ReCaption → Odstranit) a v Apps2Samsungu dejte <b>Install</b>. Stačí jednou, další aktualizace půjdou zase přes Update.",
+                "Have ReCaption on the TV from before version 1.6.19? The new TV app has a different identifier. Press <b>Update</b> at ReCaption in Apps2Samsung. If it ends with an error, delete the old ReCaption on the TV (Apps → ReCaption → Delete) and press <b>Install</b> in Apps2Samsung. Only needed once – later updates work through Update again."),
             pozn("Nejde to? Kontrola krok za krokem a nejčastější hlášky Apps2Samsungu: <a href=\"https://recaption.pages.dev/samsung.html#nejde\">návod</a>.", "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>."),
         ), kdy = PC_CTE.copy(tv = setOf("samsung")), pc = "tv"),
         // Android TV jako zobrazovač: nahrání stejnou cestou jako „nahrání do Android TV z telefonu“ (AtvInstaller,

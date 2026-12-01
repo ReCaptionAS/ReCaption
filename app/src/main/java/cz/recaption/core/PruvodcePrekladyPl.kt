@@ -175,6 +175,7 @@ internal object PruvodcePrekladyPl {
         "The first time, sign in with a Samsung account (free)." to "Za pierwszym razem zalogować się kontem Samsung (bezpłatnym).",
         "Start ReCaption on the TV." to "Na TV uruchomić ReCaption.",
         "New version: <b>Update</b> in Apps2Samsung." to "Nowa wersja: w Apps2Samsung <b>Update</b>.",
+        "Have ReCaption on the TV from before version 1.6.19? The new TV app has a different identifier. Press <b>Update</b> at ReCaption in Apps2Samsung. If it ends with an error, delete the old ReCaption on the TV (Apps → ReCaption → Delete) and press <b>Install</b> in Apps2Samsung. Only needed once – later updates work through Update again." to "Masz w telewizorze ReCaption sprzed wersji 1.6.19? Nowa aplikacja w telewizorze ma inny identyfikator. W Apps2Samsung przy ReCaption naciśnij <b>Update</b>. Jeśli zakończy się błędem, usuń stary ReCaption w telewizorze (Aplikacje → ReCaption → Usuń) i w Apps2Samsung naciśnij <b>Install</b>. Wystarczy raz – kolejne aktualizacje znów pójdą przez Update.",
         "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>." to "Nie działa? Sprawdzenie krok po kroku i najczęstsze komunikaty Apps2Samsung: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">instrukcja</a>.",
         "Choose <b>Xbox</b> → <b>Continue</b>." to "Wybrać <b>Xbox</b> → <b>Dalej</b>.",
         "Choose <b>PlayStation 5</b> → <b>Continue</b>." to "Wybrać <b>PlayStation 5</b> → <b>Dalej</b>.",

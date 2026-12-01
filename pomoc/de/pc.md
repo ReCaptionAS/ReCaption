@@ -30,10 +30,10 @@ Mac (Apple Silicon): **[ReCaption für Mac](mac.md)** – dieselbe App, eigene S
 <a id="priprava"></a>
 ## 3. Vorbereitung (nur beim ersten Mal)
 
-Auf der Seite **Start**:
+Beim ersten Start führt der Assistent in der App (Sprache → Verwendung → Vorbereitung → …). Dann auf der Seite **Start**:
 
-- **Übersetzung · fehlt → Vorbereiten** – lädt das Übersetzungsmodell für die gewählte Sprache herunter (etwa eine Minute).
-- **chiaki-ng · fehlt → Herunterladen** – das Programm für Remote Play, über das sich der Computer mit der PS5 verbindet (etwa 120 MB).
+- **Übersetzung · fehlt → Vorbereiten** – lädt das Übersetzungsmodell für die gewählte Sprache (etwa eine Minute).
+  Die Verbindung zur PS5 ist in der App, sonst wird nichts heruntergeladen.
 
 <a id="ctecka"></a>
 ## 4. Lesegerät für den TV
@@ -43,20 +43,29 @@ Auf der Seite **Start**:
    mit dem Handy (auch iPhone) über den QR-Code anmelden, dann auf der PS5 unter dem 🔵 Benutzer **Settings → System →
    Remote Play → Pair Device** (in älterer Systemsoftware Link Device) und die achtstellige Nummer in ReCaption eintippen.
    Danach auf der PS5 zurück zum 🟢 Spielkonto.
-3. ReCaption auf den TV: mit einem Android-Handy nach [LG](lg.md) / [Samsung](samsung.md); nur vom Computer aus
-   [LG über webOS Dev Manager](lg.md#pocitac) / [Samsung über Apps2Samsung für Computer](samsung.md#pocitac).
+3. ReCaption auf den TV:
+   - **LG direkt vom Computer:** ⚙ → LG-TV → **ReCaption auf LG-TV installieren** (oder die Schaltfläche auf Start). Das Fenster führt
+     durch den Entwicklermodus und den Key Server auf dem TV, findet die Adresse des TV selbst, nur die **Passphrase** aus der App
+     Developer Mode eintippen → **Auf TV installieren**. Die Option **Entwicklermodus verlängern** verlängert ihn dann einmal täglich
+     (der Computer muss ab und zu laufen). Ersatzweg: [webOS Dev Manager](lg.md#pocitac).
+   - **Samsung:** [Apps2Samsung für Computer](samsung.md#pocitac) (in **Host PC IP** auf dem TV die Adresse des Computers: Einstellungen →
+     Netzwerk und Internet → Eigenschaften → **IPv4-Adresse**), oder vom Android-Handy nach [Samsung](samsung.md).
 4. Am TV **ReCaption** starten und den HDMI-Eingang mit der PS5 wählen – der TV findet den Computer im Netz selbst.
-5. **Starten.** Dann die PS5 mit dem Controller einschalten – der Computer verbindet sich selbst, weckt die PS5 aber nicht von sich aus. Das Fenster von chiaki-ng kann
-   hinter anderen Fenstern bleiben, nur **nicht minimieren** (ein minimiertes Fenster meldet ReCaption auf Start mit der Schaltfläche Fenster wiederherstellen).
-   Der Ton vom Computer ist stumm.
+5. **Starten.** Dann die PS5 mit dem Controller einschalten – der Computer verbindet sich selbst, weckt die PS5 aber nicht von sich aus (einschaltbar unter
+   ⚙ → **PlayStation wecken**). Das Bild der PS5 wird auf dem Computer nicht gezeigt, es werden nur die Untertitel daraus gelesen.
+   Wenn die PS5 den Kontocode (4 Ziffern) will, fragt das ReCaption-Fenster danach.
 6. Der Computer darf nicht in den Ruhezustand gehen: am Netzteil lassen und in ReCaption **⚙ → Verwendung → PC beim Übersetzen wach halten · Ja** (solange die Übersetzung läuft,
    schläft der PC nicht ein und der Bildschirm bleibt an; nach Stopp gelten wieder die Einstellungen von Windows).
+
+Auf Start: **❚❚ Pause** (Übersetzung steht, Verbindung zu PS5 und TV bleibt) und **≡ Untertitel zum Lesen** (alle Sätze der Reihe nach).
 
 <a id="hrani"></a>
 ## 5. Direkt am Computer spielen
 
-**⚙ → Verwendung → Spielen am PC** und die Schaltfläche **Spielen**: Das Spiel läuft im Fenster von chiaki-ng auf dem Computer mit dem 🟢 Spielkonto
-und die Übersetzung erscheint in einem Balken über dem Spielfenster (⚙ → Ausgabe: Balken am PC, TV oder beides).
+**⚙ → Verwendung → Spielen am PC** und die Schaltfläche **Spielen**: Das Spiel läuft im ReCaption-Fenster auf dem Computer mit dem 🟢 Spielkonto, mit Ton
+(⚙ → Spiellautstärke), und die Übersetzung erscheint in einer Leiste über dem Spielfenster (⚙ → Ausgabe: Leiste am PC, TV oder beides).
+Controller Xbox, DualSense oder DualShock 4 (auch Vibration), oder die Tastatur: WASD linker Stick, Pfeile Steuerkreuz, IJKL rechter Stick,
+Enter ×, Backspace ○, Q □, E △, Tab Touchpad, P PS-Taste. **F11** oder Doppelklick = Vollbild.
 
 ---
 
