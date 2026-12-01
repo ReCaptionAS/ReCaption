@@ -40,6 +40,12 @@ final class PomocnikPrihlaseni: ObservableObject {
         cil = Cil(host: d[0], port: port, klic: d[2])
     }
 
+    /// Přihlášení účtem pro TV otevřené z Nastavení TV (TV už iPhone zná ze čtverečku).
+    func otevriPro(host: String, port: UInt16, klic: String) {
+        stav = .ceka
+        cil = Cil(host: host, port: port, klic: klic)
+    }
+
     func zavri() { cil = nil; stav = .ceka }
 
     /// Kód z přihlášení Sony → účet → TV.
