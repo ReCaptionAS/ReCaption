@@ -29,8 +29,7 @@ Záložní cesty:
 - F-Droid / Droid-ify / Neo Store: přidat repozitář `https://apps2samsung.com/fdroid/repo`,
 - domovská stránka: [apps2samsung.com](https://apps2samsung.com) · zdroj: [github.com/Apps2Samsung/Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung).
 
-Je potřeba verze **3.3.1 nebo novější** (umí odkaz pro přidání ReCaptionu). Na iPhonu jde Apps2Samsung
-jen přes SideStore (jednou s počítačem a kabelem) – návod je na stránce Apps2Samsung.
+Je potřeba verze **3.3.1 nebo novější** (umí odkaz pro přidání ReCaptionu). Z iPhonu ReCaption do TV Samsung nahrát nejde – viz [iPhone](#iphone).
 
 <a id="zdroj"></a>
 ## 3. ReCaption do Apps2Samsungu
@@ -38,7 +37,7 @@ jen přes SideStore (jednou s počítačem a kabelem) – návod je na stránce 
 V průvodci ReCaptionu stisknout **Přidat ReCaption do Apps2Samsungu** (na televizi načíst čtvereček
 telefonem) a v Apps2Samsungu přidání potvrdit. Nebo tento odkaz:
 
-👉 [Přidat ReCaption do Apps2Samsungu](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption%2Freleases%2Ftag%2Flatest)
+👉 [Přidat ReCaption do Apps2Samsungu](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption)
 
 Ručně: v Apps2Samsungu **⋯ → Add a source** a vložit adresu
 `https://github.com/ReCaptionAS/ReCaption`
@@ -50,10 +49,35 @@ V Apps2Samsungu vybrat televizi a u ReCaptionu dát **Install**. Napoprvé je po
 Samsung (zdarma) – Apps2Samsung tím vyrobí podpis pro tuto televizi a příště ho použije znovu.
 Pak v televizi spustit ReCaption; průvodce v ReCaptionu ukáže „hotovo“.
 
+👉 [Otevřít ReCaption v Apps2Samsungu](https://apps2samsung.com/install?app=ReCaption) – otevře v Apps2Samsungu rovnou ReCaption (funguje po bodu 3).
+
 **Aktualizace:** když ReCaption hlásí starší aplikaci v televizi, stačí v Apps2Samsungu u ReCaptionu dát
 **Update** (stejný účet Samsung jako minule).
 
-Když něco nejde, Apps2Samsung sám napíše, co v televizi chybí (vývojářský režim, Host PC IP…).
+<a id="nejde"></a>
+## Nejde to?
+
+Postupně zkontrolovat (stránka v telefonu to ukazuje sama v kroku **ReCaption nahraný do TV** → **Nejde to? Kontrola**):
+
+1. **Telefon i TV ve stejné domácí Wi‑Fi** – ne síť pro hosty, v telefonu vypnutá VPN.
+2. **TV zapnutá**, ne uspaná – ReCaption v telefonu ji pak ukáže jako „TV Samsung v síti“.
+3. **Vývojářský režim zapnutý pro tento telefon**: Host PC IP v TV = adresa telefonu s Apps2Samsungem, a TV **po zapnutí
+   restartovaná** (podržet vypínač ~5 s).
+
+Nejčastější hlášky Apps2Samsungu (anglicky i česky):
+
+- **No TV found** (Nenalezen žádný televizor) – body 1 a 2. V Apps2Samsungu jde ťuknout na seznam TV a zadat adresu TV ručně.
+- **Fix Developer Mode** (Opravit vývojářský režim) nebo **IP doesn't match** – Host PC IP v TV je jiné zařízení (často po
+  změně adresy telefonu, viz [Pevná adresa telefonu](#pevna-adresa)). V TV: Aplikace → 1 2 3 4 5 → Host PC IP = adresa
+  telefonu → OK → restart TV.
+- **Restart the TV first** (Nejprve restartujte televizor) – podržet vypínač ~5 s, nebo TV na minutu odpojit ze zásuvky.
+- **This source is already in the list** (Tento zdroj je již v seznamu) – ReCaption už v Apps2Samsungu je, pokračovat bodem 4.
+- **Author Certificate mismatch** – ReCaption v TV je z jiného zdroje nebo jiného účtu Samsung: v TV ho odinstalovat a
+  nainstalovat znovu.
+- **Invalid certificate chain** / **Invalid format of certificate** – TV potřebuje internet (podpis ověřuje online);
+  v nastavení Apps2Samsungu zvolit certifikát **Samsung** (ne Tizen) a přihlásit se účtem Samsung.
+- **insufficient space** (nedostatek místa) – TV na minutu odpojit ze zásuvky a zkusit znovu.
+- **connection reset by peer** – v telefonu vypnout VPN, blokování reklam a soukromé DNS.
 
 <a id="pevna-adresa"></a>
 ## Pevná adresa telefonu
@@ -81,6 +105,17 @@ napsat novou adresu telefonu (ukáže ji ReCaption v TV i stránka v telefonu) a
 3. **Displej telefonu nesmí zhasnout.** Se zhasnutým displejem telefon (hlavně Samsung) čte titulky až 10× pomaleji a překlad
    skoro stojí. V ReCaptionu **⚙ Nastavení → Obecné → Nezhasínat displej telefonu** (displej zůstane ztlumený; aplikace se na to
    zeptá při prvním Spustit). Telefon ideálně na nabíječce.
+
+<a id="iphone"></a>
+## iPhone
+
+Z iPhonu ReCaption do TV Samsung nahrát nejde (aplikaci, která nahrává do TV, Apple na iPhone nepustí). Stačí to **jednou
+z počítače nebo z telefonu s Androidem** (i půjčeného) – pak už titulky čte a překládá ReCaption v iPhonu a telefon
+s Androidem není potřeba.
+
+- **Z telefonu s Androidem:** nainstalovat [ReCaption pro Android](https://recaption.pages.dev/stahnout/telefon) a projít
+  body 1–4 (Host PC IP = adresa toho telefonu).
+- **Z počítače:** Apps2Samsung pro Windows / Mac – [návod níž](#pocitac) (Host PC IP = adresa počítače).
 
 <a id="pocitac"></a>
 ## Bez telefonu s Androidem: počítač (Tizen Studio)

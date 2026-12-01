@@ -32,8 +32,7 @@ Fallback options:
 - F-Droid / Droid-ify / Neo Store: add the repository `https://apps2samsung.com/fdroid/repo`,
 - home page: [apps2samsung.com](https://apps2samsung.com) · source: [github.com/Apps2Samsung/Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung).
 
-You need version **3.3.1 or newer** (it supports the link for adding ReCaption). On an iPhone, Apps2Samsung only works
-via SideStore (once, with a computer and a cable) – the guide is on the Apps2Samsung site.
+You need version **3.3.1 or newer** (it supports the link for adding ReCaption). From an iPhone ReCaption cannot be installed on a Samsung TV – see [iPhone](#iphone).
 
 <a id="zdroj"></a>
 ## 3. ReCaption into Apps2Samsung
@@ -41,7 +40,7 @@ via SideStore (once, with a computer and a cable) – the guide is on the Apps2S
 In the ReCaption guide press **Add ReCaption to Apps2Samsung** (on a TV, scan the square
 with the phone) and confirm adding it in Apps2Samsung. Or use this link:
 
-👉 [Add ReCaption to Apps2Samsung](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption%2Freleases%2Ftag%2Flatest)
+👉 [Add ReCaption to Apps2Samsung](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption)
 
 Manually: in Apps2Samsung **⋯ → Add a source** and paste the address
 `https://github.com/ReCaptionAS/ReCaption`
@@ -53,10 +52,34 @@ In Apps2Samsung select the TV and choose **Install** next to ReCaption. The firs
 account (free) – Apps2Samsung uses it to create a signature for this TV and reuses it next time.
 Then start ReCaption on the TV; the guide in ReCaption shows "done".
 
+👉 [Open ReCaption in Apps2Samsung](https://apps2samsung.com/install?app=ReCaption) – opens ReCaption in Apps2Samsung straight away (works after step 3).
+
 **Updates:** when ReCaption reports an older app on the TV, just choose **Update** next to ReCaption in Apps2Samsung
 (same Samsung account as last time).
 
-If something doesn't work, Apps2Samsung tells you itself what the TV is missing (developer mode, Host PC IP…).
+<a id="nejde"></a>
+## Not working?
+
+Check in this order (the page on the phone shows it by itself in the step **ReCaption installed on the TV** → **Not working? Check**):
+
+1. **Phone and TV on the same home Wi‑Fi** – not a guest network, VPN on the phone off.
+2. **TV switched on**, not asleep – ReCaption on the phone then shows it as “Samsung TV on the network”.
+3. **Developer mode on for this phone**: Host PC IP on the TV = address of the phone with Apps2Samsung, and the TV
+   **restarted after switching it on** (hold the power button ~5 s).
+
+The most common Apps2Samsung messages:
+
+- **No TV found** – points 1 and 2. In Apps2Samsung you can tap the TV list and enter the TV's address by hand.
+- **Fix Developer Mode** or **IP doesn't match** – Host PC IP on the TV is another device (often after the phone's address
+  changed, see [Fixed phone address](#pevna-adresa)). On the TV: Apps → 1 2 3 4 5 → Host PC IP = phone address → OK → restart the TV.
+- **Restart the TV first** – hold the power button ~5 s, or unplug the TV for a minute.
+- **This source is already in the list** – ReCaption is already in Apps2Samsung, continue with step 4.
+- **Author Certificate mismatch** – ReCaption on the TV came from another source or Samsung account: uninstall it on the TV
+  and install again.
+- **Invalid certificate chain** / **Invalid format of certificate** – the TV needs internet (it checks the signature online);
+  in Apps2Samsung settings choose the **Samsung** certificate (not Tizen) and sign in with a Samsung account.
+- **insufficient space** – unplug the TV for a minute and try again.
+- **connection reset by peer** – turn off VPN, ad blocking and private DNS on the phone.
 
 <a id="pevna-adresa"></a>
 ## Fixed phone address
@@ -84,6 +107,17 @@ phone's new address as **Host PC IP** (shown by ReCaption on the TV and by the p
 3. **The phone's screen must not turn off.** With the screen off, a phone (especially Samsung) reads subtitles up to 10× slower and translation
    almost stops. In ReCaption: **⚙ Settings → General → Keep phone screen on** (the screen stays dimmed; the app asks about this
    the first time you start). Ideally keep the phone on a charger.
+
+<a id="iphone"></a>
+## iPhone
+
+ReCaption cannot be installed on a Samsung TV from an iPhone (Apple does not allow an app that installs onto a TV). It is
+enough to do it **once from a computer or from an Android phone** (even a borrowed one) – after that ReCaption on the
+iPhone reads and translates the subtitles and the Android phone is not needed.
+
+- **From an Android phone:** install [ReCaption for Android](https://recaption.pages.dev/stahnout/telefon) and go through
+  steps 1–4 (Host PC IP = that phone's address).
+- **From a computer:** Apps2Samsung for Windows / Mac – [guide below](#pocitac) (Host PC IP = the computer's address).
 
 <a id="pocitac"></a>
 ## Without an Android phone: computer (Tizen Studio)

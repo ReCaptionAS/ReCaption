@@ -593,7 +593,7 @@ object Pruvodce {
         // TV Samsung + iPhone: Samsung pustí jen balíček podepsaný pro účet a konkrétní TV (Apps2Samsung jen na Androidu) –
         // jednou z telefonu s Androidem (stačí půjčený), nebo z počítače Tizen Studiem; dál stejné kroky jako u Androidu
         Podkrok("android", tx("Nahrát z počítače nebo z Androidu", "Install from a computer or Android"), kde(T("💻 počítač / 📱 telefon", "💻 computer / 📱 phone")), listOf(
-            p("Přímo z iPhonu ReCaption do TV Samsung nahrát nejde. Stačí jednou, pak už čte iPhone.", "ReCaption can't be installed on a Samsung TV straight from the iPhone. Once is enough, then the iPhone does the reading."),
+            p("Z iPhonu ReCaption do TV Samsung nahrát nejde. Stačí to jednou z počítače nebo z telefonu s Androidem (i půjčeného) – pak už čte iPhone.", "ReCaption can't be installed on a Samsung TV from the iPhone. Do it once from a computer or an Android phone (even a borrowed one) – then the iPhone does the reading."),
             ul(i("<b>Z počítače</b>: Apps2Samsung pro Windows / Mac – <a href=\"https://recaption.pages.dev/samsung.html#pocitac\">návod</a> (Host PC IP = adresa počítače).", "<b>From a computer</b>: Apps2Samsung for Windows / Mac – <a href=\"https://recaption.pages.dev/samsung.html#pocitac\">guide</a> (Host PC IP = the computer's address)."),
                 i("<b>Z telefonu s Androidem</b> (stačí půjčený): $APK nainstalovat a další kroky udělat v něm.", "<b>From an Android phone</b> (a borrowed one is fine): install $APK and do the next steps on it.")),
         ), kdy = k(tv = "samsung", na = "iphone")),
@@ -628,6 +628,7 @@ object Pruvodce {
                 i("Napoprvé se přihlásit účtem Samsung (zdarma).", "The first time, sign in with a Samsung account (free)."),
                 i("V TV spustit ReCaption.", "Start ReCaption on the TV.")),
             pozn("Nová verze: v Apps2Samsungu <b>Update</b>.", "New version: <b>Update</b> in Apps2Samsung."),
+            pozn("Nejde to? Kontrola krok za krokem a nejčastější hlášky Apps2Samsungu: <a href=\"https://recaption.pages.dev/samsung.html#nejde\">návod</a>.", "Not working? Step-by-step check and the most common Apps2Samsung messages: <a href=\"https://recaption.pages.dev/en/samsung.html#nejde\">guide</a>."),
         ), kdy = k(tv = "samsung")),
         // Android TV jako zobrazovač: nahrání stejnou cestou jako „nahrání do Android TV z telefonu“ (AtvInstaller,
         // ladění po síti), jen na JINÉ zařízení, než na kterém běží tento krok průvodce.

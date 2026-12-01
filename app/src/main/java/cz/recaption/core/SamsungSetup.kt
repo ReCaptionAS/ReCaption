@@ -44,6 +44,49 @@ object SamsungSetup {
     /** Totéž přes web (čtvereček pro telefon; stránka předá odkaz aplikaci, jinak nabídne její stažení). */
     fun sourceWebLink(): String = "https://apps2samsung.com/source?url=" + enc(SOURCE_URL)
 
+    /**
+     * Jméno ReCaptionu v seznamu Apps2Samsungu. Zdroj z GitHubu bez vlastního jména se v Apps2Samsungu jmenuje podle
+     * repozitáře („ReCaption“, `UserSources.DefaultName`) a odkaz `install?app=` hledá přesnou shodu jména bez ohledu
+     * na velikost písmen (`InstallLink.Resolve`, Apps2Samsung 3.3.1+, #1066).
+     */
+    const val CATALOG_NAME = "ReCaption"
+
+    /**
+     * Odkaz, který v Apps2Samsungu otevře rovnou kartu ReCaptionu (Install / Update) – hráč nic nehledá v seznamu.
+     * Funguje, až když je zdroj ReCaption přidaný (krok 3); jinak Apps2Samsung napíše, že aplikaci nezná.
+     * Sám nic neinstaluje, hráč ťukne na Install.
+     */
+    fun installLink(): String = "apps2samsung://install?app=" + enc(CATALOG_NAME)
+
+    /** Totéž přes web (čtvereček pro telefon). */
+    fun installWebLink(): String = "https://apps2samsung.com/install?app=" + enc(CATALOG_NAME)
+
+    /** Výsledek jedné kontroly „kde se to zaseklo“. */
+    enum class Mark { OK, BAD, UNKNOWN }
+
+    /** Řádek kontroly: klíč textu (s `%s` / `%1` / `%2` doplní průvodce) a stav. */
+    data class CheckRow(val key: String, val mark: Mark)
+
+    /**
+     * Kontrola před instalací v Apps2Samsungu, v pořadí, v jakém se nejčastěji zasekne (1. 12. 2026): telefon v domácí
+     * síti ([phoneIp]), TV Samsung nalezená v síti ([tvIp]), vývojářský režim pro tento telefon ([dev]). První řádek
+     * s [Mark.BAD] je to, co opravit; [Mark.UNKNOWN] = nejde zjistit (TV neodpovídá), ne chyba.
+     */
+    fun checklist(phoneIp: String?, tvIp: String?, dev: DevState): List<CheckRow> {
+        val rows = mutableListOf<CheckRow>()
+        rows += if (phoneIp != null) CheckRow("sa_chk_wifi", Mark.OK) else CheckRow("sa_chk_wifi_no", Mark.BAD)
+        rows += if (tvIp != null) CheckRow("sa_chk_tv", Mark.OK) else CheckRow("sa_chk_tv_no", Mark.UNKNOWN)
+        rows += when {
+            dev == DevState.READY -> CheckRow("sa_chk_dev", Mark.OK)
+            dev == DevState.UNKNOWN -> CheckRow("sa_chk_dev_unk", Mark.UNKNOWN)
+            else -> CheckRow(devStateKey(dev) ?: "sa_chk_dev_unk", Mark.BAD)
+        }
+        return rows
+    }
+
+    /** První řádek kontroly, který je potřeba opravit (null = nic zjevně nechybí). */
+    fun firstProblem(rows: List<CheckRow>): CheckRow? = rows.firstOrNull { it.mark == Mark.BAD }
+
     /** Dotaz SSDP na televize Samsung (ovladač Tizen) – kvůli adrese TV a zkoušce vývojářského režimu. */
     fun searchMessage(): String =
         "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\n" +

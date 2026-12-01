@@ -65,6 +65,8 @@ class SamsungInstallActivity : Activity() {
     private var installerHere = false
     /** Rozbalená záloha „počítač (Tizen Studio)“. */
     private var pcOpen = false
+    /** Rozbalený seznam hlášek Apps2Samsungu a co s nimi. */
+    private var errOpen = false
     /**
      * Krátká stránka aktualizace (z „Aktualizovat v TV“ u fungující starší aplikace v TV, 1. 12. 2026): jen Update
      * v Apps2Samsungu, případně jedna věta o nové adrese telefonu – bez celého průvodce nahráním. „Celý postup“ ji vypne.
@@ -99,7 +101,7 @@ class SamsungInstallActivity : Activity() {
             runOnUiThread { if (!isFinishing) { bundle = loadBundle(); check = currentCheck(); render(true) } }
         }
         savedInstanceState?.let {
-            okDev = it.getBoolean("okDev"); okInstaller = it.getBoolean("okInst"); okSource = it.getBoolean("okSrc"); pcOpen = it.getBoolean("pc")
+            okDev = it.getBoolean("okDev"); okInstaller = it.getBoolean("okInst"); okSource = it.getBoolean("okSrc"); pcOpen = it.getBoolean("pc"); errOpen = it.getBoolean("chyby")
         }
         shortUpdate = savedInstanceState?.getBoolean("kratce") ?: (intent?.getBooleanExtra(LgInstallActivity.EXTRA_UPDATE, false) == true)
         val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Theme.BG) }
@@ -122,7 +124,7 @@ class SamsungInstallActivity : Activity() {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putBoolean("okDev", okDev); out.putBoolean("okInst", okInstaller); out.putBoolean("okSrc", okSource); out.putBoolean("pc", pcOpen)
-        out.putBoolean("kratce", shortUpdate)
+        out.putBoolean("kratce", shortUpdate); out.putBoolean("chyby", errOpen)
     }
 
     override fun onResume() {
@@ -220,6 +222,47 @@ class SamsungInstallActivity : Activity() {
         return row
     }
 
+    /** Otevře v Apps2Samsungu rovnou ReCaption (Install / Update); bez odkazu aspoň Apps2Samsung samotný. */
+    private fun openInstaller() {
+        if (open(SamsungSetup.installLink())) return
+        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i); return } catch (_: Exception) {} }
+        open(SamsungSetup.installWebLink())
+    }
+
+    /** Spustí Apps2Samsung bez odkazu (když odkaz na ReCaption nenajde – např. zdroj přejmenovaný). */
+    private fun launchInstaller() {
+        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i) } catch (_: Exception) {} }
+            ?: open(SamsungSetup.sourceLink())
+    }
+
+    /**
+     * Kontrola „kde se to zaseklo“ (telefon v síti → TV nalezená → vývojářský režim pro tento telefon) do [box].
+     * Jen v telefonu – na TV/boxu je Host PC IP jiný telefon a adresa se neporovnává.
+     */
+    private fun addChecklist(box: LinearLayout) {
+        val me = NetInfo.homeAddress(this)
+        val rows = SamsungSetup.checklist(me, tvIp, devState)
+        val bad = SamsungSetup.firstProblem(rows)
+        box.addView(ui.text(t("sa_chk_h"), 15f, Theme.ACCENT, bold = true), ui.lp(top = 12))
+        for (r in rows) {
+            val mark = when (r.mark) { SamsungSetup.Mark.OK -> "✔ "; SamsungSetup.Mark.BAD -> "✖ "; SamsungSetup.Mark.UNKNOWN -> "? " }
+            val color = when (r.mark) { SamsungSetup.Mark.OK -> Theme.OK; SamsungSetup.Mark.BAD -> Theme.WARN; SamsungSetup.Mark.UNKNOWN -> Theme.MUTED }
+            val line = t(r.key)
+                .replace("%s", if (r.key == "sa_chk_tv") (tvModel?.let { m -> "$m · ${tvIp ?: ""}" } ?: tvIp ?: "") else me ?: "?")
+                .replace("%1", devIp ?: "?").replace("%2", me?.let { a -> SamsungSetup.reversed(a) } ?: "?")
+            box.addView(ui.text(mark + line, 14f, color, bold = r == bad).apply { if (r == bad) tag = "sschk" }, ui.lp(top = 4))
+        }
+    }
+
+    /** Rozbalovací řádek „Apps2Samsung hlásí chybu?“ s nejčastějšími hláškami a co s nimi. */
+    private fun addErrors(box: LinearLayout) {
+        box.addView(tagged(ui.settingRow(t("sa_err_h"), if (errOpen) "▲" else "▼") { errOpen = !errOpen; render(true) }, "sserr"), ui.lp(top = 10))
+        if (errOpen) {
+            val me = NetInfo.homeAddress(this) ?: "?"
+            box.addView(ui.text(t("sa_install_tip") + "\n" + t("sa_errors").replace("%s", me), 14f, Theme.TEXT), ui.lp(top = 6))
+        }
+    }
+
     private fun probeState() = SamsungSetup.Probe(
         devMode = okDev || devState == SamsungSetup.DevState.READY,
         installer = okInstaller || installerHere,
@@ -249,10 +292,10 @@ class SamsungInstallActivity : Activity() {
                         addView(ui.text(t("sa_upd_ip").replace("%s", me), 15f, Theme.WARN).apply { tag = "ssdm" }, ui.lp(top = 10))
                     }
                 if (!Prefs.isTv(this@SamsungInstallActivity) && installerHere)
-                    addView(tagged(ui.button(t("sa_open"), primary = true) {
-                        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i) } catch (_: Exception) {} }
-                            ?: open(SamsungSetup.sourceLink())
-                    }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 12))
+                    addView(tagged(ui.button(t("sa_open_rc"), primary = true) { openInstaller() }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 12))
+                if (Prefs.isTv(this@SamsungInstallActivity))
+                    addView(qrRow(SamsungSetup.installWebLink(), t("sa_open_rc")), ui.lp(top = 12))
+                addErrors(this)
             }
         }, 18)
         if (!done) {
@@ -357,6 +400,7 @@ class SamsungInstallActivity : Activity() {
                     SamsungSetup.Step.SOURCE -> {
                         addView(ui.text(t("sa_src_how"), 15f, Theme.TEXT), ui.lp(top = 4))
                         addView(ui.text(SamsungSetup.SOURCE_URL, 14f, Theme.ACCENT), ui.lp(top = 4))
+                        addView(ui.text(t("sa_src_dup"), 14f, Theme.MUTED), ui.lp(top = 4))
                         if (tv) addView(qrRow(SamsungSetup.sourceWebLink(), t("sa_src_btn")), ui.lp(top = 10))
                         else {
                             addView(tagged(ui.button(t("sa_src_btn"), primary = true) {
@@ -371,15 +415,16 @@ class SamsungInstallActivity : Activity() {
                     }
                     SamsungSetup.Step.INSTALL -> {
                         addView(ui.text(t(if (update) "sa_update_how" else "sa_install_how"), 15f, Theme.TEXT), ui.lp(top = 4))
-                        if (!tv && installerHere) {
-                            addView(tagged(ui.button(t("sa_open"), primary = true) {
-                                packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i) } catch (_: Exception) {} }
-                                    ?: open(SamsungSetup.sourceLink())
-                            }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
+                        if (!tv) {
+                            // odkaz install?app= otevře v Apps2Samsungu rovnou kartu ReCaptionu (3.3.1+, #1066)
+                            addView(tagged(ui.button(t("sa_open_rc"), primary = true) { openInstaller() }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
+                            if (installerHere) addView(tagged(ui.smallButton(t("sa_open")) { launchInstaller() }, "ssopen"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 8))
                             defaultFocus = "ssact"
-                        }
+                        } else addView(qrRow(SamsungSetup.installWebLink(), t("sa_open_rc")), ui.lp(top = 10))
                         addView(ui.progress(null), ui.lp(h = ui.dp(8), top = 10))
-                        addView(ui.text(t("sa_install_tip"), 14f, Theme.MUTED), ui.lp(top = 10))
+                        // kde se hráč zasekl: síť → TV → vývojářský režim (jen v telefonu)
+                        if (!tv) addChecklist(this)
+                        addErrors(this)
                     }
                     SamsungSetup.Step.READY -> {}
                 }

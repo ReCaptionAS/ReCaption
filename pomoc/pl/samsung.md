@@ -32,8 +32,7 @@ Drogi zapasowe:
 - F-Droid / Droid-ify / Neo Store: dodać repozytorium `https://apps2samsung.com/fdroid/repo`,
 - strona domowa: [apps2samsung.com](https://apps2samsung.com) · źródło: [github.com/Apps2Samsung/Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung).
 
-Potrzebna jest wersja **3.3.1 lub nowsza** (obsługuje link do dodania ReCaption). Na iPhonie Apps2Samsung działa
-tylko przez SideStore (raz z komputerem i kablem) – instrukcja jest na stronie Apps2Samsung.
+Potrzebna jest wersja **3.3.1 lub nowsza** (obsługuje link do dodania ReCaption). Z iPhone’a nie da się wgrać ReCaption na TV Samsung – zob. [iPhone](#iphone).
 
 <a id="zdroj"></a>
 ## 3. ReCaption w Apps2Samsung
@@ -41,7 +40,7 @@ tylko przez SideStore (raz z komputerem i kablem) – instrukcja jest na stronie
 W kreatorze ReCaption nacisnąć **Dodać ReCaption do Apps2Samsung** (na telewizorze zeskanować kod QR
 telefonem) i w Apps2Samsung potwierdzić dodanie. Albo ten link:
 
-👉 [Dodać ReCaption do Apps2Samsung](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption%2Freleases%2Ftag%2Flatest)
+👉 [Dodać ReCaption do Apps2Samsung](https://apps2samsung.com/source?url=https%3A%2F%2Fgithub.com%2FReCaptionAS%2FReCaption)
 
 Ręcznie: w Apps2Samsung **⋯ → Add a source** i wkleić adres
 `https://github.com/ReCaptionAS/ReCaption`
@@ -53,10 +52,34 @@ W Apps2Samsung wybrać telewizor i przy ReCaption wybrać **Install**. Za pierws
 Samsung (za darmo) – Apps2Samsung wytworzy nim podpis dla tego telewizora i następnym razem użyje go ponownie.
 Potem na telewizorze uruchomić ReCaption; kreator w ReCaption pokaże „gotowe”.
 
+👉 [Otworzyć ReCaption w Apps2Samsung](https://apps2samsung.com/install?app=ReCaption) – otwiera w Apps2Samsung od razu ReCaption (działa po kroku 3).
+
 **Aktualizacja:** gdy ReCaption zgłasza starszą aplikację na telewizorze, wystarczy w Apps2Samsung przy ReCaption wybrać
 **Update** (to samo konto Samsung co ostatnio).
 
-Gdy coś nie działa, Apps2Samsung sam napisze, czego w telewizorze brakuje (tryb deweloperski, Host PC IP…).
+<a id="nejde"></a>
+## Nie działa?
+
+Sprawdzić po kolei (strona w telefonie pokazuje to sama w kroku **ReCaption wgrany na TV** → **Nie działa? Sprawdzenie**):
+
+1. **Telefon i TV w tym samym domowym Wi‑Fi** – nie sieć dla gości, VPN w telefonie wyłączony.
+2. **TV włączony**, nie uśpiony – ReCaption w telefonie pokaże go wtedy jako „TV Samsung w sieci”.
+3. **Tryb deweloperski włączony dla tego telefonu**: Host PC IP w TV = adres telefonu z Apps2Samsung, a TV **uruchomiony
+   ponownie po włączeniu** (przytrzymać zasilanie ~5 s).
+
+Najczęstsze komunikaty Apps2Samsung:
+
+- **No TV found** – punkty 1 i 2. W Apps2Samsung można stuknąć listę TV i wpisać adres TV ręcznie.
+- **Fix Developer Mode** lub **IP doesn't match** – Host PC IP w TV to inne urządzenie (często po zmianie adresu telefonu,
+  zob. [Stały adres telefonu](#pevna-adresa)). W TV: Aplikacje → 1 2 3 4 5 → Host PC IP = adres telefonu → OK → restart TV.
+- **Restart the TV first** – przytrzymać zasilanie ~5 s albo odłączyć TV na minutę z gniazdka.
+- **This source is already in the list** – ReCaption już jest w Apps2Samsung, przejść do kroku 4.
+- **Author Certificate mismatch** – ReCaption w TV pochodzi z innego źródła lub konta Samsung: odinstalować go w TV
+  i zainstalować ponownie.
+- **Invalid certificate chain** / **Invalid format of certificate** – TV potrzebuje internetu (sprawdza podpis online);
+  w ustawieniach Apps2Samsung wybrać certyfikat **Samsung** (nie Tizen) i zalogować się kontem Samsung.
+- **insufficient space** – odłączyć TV na minutę z gniazdka i spróbować ponownie.
+- **connection reset by peer** – w telefonie wyłączyć VPN, blokowanie reklam i prywatny DNS.
 
 <a id="pevna-adresa"></a>
 ## Stały adres telefonu
@@ -84,6 +107,17 @@ nowy adres telefonu (pokaże go ReCaption w TV i strona w telefonie) i uruchomi�
 3. **Ekran telefonu nie może zgasnąć.** Przy wygaszonym ekranie telefon (zwłaszcza Samsung) czyta napisy nawet 10× wolniej, a tłumaczenie
    prawie stoi. W ReCaption **⚙ Ustawienia → Ogólne → Nie wygaszać ekranu telefonu** (ekran pozostaje przyciemniony; aplikacja zapyta o to
    przy pierwszym uruchomieniu). Najlepiej trzymać telefon na ładowarce.
+
+<a id="iphone"></a>
+## iPhone
+
+Z iPhone’a nie da się wgrać ReCaption na TV Samsung (aplikacji, która wgrywa na TV, Apple na iPhone nie dopuści). Wystarczy
+to zrobić **raz z komputera albo z telefonu z Androidem** (nawet pożyczonego) – potem napisy czyta i tłumaczy ReCaption
+w iPhonie, a telefon z Androidem nie jest potrzebny.
+
+- **Z telefonu z Androidem:** zainstalować [ReCaption na Androida](https://recaption.pages.dev/stahnout/telefon) i przejść
+  kroki 1–4 (Host PC IP = adres tego telefonu).
+- **Z komputera:** Apps2Samsung na Windows / Mac – [instrukcja niżej](#pocitac) (Host PC IP = adres komputera).
 
 <a id="pocitac"></a>
 ## Bez telefonu z Androidem: komputer (Tizen Studio)
