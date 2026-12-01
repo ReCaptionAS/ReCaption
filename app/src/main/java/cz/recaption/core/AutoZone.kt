@@ -16,6 +16,13 @@ class AutoZone(
     private val needSamples: Int = 2,
     private val rescanAfterMs: Long = 120_000L,
 ) {
+    /** Místo titulků podle profilu hry ([GameAreas.subtitles]); jiné = začne se hledat znovu. */
+    var area: SubtitleArea = SubtitleArea()
+        set(v) { if (v != field) { field = v; reset() } }
+
+    /** Oblast při hledání: [SCAN] s horním okrajem podle [area]. */
+    val scan: Zone get() = if (area.scanTop == SCAN.top) SCAN else Zone(SCAN.left, area.scanTop, SCAN.right, SCAN.bottom)
+
     private val samples = ArrayDeque<Pair<Float, Float>>()   // (horní, dolní) okraj titulku, 0..1
     private var lastSeen = 0L
 
@@ -23,7 +30,7 @@ class AutoZone(
     var learned: Zone? = null
         private set
 
-    val current: Zone get() = learned ?: SCAN
+    val current: Zone get() = learned ?: scan
 
     /** Zobrazil se titulek v dané výšce. Vrací true, když se oblast čtení změnila. */
     fun onSubtitle(top: Float, bottom: Float, now: Long): Boolean {
@@ -32,7 +39,7 @@ class AutoZone(
         val center = (top + bottom) / 2
         // Text uprostřed obrazovky (menu, hlášení konzole, nápisy ve hře) oblast nikdy nezúží:
         // jinak by aplikace četla jen pás kolem něj a titulky dole by neviděla.
-        if (center < LEARN_FROM) return false
+        if (center < area.learnFrom) return false
         // titulek úplně jinde než dosavadní vzorky → začni sbírat znovu
         if (samples.isNotEmpty() && kotlin.math.abs(center - sampleCenter()) > SPREAD) samples.clear()
         samples.addLast(top to bottom)
@@ -45,8 +52,9 @@ class AutoZone(
         var zb = b + MARGIN
         if (zb - zt < MIN_HEIGHT) { val mid = (zt + zb) / 2; zt = mid - MIN_HEIGHT / 2; zb = mid + MIN_HEIGHT / 2 }
         // zapamatovaný pás vždy sahá až ke spodnímu okraji a pokrývá obvyklé místo titulků
-        zt = max(SCAN.top, min(zt, BOTTOM_TOP)); zb = SCAN.bottom
-        val z = Zone(SCAN.left, zt, SCAN.right, zb)
+        val sc = scan
+        zt = max(sc.top, min(zt, area.bandTop)); zb = sc.bottom
+        val z = Zone(sc.left, zt, sc.right, zb)
         val old = learned
         // drobné změny ignoruj, ať se oblast pořád nepřepíná
         if (old != null && kotlin.math.abs(old.top - z.top) < 0.03f && kotlin.math.abs(old.bottom - z.bottom) < 0.03f) return false
@@ -78,9 +86,9 @@ class AutoZone(
         const val MARGIN = 0.06f
         const val MIN_HEIGHT = 0.18f
         const val SPREAD = 0.15f
-        /** Jen text se středem pod touto výškou se bere jako místo titulků. */
+        /** Jen text se středem pod touto výškou se bere jako místo titulků (výchozí; hra může mít vlastní – [SubtitleArea]). */
         const val LEARN_FROM = 0.68f
-        /** Zapamatovaný pás začíná nejníž tady (pokryje jedno- i třířádkové titulky dole). */
+        /** Zapamatovaný pás začíná nejníž tady (pokryje jedno- i třířádkové titulky dole; výchozí – [SubtitleArea]). */
         const val BOTTOM_TOP = 0.72f
     }
 }

@@ -33,7 +33,7 @@ class RadekMenu(val text: String, val left: Int, val top: Int, val right: Int, v
 
 object MenuVolba {
     /** Zná profil hry menu? */
-    fun maMenu(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).menuSpec != null
+    fun maMenu(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).menuSpec != null && GameProfiles.of(hraId).places.menu != null
 
     /** Výchozí stav volby „Překlad menu hry“ (vypnuto, u zapnuto – GameOptions.GAME_DEFAULTS). */
     fun vychozi(hraId: String): Boolean = GameOptions.GAME_DEFAULTS[hraId]?.contains(GameOptions.Option.MENU) == true
@@ -49,7 +49,9 @@ object MenuVolba {
 }
 
 class MenuHry(val hraId: String) {
-    private val spec = GameProfiles.of(hraId.ifEmpty { null }).menuSpec
+    /** Místa menu z profilu hry; bez nich se menu nečte. */
+    private val oblast = GameProfiles.of(hraId.ifEmpty { null }).places.menu
+    private val spec = GameProfiles.of(hraId.ifEmpty { null }).menuSpec?.takeIf { oblast != null }
     private val tracker = spec?.let { MenuTracker(it) }
     private var view: MenuView? = null
 
@@ -65,7 +67,7 @@ class MenuHry(val hraId: String) {
         val lines = radky.map { r ->
             MenuLine(r.text, r.left, r.top, r.right, r.bottom, r.jas, r.slova.map { MenuWord(it.text, it.left, it.top, it.right, it.bottom, it.jas) })
         }
-        val read = GameMenu.read(lines, sirka, vyska, s, view?.kind == "settings", null)
+        val read = GameMenu.read(lines, sirka, vyska, s, oblast ?: return 0, view?.kind == "settings", null)
         val r = t.update(read, nyni, nyni)
         val bylo = view
         view = r.view
@@ -92,16 +94,16 @@ class MenuHry(val hraId: String) {
 
     // ---- znak menu z jasu a hlídání seznamu voleb (jako gate / menuFast na Androidu) ----
 
-    private val brany = GameMenu.PAUSE_GATE + GameMenu.MISSION_GATE
+    private val brany = oblast?.let { GameMenu.pauseCells(it) + GameMenu.missionCells(it) } ?: emptyList()
     private var hlidane: IntArray? = null
 
-    /** Políčka znaku menu (menu zleva PAUSE_GATE + panel mise MISSION_GATE) po čtyřech zlomcích; bez profilu menu prázdné. */
+    /** Políčka znaku menu (menu zleva pauseCells + panel mise missionCells z profilu) po čtyřech zlomcích; bez profilu menu prázdné. */
     fun brana(): List<Float> = if (spec == null) emptyList() else brany.flatMap { it.take(4) }
 
     /** Je na snímku znak menu ([jasy] z [brana])? Zavřené menu se pak čte hned; u otevřeného menu zleva hlídá zavření. */
     fun znakMenu(jasy: List<Int>, nyni: Long): Boolean {
-        val n = GameMenu.PAUSE_GATE.size
-        if (jasy.size < brany.size) return false
+        val n = oblast?.let { GameMenu.pauseCells(it).size } ?: return false
+        if (brany.isEmpty() || jasy.size < brany.size) return false
         val g = jasy.toIntArray()
         val left = g.copyOfRange(0, n)
         val je = GameMenu.pauseGate(left) || GameMenu.missionGate(g.copyOfRange(n, g.size), left)
@@ -169,12 +171,12 @@ class MenuHry(val hraId: String) {
         fun p(x: String): String = hotovy(l, x) ?: m[x]?.takeIf { it.isNotBlank() }?.let { MenuTerms.fix(it, l) } ?: x
         // tlačítka v patičce (RESTORE ALL, BACK…) – verzálkami, vlevo od / nad původními (GameMenu.footerLabels)
         val pat = if (v.footer.isEmpty()) emptyList() else GameMenu.footerLabels(v.footer,
-            v.footer.map { (n, _) -> (GameMenu.footerWord(l.code, n) ?: p(paticka(n))).uppercase() }, v.kind == "settings", s.layout.footerRight)
+            v.footer.map { (n, _) -> (GameMenu.footerWord(l.code, n) ?: p(paticka(n))).uppercase() }, v.kind == "settings", oblast ?: return MenuVolba.SKRYT, s.layout.footerRight)
         if (v.kind == "settings") {
             // jen vybraná záložka nad lištou a popisky ovladače ve Schématu ovládání (jako showMenuList na Androidu)
             val tab = v.items.getOrNull(v.selected)?.let { (s.word(l, it) ?: p(it)).uppercase() }
             val controls = v.controls.map { (t, _, _) -> (s.word(l, t) ?: p(GameMenu.titleCase(t))).uppercase() }
-            return stitky(listOfNotNull(GameMenu.tabLabel(v.rects.getOrNull(v.selected), tab)) + GameMenu.controlLabels(v.controls, controls) + pat)
+            return stitky(listOfNotNull(GameMenu.tabLabel(v.rects.getOrNull(v.selected), tab, oblast ?: return MenuVolba.SKRYT)) + GameMenu.controlLabels(v.controls, controls) + pat)
         }
         if (v.kind != "pause" && v.kind != "photo") return stitky(pat)
         val photo = v.kind == "photo"
@@ -186,7 +188,7 @@ class MenuHry(val hraId: String) {
             if (t.none { it.isLowerCase() }) x.uppercase() else x
         }
         val bg = if (photo) GameMenu.SETTINGS_BG else 0
-        val list = (if (photo) GameMenu.photoLabels(v, items) else GameMenu.pauseLabels(v, items)) +
+        val list = (if (photo) GameMenu.photoLabels(v, items) else GameMenu.pauseLabels(v, items, oblast ?: return MenuVolba.SKRYT)) +
             GameMenu.sideLabels(v.side, side, bg = bg, selected = v.sideSel) + listOfNotNull(GameMenu.headLabel(v.head, head, bg))
         return stitky(list + pat)
     }

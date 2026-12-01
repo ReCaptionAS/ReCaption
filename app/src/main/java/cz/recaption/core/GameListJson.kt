@@ -23,6 +23,13 @@ package cz.recaption.core
  *                     // + "sekce":{"pravidla":[{"ovladani":["SCROLL"],"bez":[…],"sekce":["konverzace","clanek"]}],"znacky":{…},
  *                     //   "mezititulky":[…],"stitky":[…],"clenove":[…],"podpis":[…],"pocty":[…],"ikony":{…},"odpoved":"SEND",
  *                     //   "preklady":{"cs":{…}}}   // od 1.4.5, nepovinné (části telefonu, [PhoneSections])
+ *          "oblasti":{"titulky":{"hledatOd":…,"stredOd":…,"pasNejnizOd":…},"ukolOd":…,   // místa textů hry ([GameAreas]), nepovinné,
+ *                     "tip":{"pole":[l,t,r,b],"textVlevoDo","prekladVpravoDo","podDo"},             // starší aplikace ho přeskočí;
+ *                     "roh":{"vlevoOd","nahoreOd","vyhrazenoOd","prekladOd","dolniRadek":[od,do],"ikony":[l,r],"ikonaDole","ikonyPo"},
+ *                     "menu":{"popisDo","prekladPopisuDo","pruhVpravo","patickaVlevo","listaNahoreDo","znakMenu":[…],"znakMise":[…]},
+ *                     "penize":{"vlevoOd","doleDo"},
+ *                     "telefon":{"pas":[…],"upozorneni":[…],"smsOd":[x,y],"displej":{"vyskaOd","sirka":[od,do],"naVysku":[od,do]},
+ *                                "panel":{"vpravoKdyzStredDo","doleDo"}}},   // část bez oblasti (nebo neplatná) se nečte; titulky výchozí
  *          "rada":"gp_bg_gta6"}],              // klíč textu rady v aplikaci (jen existující texty)
  *  "slovniky":{"obraty":[{"vzor","nahrada","velikost"}],"hlasky":{"cs":{…}},"kratka":{…},"zvuky":{…},   // od 0.97.149
  *              "menuSlova":{"cs":[["fotoaparát","kamera"],…]},"paticka":{…},"jmena":[…]},
@@ -116,8 +123,83 @@ object GameListJson {
             (if (g.phoneApps.isEmpty()) "" else ",\"aplikace\":" + arr(g.phoneApps)) +
             // části telefonu (od 1.4.5); starší aplikace pole přeskočí a telefon ukážou jako dřív
             (g.phoneSections?.let { ",\"sekce\":" + sections(it) } ?: "") + "}"
+        // místa textů hry na obrazovce; starší aplikace pole přeskočí
+        g.areas?.let { f += "\"oblasti\":" + areas(it) }
         g.hint?.let { f += "\"rada\":" + str(it) }
         return "{" + f.joinToString(",\n ") + "}"
+    }
+
+    /** Místa textů hry ([GameAreas]): titulky vždy, ostatní části jen ty, které hra má; zlomky obrazu na 4 místa. */
+    private fun areas(a: GameAreas): String {
+        fun obj(vararg kv: Pair<String, String>) = kv.joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + v }
+        fun list(vararg v: Float) = v.joinToString(",", "[", "]") { num(it) }
+        fun box(b: AreaBox) = list(b.left, b.top, b.right, b.bottom)
+        val t = a.subtitles
+        val f = ArrayList<Pair<String, String>>()
+        f += "titulky" to obj("hledatOd" to num(t.scanTop), "stredOd" to num(t.learnFrom), "pasNejnizOd" to num(t.bandTop))
+        a.objectiveTop?.let { f += "ukolOd" to num(it) }
+        a.tip?.let { tip -> f += "tip" to obj("pole" to box(tip.box), "textVlevoDo" to num(tip.maxLeft),
+            "prekladVpravoDo" to num(tip.maxRight), "podDo" to num(tip.belowLimit)) }
+        a.corner?.let { c -> f += "roh" to obj("vlevoOd" to num(c.left), "nahoreOd" to num(c.top), "vyhrazenoOd" to num(c.reservedLeft),
+            "prekladOd" to num(c.leftLimit), "dolniRadek" to list(c.bottomFrom, c.bottomTo), "ikony" to list(c.iconLeft, c.iconRight),
+            "ikonaDole" to num(c.iconBottom), "ikonyPo" to num(c.iconStep)) }
+        a.menu?.let { m -> f += "menu" to obj("popisDo" to num(m.bodyBottom), "prekladPopisuDo" to num(m.descBottom), "pruhVpravo" to num(m.pauseBarRight),
+            "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar), "znakMenu" to box(m.pauseGate), "znakMise" to box(m.missionGate)) }
+        a.money?.let { m -> f += "penize" to obj("vlevoOd" to num(m.left), "doleDo" to num(m.bottom)) }
+        a.phone?.let { p -> f += "telefon" to obj("pas" to box(p.band), "upozorneni" to box(p.notice), "smsOd" to list(p.smsLeft, p.smsTop),
+            "displej" to obj("vyskaOd" to num(p.displayMinH), "sirka" to list(p.displayMinW, p.displayMaxW), "naVysku" to list(p.tallTop, p.tallBottom)),
+            "panel" to obj("vpravoKdyzStredDo" to num(p.panelSide), "doleDo" to num(p.panelBottom))) }
+        return obj(*f.toTypedArray())
+    }
+
+    /**
+     * Místa textů hry z pole `oblasti`; chybějící pole = null. Titulky: chybějící / neplatná hodnota = výchozí. Ostatní části
+     * (úkol, tip, roh, menu, peníze, telefon) jen celé a platné – jinak se část nečte (null).
+     */
+    private fun areas(v: Any?): GameAreas? {
+        val o = v as? Map<*, *> ?: return null
+        fun sub(m: Map<*, *>, k: String) = m[k] as? Map<*, *>
+        /** Zlomek 0–1, jinak null. */
+        fun f(m: Map<*, *>?, k: String): Float? = (m?.get(k) as? Number)?.toFloat()?.takeIf { it in 0f..1f }
+        /** Rostoucí dvojice zlomků (od < do), jinak null. */
+        fun pair(m: Map<*, *>?, k: String): Pair<Float, Float>? = (m?.get(k) as? List<*>)?.takeIf { it.size == 2 }
+            ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return null }?.let { it[0] to it[1] }?.takeIf { it.first < it.second }
+        /** Platný obdélník, jinak null. */
+        fun box(m: Map<*, *>?, k: String): AreaBox? = (m?.get(k) as? List<*>)?.takeIf { it.size == 4 }
+            ?.map { (it as? Number)?.toFloat() ?: return null }?.let { AreaBox(it[0], it[1], it[2], it[3]) }?.takeIf { it.valid }
+        val d = SubtitleArea()
+        val t = sub(o, "titulky")
+        val subtitles = SubtitleArea(f(t, "hledatOd") ?: d.scanTop, f(t, "stredOd") ?: d.learnFrom, f(t, "pasNejnizOd") ?: d.bandTop)
+        val tip = sub(o, "tip")?.let { m ->
+            TipArea(box(m, "pole") ?: return@let null, f(m, "textVlevoDo") ?: return@let null, f(m, "prekladVpravoDo") ?: return@let null,
+                f(m, "podDo") ?: return@let null)
+        }
+        val corner = sub(o, "roh")?.let { m ->
+            val bottom = pair(m, "dolniRadek") ?: return@let null
+            val icons = pair(m, "ikony") ?: return@let null
+            CornerArea(f(m, "vlevoOd") ?: return@let null, f(m, "nahoreOd") ?: return@let null, f(m, "vyhrazenoOd") ?: return@let null,
+                f(m, "prekladOd") ?: return@let null, bottom.first, bottom.second, icons.first, icons.second,
+                f(m, "ikonaDole") ?: return@let null, f(m, "ikonyPo")?.takeIf { it > 0f } ?: return@let null)
+        }
+        val menu = sub(o, "menu")?.let { m ->
+            MenuArea(f(m, "popisDo") ?: return@let null, f(m, "prekladPopisuDo") ?: return@let null, f(m, "pruhVpravo") ?: return@let null,
+                f(m, "patickaVlevo") ?: return@let null, f(m, "listaNahoreDo") ?: return@let null,
+                box(m, "znakMenu") ?: return@let null, box(m, "znakMise") ?: return@let null)
+        }
+        val money = sub(o, "penize")?.let { m -> MoneyArea(f(m, "vlevoOd") ?: return@let null, f(m, "doleDo") ?: return@let null) }
+        val phone = sub(o, "telefon")?.let { m ->
+            // bod (x, y), ne rozsah
+            val sms = (m["smsOd"] as? List<*>)?.takeIf { it.size == 2 }
+                ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return@let null } ?: return@let null
+            val disp = sub(m, "displej") ?: return@let null
+            val width = pair(disp, "sirka") ?: return@let null
+            val tall = pair(disp, "naVysku") ?: return@let null
+            val panel = sub(m, "panel") ?: return@let null
+            PhoneArea(box(m, "pas") ?: return@let null, box(m, "upozorneni") ?: return@let null, sms[0], sms[1],
+                f(disp, "vyskaOd") ?: return@let null, width.first, width.second, tall.first, tall.second,
+                f(panel, "vpravoKdyzStredDo") ?: return@let null, f(panel, "doleDo") ?: return@let null)
+        }
+        return GameAreas(subtitles, f(o, "ukolOd"), tip, corner, menu, money, phone)
     }
 
     /** Rozložení menu hry (od 1.00-rc21): jen známé hodnoty, zlomky obrazu na 4 místa. */
@@ -297,7 +379,8 @@ object GameListJson {
             prompts = o["pokyny"] == true, colors = colors, menuSpec = menuSpec, cornerSpec = cornerSpec, hint = hint,
             common = texts(o["bezne"]).filter { it in names }, phoneSpots = spots(o["telefon"]),
             phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"),
-            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60), phoneSections = sections(o["telefon"]))
+            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60), phoneSections = sections(o["telefon"]),
+            areas = try { areas(o["oblasti"]) } catch (_: Throwable) { null })
     }
 
     /** Ohlášené soubory hotových překladů (od 1.4.x); neplatná položka se vynechá, dvojice nejvýš jednou. */

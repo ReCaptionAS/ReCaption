@@ -41,7 +41,9 @@ internal class TelefonPc(
 ) {
     private var posledniPc: ((Float, Float) -> Unit)? = null
     private val open = PhoneOpen()
-    private val zona = PhoneZone(hra.phoneSpots)
+    /** Telefon této hry z profilu (Ctecka telefon bez něj nezapne). */
+    private val oblast = hra.places.phone!!
+    private val zona = PhoneZone(hra.phoneSpots, oblast)
     private val polohy = hra.phoneSpots.map { it.box }
     private val tracker = PhoneTracker()
     private var kontrola = 0L
@@ -100,9 +102,9 @@ internal class TelefonPc(
         val G = PhoneGate
         // rozměr snímku z malé mřížky (pomocník ho vrací s každou mřížkou)
         val (fw, fh, _) = mrizka(floatArrayOf(0f, 0f, 0.01f, 0.01f), 1, 1) ?: return
-        val (iconBox, n) = G.iconBox(fw, fh)
+        val (iconBox, n) = G.iconBox(fw, fh, hra.places.corner ?: return)
         val icon = mrizka(iconBox, n, n)?.let { G.icon(it.third, n) } ?: return
-        val quad = if (!icon) null else mrizka(PhoneZone.WIDE, G.COLS, G.ROWS)?.let { G.quad(it.third, fw, fh, polohy) }
+        val quad = if (!icon) null else mrizka(zona.wide, G.COLS, G.ROWS)?.let { G.quad(it.third, fw, fh, oblast, polohy) }
         val zaloha = polohy.takeIf { it.isNotEmpty() }?.let { s -> floatArrayOf(s.minOf { it[0] }, s.minOf { it[1] }, s.maxOf { it[2] }, s.maxOf { it[3] }) }
         if (open.update(icon, quad, false, zaloha)) stav("PHONEP|brana|" + (if (open.open) "otevreny" else "zavreny|" + open.reason))
         val box = open.box
@@ -110,7 +112,7 @@ internal class TelefonPc(
             if (videt || tracker.waiting) { schovej(); stav("PHONEP|off|brana") }
             return
         }
-        val zone = zona.next(now, G.zone(box))
+        val zone = zona.next(now, G.zone(box, oblast))
         // otisk výřezu 6 × 6 (jedním dotazem; na Androidu [PhoneGate.grid] – tady řez středem políček)
         val grid = mrizka(zone, 6, 6)?.third ?: return
         val minule = otisk
@@ -128,7 +130,7 @@ internal class TelefonPc(
         radky.forEach { (l, v) -> vzorky[l] = v }
         val lines = radky.map { it.first }
         val vlastni = lines.filterNot { S.controlHint(it, fw, fh) }
-        val read0: PhoneRead? = S.read(vlastni, fw, fh, { l -> S.whiteCard(vzorky[l] ?: IntArray(0)) }) { l -> S.darkText(vzorky[l] ?: IntArray(0)) }
+        val read0: PhoneRead? = S.read(vlastni, fw, fh, oblast, { l -> S.whiteCard(vzorky[l] ?: IntArray(0)) }) { l -> S.darkText(vzorky[l] ?: IntArray(0)) }
             ?: PhoneCard.read(vlastni, fw, fh) { l -> PhoneCard.light(vzorky[l] ?: IntArray(0)) }
         zona.found(read0?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, System.currentTimeMillis())
         val (odstavce, zmena) = tracker.update(read0?.paragraphs ?: emptyList())
@@ -152,7 +154,7 @@ internal class TelefonPc(
         val seznam = !read.card && read.names.count { it != null } >= PhoneScreen.LIST_MIN
         // telefon jako ve hře: panel velký jako displej, zprávy ve výšce jako v telefonu (výchozí u GTA VI)
         val display = open.box ?: S.displayOf(read)
-        val panel = S.shapePanel(read, display)
+        val panel = S.shapePanel(read, display, oblast)
         val nechat = texty.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && texty[i].isNotBlank() }
         val zpravy = nechat.map { i -> texty[i] to (if (seznam || read.card) 's' else read.sides.getOrElse(i) { 's' }) }
         val ys = nechat.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }

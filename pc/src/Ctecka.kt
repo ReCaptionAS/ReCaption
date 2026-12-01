@@ -52,8 +52,6 @@ private const val HOLD_MS = 1_000L        // překlad zůstane chvíli po zmizen
 private const val INTERVAL_MS = 120L
 /** Okno, které neexistuje: čtečka pro TV běží (TV připojená, modely načtené) a čeká na chiaki-ng. */
 const val CEKA_NA_OKNO = "pid:0"
-/** Úkol pod titulky jen úplně dole – jako `TranslatorService.OBJECTIVE_ZONE_TOP` (`TextLogic.OBJECTIVE_ZONE_TOP`). */
-internal const val UKOL_ZONA = cz.recaption.core.TextLogic.OBJECTIVE_ZONE_TOP
 
 /** Kde leží nástroje z přípravy (`priprava.ps1`) a soubory čtečky. */
 object Nastroje {
@@ -429,6 +427,8 @@ class Ctecka(
 
     private val lang = Lang.of(jazyk)
     private val profil = GameProfiles.of(hra)
+    /** Místa textů hry na obrazovce z profilu hry – jako `TranslatorService.areas` na Androidu; část bez oblasti se nečte. */
+    private val oblasti = profil.places
     // vlastní slovník hráče (jako `Prefs.glossary` na Androidu): přepíše pojmy hry, věty jdou mezi hotové hlášky
     private val slovnik = run {
         val user = Glossary.parseUser(vlastniSlovnik)
@@ -439,7 +439,7 @@ class Ctecka(
         Glossary(profil.keepNames, pojmy, vety, profil.cast, user.keys.filterNot { Glossary.isSentence(it) },
             ready = SeznamHer.hotove(profil.id, "en", jazyk, log), userSentences = user.keys.filter { Glossary.isSentence(it) })
     }
-    private val menuSpec = if (menu) profil.menuSpec else null
+    private val menuSpec = if (menu && oblasti.menu != null) profil.menuSpec else null
 
     /** Paměť offline překladů – stejná věta se nepřekládá znovu. Zvlášť pro jazyk a hru (jiná jména). */
     private val pamet = TranslationCache()
@@ -661,7 +661,7 @@ class Ctecka(
             if (!menuShown && shown) return false
             menuAt = now
             val m = helper.menu() ?: return menuShown
-            val (view, changed) = mt.update(GameMenu.read(m.lines, m.w, m.h, spec))
+            val (view, changed) = mt.update(GameMenu.read(m.lines, m.w, m.h, spec, oblasti.menu ?: return false))
             if (view == null) {
                 if (menuShown) {
                     menuShown = false; menuKey = ""
@@ -690,9 +690,9 @@ class Ctecka(
         }
 
         // tipy hry vlevo nahoře (Android od 0.97.145): čtou se jednou za sekundu, jen bez menu, a ukážou se přes anglický tip
-        val tipyZapnute = tipy && profil.cornerSpec != null
+        val tipyZapnute = tipy && profil.cornerSpec != null && oblasti.tip != null
         // menu vpravo dole (Android od 0.97.88, `startCorner` / `checkCorner`): jen do TV, nejvýš 1× za 1 s (s ukázaným 0,5 s)
-        val rohSpec = if (roh > 0 && (sender != null || pruhVedle != null)) profil.cornerSpec else null
+        val rohSpec = if (roh > 0 && oblasti.corner != null && (sender != null || pruhVedle != null)) profil.cornerSpec else null
         // pokyny u předmětů (Android od 0.97.88, `startWorld` / `checkWorld`): jen do TV, ne při titulku v pruhu (čtení titulků má přednost)
         val predmetyZap = predmety && profil.cornerSpec != null && (sender != null || pruhVedle != null)
         val worldTracker = cz.recaption.core.WorldTracker()
@@ -731,8 +731,9 @@ class Ctecka(
             if (menuShown || now - rohAt < (if (videt) 500 else 1000)) return
             rohAt = now
             val C = cz.recaption.core.CornerPrompts
-            val m = helper.oblast(C.ZONE_LEFT, C.ZONE_TOP, 1f, 1f) ?: return
-            val (view, zmena) = rohTracker.update(C.read(m.lines, m.w, m.h, spec), spec.layout)
+            val ca = oblasti.corner ?: return
+            val m = helper.oblast(ca.left, ca.top, 1f, 1f) ?: return
+            val (view, zmena) = rohTracker.update(C.read(m.lines, m.w, m.h, spec, ca), spec.layout)
             if (!zmena) return
             if (view == null) { sender?.sendCorner(TvSender.cornerMessage()); pruhVedle?.schovej(); zapis("CORNER|off"); return }
             val texty = view.items.map { item ->
@@ -752,7 +753,7 @@ class Ctecka(
             zapis("CORNER|show|" + view.items.joinToString(",") { it.text })
         }
         // telefon ve hře (Android od 0.97.95, brána od 1.4): jen do TV
-        val tel = if (telefon && profil.cornerSpec != null && (sender != null || pruhTipu != null)) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
+        val tel = if (telefon && profil.cornerSpec != null && oblasti.phone != null && oblasti.corner != null && (sender != null || pruhTipu != null)) TelefonPc(profil, lang, helper::mrizka, helper::telefon, helper::profil,
             { t, mluvci -> translateSegments(t)?.let { segs ->
                 // rod 1. osoby podle kontaktu (příchozí zpráva) – jako menuTranslate(…, speaker) na Androidu
                 val text = TextLogic.joinSegments(segs).replace('\n', ' ')
@@ -768,8 +769,9 @@ class Ctecka(
             if (!tipyZapnute || menuShown || now - tipAt < 1000) return
             tipAt = now
             val H = cz.recaption.core.HelpTip
-            val m = helper.oblast(H.ZONE_L, H.ZONE_T, H.ZONE_R, H.ZONE_B) ?: return
-            val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h) { it.bright >= 170 })
+            val ta = oblasti.tip ?: return
+            val m = helper.oblast(ta.box.left, ta.box.top, ta.box.right, ta.box.bottom) ?: return
+            val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h, ta) { it.bright >= 170 })
             if (!zmena) return
             if (t == null) {
                 if (tipVidet) { tipVidet = false; sender?.sendMenuDesc(TvSender.menuDescMessage(null, null)); pruhTipu?.schovej(); zapis("TIP|off") }
@@ -779,10 +781,10 @@ class Ctecka(
             tipVidet = true
             val v = vzhled()
             val px = Math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).coerceIn(22, TvLook.textPx(if (v.pismo > 0) v.pismo else 22, 0).coerceAtLeast(22))
-            sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
+            sender?.sendMenuDesc(TvSender.menuDescMessage(null, pr, H.place(t, ta), px, GameMenu.TIP_BG, GameMenu.TINT_HEX))
             // na PC přes anglický tip (pruh na místě tipu, výška řádku jako v originále)
             pruhTipu?.let { p ->
-                val b = H.place(t)
+                val b = H.place(t, ta)
                 p.ukaz(listOf(Segment(null, pr)), emptyMap(), Misto((b[0] + b[2]) / 2f, b[1], b[3], t.lineH))
             }
             sber(cz.recaption.core.LineBank.TIP, null, t.text)
@@ -840,7 +842,8 @@ class Ctecka(
                     // a peníze vpravo nahoře se nepřekládají (MoneyHud) – titulek ani úkol tam nejsou
                     val radky = if (profil.cornerSpec == null) r.lines else r.lines.filterNot { l ->
                         val lf = (r.x0 + l.left).toFloat() / r.w; val tf = (r.y0 + l.top).toFloat() / r.h
-                        cz.recaption.core.CornerPrompts.reserved(lf, tf) || cz.recaption.core.MoneyHud.reserved(lf, tf)
+                        oblasti.corner?.let { cz.recaption.core.CornerPrompts.reserved(lf, tf, it) } == true ||
+                            oblasti.money?.let { cz.recaption.core.MoneyHud.reserved(lf, tf, it) } == true
                     }
                     val foreign = TextLogic.looksForeign(radky.joinToString("\n") { it.text })
                     val picked = if (foreign) Picked("", 0) else TextLogic.assemble(
@@ -851,10 +854,10 @@ class Ctecka(
                         centerTolerance = (r.w * 0.14f).toInt(),
                         maxLineHeight = (r.h * 0.085f).toInt(),
                         screen = profil.screen,
-                        objectives = profil.prompts,
+                        objectives = profil.prompts && oblasti.objectiveTop != null,
                         objectiveTop = if (profil.prompts && ukoly.top >= 0f) (ukoly.top * r.h).toInt() - r.y0 else -1,
                         // úkol jen ve spodních 14 % obrazu (v je vždy úplně dole, pod titulky)
-                        objectiveMinTop = if (profil.prompts) (r.h * UKOL_ZONA).toInt() - r.y0 else -1,
+                        objectiveMinTop = oblasti.objectiveTop?.takeIf { profil.prompts }?.let { (r.h * it).toInt() - r.y0 } ?: -1,
                     )
                     if (profil.prompts && !foreign) ukolZeCteni(picked.objective, r)
                     if (zapisovac != null) {

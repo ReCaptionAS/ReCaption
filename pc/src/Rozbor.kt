@@ -33,7 +33,7 @@ import kotlin.math.min
  * nebo starší `zaznamy\hra-…` / `pc-…`; projdou se všechny podsložky se snímky `snimek-*.jpg`.
  * Každý snímek se celý přečte (tentýž RapidOCR jako čtečka pro PC, `cteni.py --rozbor`) a pak se na něj pustí
  * tytéž kroky z `core` jako v aplikaci: řádky v oblasti čtení (výchozí `ScreenLayout.DEFAULT_READ`) →
- * `TextLogic.assemble` s úkolem (`objectiveMinTop` = hranice úkolu jako `TranslatorService.OBJECTIVE_ZONE_TOP`)
+ * `TextLogic.assemble` s úkolem (`objectiveMinTop` = hranice úkolu z profilu hry, `GameAreas.objectiveTop`)
  * a horních 60 % → `GameMenu.read`, pravý dolní roh → `CornerPrompts.read` (menu vpravo dole; šedé položky se tu
  * nepoznají – jas z rozboru je průměr řádku, ne jas písma). Vedle snímků vznikne `rozbor.txt` (snímek po snímku + souhrn) a `rozbor.csv`,
  * s `--obrazky` i `rozbor\<snímek>.jpg` s rámečky (titulek zeleně, úkol oranžově, menu modře, oblast čtení šedě).
@@ -124,7 +124,7 @@ object Rozbor {
         val koren = File(arg("--rozbor")).absoluteFile
         if (!koren.isDirectory) { println("Složka $koren neexistuje."); return }
         val profil = GameProfiles.of(arg("--hra", "gta6"))
-        val zona = arg("--zona-ukolu", UKOL_ZONA.toString()).toFloat()
+        val zona = arg("--zona-ukolu", (profil.places.objectiveTop ?: 1f).toString()).toFloat()
         val obrazky = "--obrazky" in args
         val davky = koren.walkTopDown().onEnter { it.name != "rozbor" }
             .filter { d -> d.isDirectory && (d.list() ?: emptyArray()).any { SNIMEK.matches(it) } }.sortedBy { it.path }.toList()
@@ -191,11 +191,11 @@ object Rozbor {
             // tentýž výběr bez hranice úkolu: kde by úkol ležel, kdyby hranice nebyla (podklad pro její nastavení)
             val volny = if (profil.prompts) assemble(-1).objective else null
             picked.objective.let { o -> ukoly.update(o?.text, o?.let { (zy + it.top).toFloat() / h } ?: -1f) }
-            val menu = profil.menuSpec?.let { spec -> GameMenu.read(s.radky.filter { it.top < h * 0.6f }, w, h, spec) }
+            val menu = profil.menuSpec?.let { spec -> profil.places.menu?.let { area -> GameMenu.read(s.radky.filter { it.top < h * 0.6f }, w, h, spec, area) } }
             // menu vpravo dole: jas z rozboru je průměr řádku (ne 90. percentil písma) → bez šedé
-            val roh = profil.cornerSpec?.let { spec ->
-                CornerPrompts.read(s.radky.map { l -> l.copy(bright = -1, words = l.words.map { it.copy(bright = -1) }) }, w, h, spec)
-            }
+            val roh = profil.cornerSpec?.let { spec -> profil.places.corner?.let { area ->
+                CornerPrompts.read(s.radky.map { l -> l.copy(bright = -1, words = l.words.map { it.copy(bright = -1) }) }, w, h, spec, area)
+            } }
             val a = app[f.name]
             val neshody = ArrayList<String>()
             if (a != null) {
@@ -360,7 +360,7 @@ object Rozbor {
                     "nejvyšší úkol ${pct(minUkol)}, úkolů nad nejnižším titulkem $prekryv; projít snímky ručně\n")
             }
         }
-        sb.append("Současná hranice: ${pct(zona)} (TranslatorService.OBJECTIVE_ZONE_TOP)\n")
+        sb.append("Současná hranice: ${pct(zona)} (GameAreas.objectiveTop z profilu hry)\n")
         return sb.toString()
     }
 

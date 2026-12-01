@@ -40,15 +40,6 @@ data class PhoneRead(
 )
 
 object PhoneScreen {
-    /**
-     * Kde se hledá: telefon není vždy na stejném místě (majitel 22. 11. 2026 – pěšky uprostřed x 0,36–0,60, v autě
-     * vpravo x 0,60–0,85 až dolů), proto široký pás vpravo od minimapy. Poloha se bere z nalezeného textu.
-     */
-    const val ZONE_L = 0.28f
-    const val ZONE_T = 0.10f
-    // náhled zprávy vpravo dole sahá až k 0,97 (dávka F684-V2JJ, od 0.97.134; dřív 0,94)
-    const val ZONE_R = 0.985f
-    const val ZONE_B = 0.99f
 
     /**
      * Nápověda ovládání vpravo dole („SELECT ×“, „CONTROL Ⓛ / REEL IN Ⓡ“, „VIEW COMMENTS ×“) není telefon: telefon končí
@@ -285,8 +276,8 @@ object PhoneScreen {
      * po 16 řádků pod posledním (mezi nimi bývá fotka), shora dolů. Nový odstavec po mezeře větší než 0,8 řádku nebo při jiném levém okraji
      * (bubliny vlevo a vpravo). null = telefon není otevřený / nic ke čtení. Tmavé aplikace (fitness, počasí) zatím ne.
      */
-    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, dark: (MenuLine) -> Boolean): PhoneRead? =
-        read(lines, fullW, fullH, { false }, dark)
+    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneArea, dark: (MenuLine) -> Boolean): PhoneRead? =
+        read(lines, fullW, fullH, area, { false }, dark)
 
     /**
      * Sklon telefonu: o kolik bodů se levý okraj textu posouvá na jeden bod výšky (pěšky drží postava telefon šikmo –
@@ -317,13 +308,14 @@ object PhoneScreen {
     /**
      * Jako [read], navíc [white] = řádek s tmavým písmem na úplně bílé kartě ([whiteCard]). Šikmo držený telefon se
      * napřed narovná ([slant]) – jinak levé okraje řádků neseděly a seznam, odstavce i strany bublin se četly špatně.
+     * [area] = telefon této hry z profilu (pravý okraj širokého pásu).
      */
-    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, white: (MenuLine) -> Boolean, dark: (MenuLine) -> Boolean): PhoneRead? {
+    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneArea, white: (MenuLine) -> Boolean, dark: (MenuLine) -> Boolean): PhoneRead? {
         // jas se měří v původním obraze (rámečky čtečky), až pak se řádky narovnávají
         val d = lines.map { dark(it) }
         val w = lines.indices.map { !d[it] && white(lines[it]) }
         val a = tilt(lines.filterIndexed { i, l -> (d[i] || w[i]) && !junk(l.text) })
-        if (a == 0f) return sheared(lines, fullW, fullH, d, w)
+        if (a == 0f) return sheared(lines, fullW, fullH, d, w, area)
         // natočený telefon (chůze, dávka 6RKU-RZW3 – řádky skloněné o 0,07–0,13): rámečky čtečky jsou kolem šikmých řádků,
         // takže se překrývaly (článek z 23 řádků = 20 „odstavců“, obsah se nikdy nepotvrdil). Řádky se otočí zpátky
         // kolem středu textu, přečtou se jako rovný telefon a místa odstavců se otočí zase do obrazu.
@@ -340,7 +332,7 @@ object PhoneScreen {
             val x = cx + dx * cos + dy * sin; val y = cy - dx * sin + dy * cos
             l.copy(left = Math.round(x - ww / 2), right = Math.round(x + ww / 2), top = Math.round(y - hh / 2), bottom = Math.round(y + hh / 2))
         }
-        val r = sheared(flat, fullW, fullH, d, w) ?: return null
+        val r = sheared(flat, fullW, fullH, d, w, area) ?: return null
         // zpátky do obrazu (zlomky): střed se otočí, velikost zůstane
         fun back(x: Float, y: Float): Pair<Float, Float> {
             val dx = x * fullW - cx; val dy = y * fullH - cy
@@ -369,10 +361,10 @@ object PhoneScreen {
     }
 
     /** Jako [read] nad (už narovnanými) řádky; [d] / [w] = tmavé písmo / bílá karta po řádcích (měřené v původním obraze). */
-    private fun sheared(lines: List<MenuLine>, fullW: Int, fullH: Int, d: List<Boolean>, w: List<Boolean>): PhoneRead? {
+    private fun sheared(lines: List<MenuLine>, fullW: Int, fullH: Int, d: List<Boolean>, w: List<Boolean>, area: PhoneArea): PhoneRead? {
         val k = slant(lines.filterIndexed { i, l -> (d[i] || w[i]) && !junk(l.text) })
         if (k == 0f) return straight(lines, fullW, fullH, { l -> lines.indexOfFirst { it === l }.let { it >= 0 && w[it] } },
-            { l -> lines.indexOfFirst { it === l }.let { it >= 0 && d[it] } }, clipTop = true)
+            { l -> lines.indexOfFirst { it === l }.let { it >= 0 && d[it] } }, area, clipTop = true)
         val y0 = lines.map { it.top }.sorted()[lines.size / 2]
         fun dx(y: Float) = k * (y - y0)
         // šikmý řádek má rámeček tím vyšší, čím je delší (krátké jméno 21 bodů, dlouhý řádek 29–37) – mezery mezi řádky pak
@@ -392,18 +384,18 @@ object PhoneScreen {
             l.copy(left = l.left - s, right = l.right - s, top = top, bottom = top + h2)
         }
         val r = straight(adj, fullW, fullH, { l -> adj.indexOfFirst { it === l }.let { it >= 0 && w[it] } },
-            { l -> adj.indexOfFirst { it === l }.let { it >= 0 && d[it] } }) ?: return null
+            { l -> adj.indexOfFirst { it === l }.let { it >= 0 && d[it] } }, area) ?: return null
         // místa odstavců zpátky do šikmého obrazu (překlad přes text, barva bubliny)
         return r.copy(boxes = r.boxes.map { b -> b?.let { val s = dx((it[1] + it[3]) / 2f * fullH) / fullW
             floatArrayOf(it[0] + s, it[1], it[2] + s, it[3]) } })
     }
 
     private fun straight(lines: List<MenuLine>, fullW: Int, fullH: Int, white: (MenuLine) -> Boolean, dark: (MenuLine) -> Boolean,
-                         clipTop: Boolean = false): PhoneRead? {
+                         area: PhoneArea, clipTop: Boolean = false): PhoneRead? {
         if (fullW <= 0 || fullH <= 0) return null
         // řádek uříznutý pravým okrajem čteného pásu není telefon, ale nápis ve scéně (světelná tabule u silnice vedle telefonu
-        // v autě se četla jako telefon a schovala kartu upozornění, dávka 4KHZ-AJKC); náhled zprávy vpravo dole končí u 0,975
-        val clipped = fullW * ZONE_R - 4
+        // v autě se četla jako telefon a schovala kartu upozornění, dávka 4KHZ-AJKC)
+        val clipped = fullW * area.band.right - 4
         val strict = lines.filter { it.right < clipped && dark(it) && !junk(it.text) }
         // bílá karta: jen řádky nad pásem titulků, které mají souseda se stejným levým okrajem (titulky jsou na střed)
         val pale = lines.filter { it !in strict && it.right < clipped && it.bottom <= fullH * WHITE_B && !junk(it.text) && white(it) }
@@ -592,15 +584,14 @@ object PhoneScreen {
     /**
      * Telefon jako ve hře (od 1.4-rc13, hlášení W8C273UV): panel vedle telefonu velký jako jeho displej [display]
      * (zlomky obrazu; z brány [PhoneGate.quad], jinak z textu). Vpravo od telefonu, když je střed displeje vlevo od
-     * [SHAPE_SIDE] (pěšky, vestoje), jinak vlevo (v autě); mezera [SHAPE_GAP], dole nejníž [SHAPE_BOTTOM].
+     * [PhoneArea.panelSide], jinak vlevo; mezera [SHAPE_GAP], dole nejníž [PhoneArea.panelBottom].
      */
-    fun shapePanel(r: PhoneRead, display: FloatArray): FloatArray {
+    fun shapePanel(r: PhoneRead, display: FloatArray, area: PhoneArea): FloatArray {
         val w = (display[2] - display[0]).coerceIn(0.14f, 0.3f)
         val top = display[1].coerceIn(0.03f, 0.5f)
-        val bottom = display[3].coerceIn(top + 0.2f, SHAPE_BOTTOM)
-        // strana podle středu displeje: vestoje je telefon skoro uprostřed (střed ~0,58) – hranice dál vpravo, ať panel
-        // nepřeskakuje ze strany na stranu; v autě je střed ~0,69
-        val right = (display[0] + display[2]) / 2f < SHAPE_SIDE && display[2] + SHAPE_GAP + w <= 0.98f
+        val bottom = display[3].coerceIn(top + 0.2f, area.panelBottom)
+        // strana podle středu displeje (hranice z profilu hry, ať panel nepřeskakuje ze strany na strany)
+        val right = (display[0] + display[2]) / 2f < area.panelSide && display[2] + SHAPE_GAP + w <= 0.98f
         return if (right) floatArrayOf(display[2] + SHAPE_GAP, top, display[2] + SHAPE_GAP + w, bottom)
         else { val x1 = (display[0] - SHAPE_GAP).coerceAtLeast(0.02f + w); floatArrayOf(x1 - w, top, x1, bottom) }
     }
@@ -620,8 +611,6 @@ object PhoneScreen {
     }
 
     const val SHAPE_GAP = 0.015f
-    const val SHAPE_SIDE = 0.63f
-    const val SHAPE_BOTTOM = 0.88f
 
     /** Podíl modrých bodů v řádku sloupce telefonu, od kterého je v řádku vlastní bublina. */
     const val BLANK_FRAC = 0.12f

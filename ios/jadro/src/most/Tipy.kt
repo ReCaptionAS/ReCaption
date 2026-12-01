@@ -5,6 +5,7 @@ package cz.recaption.ios
 
 import cz.recaption.core.GameMenu
 import cz.recaption.core.GameOptions
+import cz.recaption.core.GameProfiles
 import cz.recaption.core.HelpTip
 import cz.recaption.core.MenuLine
 import cz.recaption.core.Tip
@@ -16,11 +17,14 @@ class TipyHry(val hraId: String) {
     private val tracker = TipTracker()
     private var tip: Tip? = null
 
-    /** Pole čtení tipu (zlomky obrazu, počátek vlevo nahoře) pro regionOfInterest ve Swiftu. */
-    val vlevo: Float get() = HelpTip.ZONE_L
-    val nahore: Float get() = HelpTip.ZONE_T
-    val vpravo: Float get() = HelpTip.ZONE_R
-    val dole: Float get() = HelpTip.ZONE_B
+    /** Místo tipu z profilu hry; bez něj se tipy nečtou. */
+    private val oblast = GameProfiles.of(hraId.ifEmpty { null }).places.tip
+
+    /** Pole čtení tipu (zlomky obrazu, počátek vlevo nahoře) pro regionOfInterest ve Swiftu; bez oblasti prázdné (0). */
+    val vlevo: Float get() = oblast?.box?.left ?: 0f
+    val nahore: Float get() = oblast?.box?.top ?: 0f
+    val vpravo: Float get() = oblast?.box?.right ?: 0f
+    val dole: Float get() = oblast?.box?.bottom ?: 0f
 
     /**
      * Řádky přečtené v poli tipu ([radky] v pixelech celého snímku [sirka] × [vyska]) → null = beze změny,
@@ -28,7 +32,7 @@ class TipyHry(val hraId: String) {
      */
     fun precti(radky: List<RadekObrazu>, sirka: Int, vyska: Int): String? {
         val lines = radky.map { MenuLine(it.text, it.left, it.top, it.right, it.bottom, 255) }
-        val (t, zmena) = tracker.update(HelpTip.read(lines, sirka, vyska, null))
+        val (t, zmena) = tracker.update(HelpTip.read(lines, sirka, vyska, oblast ?: return null))
         if (!zmena) return null
         tip = t
         return t?.text ?: ""
@@ -41,7 +45,7 @@ class TipyHry(val hraId: String) {
         val max = TvLook.textPx(VzhledTv.VELIKOST, 0).coerceAtLeast(22)
         val px = if (t.lineH > 0f) kotlin.math.round(t.lineH * 0.95f * TvLook.SCREEN_H * 1.1f).toInt().coerceIn(22, max) else max
         // stejný tvar jako TvSender.menuDescMessage na Androidu (ta na iPhonu není – náhrada TvSender umí jen json)
-        val m = HelpTip.place(t).joinToString(",") { f(it) }
+        val m = HelpTip.place(t, oblast ?: return schovat()).joinToString(",") { f(it) }
         return "{\"typ\":\"menupopis\",\"nadpis\":\"\",\"text\":${TvSender.json(preklad)},\"misto\":[$m]," +
             "\"pismo\":${px.coerceIn(16, 120)},\"pozadi\":${GameMenu.SETTINGS_BG},\"barva\":\"#FFFFFF\"}"
     }
@@ -64,6 +68,7 @@ class TipyHry(val hraId: String) {
 
 /** Pro Swift bez companion: volba Tipy hry se ukáže u hry s rohem ovládání v profilu (jako Android), výchozí zapnuto u. */
 object TipyVolba {
-    fun maTipy(hraId: String): Boolean = hraId.isNotEmpty() && cz.recaption.core.GameProfiles.of(hraId).cornerSpec != null
+    fun maTipy(hraId: String): Boolean = hraId.isNotEmpty() && cz.recaption.core.GameProfiles.of(hraId).cornerSpec != null &&
+        cz.recaption.core.GameProfiles.of(hraId).places.tip != null
     fun vychozi(hraId: String): Boolean = TipyHry.vychozi(hraId)
 }

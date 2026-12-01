@@ -257,13 +257,14 @@ object Skladani {
         val profil = GameProfiles.of(hraId.ifEmpty { null })
         // u her s ovládáním vpravo dole je ten roh vyhrazený ovládání a vpravo nahoře jsou peníze – titulek ani úkol tam
         // nezačíná (jako withoutCorner na Androidu: CornerPrompts.reserved, MoneyHud.reserved)
-        val vyhrazeno = profil.cornerSpec != null
+        val roh = profil.places.corner; val penize = profil.places.money
+        val vyhrazeno = profil.cornerSpec != null && (roh != null || penize != null)
         val lines = radky.filterNot { r ->
             vyhrazeno && (r.left.toFloat() / sirka).let { lf -> ((oblastY + r.top).toFloat() / vyska).let { tf ->
-                CornerPrompts.reserved(lf, tf) || MoneyHud.reserved(lf, tf) } }
+                roh?.let { CornerPrompts.reserved(lf, tf, it) } == true || penize?.let { MoneyHud.reserved(lf, tf, it) } == true } }
         }.map { OcrLine(it.text, it.left, it.top, it.right, it.bottom) }
         if (lines.isEmpty()) return SlozenyTitulek("", -1f, -1f, -1f, -1f)
-        val ukoly = profil.prompts
+        val ukoly = profil.prompts && profil.places.objectiveTop != null
         val p = TextLogic.assemble(
             bloky(lines),
             minLineHeight = (vyska * 0.013f).toInt(),
@@ -274,7 +275,7 @@ object Skladani {
             screen = profil.screen,
             objectives = ukoly,
             objectiveTop = if (ukoly && ukolNahore >= 0f) (ukolNahore * vyska).toInt() - oblastY else -1,
-            objectiveMinTop = if (ukoly) (vyska * TextLogic.OBJECTIVE_ZONE_TOP).toInt() - oblastY else -1,
+            objectiveMinTop = profil.places.objectiveTop?.takeIf { ukoly }?.let { (vyska * it).toInt() - oblastY } ?: -1,
         )
         val h = vyska.toFloat(); val w = sirka.toFloat()
         val u = p.objective

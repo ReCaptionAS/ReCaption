@@ -45,17 +45,15 @@ object PhoneNotice {
         return floatArrayOf((r - width).coerceAtLeast(0f), (n.bottom - h).coerceAtLeast(PANEL_TOP_MIN), r, n.bottom)
     }
 
-    const val ZONE_L = 0.74f
-    // od 1.00-rc21 i upozornění na SMS – bublina je výš (dávka N6CU-NTGR: y 0,83–0,92, pod ní příjemce do 0,97)
-    const val ZONE_T = 0.78f
-    const val ZONE_R = 0.995f
-    const val ZONE_B = 0.995f
-
-    /** Mřížka pro poznání změny (3 × 2 políčka přes oblast) – beze změny se znovu nečte. */
-    val GRID: List<FloatArray> = (0 until 3).flatMap { r -> (0 until 3).map { c ->
-        val x = 0.77f + c * 0.075f; val y = 0.81f + r * 0.055f
-        floatArrayOf(x, y, x + 0.05f, y + 0.03f)
-    } }
+    /** Mřížka pro poznání změny (3 × 3 políčka přes oblast upozornění [PhoneArea.notice]) – beze změny se znovu nečte. */
+    fun grid(area: PhoneArea): List<FloatArray> {
+        val z = area.notice
+        val w = z.right - z.left; val h = z.bottom - z.top
+        return (0 until 3).flatMap { r -> (0 until 3).map { c ->
+            val x = z.left + w * (0.118f + c * 0.294f); val y = z.top + h * (0.14f + r * 0.256f)
+            floatArrayOf(x, y, x + w * 0.196f, y + h * 0.14f)
+        } }
+    }
 
     private fun letters(t: String) = t.count { it.isLetter() }
     private fun upperShare(t: String): Float = letters(t).let { n -> if (n == 0) 0f else t.count { it.isUpperCase() }.toFloat() / n }
@@ -79,15 +77,15 @@ object PhoneNotice {
      * „HOOK FISH / LURE FISH / RESET CAST / GRIP“ při rybaření vypadal jako SMS (jméno, zpráva, příjemce) a jeho
      * „překlad“ se kreslil přes ovládání (dávka 38K7-5K4G, od 1.0.04).
      */
-    fun read(all: List<MenuLine>, fullW: Int, fullH: Int): Notice? {
+    fun read(all: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneArea, corner: CornerArea?): Notice? {
         if (fullW <= 0 || fullH <= 0) return null
-        val lines = all.filterNot { CornerPrompts.looksLikePrompt(it, fullW, fullH) }
-        sms(lines, fullW, fullH)?.let { return it }
+        val lines = all.filterNot { corner != null && CornerPrompts.looksLikePrompt(it, fullW, fullH, corner) }
+        sms(lines, fullW, fullH, area, corner)?.let { return it }
         val sorted = lines.sortedBy { it.top }
         for (i in 0 until sorted.size - 1) {
             val a = sorted[i]; val b = sorted[i + 1]
             val lh = (a.bottom - a.top).coerceAtLeast(1)
-            if (a.left < fullW * 0.76f || !appName(a.text) || !message(b.text)) continue
+            if (a.left < fullW * (area.notice.left + 0.02f) || !appName(a.text) || !message(b.text)) continue
             if (b.top - a.bottom > lh * 1.2f || kotlin.math.abs(b.left - a.left) > lh * 1.0f) continue
             return Notice(a.text.trim(), b.text.trim(), b.left.toFloat() / fullW, b.top.toFloat() / fullH,
                 b.right.toFloat() / fullW, b.bottom.toFloat() / fullH)
@@ -118,8 +116,9 @@ private fun longMessage(first: String, all: String): Boolean {
  * různě, proto stačí krátké jméno pod zprávou). Zpráva přes víc řádků se bere i bez příjemce (ve skupinové konverzaci
  * pod bublinou není). Odesílatel ani příjemce se nepřekládají; poloha = text zprávy.
  */
-fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int): Notice? {
-    val sorted = lines.filter { it.left >= fullW * 0.74f && it.top >= fullH * 0.70f && !CornerPrompts.looksLikePrompt(it, fullW, fullH) }.sortedBy { it.top }
+fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneArea, corner: CornerArea?): Notice? {
+    val sorted = lines.filter { it.left >= fullW * area.smsLeft && it.top >= fullH * area.smsTop &&
+        !(corner != null && CornerPrompts.looksLikePrompt(it, fullW, fullH, corner)) }.sortedBy { it.top }
     for (i in 0 until sorted.size - 2) {
         val a = sorted[i]
         val sender = smsName(a.text) ?: continue

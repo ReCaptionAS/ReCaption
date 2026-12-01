@@ -33,7 +33,8 @@ class RadekTelefonu(val text: String, val left: Int, val top: Int, val right: In
 
 object TelefonVolba {
     /** Zná profil hry telefon (u Androidu podle rohu ovládání –? */
-    fun maTelefon(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).cornerSpec != null
+    fun maTelefon(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).cornerSpec != null &&
+        GameProfiles.of(hraId).places.phone != null && GameProfiles.of(hraId).places.corner != null
 
     /** Výchozí stav volby „Překlad telefonu ve hře“ (vypnuto, u zapnuto – GameOptions.GAME_DEFAULTS). */
     fun vychozi(hraId: String): Boolean = GameOptions.GAME_DEFAULTS[hraId]?.contains(GameOptions.Option.PHONE) == true
@@ -49,8 +50,10 @@ object TelefonVolba {
 
 class TelefonHry(val hraId: String) {
     private val profil = GameProfiles.of(hraId.ifEmpty { null })
-    private val spec = profil.cornerSpec
-    private val zona = PhoneZone(profil.phoneSpots)
+    /** Telefon této hry z profilu; bez něj se telefon nečte. */
+    private val oblast = profil.places.phone
+    private val spec = profil.cornerSpec?.takeIf { oblast != null }
+    private val zona = oblast?.let { PhoneZone(profil.phoneSpots, it) }
     private val tracker = PhoneTracker()
     /** Panel na volné straně obrazu (PhoneFreeSide – strana a výška s hysterezí, jako na Androidu od 1.0.5). */
     private val volnaStrana = PhoneFreeSide()
@@ -84,7 +87,11 @@ class TelefonHry(val hraId: String) {
         private set
 
     /** Kde číst: výřez kolem telefonu (zlomky obrazu vlevo, nahoře, vpravo, dole), jinak široká oblast; s otevřenou branou kolem displeje. */
-    fun oblast(nyni: Long): List<Float> = zona.next(nyni, brana.box?.let { PhoneGate.zone(it) }).toList()
+    fun oblast(nyni: Long): List<Float> {
+        val z = zona ?: return emptyList()
+        val a = oblast ?: return emptyList()
+        return z.next(nyni, brana.box?.let { PhoneGate.zone(it, a) }).toList()
+    }
 
     // ---- brána „telefon je otevřený“ (core/PhoneGate jako startPhone na Androidu od 1.00-rc21): bez otevřeného telefonu
     // se nečte vůbec – při jízdě se jinak jako telefon četly nápisy nad silnicí (dávka CW8G-3SHU) ----
@@ -95,12 +102,12 @@ class TelefonHry(val hraId: String) {
 
     /** Obdélník ikony tlačítka vpravo dole (zlomky) a velikost mřížky n×n: [vlevo, nahoře, vpravo, dole, n] pro snímek [sirka]×[vyska]. */
     fun branaIkona(sirka: Int, vyska: Int): List<Float> {
-        val (b, n) = PhoneGate.iconBox(sirka, vyska)
+        val (b, n) = PhoneGate.iconBox(sirka, vyska, profil.places.corner ?: return emptyList())
         return b.toList() + n.toFloat()
     }
 
     /** Široký pás pro tvar displeje (zlomky) a mřížka: [vlevo, nahoře, vpravo, dole, sloupců, řádků]. */
-    fun branaDisplej(): List<Float> = PhoneZone.WIDE.toList() + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+    fun branaDisplej(): List<Float> = (zona?.wide?.toList() ?: return emptyList()) + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
 
     /** Je vpravo dole ikona tlačítka v kroužku (ovládání telefonu)? [mrizka] = jas n×n z [branaIkona] (PhoneGate.sample). */
     fun ikona(mrizka: IntArray, n: Int): Boolean = PhoneGate.icon(mrizka, n)
@@ -113,7 +120,7 @@ class TelefonHry(val hraId: String) {
     fun branaKontrola(ikona: Boolean, displej: IntArray, sirka: Int, vyska: Int, roh: RohHry?): Boolean {
         val drzi = roh?.drziPredmet == true
         val ic = ikona && !drzi
-        val quad = if (!ic || displej.isEmpty()) null else PhoneGate.quad(displej, sirka, vyska, profil.phoneSpots.map { it.box })
+        val quad = if (!ic || displej.isEmpty()) null else oblast?.let { PhoneGate.quad(displej, sirka, vyska, it, profil.phoneSpots.map { s -> s.box }) }
         val ovladani = ic && quad == null && roh?.ovladaniTelefonu == true
         val spots = profil.phoneSpots
         val zaloha = if (spots.isEmpty()) null else floatArrayOf(spots.minOf { it.box[0] }, spots.minOf { it.box[1] }, spots.maxOf { it.box[2] }, spots.maxOf { it.box[3] })
@@ -142,12 +149,13 @@ class TelefonHry(val hraId: String) {
      */
     fun precti(radky: List<RadekTelefonu>, sirka: Int, vyska: Int, nyni: Long): Int {
         if (spec == null) return 0
+        val a = oblast ?: return 0
         val body = HashMap<MenuLine, IntArray>()
         val lines = radky.map { r -> MenuLine(r.text, r.left, r.top, r.right, r.bottom, -1, angle = r.sklon).also { body[it] = r.body } }
         fun g(l: MenuLine) = body[l] ?: IntArray(0)
-        val read = PhoneScreen.read(lines, sirka, vyska, { l -> PhoneScreen.whiteCard(g(l)) }) { l -> PhoneScreen.darkText(g(l)) }
+        val read = PhoneScreen.read(lines, sirka, vyska, a, { l -> PhoneScreen.whiteCard(g(l)) }) { l -> PhoneScreen.darkText(g(l)) }
             ?: PhoneCard.read(lines, sirka, vyska) { l -> PhoneCard.light(g(l)) }
-        zona.found(read?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, nyni)
+        zona?.found(read?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, nyni)
         val r = tracker.update(read?.paragraphs ?: emptyList())
         val base = zaklad
         val nacitaZmena = nacitani.read(r.changed, tracker.waiting, nyni)
@@ -392,19 +400,21 @@ class TelefonHry(val hraId: String) {
 
 /**
  * Upozornění vpravo dole bez telefonu v ruce (SMS od kontaktu, upozornění aplikace – checkNotice na Androidu, s volbou
- * Překlad telefonu): výřez PhoneNotice.ZONE_*, NoticeTracker, překlad na místě upozornění (zpráva predmety).
+ * Překlad telefonu): výřez z profilu hry (PhoneArea.notice), NoticeTracker, překlad na místě upozornění (zpráva predmety).
  */
 class UpozorneniHry {
     private val tracker = NoticeTracker()
     private var n: Notice? = null
 
-    /** Výřez vpravo dole (zlomky vlevo, nahoře, vpravo, dole). */
-    fun oblast(): List<Float> = listOf(PhoneNotice.ZONE_L, PhoneNotice.ZONE_T, PhoneNotice.ZONE_R, PhoneNotice.ZONE_B)
+    /** Výřez upozornění hry [hraId] z profilu (zlomky vlevo, nahoře, vpravo, dole); prázdné = hra upozornění nemá. */
+    fun oblast(hraId: String): List<Float> = GameProfiles.of(hraId.ifEmpty { null }).places.phone?.notice?.array?.toList() ?: emptyList()
 
     /** Řádky výřezu → 0 = beze změny, 1 = nové upozornění (přeložit [text], poslat [zprava]), 2 = pryč (schovat). */
-    fun precti(radky: List<RadekTelefonu>, sirka: Int, vyska: Int): Int {
+    fun precti(radky: List<RadekTelefonu>, sirka: Int, vyska: Int, hraId: String): Int {
+        val p = GameProfiles.of(hraId.ifEmpty { null }).places
+        val a = p.phone ?: return 0
         val lines = radky.map { MenuLine(it.text, it.left, it.top, it.right, it.bottom, -1) }
-        val r = tracker.update(PhoneNotice.read(lines, sirka, vyska))
+        val r = tracker.update(PhoneNotice.read(lines, sirka, vyska, a, p.corner))
         if (!r.changed) return 0
         n = r.notice
         return if (r.notice == null) 2 else 1

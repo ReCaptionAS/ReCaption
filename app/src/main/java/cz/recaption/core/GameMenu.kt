@@ -260,16 +260,17 @@ object GameMenu {
      * [bar] (od 0.97.108): jas pásu pod písmeny lišty Nastavení po sloupcích (svisle od–do v bodech → průměr každého sloupce),
      * podle něj se vybraná záložka najde přímo jako bílý rámeček – nemusí se přečíst všechny záložky (přání majitele).
      */
-    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: MenuSpec, inSettings: Boolean = false,
+    /** [area] = místa menu na obrazovce podle profilu hry ([GameAreas.menu]). */
+    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: MenuSpec, area: MenuArea, inSettings: Boolean = false,
              bar: ((Int, Int) -> IntArray?)? = null): MenuView? {
         if (w <= 0 || h <= 0) return null
         pause(lines, w, h, spec)?.let { return it }
         subMenu(lines, w, h, spec)?.let { return it }
-        settings(lines, w, h, spec, bar = bar)?.let { return it }
-        photo(lines, w, h, spec)?.let { return it }
+        settings(lines, w, h, spec, bar = bar, area = area)?.let { return it }
+        photo(lines, w, h, spec, area)?.let { return it }
         // Nastavení už je otevřené a lišta záložek se nepřečetla (obraz z konzole se na chvíli rozpadl na kostky –
         // tester 22. 11. 2026, P2ZT-VKQ5: překlad menu pak „přestal úplně“): stačí nadpis a popis vpravo
-        return if (inSettings) settings(lines, w, h, spec, needTabs = false) else null
+        return if (inSettings) settings(lines, w, h, spec, needTabs = false, area = area) else null
     }
 
     /**
@@ -373,7 +374,7 @@ object GameMenu {
      * a vpravo dole sloupec tlačítek ([MenuSpec.photoButtons]). Volby se čtou jakékoli (jiné záložky neznáme), přeloží se
      * vlastním překladem nebo překladačem; [MenuView.kind] = „photo“.
      */
-    private fun photo(lines: List<MenuLine>, w: Int, h: Int, spec: MenuSpec): MenuView? {
+    private fun photo(lines: List<MenuLine>, w: Int, h: Int, spec: MenuSpec, area: MenuArea): MenuView? {
         if (spec.photoHeads.isEmpty()) return null
         val head = lines.filter { it.left < w * 0.08f && it.top < h * 0.2f }
             .firstOrNull { spec.photoHeadKeys.containsKey(TextLogic.simplify(it.text)) } ?: return null
@@ -400,7 +401,7 @@ object GameMenu {
         }
         val descBox = desc?.let { d ->
             val b = panel.filter { it.top >= d.top && it.top - d.bottom < lineH * 3 }.maxOf { it.bottom }
-            floatArrayOf((d.left.toFloat() / w - 0.006f).coerceAtLeast(0f), b.toFloat() / h + 0.012f, 0.45f, minOf(b.toFloat() / h + 0.2f, DESC_BOTTOM))
+            floatArrayOf((d.left.toFloat() / w - 0.006f).coerceAtLeast(0f), b.toFloat() / h + 0.012f, 0.45f, minOf(b.toFloat() / h + 0.2f, area.descBottom))
         }
         return MenuView("photo", opts.map { it.first }, selected(opts.map { it.second.bright }),
             tops = opts.map { it.second.top }, box = opts.firstOrNull()?.let { PHOTO_COL to it.second.top.toFloat() / h }, step = rowStep(opts.map { it.second.top }, h),
@@ -430,7 +431,7 @@ object GameMenu {
 
     /** Nastavení: záložky v horní liště a nadpis + popis vybrané volby vpravo. */
     private fun settings(lines: List<MenuLine>, w: Int, h: Int, spec: MenuSpec, needTabs: Boolean = true,
-                         bar: ((Int, Int) -> IntArray?)? = null): MenuView? {
+                         bar: ((Int, Int) -> IntArray?)? = null, area: MenuArea): MenuView? {
         // záložky: čtečka je někdy spojí do jednoho řádku („CONTROL SCHEME CONTROLLER GAMEPLAY…“) → rozdělit;
         // text lišty je v kolem 8 % výšky (41–52 bodů z 540), proto do 12 %
         val tabs = ArrayList<Tab>()
@@ -467,7 +468,7 @@ object GameMenu {
         var list: List<String> = emptyList(); var listBox: FloatArray? = null; var listStep = 0f
         if (head != null) {
             val lineH = maxOf(1, head.bottom - head.top)
-            val body0 = descBody(head, lines, w, h)
+            val body0 = descBody(head, lines, w, h, area)
             if (!needTabs && body0.isEmpty()) return null
             // seznam pod popisem (krátké řádky odsazené za ikonkou – barvy): zvlášť, položka na řádek
             val listLines = listTail(body0, w)
@@ -480,24 +481,24 @@ object GameMenu {
                 listBox = floatArrayOf(r, listLines.first().top.toFloat() / h - listStep * 0.25f, 0.99f, listLines.last().bottom.toFloat() / h + listStep * 0.25f)
             }
             description = dropIcons(body.joinToString(" ") { it.text.trim() }).ifEmpty { null }
-            descBox = descPlace(head, body, lines, w, h)
+            descBox = descPlace(head, body, lines, w, h, area)
             descLine = (body.map { it.bottom - it.top }.sorted().getOrNull(body.size / 2) ?: lineH).toFloat() / h
             titleBox = titlePlace(head, lines, descBox, w, h)
         }
         val x = (head?.left?.toFloat()?.div(w) ?: 0.55f)
         // lišta mapy / Briefu nahoře uprostřed (od 0.97.144): vybraná záložka je růžové písmo bez rámečku → nejtmavší písmo
-        val topBar = tabs.isNotEmpty() && tabs.minOf { it.top } < h * TOP_BAR
+        val topBar = tabs.isNotEmpty() && tabs.minOf { it.top } < h * area.topBar
         val sel = picked?.let { p -> tabs.indexOfFirst { it.name == p } }?.takeIf { it >= 0 }
             ?: (if (topBar) dimmest(tabs.map { it.peak }) else -1).takeIf { it >= 0 }
             ?: selected(tabs.map { it.bright })
         val selName = tabs.getOrNull(sel)?.name
         // Brief (záznam rozhovorů, tipů a úkolů; od 0.97.144): text vpravo bez nadpisu → přeložit celý pod něj
         if (head == null && selName == "Brief") {
-            val body = lines.filter { it.left > w * 0.4f && it.top > h * 0.07f && it.top < h * BODY_BOTTOM && it.text.count { c -> c.isLetter() } >= 3 }
+            val body = lines.filter { it.left > w * 0.4f && it.top > h * 0.07f && it.top < h * area.bodyBottom && it.text.count { c -> c.isLetter() } >= 3 }
                 .sortedBy { it.top }
             if (body.isNotEmpty()) {
                 description = dropIcons(body.joinToString(" ") { it.text.trim() })
-                descBox = descPlace(body.first(), body.drop(1), lines, w, h)
+                descBox = descPlace(body.first(), body.drop(1), lines, w, h, area)
                 descLine = (body.map { it.bottom - it.top }.sorted()[body.size / 2]).toFloat() / h
             }
         }
@@ -601,17 +602,15 @@ object GameMenu {
         return out.distinctBy { it.first }
     }
 
-    /** Dolní hranice čtení popisu (pod ní jsou v jen nápovědy tlačítek). */
-    const val BODY_BOTTOM = 0.85f
 
     /**
-     * Řádky popisu pod nadpisem ve stejném sloupci – až po [BODY_BOTTOM] výšky: u voleb s obrázkem je popis až pod
-     * obrázkem (~64–75 % výšky, tester P2ZT-VKQ5 – dřív se bralo jen 8 řádků pod nadpisem a popis se nenašel).
+     * Řádky popisu pod nadpisem ve stejném sloupci – až po [MenuArea.bodyBottom] výšky: u voleb s obrázkem je popis až pod
+     * obrázkem (dřív se bralo jen 8 řádků pod nadpisem a popis se nenašel).
      * Krátké kousky (ikonky z obrázku, „(?)“) se nepočítají. Když je mezi řádky velká mezera (obrázek), bere se text za ní.
      */
-    internal fun descBody(head: MenuLine, lines: List<MenuLine>, w: Int, h: Int): List<MenuLine> {
+    internal fun descBody(head: MenuLine, lines: List<MenuLine>, w: Int, h: Int, area: MenuArea): List<MenuLine> {
         val lineH = maxOf(1, head.bottom - head.top)
-        val col = lines.filter { it.top > head.top && it.top < h * BODY_BOTTOM && !isHeading(it.text) &&
+        val col = lines.filter { it.top > head.top && it.top < h * area.bodyBottom && !isHeading(it.text) &&
             kotlin.math.abs(it.left - head.left) < w * 0.06f && it.text.count { c -> c.isLetter() } >= 3 }.sortedBy { it.top }
         if (col.isEmpty()) return col
         // skupiny řádků oddělené velkou mezerou (obrázek, konec popisu)
@@ -640,23 +639,21 @@ object GameMenu {
         return floatArrayOf(left, top.toFloat() / h, right, bottom.toFloat() / h)
     }
 
-    /** Dolní hranice překladu popisu, když pod ním ve hře nic není (dole bývá nápověda tlačítek). */
-    const val DESC_BOTTOM = 0.88f
 
     /**
      * Kam dát překlad nadpisu a popisu volby (od 0.97.59, přání majitele: přes anglický popis zasahoval doleva do seznamu
      * voleb): anglický popis nechat, překlad pod něj do volného místa – vlevo nejdál k levé hraně nadpisu, nahoře hned pod
-     * posledním řádkem popisu, vpravo k okraji sloupce, dole po nejbližší text ve sloupci pod popisem (jinak [DESC_BOTTOM]).
+     * posledním řádkem popisu, vpravo k okraji sloupce, dole po nejbližší text ve sloupci pod popisem (jinak [MenuArea.descBottom]).
      * Výsledek = vlevo, nahoře, vpravo, nejníž dole (zlomky); text se zalomí na šířku a když se nevejde, zmenší se písmo.
      * Když pod popisem skoro nic volného není (méně než 6 % výšky), jde překlad přes anglický nadpis a popis jako dřív.
      */
-    internal fun descPlace(head: MenuLine, body: List<MenuLine>, lines: List<MenuLine>, w: Int, h: Int): FloatArray {
+    internal fun descPlace(head: MenuLine, body: List<MenuLine>, lines: List<MenuLine>, w: Int, h: Int, area: MenuArea): FloatArray {
         val all = listOf(head) + body
         val left = (head.left.toFloat() / w - 0.006f).coerceAtLeast(0f)
         val right = maxOf(all.maxOf { it.right }.toFloat() / w + 0.01f, 0.97f).coerceAtMost(0.995f)
         val textBottom = all.maxOf { it.bottom }
         val below = lines.filter { it.top > textBottom && it.right > head.left && it !in all }.minOfOrNull { it.top }
-        val limit = minOf(below?.let { it.toFloat() / h - 0.008f } ?: DESC_BOTTOM, DESC_BOTTOM)
+        val limit = minOf(below?.let { it.toFloat() / h - 0.008f } ?: area.descBottom, area.descBottom)
         val top = textBottom.toFloat() / h + 0.012f
         return if (limit - top >= 0.06f) floatArrayOf(left, top, right, limit)
         else floatArrayOf(left, (head.top.toFloat() / h - 0.008f).coerceAtLeast(0f), right, maxOf(limit, textBottom.toFloat() / h + 0.008f))
@@ -702,11 +699,16 @@ object GameMenu {
      * položí od `y − 0,25 × řádek` a je vysoký jeden řádek). null = rámeček záložky neznáme.
      */
     /**
-     * Znak otevřeného menu zleva / Nastavení z jasu (od 0.97.132): sloupec 16 políček vpravo v pruhu položek (x 0,17–0,25,
-     * y 0,18–0,66) – tmavý stejnoměrný panel a v něm jeden světlý pruh vybrané položky. Na snímcích testerů chytí všechna
-     * menu a ze stovek herních snímků se spletl dvakrát (pak jen jedno čtení navíc). Levné – čte se na každém snímku.
+     * Znak otevřeného menu zleva / Nastavení z jasu (od 0.97.132): sloupec políček vpravo v pruhu položek ([MenuArea.pauseGate])
+     * – tmavý stejnoměrný panel a v něm jeden světlý pruh vybrané položky. Levné – čte se na každém snímku.
      */
-    val PAUSE_GATE: List<FloatArray> = (0 until 16).map { i -> val y = 0.18f + i * 0.03f; floatArrayOf(0.17f, y, 0.25f, y + 0.022f) }
+    fun pauseCells(area: MenuArea): List<FloatArray> = cells(area.pauseGate)
+
+    /** Políčka po 0,03 výšky (vysoká 0,022) ve sloupci [b] shora dolů. */
+    private fun cells(b: AreaBox): List<FloatArray> {
+        val n = Math.round((b.bottom - b.top - 0.022f) / 0.03f) + 1
+        return (0 until maxOf(1, n)).map { i -> val y = b.top + i * 0.03f; floatArrayOf(b.left, y, b.right, y + 0.022f) }
+    }
 
     fun pauseGate(v: IntArray): Boolean {
         if (v.size < 8) return false
@@ -719,13 +721,13 @@ object GameMenu {
 
     /**
      * Panel mise vpravo s výběrem (od 0.97.140, fotky majitele 23. 11. 2026 – Retry Checkpoint / Restart Mission / Quit Mission v bílém
-     * pruhu, menu zleva pak žádný pruh nemá): sloupec políček v pruhu vlevo od textu položek (x 0,775–0,835, y 0,20–0,44).
+     * pruhu, menu zleva pak žádný pruh nemá): sloupec políček v pruhu vlevo od textu položek ([MenuArea.missionGate]).
      */
-    val MISSION_GATE: List<FloatArray> = (0 until 9).map { i -> val y = 0.20f + i * 0.03f; floatArrayOf(0.775f, y, 0.835f, y + 0.022f) }
+    fun missionCells(area: MenuArea): List<FloatArray> = cells(area.missionGate)
 
     /**
-     * Menu otevřené s výběrem v panelu mise: v [MISSION_GATE] jeden světlý pruh nad tmavším pozadím a menu zleva ([left] = jas
-     * [PAUSE_GATE]) je tmavý stejnoměrný panel bez pruhu. Pozadí vpravo je rozmazaná hra – proto bez podmínky stejnoměrnosti.
+     * Menu otevřené s výběrem v panelu mise: v [missionCells] jeden světlý pruh nad tmavším pozadím a menu zleva ([left] = jas
+     * [pauseCells]) je tmavý stejnoměrný panel bez pruhu. Pozadí vpravo je rozmazaná hra – proto bez podmínky stejnoměrnosti.
      */
     fun missionGate(right: IntArray, left: IntArray): Boolean {
         if (right.size < 6 || left.size < 8) return false
@@ -774,8 +776,6 @@ object GameMenu {
         }
     }
 
-    /** Pravý okraj bílého pruhu vybrané položky menu zleva ~26,5 % šířky). */
-    const val PAUSE_BAR_RIGHT = 0.262f
     /**
      * Pozadí překladů menu hry (Nastavení vpravo – nadpis, popis, seznam; patička; Fotostudio) v % neprůhlednosti.
      * Od 0.97.143 30 % = 70 % průhlednost (přání majitele 23. 11. 2026, platí i pro další obrazovky menu); dřív 70 %. Od 1.00-rc24 40 % = 60 % průhlednost.
@@ -793,8 +793,8 @@ object GameMenu {
      * Menu zleva (od 0.97.115, přání majitele): překlad každé položky hned vpravo od anglického názvu v jejím řádku, bez
      * vlastního pozadí – vybraná leží v bílém pruhu hry, proto černým písmem. Písmo podle výšky názvu.
      */
-    fun pauseLabels(v: MenuView, texts: List<String>, fixedCol: Float = 0f): List<MenuLabel> {
-        val ok = v.items.indices.filter { i -> v.rects.getOrNull(i)?.let { it.size >= 4 && it[3] > it[1] && it[0] < PAUSE_BAR_RIGHT - 0.03f } == true }
+    fun pauseLabels(v: MenuView, texts: List<String>, area: MenuArea, fixedCol: Float = 0f): List<MenuLabel> {
+        val ok = v.items.indices.filter { i -> v.rects.getOrNull(i)?.let { it.size >= 4 && it[3] > it[1] && it[0] < area.pauseBarRight - 0.03f } == true }
         if (ok.isEmpty()) return emptyList()
         // vlastní sloupec zarovnaný vlevo za nejdelším názvem (od 0.97.121, majitel: „ne nalepit za text“); od 0.97.131 bez ikon,
         // text na stejném místě jako s ikonou (posun o šířku bývalé ikony) a jedno písmo pro všechny položky (dřív podle výšky
@@ -809,7 +809,7 @@ object GameMenu {
             val r = v.rects[i]
             val t = texts.getOrNull(i)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val cy = (r[1] + r[3]) / 2f
-            MenuLabel(t, floatArrayOf(col, cy - hgt * 0.6f, PAUSE_BAR_RIGHT, cy + hgt * 0.6f), px)
+            MenuLabel(t, floatArrayOf(col, cy - hgt * 0.6f, area.pauseBarRight, cy + hgt * 0.6f), px)
         }
     }
 
@@ -937,12 +937,12 @@ object GameMenu {
      * Nastavení: překlad vybrané záložky pod ní (od 0.97.122, přání majitele: „pod tu položku, tam je místa dost“) –
      * černě na bílém jako vybraná záložka ve hře, bez černého pruhu (do 0.97.121 bílé písmo na černém).
      */
-    fun tabLabel(rect: FloatArray?, text: String?): MenuLabel? {
+    fun tabLabel(rect: FloatArray?, text: String?, area: MenuArea): MenuLabel? {
         if (text.isNullOrBlank() || rect == null || rect.size < 4 || rect[3] <= rect[1]) return null
         val tabH = rect[3] - rect[1]
         // lišta mapy / Briefu / Postupu nahoře (od 0.97.144, přání majitele: „jen vybranou a možná se to vejde nad“):
         // nad záložkou je místo, pod ní mapa / seznam → překlad nad ni, menším písmem, pozadí jako ostatní překlady menu
-        if (rect[1] < TOP_BAR && rect[1] >= tabH * 1.3f) {
+        if (rect[1] < area.topBar && rect[1] >= tabH * 1.3f) {
             val bottom = rect[1] - tabH * 0.1f
             val top = maxOf(0.002f, bottom - tabH * 1.15f)
             return MenuLabel(text, floatArrayOf((rect[0] - 0.004f).coerceAtLeast(0f), top, minOf(1f, rect[0] + 0.4f), bottom),
@@ -957,7 +957,8 @@ object GameMenu {
      * Patička (tlačítka vpravo dole, od 0.97.115 – přes původní se kryla): v menu zleva jeden řádek nad tlačítky zarovnaný
      * doprava (od 0.97.142), v Nastavení jeden řádek u levého okraje ve výšce patičky (nad tlačítky je tam popis volby).
      */
-    fun footerLabels(footer: List<Pair<String, FloatArray>>, texts: List<String>, settings: Boolean, fixedRight: Float = 0f): List<MenuLabel> {
+    fun footerLabels(footer: List<Pair<String, FloatArray>>, texts: List<String>, settings: Boolean, area: MenuArea,
+                     fixedRight: Float = 0f): List<MenuLabel> {
         val items = footer.indices.mapNotNull { i -> texts.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { Triple(it, footer[i].second, FOOTER_ICONS[footer[i].first]) } }
             .filter { it.second.size >= 4 }
         if (items.isEmpty()) return emptyList()
@@ -999,18 +1000,15 @@ object GameMenu {
         // Nastavení: jeden řádek u levého okraje obrazovky ve výšce patičky, menším písmem (od 0.97.125, dávka DR7N-3W65 – nad
         // tlačítky se u víc položek překlady překrývaly s originálem)
         val right = minOf(items.minOf { it.second[0] } - 0.02f, 0.75f)
-        return listOf(MenuLabel(items.joinToString("   ") { it.first }, floatArrayOf(FOOTER_LEFT, top - hFrac * 0.15f, right, bottom + hFrac * 0.15f),
+        return listOf(MenuLabel(items.joinToString("   ") { it.first }, floatArrayOf(area.footerLeft, top - hFrac * 0.15f, right, bottom + hFrac * 0.15f),
             Math.round(hFrac * 1080 * FOOTER_FONT), bg = SETTINGS_BG, parts = items.map { it.first to it.third }))
     }
 
-    /** Levý okraj řádku s překladem patičky a písmo vůči výšce názvu tlačítka (od 0.97.125). */
-    const val FOOTER_LEFT = 0.025f
+    /** Písmo překladu patičky vůči výšce názvu tlačítka (od 0.97.125). */
     const val FOOTER_FONT = 0.85f
     /** Rychlá kontrola pravého okraje patičky z profilu: změřený dál než tohle (zlomek šířky) = hra se změnila, platí změřený. */
     const val FOOTER_TOLERANCE = 0.03f
 
-    /** Lišta záložek nahoře uprostřed (mapa, Brief, Postup – horní hrana ~3,5 % výšky; Nastavení a Nápověda ~7,5 %). */
-    const val TOP_BAR = 0.06f
 
     /**
      * Vybraná záložka lišty mapy / Briefu: písmo výrazně tmavší než ostatní (růžové ~186 proti bílým ~253, dávka GVFD-XYV8).

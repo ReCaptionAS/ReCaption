@@ -54,7 +54,15 @@ data class GameProfile(
      * ([PhoneSections]); null = část se nepoznává a telefon vypadá jako dřív. Pole `telefon.sekce`.
      */
     val phoneSections: PhoneSectionSpec? = null,
+    /**
+     * Místa textů hry na obrazovce (titulky, úkol, tip, ovládání vpravo dole, menu, peníze, telefon – [GameAreas]); null =
+     * hra je v profilu nemá – čtou se jen titulky (výchozí místo). Pole `oblasti`.
+     */
+    val areas: GameAreas? = null,
 ) {
+    /** Místa textů hry: z profilu, jinak jen titulky ([GameAreas.DEFAULT]). */
+    val places: GameAreas get() = areas ?: GameAreas.DEFAULT
+
     /** Barvy pro [SpeakerColors]: zjednodušené jméno i všechny přezdívky postavy → barva. */
     val colorsByKey: Map<String, Int> by lazy {
         val out = HashMap<String, Int>()

@@ -636,7 +636,7 @@ class SubtitleOverlay(
                     ButtonIconSpan(icon.split(' '), line.second), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 v.bidiFor(line.first)
                 val right = b[2] * screenW
-                val maxW = maxOf(1, (right - cz.recaption.core.CornerPrompts.LEFT_LIMIT * screenW).toInt())
+                val maxW = maxOf(1, (right - view.leftLimit * screenW).toInt())
                 val minW = ((b[2] - b[0]) * screenW).toInt().coerceIn(0, maxW)
                 v.measure(View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
                 // s "ellipsize" (zkracování na konci) Android hlásí measuredWidth jako celou nabídnutou šířku, ne
