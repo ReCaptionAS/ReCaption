@@ -1043,4 +1043,9 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "zk_s_soubeh" to "सब एक साथ जैसे गेम में",
     "zk_s_pruh" to "चित्र पर पट्टी",
     "zk_s_sit" to "नेटवर्क और सर्वर",
+    // ruční povolení pruhu (core/I18nAtv.kt)
+    "a11y_man_title" to "पट्टी की अनुमति मैन्युअल रूप से दें",
+    "a11y_man_text" to "सेटिंग → सुलभता (Accessibility) → %s → चालू करें।",
+    "a11y_man_13" to "अगर स्विच चालू नहीं होता: सेटिंग → ऐप्स → %s → ⋮ → प्रतिबंधित सेटिंग की अनुमति दें, फिर दोबारा सुलभता।",
+    "a11y_man_overlay" to "अन्य ऐप के ऊपर दिखाएँ",
 )

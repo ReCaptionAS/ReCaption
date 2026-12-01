@@ -45,6 +45,11 @@ internal val ATV_S: Map<String, Pair<String, String>> = mapOf(
     "at_e_verify" to ("Nahrání se nepodařilo ověřit · zkusit znovu" to "Nahratie sa nepodarilo overiť · skúsiť znova"),
     "at_e_unknown_version" to ("Verzi ReCaptionu v TV nejde zjistit · nic se nepřepisuje." to "Verziu ReCaptionu v TV sa nedá zistiť · nič sa neprepisuje."),
     "at_e_timeout" to ("TV přestala odpovídat." to "TV prestal odpovedať."),
+    // ruční povolení pruhu, když se Usnadnění neotevře (MainActivity.a11yManual, core/A11yRoute.kt)
+    "a11y_man_title" to ("Povolit pruh ručně" to "Povoliť pruh ručne"),
+    "a11y_man_text" to ("Nastavení → Usnadnění → %s → zapnout." to "Nastavenia → Zjednodušenie ovládania → %s → zapnúť."),
+    "a11y_man_13" to ("Když vypínač nejde zapnout: Nastavení → Aplikace → %s → ⋮ → Povolit omezená nastavení, pak znovu Usnadnění." to "Keď vypínač nejde zapnúť: Nastavenia → Aplikácie → %s → ⋮ → Povoliť obmedzené nastavenia, potom znova Zjednodušenie ovládania."),
+    "a11y_man_overlay" to ("Zobrazení přes jiné aplikace" to "Zobrazenie cez iné aplikácie"),
 )
 
 internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
@@ -88,6 +93,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Could not confirm the installation · try again",
         "at_e_unknown_version" to "The ReCaption version on the TV cannot be read · nothing is overwritten.",
         "at_e_timeout" to "The TV stopped responding.",
+        "a11y_man_title" to "Allow the bar manually",
+        "a11y_man_text" to "Settings → Accessibility → %s → turn on.",
+        "a11y_man_13" to "If the switch cannot be turned on: Settings → Apps → %s → ⋮ → Allow restricted settings, then Accessibility again.",
+        "a11y_man_overlay" to "Display over other apps",
     ),
     Lang.PL to mapOf(
         "at_open" to "Wgrać ReCaption do Android TV",
@@ -129,6 +138,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Nie udało się potwierdzić wgrania · spróbować ponownie",
         "at_e_unknown_version" to "Nie można ustalić wersji ReCaptionu w TV · nic nie jest nadpisywane.",
         "at_e_timeout" to "TV przestał odpowiadać.",
+        "a11y_man_title" to "Zezwolić na pasek ręcznie",
+        "a11y_man_text" to "Ustawienia → Ułatwienia dostępu → %s → włączyć.",
+        "a11y_man_13" to "Jeśli przełącznika nie da się włączyć: Ustawienia → Aplikacje → %s → ⋮ → Zezwól na ustawienia z ograniczonym dostępem, potem znowu Ułatwienia dostępu.",
+        "a11y_man_overlay" to "Wyświetlanie nad innymi aplikacjami",
     ),
     Lang.DE to mapOf(
         "at_open" to "ReCaption auf Android TV installieren",
@@ -170,6 +183,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Installation ließ sich nicht bestätigen · erneut versuchen",
         "at_e_unknown_version" to "Die ReCaption-Version am TV lässt sich nicht ermitteln · nichts wird überschrieben.",
         "at_e_timeout" to "Der TV antwortet nicht mehr.",
+        "a11y_man_title" to "Leiste manuell erlauben",
+        "a11y_man_text" to "Einstellungen → Bedienungshilfen → %s → einschalten.",
+        "a11y_man_13" to "Wenn sich der Schalter nicht einschalten lässt: Einstellungen → Apps → %s → ⋮ → Eingeschränkte Einstellungen zulassen, dann wieder Bedienungshilfen.",
+        "a11y_man_overlay" to "Über anderen Apps anzeigen",
     ),
     Lang.HU to mapOf(
         "at_open" to "ReCaption telepítése Android TV-re",
@@ -211,6 +228,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Nem sikerült ellenőrizni a telepítést · újra próbálni",
         "at_e_unknown_version" to "A ReCaption verziója a TV-n nem állapítható meg · semmi sem íródik felül.",
         "at_e_timeout" to "A TV nem válaszol tovább.",
+        "a11y_man_title" to "A sáv engedélyezése kézzel",
+        "a11y_man_text" to "Beállítások → Kisegítő lehetőségek → %s → bekapcsolni.",
+        "a11y_man_13" to "Ha a kapcsolót nem lehet bekapcsolni: Beállítások → Alkalmazások → %s → ⋮ → Korlátozott beállítások engedélyezése, majd újra Kisegítő lehetőségek.",
+        "a11y_man_overlay" to "Megjelenítés más alkalmazások fölött",
     ),
     Lang.UK to mapOf(
         "at_open" to "Встановити ReCaption на Android TV",
@@ -252,6 +273,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Не вдалося перевірити встановлення · спробувати ще раз",
         "at_e_unknown_version" to "Не вдається визначити версію ReCaption на TV · нічого не перезаписується.",
         "at_e_timeout" to "TV перестав відповідати.",
+        "a11y_man_title" to "Дозволити смугу вручну",
+        "a11y_man_text" to "Налаштування → Спеціальні можливості → %s → увімкнути.",
+        "a11y_man_13" to "Якщо перемикач не вмикається: Налаштування → Додатки → %s → ⋮ → Дозволити обмежені налаштування, потім знову Спеціальні можливості.",
+        "a11y_man_overlay" to "Показ поверх інших застосунків",
     ),
     Lang.ES to mapOf(
         "at_open" to "Instalar ReCaption en Android TV",
@@ -293,6 +318,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "No se pudo comprobar la instalación · volver a intentarlo",
         "at_e_unknown_version" to "No se puede saber la versión de ReCaption en la TV · no se sobrescribe nada.",
         "at_e_timeout" to "La TV dejó de responder.",
+        "a11y_man_title" to "Permitir la barra manualmente",
+        "a11y_man_text" to "Ajustes → Accesibilidad → %s → activar.",
+        "a11y_man_13" to "Si el interruptor no se puede activar: Ajustes → Aplicaciones → %s → ⋮ → Permitir ajustes restringidos, y luego otra vez Accesibilidad.",
+        "a11y_man_overlay" to "Mostrar sobre otras aplicaciones",
     ),
     Lang.FR to mapOf(
         "at_open" to "Installer ReCaption sur Android TV",
@@ -334,6 +363,10 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Impossible de vérifier l’installation · réessayer",
         "at_e_unknown_version" to "Impossible de connaître la version de ReCaption sur la TV · rien n’est écrasé.",
         "at_e_timeout" to "La TV ne répond plus.",
+        "a11y_man_title" to "Autoriser la barre manuellement",
+        "a11y_man_text" to "Paramètres → Accessibilité → %s → activer.",
+        "a11y_man_13" to "Si l’interrupteur ne s’active pas : Paramètres → Applications → %s → ⋮ → Autoriser les paramètres restreints, puis de nouveau Accessibilité.",
+        "a11y_man_overlay" to "Affichage par-dessus les autres applications",
     ),
     Lang.IT to mapOf(
         "at_open" to "Installare ReCaption su Android TV",
@@ -375,5 +408,9 @@ internal val ATV_X: Map<Lang, Map<String, String>> = mapOf(
         "at_e_verify" to "Impossibile verificare l’installazione · riprovare",
         "at_e_unknown_version" to "Impossibile sapere la versione di ReCaption sulla TV · non si sovrascrive nulla.",
         "at_e_timeout" to "La TV ha smesso di rispondere.",
+        "a11y_man_title" to "Consentire la barra manualmente",
+        "a11y_man_text" to "Impostazioni → Accessibilità → %s → attivare.",
+        "a11y_man_13" to "Se l’interruttore non si attiva: Impostazioni → App → %s → ⋮ → Consenti impostazioni con limitazioni, poi di nuovo Accessibilità.",
+        "a11y_man_overlay" to "Visualizzazione sopra le altre app",
     ),
 )
