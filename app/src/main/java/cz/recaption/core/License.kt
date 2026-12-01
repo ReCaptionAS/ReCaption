@@ -19,7 +19,7 @@ object License {
     /** Před tímto datem (1. 1. 2026) hodiny zařízení zjevně nejsou nastavené. */
     const val MIN_SANE = 1_767_225_600_000L
 
-    private const val CODE_HASH = "7085368d3684e2b69af725accc4dab7cdb117e22cba683f462ce1aecc871a5ed"
+    private const val CODE_HASH = "f9cb76b267d36ff317a3806ff1b280ed34be651c1d1699faa3483cd4123524e0"
 
     enum class Kind { UNLOCKED, TRIAL, EXPIRED }
 
@@ -31,7 +31,7 @@ object License {
     fun checkCode(input: String): Boolean {
         val norm = input.trim().lowercase()
         if (norm.isEmpty()) return false
-        val digest = MessageDigest.getInstance("SHA-256").digest("testpreklad:$norm".toByteArray(Charsets.UTF_8))
+        val digest = MessageDigest.getInstance("SHA-256").digest("recaption:$norm".toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) } == CODE_HASH
     }
 
