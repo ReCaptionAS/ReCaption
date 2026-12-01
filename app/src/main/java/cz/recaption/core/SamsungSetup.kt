@@ -143,6 +143,13 @@ object SamsungSetup {
         DevState.UNKNOWN, DevState.READY -> null
     }
 
+    /**
+     * Aktualizace fungující aplikace v TV (krátká stránka místo celého průvodce, 1. 12. 2026): má se připsat věta
+     * o nové adrese telefonu? Jen když TV sama hlásí vývojářský režim zapnutý pro jiné zařízení – telefon dostal od
+     * routeru jinou adresu, než jaká je v TV jako Host PC IP. Vypnutý režim, chybějící restart ani neznámý stav sem nepatří.
+     */
+    fun addressChanged(s: DevState): Boolean = s == DevState.OTHER_IP || s == DevState.REVERSED_IP
+
     /** Co se o přípravě ví. Ručně potvrzené kroky se počítají jako hotové. */
     data class Probe(
         /** Vývojářský režim v TV (port SDB otevřený, nebo potvrzeno). */

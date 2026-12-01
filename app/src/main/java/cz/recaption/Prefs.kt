@@ -120,6 +120,9 @@ object Prefs {
     /** Z televize s danou platformou („webos“, „tizen“) se už ohlásila aplikace ReCaption: „model · verze“, jinak null. */
     fun tvSeen(c: Context, platform: String): String? = p(c).getString("tv_seen_$platform", null)
     fun setTvSeen(c: Context, platform: String, v: String) = p(c).edit().putString("tv_seen_$platform", v).apply()
+    /** Verze aplikace pro TV, jejíž nabídku hráč odložil („Později“, TV Samsung); novější verze se nabídne znovu. */
+    fun tvUpdLater(c: Context, platform: String): String? = p(c).getString("tv_upd_pozdeji_$platform", null)
+    fun setTvUpdLater(c: Context, platform: String, v: String) = p(c).edit().putString("tv_upd_pozdeji_$platform", v).apply()
     /** Adresa TV LG/Samsung, která se naposledy připojila (od 1.6.10 TV: zpráva „tady je telefon“ jde i napřímo na ni, TvHint). */
     fun tvLastHost(c: Context): String? = p(c).getString("tv_posledni_adresa", null)
     fun setTvLastHost(c: Context, v: String) { if (tvLastHost(c) != v) p(c).edit().putString("tv_posledni_adresa", v).apply() }

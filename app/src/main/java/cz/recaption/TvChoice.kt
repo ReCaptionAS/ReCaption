@@ -122,6 +122,26 @@ object TvChoice {
     }
 
     /**
+     * Co o aplikaci v TV ukázat ([cz.recaption.core.TvAppAdvice]): fungující aplikace v TV se nikdy nevynucuje
+     * k novému nahrání; u TV Samsung se nová verze jen nabízí a dá se odložit ([postpone]).
+     */
+    fun advice(c: Context, type: TvType = Prefs.tvType(c)): cz.recaption.core.TvAppAdvice {
+        val p = type.platform ?: return cz.recaption.core.TvAppAdvice.NONE
+        val everSeen = seen(c, type)
+        val bundled = bundledVersion(c, type)
+        val live = TvSender.lastSeen?.announce?.takeIf { it.platform == p }
+        val ann = live ?: Prefs.tvSeen(c, p)?.let { cz.recaption.core.TvAnnounce(p, storedVersion(it), null, null, null) }
+        val check = if (bundled == null) cz.recaption.core.TvCheck.WAITING else cz.recaption.core.TvCheck.of(ann, p, bundled)
+        return cz.recaption.core.TvAppAdvice.of(everSeen, check, bundled, quiet = type == TvType.SAMSUNG, postponed = Prefs.tvUpdLater(c, p))
+    }
+
+    /** „Později“ u nabídky nové verze aplikace v TV: tahle verze se už nenabízí (další novější ano). */
+    fun postpone(c: Context, type: TvType) {
+        val p = type.platform ?: return
+        bundledVersion(c, type)?.let { Prefs.setTvUpdLater(c, p, it) }
+    }
+
+    /**
      * Verze ReCaptionu v televizi, když je stejná nebo novější než přibalená (= není co nahrávat);
      * null = televize se neohlásila, nebo je v ní starší verze.
      */
@@ -153,7 +173,8 @@ object TvChoice {
     }
 
     /**
-     * [update] = z Domů u starší aplikace v TV LG: rovnou aktualizovat, stránka s přípravou jen při chybě (od 0.97.39).
+     * [update] = z Domů u starší aplikace v TV LG: rovnou aktualizovat, stránka s přípravou jen při chybě (od 0.97.39);
+     * u TV Samsung krátká stránka „Update v Apps2Samsungu“ místo celého průvodce nahráním (1. 12. 2026).
      * [wizard] = z kroku Televize v průvodci: po úspěchu se stránka sama zavře (krok pak ukáže ✔).
      */
     fun openInstall(activity: Activity, type: TvType = Prefs.tvType(activity), update: Boolean = false, wizard: Boolean = false) {
@@ -175,7 +196,7 @@ object TvChoice {
             TvType.ANDROID_DISPLAY -> AtvInstallActivity::class.java
             TvType.ANDROID -> return
         }
-        activity.startActivity(Intent(activity, cls).putExtra(LgInstallActivity.EXTRA_UPDATE, update && type == TvType.LG)
+        activity.startActivity(Intent(activity, cls).putExtra(LgInstallActivity.EXTRA_UPDATE, update && (type == TvType.LG || type == TvType.SAMSUNG))
             .putExtra(LgInstallActivity.EXTRA_WIZARD, wizard)
             .putExtra(AtvInstallActivity.EXTRA_DISPLAY, type == TvType.ANDROID_DISPLAY))
     }
