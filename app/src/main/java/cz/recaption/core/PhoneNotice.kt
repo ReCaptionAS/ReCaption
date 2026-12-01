@@ -64,6 +64,21 @@ object PhoneNotice {
         return w.size in 1..2 && letters(t) >= 3 && upperShare(t) >= 0.7f
     }
 
+    /**
+     * Název aplikace velkými počátečními písmeny („Vice City Real Estate“, hlášení WTU27MHS – nová aplikace ve hře: tmavé pole,
+     * ikona vlevo, název tučně a pod ním „Installed“): 1–4 slova, každé s velkým písmenem, aspoň 3 písmena.
+     */
+    fun titleName(t: String): Boolean {
+        val w = t.trim().split(Regex("\\s+"))
+        return w.size in 1..4 && letters(t) >= 3 && w.all { it.firstOrNull()?.isUpperCase() == true } && upperShare(t) < 0.7f
+    }
+
+    /** Jednoslovný stav pod názvem aplikace („Installed“, „Updated“): velké písmeno a pak malá, aspoň 5 písmen. */
+    fun status(t: String): Boolean {
+        val s = t.trim().trimEnd('.', '!')
+        return letters(s) >= 5 && letters(s) == s.length && s[0].isUpperCase() && s.drop(1).all { it.isLowerCase() }
+    }
+
     /** Text upozornění: aspoň 2 slova, malá písmena (ne verzálky menu vpravo dole), nejvýš 80 znaků. */
     fun message(t: String): Boolean {
         val s = t.trim()
@@ -85,7 +100,8 @@ object PhoneNotice {
         for (i in 0 until sorted.size - 1) {
             val a = sorted[i]; val b = sorted[i + 1]
             val lh = (a.bottom - a.top).coerceAtLeast(1)
-            if (a.left < fullW * (area.notice.left + 0.02f) || !appName(a.text) || !message(b.text)) continue
+            if (a.left < fullW * (area.notice.left + 0.02f)) continue
+            if (!(appName(a.text) && message(b.text)) && !(titleName(a.text) && status(b.text))) continue
             if (b.top - a.bottom > lh * 1.2f || kotlin.math.abs(b.left - a.left) > lh * 1.0f) continue
             return Notice(a.text.trim(), b.text.trim(), b.left.toFloat() / fullW, b.top.toFloat() / fullH,
                 b.right.toFloat() / fullW, b.bottom.toFloat() / fullH)
@@ -117,7 +133,8 @@ private fun longMessage(first: String, all: String): Boolean {
  * pod bublinou není). Odesílatel ani příjemce se nepřekládají; poloha = text zprávy.
  */
 fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneArea, corner: CornerArea?): Notice? {
-    val sorted = lines.filter { it.left >= fullW * area.smsLeft && it.top >= fullH * area.smsTop &&
+    // jediný znak = ikona přečtená jako písmeno (fotka kontaktu vedle jména jako „N“, hlášení WTU27MHS) – do zprávy nepatří
+    val sorted = lines.filter { it.left >= fullW * area.smsLeft && it.top >= fullH * area.smsTop && it.text.trim().length > 1 &&
         !(corner != null && CornerPrompts.looksLikePrompt(it, fullW, fullH, corner)) }.sortedBy { it.top }
     for (i in 0 until sorted.size - 2) {
         val a = sorted[i]
@@ -128,6 +145,8 @@ fun PhoneNotice.sms(lines: List<MenuLine>, fullW: Int, fullH: Int, area: PhoneAr
         while (j < sorted.size) {
             val b = sorted[j]
             val prev = body.lastOrNull() ?: a
+            // na řádku se jménem (fotka kontaktu vlevo, ikona vpravo) zpráva ještě nezačíná
+            if (body.isEmpty() && (b.top + b.bottom) / 2f < a.bottom) { j++; continue }
             if (b.top - prev.bottom > lh * 1.2f || b.left > a.left + lh * 0.5f || a.left - b.left > lh * 3f) break
             if (body.isNotEmpty() && smsName(b.text) != null && b.text.trim().split(' ').size <= 2 && b.top - prev.bottom > lh * 0.4f) break
             body += b; j++

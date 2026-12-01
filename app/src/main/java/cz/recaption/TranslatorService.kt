@@ -1520,7 +1520,9 @@ class TranslatorService : Service() {
         // rychlost a ikony nebyly vždy přesné); ikony z textu (L1, R2) a výchozí ikony položek zůstávají v datech
         val read = cz.recaption.core.CornerPrompts.read(lines, crop.fullW, crop.fullH, spec, ca)?.let { withCornerMarks(it) }
         if (paused || gen != cornerGen) return
-        val (view, changed) = tracker.update(read, spec.layout)
+        // jen samotné EXIT / BACK (záložka mapy, hlášení WTU27MHS) – dřívější seznam pryč hned
+        val gone = read == null && cz.recaption.core.CornerPrompts.loneGeneric(lines, crop.fullW, crop.fullH, spec, ca)
+        val (view, changed) = tracker.update(read, spec.layout, gone)
         if (!changed) return
         if (view == null) {
             cornerRects = emptyList()

@@ -220,6 +220,25 @@ object CornerPrompts {
 
     /** Rozpozná seznam z řádků výřezu (souřadnice v celém obrazu [w] × [h]); [area] = místo podle profilu hry. null = žádný seznam. */
     fun read(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea): CornerView? {
+        val (zone, stack) = stack(lines, w, h, spec, area) ?: return null
+        return fromStack(zone, stack, w, h, area)
+    }
+
+    /**
+     * Vpravo dole je jasně vidět jen jediná obecná položka (samotné EXIT / BACK – záložka mapy „Jason & Lucia“, hlášení
+     * WTU27MHS: „přepnul jsem záložku, zůstalo tam jen Ukončit, a překlad ostatního ovládání zůstal“). [read] takovou
+     * položku nebere (bývá skoro všude), ale dřívější seznam pak na obrazovce určitě není – služba ho schová hned,
+     * ne až po dalších čteních ([CornerTracker.update] s `gone`).
+     */
+    fun loneGeneric(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea): Boolean {
+        val (_, stack) = stack(lines, w, h, spec, area) ?: return false
+        val it = stack.singleOrNull()?.first ?: return false
+        return it.known && it.text in GENERIC
+    }
+
+    /** Položky pod sebou od spodní (na místě z profilu) nahoru a řádky výřezu, ze kterých se četlo; null = nic. */
+    private fun stack(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea):
+            Pair<List<MenuLine>, List<Pair<CornerItem, MenuLine>>>? {
         if (w <= 0 || h <= 0) return null
         val zone = lines.filter { it.top >= h * area.top && it.right > w * 0.5f }
         val cands = ArrayList<Pair<CornerItem, MenuLine>>()
@@ -243,6 +262,10 @@ object CornerPrompts {
             if (gap in 0.040f..0.070f || gap in 0.085f..0.135f) { stack += c; prev = it }
             else if (gap > 0.135f) break
         }
+        return zone to stack
+    }
+
+    private fun fromStack(zone: List<MenuLine>, stack: List<Pair<CornerItem, MenuLine>>, w: Int, h: Int, area: CornerArea): CornerView? {
         // od 1.4.2 i bez položky ze slovníku hry (hlášení GPCS-W64C: u zvířat „PRAISE / SCOLD / STUDY / CAT“, v rozhovoru
         // „QUESTION / THREATEN / ZACH“, sám „DROP“ – nic z toho profil neznal a ovládání se vůbec neukázalo): seznam aspoň
         // dvou položek pod sebou (verzálky, společný pravý okraj, rozestup ovládání) stačí tvarem; jediná položka jen
@@ -522,11 +545,15 @@ class CornerTracker {
 
     fun reset() { shown = null; pending = null; misses = 0; unsure = 0 }
 
-    fun update(read: CornerView?, layout: CornerLayout = CornerLayout()): Result {
+    /**
+     * [gone] = čtení jasně ukázalo, že dřívější seznam na obrazovce není (vpravo dole jen samotné EXIT –
+     * [CornerPrompts.loneGeneric]): schová se hned, ne až po [MISSES] čteních bez seznamu.
+     */
+    fun update(read: CornerView?, layout: CornerLayout = CornerLayout(), gone: Boolean = false): Result {
         if (read == null) {
             pending = null; unsure = 0
             val s = shown ?: return Result(null, false)
-            if (++misses < MISSES) return Result(s, false)
+            if (!gone && ++misses < MISSES) return Result(s, false)
             reset()
             return Result(null, true)
         }

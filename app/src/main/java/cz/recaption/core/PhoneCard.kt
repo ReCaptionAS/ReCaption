@@ -34,7 +34,11 @@ object PhoneCard {
         val p90 = s[(s.size * 9) / 10]
         // ztlumený displej v noci (dávka 6RKU-RZW3, nadpis seznamu 8/22/96): světlé písmo jen ~100, ale pořád víc než
         // dvojnásobek pozadí
-        return p90 - med >= 40 && (p90 >= 140 || (p90 >= 85 && p90 * 10 >= med * 18))
+        if (p90 - med >= 40 && (p90 >= 140 || (p90 >= 85 && p90 * 10 >= med * 18))) return true
+        // ještě tmavší displej (hlášení J8KFNWVG, 1.4.3.8: seznam Připomínek v noci – nadpis 22/26/59, položky 15/19/80):
+        // písmo ani 85 nedosáhne, ale pozadí je skoro černé a písmo aspoň 2× světlejší – tmavé písmo na světlém
+        // (pozadí nad 45) ani prázdné pole (90. percentil u mediánu) tím neprojdou
+        return med <= 45 && p90 >= 50 && p90 - med >= 28 && p90 * 10 >= med * 20
     }
 
     /**
