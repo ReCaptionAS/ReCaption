@@ -9,15 +9,15 @@ mit einem iPhone. Das Spiel geht von der PS5 per Kabel zum TV und gespielt wird 
 
 Benötigt: **Windows 10 oder 11 (64 Bit)** im selben Heimnetz wie PS5 und TV, etwa 1,5 GB Speicherplatz.
 Mac (Apple Silicon): **[ReCaption für Mac](mac.md)** – dieselbe App, eigene Schritte für Download und Berechtigungen.
+Schritt für Schritt: **[Einrichtungsassistent – Windows](../pruvodce.html?lang=de#tv=lg&na=pc&ko=ps5&os=win)**.
 
 <a id="stazeni"></a>
 ## 1. Herunterladen und starten
 
-1. **[ReCaption-PC.zip herunterladen](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
-   (etwa 250 MB).
-2. Das ZIP entpacken (Rechtsklick → **Alle extrahieren**), z. B. in die Dokumente, und im Ordner **ReCaption.exe** starten.
-   Es wird nichts installiert; durch Löschen des Ordners verschwindet ReCaption. Neue Version = erneut herunterladen und entpacken, die Einstellungen bleiben.
-3. Die App ist nicht signiert, daher kann Windows „Der Computer wurde durch Windows geschützt“ anzeigen –
+1. **[ReCaption-PC.zip herunterladen](https://recaption.pages.dev/stahnout/pc)** (etwa 250 MB).
+2. ZIP entpacken (Rechtsklick → **Alle extrahieren**), z. B. in Dokumente, und im Ordner **ReCaption.exe** starten.
+   Es wird nichts installiert; mit dem Löschen des Ordners ReCaption ist es weg. Neue Version: Start zeigt „ReCaption · neu …“ mit der Schaltfläche **Herunterladen** – erneut entpacken, die Einstellungen bleiben.
+3. Die App ist nicht signiert, deshalb kann Windows „Der Computer wurde durch Windows geschützt“ zeigen –
    **Weitere Informationen → Trotzdem ausführen**.
 
 <a id="povoleni"></a>
@@ -25,7 +25,7 @@ Mac (Apple Silicon): **[ReCaption für Mac](mac.md)** – dieselbe App, eigene S
 
 - **Firewall** – auf die Frage von Windows **Zugriff zulassen** (PS5 und TV werden im Heimnetz gesucht, TV und Handy
   verbinden sich mit dem Computer).
-- Das Bild des Spielfensters gibt Windows ohne weitere Berechtigung frei.
+- Sonst ist nichts nötig – ReCaption verbindet sich selbst mit der PS5.
 
 <a id="priprava"></a>
 ## 3. Vorbereitung (nur beim ersten Mal)
@@ -40,22 +40,22 @@ Beim ersten Start führt der Assistent in der App (Sprache → Verwendung → Vo
 
 1. **⚙ Einstellungen → Verwendung → Lesegerät für den TV** (unter Windows ist Spielen am PC voreingestellt).
 2. **PS5 · nicht gekoppelt → Koppeln** – 🔵 Konto für ReCaption (zweiter Benutzer auf der PS5, siehe [Anleitung zur PS5](ps5.md#ucet)):
-   mit dem Handy (auch iPhone) über den QR-Code anmelden, dann auf der PS5 unter dem 🔵 Benutzer **Settings → System →
-   Remote Play → Pair Device** (in älterer Systemsoftware Link Device) und die achtstellige Nummer in ReCaption eintippen.
+   mit dem Handy (auch iPhone) über den QR-Code anmelden, dann auf der PS5 unter dem 🔵 Benutzer **Einstellungen → System →
+   Remote Play → Gerät koppeln** (in älterer Systemsoftware Gerät verbinden) und die achtstellige Zahl in ReCaption eintippen.
    Danach auf der PS5 zurück zum 🟢 Spielkonto.
 3. ReCaption auf den TV:
    - **LG direkt vom Computer:** ⚙ → LG-TV → **ReCaption auf LG-TV installieren** (oder die Schaltfläche auf Start). Das Fenster führt
      durch den Entwicklermodus und den Key Server auf dem TV, findet die Adresse des TV selbst, nur die **Passphrase** aus der App
      Developer Mode eintippen → **Auf TV installieren**. Die Option **Entwicklermodus verlängern** verlängert ihn dann einmal täglich
      (der Computer muss ab und zu laufen). Ersatzweg: [webOS Dev Manager](lg.md#pocitac).
-   - **Samsung:** [Apps2Samsung für Computer](samsung.md#pocitac) (in **Host PC IP** auf dem TV die Adresse des Computers: Einstellungen →
-     Netzwerk und Internet → Eigenschaften → **IPv4-Adresse**), oder vom Android-Handy nach [Samsung](samsung.md).
-4. Am TV **ReCaption** starten und den HDMI-Eingang mit der PS5 wählen – der TV findet den Computer im Netz selbst.
+   - **Samsung:** [Apps2Samsung für Computer](samsung.md#pocitac) (in **Host PC IP** auf dem TV die Adresse des Computers: Einstellungen → Netzwerk
+     und Internet → Eigenschaften → **IPv4-Adresse**), oder vom Android-Handy nach [Samsung](samsung.md).
+4. Auf dem TV **ReCaption** starten und den HDMI-Eingang mit der PS5 wählen – der TV findet den Computer im Netz selbst.
 5. **Starten.** Dann die PS5 mit dem Controller einschalten – der Computer verbindet sich selbst, weckt die PS5 aber nicht von sich aus (einschaltbar unter
    ⚙ → **PlayStation wecken**). Das Bild der PS5 wird auf dem Computer nicht gezeigt, es werden nur die Untertitel daraus gelesen.
    Wenn die PS5 den Kontocode (4 Ziffern) will, fragt das ReCaption-Fenster danach.
-6. Der Computer darf nicht in den Ruhezustand gehen: am Netzteil lassen und in ReCaption **⚙ → Verwendung → PC beim Übersetzen wach halten · Ja** (solange die Übersetzung läuft,
-   schläft der PC nicht ein und der Bildschirm bleibt an; nach Stopp gelten wieder die Einstellungen von Windows).
+6. Der Computer darf nicht in den Ruhezustand gehen: am Netzteil und in ReCaption **⚙ → Verwendung → PC beim Übersetzen wach halten · Ja** (solange übersetzt
+   wird, schläft der PC nicht ein und der Bildschirm bleibt an; nach Stopp gelten wieder die Windows-Einstellungen).
 
 Auf Start: **❚❚ Pause** (Übersetzung steht, Verbindung zu PS5 und TV bleibt) und **≡ Untertitel zum Lesen** (alle Sätze der Reihe nach).
 
@@ -64,8 +64,12 @@ Auf Start: **❚❚ Pause** (Übersetzung steht, Verbindung zu PS5 und TV bleibt
 
 **⚙ → Verwendung → Spielen am PC** und die Schaltfläche **Spielen**: Das Spiel läuft im ReCaption-Fenster auf dem Computer mit dem 🟢 Spielkonto, mit Ton
 (⚙ → Spiellautstärke), und die Übersetzung erscheint in einer Leiste über dem Spielfenster (⚙ → Ausgabe: Leiste am PC, TV oder beides).
-Controller Xbox, DualSense oder DualShock 4 (auch Vibration), oder die Tastatur: WASD linker Stick, Pfeile Steuerkreuz, IJKL rechter Stick,
-Enter ×, Backspace ○, Q □, E △, Tab Touchpad, P PS-Taste. **F11** oder Doppelklick = Vollbild.
+Controller Xbox, DualSense oder DualShock 4 (auch Vibration; ⚙ → Controller-Vibration), oder die Tastatur: WASD linker Stick, Pfeile
+Steuerkreuz, IJKL rechter Stick, Enter ×, Backspace ○, Q □, E △, Tab Touchpad, P PS-Taste. **F11** oder Doppelklick = Vollbild.
+Einen Gaming-Handheld mit Windows (Legion Go, ROG Ally…) erkennt ReCaption selbst (⚙ → Gaming-Handheld).
+
+Was das Fenster sonst kann (wie die Handy-App): Hilfe, Untertitel → Spiel (Menü, Tipps, Telefon im Spiel, Menü unten rechts,
+Hinweise an Gegenständen), eigenes Glossar, ⚙ → Über die App → App-Sprache.
 
 ---
 

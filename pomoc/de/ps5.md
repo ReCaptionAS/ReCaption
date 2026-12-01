@@ -24,7 +24,7 @@ und in ReCaption wird das Passwort nie eingegeben. ReCaption merkt sich nur Numm
 | **Android-Handy** (Hilfe oder Lesegerät für einen TV von LG / Samsung) | 🔵 | direkt in ReCaption auf dem Handy, auf der Seite von Sony; die Hilfe beginnt immer neu, E-Mail und Passwort werden jedes Mal eingegeben |
 | **iPhone** (Seite vom TV; die Test-App für iPhone meldet sich genauso an) | 🔵 | in Safari auf der Seite von Sony, dann die Adresse der leeren Seite „redirect“ kopieren und auf der Seite von ReCaption einfügen |
 | **PC – Lesegerät für den TV** (das Spiel geht von der PS5 zum TV) | 🔵 | auf dem Handy über den QR-Code aus dem PC-Fenster oder im Browser des PCs |
-| **PC – Spielen am PC** (das Spiel läuft im Fenster von chiaki-ng) | 🟢 | auf dem Handy über den QR-Code aus dem PC-Fenster oder im Browser des PCs; ein zweites Konto ist hier nicht nötig |
+| **PC – Spielen am PC** (das Spiel läuft im ReCaption-Fenster) | 🟢 | auf dem Handy über den QR-Code aus dem PC-Fenster oder im Browser des PCs; ein zweites Konto ist hier nicht nötig |
 | **PS5** (einmal, beim Hinzufügen des 🔵 Benutzers – Punkt 2) | 🔵 | direkt auf der PS5 mit dem Controller oder mit dem Handy über den QR-Code, den die PS5 selbst anbietet |
 
 <a id="prohlizec"></a>

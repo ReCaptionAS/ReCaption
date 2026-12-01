@@ -9,14 +9,14 @@ przez Remote Play 🔵 kontem dla ReCaption, czyta obraz, tłumaczy i gotowe zda
 
 Potrzebne: **Windows 10 lub 11 (64-bit)** w tej samej sieci domowej co PS5 i TV, ok. 1,5 GB miejsca.
 Mac (Apple Silicon): **[ReCaption na Maca](mac.md)** – ta sama aplikacja, własne kroki pobierania i uprawnień.
+Krok po kroku: **[przewodnik konfiguracji – Windows](../pruvodce.html?lang=pl#tv=lg&na=pc&ko=ps5&os=win)**.
 
 <a id="stazeni"></a>
 ## 1. Pobrać i uruchomić
 
-1. **[Pobrać ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
-   (ok. 250 MB).
+1. **[Pobierz ReCaption-PC.zip](https://recaption.pages.dev/stahnout/pc)** (ok. 250 MB).
 2. Rozpakować ZIP (prawy przycisk → **Wyodrębnij wszystkie**) np. do Dokumentów i w folderze uruchomić **ReCaption.exe**.
-   Nic się nie instaluje; po usunięciu folderu ReCaption znika. Nowa wersja = pobrać i rozpakować ponownie, ustawienia zostają.
+   Nic się nie instaluje; usunięcie folderu ReCaption go usuwa. Nowa wersja: Start pokaże „ReCaption · nowa …” z przyciskiem **Pobierz** – rozpakować ponownie, ustawienia zostają.
 3. Aplikacja nie jest podpisana, dlatego Windows może pokazać „System Windows ochronił ten komputer” –
    **Więcej informacji → Uruchom mimo to**.
 
@@ -25,7 +25,7 @@ Mac (Apple Silicon): **[ReCaption na Maca](mac.md)** – ta sama aplikacja, wła
 
 - **Zapora** – na pytanie Windows **Zezwól na dostęp** (PS5 i TV są wyszukiwane w sieci domowej, TV i telefon
   łączą się z komputerem).
-- Obraz okna gry Windows udostępnia bez dodatkowego uprawnienia.
+- Nic więcej nie jest potrzebne – ReCaption sam łączy się z PS5.
 
 <a id="priprava"></a>
 ## 3. Przygotowanie (tylko za pierwszym razem)
@@ -38,24 +38,24 @@ Przy pierwszym uruchomieniu prowadzi przewodnik w aplikacji (Język → Użycie 
 <a id="ctecka"></a>
 ## 4. Czytnik dla TV
 
-1. **⚙ Ustawienia → Użycie → Czytnik dla TV** (w Windows domyślnie jest Gram na PC).
+1. **⚙ Ustawienia → Użycie → Czytnik dla TV** (w Windows domyślnie Gram na PC).
 2. **PS5 · niesparowane → Sparuj** – 🔵 konto dla ReCaption (drugi użytkownik na PS5, zob. [poradnik do PS5](ps5.md#ucet)):
-   zalogować się telefonem (także iPhone’em) przez kod QR, potem na PS5 pod 🔵 użytkownikiem **Settings → System →
-   Remote Play → Pair Device** (w starszym systemie Link Device) i przepisać ośmiocyfrowy numer do ReCaption.
-   Potem na PS5 wrócić na 🟢 konto do gry.
+   zalogować się telefonem (także iPhonem) przez kod QR, potem na PS5 pod 🔵 użytkownikiem **Ustawienia → System →
+   Remote Play → Sparuj urządzenie** (w starszym systemie Połącz urządzenie) i ośmiocyfrowy numer przepisać do ReCaption.
+   Potem na PS5 z powrotem na 🟢 konto do gry.
 3. ReCaption na TV:
    - **LG prosto z komputera:** ⚙ → Telewizor LG → **Wgraj ReCaption do TV LG** (albo przycisk na Start). Okno przeprowadzi
      przez tryb dewelopera i Key Server w TV, adres TV znajdzie samo, wystarczy przepisać **Passphrase** z aplikacji Developer Mode
      → **Wgraj do TV**. Opcja **Przedłużaj tryb dewelopera** przedłuży go potem raz dziennie (komputer musi choć czasem działać).
      Droga zapasowa: [webOS Dev Manager](lg.md#pocitac).
-   - **Samsung:** [Apps2Samsung na komputer](samsung.md#pocitac) (w **Host PC IP** w TV adres komputera: Ustawienia →
-     Sieć i Internet → Właściwości → **Adres IPv4**), albo z telefonu z Androidem według [Samsung](samsung.md).
+   - **Samsung:** [Apps2Samsung na komputer](samsung.md#pocitac) (w **Host PC IP** w TV adres komputera: Ustawienia → Sieć
+     i Internet → Właściwości → **Adres IPv4**), albo z telefonu z Androidem według [Samsung](samsung.md).
 4. Na TV uruchomić **ReCaption** i wybrać HDMI z PS5 – TV sam znajdzie komputer w sieci.
 5. **Uruchomić.** Potem włączyć PS5 kontrolerem – komputer połączy się sam, PS5 sam nie budzi (można włączyć
    ⚙ → **Budź PlayStation**). Obraz z PS5 nie jest pokazywany na komputerze, czytane są z niego tylko napisy.
    Gdy PS5 chce kod konta (4 cyfry), zapyta okno ReCaption.
 6. Komputer nie może zasnąć: podłączony do zasilania, a w ReCaption **⚙ → Użycie → Nie usypiać PC podczas tłumaczenia · Tak** (dopóki trwa tłumaczenie,
-   PC nie zaśnie, a ekran nie zgaśnie; po Zatrzymaj znowu obowiązują ustawienia Windows).
+   PC nie zaśnie i ekran nie zgaśnie; po Zatrzymaj obowiązują znowu ustawienia Windows).
 
 Na Start: **❚❚ Wstrzymaj** (tłumaczenie stoi, połączenie z PS5 i TV zostaje) i **≡ Napisy do czytania** (wszystkie kwestie po kolei).
 
@@ -64,8 +64,12 @@ Na Start: **❚❚ Wstrzymaj** (tłumaczenie stoi, połączenie z PS5 i TV zosta
 
 **⚙ → Użycie → Gram na PC** i przycisk **Graj**: gra działa w oknie ReCaption na komputerze 🟢 kontem do gry, z dźwiękiem
 (⚙ → Głośność gry), a tłumaczenie pojawia się w pasku nad oknem gry (⚙ → Wyjście: pasek na PC, TV albo jedno i drugie).
-Kontroler Xbox, DualSense lub DualShock 4 (także wibracje), albo klawiatura: WASD lewa gałka, strzałki krzyżak, IJKL prawa gałka,
-Enter ×, Backspace ○, Q □, E △, Tab touchpad, P przycisk PS. **F11** lub dwuklik = pełny ekran.
+Kontroler Xbox, DualSense lub DualShock 4 (także wibracje; ⚙ → Wibracje kontrolera), albo klawiatura: WASD lewa gałka, strzałki
+krzyżak, IJKL prawa gałka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P przycisk PS. **F11** lub dwuklik = pełny ekran.
+Konsolę przenośną z Windows (Legion Go, ROG Ally…) ReCaption rozpozna sam (⚙ → Konsola przenośna).
+
+Co jeszcze potrafi okno (tak jak aplikacja w telefonie): Pomoc, Napisy → Gra (menu, wskazówki, telefon w grze, menu w prawym dolnym rogu,
+podpowiedzi przy przedmiotach), własny słownik, ⚙ → O aplikacji → Język aplikacji.
 
 ---
 

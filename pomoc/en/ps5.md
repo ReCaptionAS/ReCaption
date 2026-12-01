@@ -24,7 +24,7 @@ never typed into the TV or into ReCaption. ReCaption only remembers the account'
 | **Android phone** (helper, or reader for an LG / Samsung TV) | 🔵 | right inside ReCaption on the phone, on Sony's page; the helper always starts clean, e-mail and password are typed every time |
 | **iPhone** (page from the TV; the trial iPhone app signs in the same way) | 🔵 | in Safari on Sony's page, then copy the address of the blank "redirect" page and paste it into the ReCaption page |
 | **PC – TV reader** (the game goes from the PS5 to the TV) | 🔵 | on a phone via the square from the PC window, or in the PC's browser |
-| **PC – Play on PC** (the game runs in the chiaki-ng window) | 🟢 | on a phone via the square from the PC window, or in the PC's browser; no second account needed here |
+| **PC – Play on PC** (the game runs in the ReCaption window) | 🟢 | on a phone via the square from the PC window, or in the PC's browser; no second account needed here |
 | **PS5** (once, when adding the 🔵 user – step 2) | 🔵 | directly on the PS5 with the controller, or with a phone via the square the PS5 offers itself |
 
 <a id="prohlizec"></a>

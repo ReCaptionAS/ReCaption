@@ -6,12 +6,12 @@ přes Remote Play 🔵 účtem pro ReCaption, čte obraz, překládá a hotové 
 
 Potřeba: **Windows 10 nebo 11 (64 bit)** ve stejné domácí síti jako PS5 a TV, asi 1,5 GB místa.
 Mac (Apple Silicon): **[ReCaption pro Mac](mac.md)** – stejná aplikace, vlastní kroky pro stažení a povolení.
+Krok za krokem: **[průvodce nastavením – Windows](pruvodce.html#tv=lg&na=pc&ko=ps5&os=win)**.
 
 <a id="stazeni"></a>
 ## 1. Stáhnout a spustit
 
-1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
-   (asi 250 MB).
+1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/stahnout/pc)** (asi 250 MB).
 2. ZIP rozbalit (pravé tlačítko → **Extrahovat vše**) třeba do Dokumentů a ve složce spustit **ReCaption.exe**.
    Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze: Domů ukáže „ReCaption · nová …“ s tlačítkem **Stáhnout** – rozbalit znovu, nastavení zůstává.
 3. Aplikace není podepsaná, Windows proto může ukázat „Systém Windows ochránil váš počítač“ –
@@ -22,7 +22,7 @@ Mac (Apple Silicon): **[ReCaption pro Mac](mac.md)** – stejná aplikace, vlast
 
 - **Brána firewall** – na dotaz Windows **Povolit přístup** (PS5 a TV se hledají v domácí síti, TV a telefon
   se k počítači připojují).
-- Obraz okna hry Windows vydá bez dalšího povolení.
+- Nic dalšího není potřeba – ReCaption se k PS5 připojuje sám.
 
 <a id="priprava"></a>
 ## 3. Příprava (jen poprvé)
@@ -45,8 +45,8 @@ Při prvním spuštění vede průvodce v aplikaci (Jazyk → Použití → Př�
      vývojářským režimem a Key Serverem v TV, adresu TV najde samo, stačí opsat **Passphrase** z aplikace Developer Mode
      → **Nahrát do TV**. Volba **Prodlužovat vývojářský režim** ho pak jednou denně prodlouží (počítač musí aspoň občas běžet).
      Náhradní cesta: [webOS Dev Manager](lg.md#pocitac).
-   - **Samsung:** [Apps2Samsung pro počítač](samsung.md#pocitac) (v **Host PC IP** v TV adresa počítače: Nastavení →
-     Síť a internet → Vlastnosti → **Adresa IPv4**), nebo z telefonu s Androidem podle [Samsung](samsung.md).
+   - **Samsung:** [Apps2Samsung pro počítač](samsung.md#pocitac) (v **Host PC IP** v TV adresa počítače: Nastavení → Síť
+     a internet → Vlastnosti → **Adresa IPv4**), nebo z telefonu s Androidem podle [Samsung](samsung.md).
 4. V TV spustit **ReCaption** a vybrat HDMI s PS5 – TV najde počítač v síti sama.
 5. **Spustit.** Pak PS5 zapnout ovladačem – počítač se připojí sám, PS5 sám nebudí (jde zapnout
    ⚙ → **Probouzet PlayStation**). Obraz z PS5 se na počítači neukazuje, jen se z něj čtou titulky.
@@ -61,8 +61,9 @@ Na Domů: **❚❚ Pozastavit** (překlad stojí, spojení s PS5 a TV zůstává
 
 **⚙ → Použití → Hraji na PC** a tlačítko **Hrát**: hra běží v okně ReCaptionu na počítači 🟢 herním účtem, se zvukem
 (⚙ → Hlasitost hry), a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na PC, TV, nebo obojí).
-Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace), nebo klávesnice: WASD levá páčka, šipky směrový kříž, IJKL pravá páčka,
-Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. **F11** nebo dvojklik = celá obrazovka.
+Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace; ⚙ → Vibrace ovladače), nebo klávesnice: WASD levá páčka, šipky
+směrový kříž, IJKL pravá páčka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. **F11** nebo dvojklik = celá obrazovka.
+Herní handheld s Windows (Legion Go, ROG Ally…) ReCaption pozná sám (⚙ → Herní handheld).
 
 Co dalšího umí okno (stejně jako aplikace v telefonu): Nápověda, Titulky → Hra (menu, tipy, telefon ve hře, menu vpravo dole,
 pokyny u předmětů), vlastní slovník, ⚙ → O aplikaci → Jazyk aplikace.
