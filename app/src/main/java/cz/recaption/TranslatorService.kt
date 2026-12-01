@@ -268,7 +268,8 @@ class TranslatorService : Service() {
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private val cache = TranslationCache()
     // schovat až po třetím prázdném čtení: jeden nepovedený snímek videa nesmí překlad shodit
-    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true)
+    // věta z hotových překladů hry se ukáže po prvním čtení i zdánlivě zkomolená (od 1.4.x)
+    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true).apply { known = { glossary?.ready?.knows(it) == true } }
     @Volatile private var layout = ScreenLayout()
     @Volatile private var lang = Lang.CS
     private var screenW = 0
@@ -2680,6 +2681,7 @@ class TranslatorService : Service() {
     // ---------------- úkol pod titulky od 0.97.43) ----------------
 
     private val objectiveTracker = cz.recaption.core.ObjectiveTracker()
+        .apply { known = { glossary?.ready?.knows(it, cz.recaption.core.ReadyKind.OBJECTIVE) == true } }
     /** Překlady úkolů z DeepL – soubor [OBJ_MEMORY_FILE], ukládá se s pamětí překladů. */
     private val objMemory = cz.recaption.core.ObjectiveMemory()
     /** Pořadí zobrazení úkolu – pozdě dokončený překlad staršího úkolu se už neukáže. */

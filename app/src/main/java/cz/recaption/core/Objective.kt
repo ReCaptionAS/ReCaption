@@ -18,6 +18,12 @@ class ObjectiveTracker(private val misses: Int = 2) {
         object Keep : Change()
     }
 
+    /**
+     * Je přečtený úkol v hotových překladech hry ([ReadyLines.knows])? null = hotové překlady nejsou. Varianta čtení
+     * z hotových překladů vymění neznámou ukázanou hned; ukázanou známou neznámá varianta nevymění (od 1.4.x).
+     */
+    @Volatile var known: ((String) -> Boolean)? = null
+
     /** Právě zobrazený úkol (anglicky), null = žádný. */
     var current: String? = null
         private set
@@ -57,6 +63,14 @@ class ObjectiveTracker(private val misses: Int = 2) {
         val curK = TextLogic.simplify(cur)
         val n = window.groupingBy { it }.eachCount()
         texts.keys.retainAll(n.keys + curK)
+        known?.let { kn ->
+            val tk = kn(t)
+            if (tk != kn(cur)) {
+                if (!tk) return Change.Keep
+                current = t
+                return Change.Show(t)
+            }
+        }
         val curN = n[curK] ?: 0
         val best = n.entries.maxByOrNull { it.value } ?: return Change.Keep
         if (best.key == curK || best.value <= curN) return Change.Keep
