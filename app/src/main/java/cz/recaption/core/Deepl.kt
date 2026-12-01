@@ -122,7 +122,7 @@ object Deepl {
      */
     fun source(raw: String, prepared: OfflinePrep.Prepared?, free: (String) -> Boolean = { false }): String {
         val all = prepared?.names.orEmpty()
-        // jména postav ([free]) bez značky – DeepL je smí skloňovat („za Adamem“, „ke Camovi“; od 1.4-rc13, hlášení
+        // jména postav ([free]) bez značky – DeepL je smí skloňovat („za Tomem“, „ke Camovi“; od 1.4-rc13, hlášení
         // FMXD-2D97, REMF-W7MG); jestli je opravdu nepřeložil, hlídá [namesKept]
         val names = all.filterNot(free)
         if (names.isEmpty() && all.all { nameRx(it).containsMatchIn(raw) }) return xmlEsc(raw)
@@ -165,7 +165,7 @@ object Deepl {
 
     /**
      * Zůstala v překladu [tr] jména postav z [names], která jsou v originálu [body]? Stačí kmen (bez posledních dvou písmen,
-     * aspoň 3 – „Adamem“, „Camovi“, „Ninina“). false = DeepL jméno přeložil nebo vynechal → vzít offline překlad.
+     * aspoň 3 – „Tomem“, „Camovi“, „Ninina“). false = DeepL jméno přeložil nebo vynechal → vzít offline překlad.
      */
     fun namesKept(body: String, tr: String, names: Collection<String>): Boolean = names.all { n ->
         if (!nameRx(n).containsMatchIn(body)) return@all true

@@ -2705,7 +2705,7 @@ class TranslatorService : Service() {
                 collectTexts(cz.recaption.core.LineBank.UKOL, listOf(ch.text))
                 // pokus: barvy slov úkolu z obrazu (jen u nového úkolu, čtou se u nejbližšího snímku)
                 val words = l.words.take(OBJ_WORDS)
-                // sběr (Adam 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
+                // sběr (rozhodnutí 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
                 // ukazují se dál jen s barevnými slovy. Do sběru úkol se značkami („Go to «Dunk's trailer».“).
                 val cg = collectGame?.takeIf { !demo }
                 val askJob = if (objectiveColors || cg != null) askObjectiveColors(words, x0, y0) else null
@@ -2723,7 +2723,7 @@ class TranslatorService : Service() {
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
                     // od 1.4-rc13 (hlášení FMXD-2D97, majitel): pokyn jde do DeepL jako „Please …“ a „Prosím,“ se uřízne – rozkaz
-                    // i s DeepL („Vrať se za Adamem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
+                    // i s DeepL („Vrať se za Tomem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
                     val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(src) else src
                     // paměť úkolů z DeepL (od 1.4-rc20): stejný úkol po návratu ani po novém spuštění znovu neplatí znaky

@@ -45,7 +45,7 @@ jobs:
           T: ${{ secrets.RECAPTION_DATA_TOKEN }}
         run: |
           if [ -n "$T" ]; then echo "je=1" >> "$GITHUB_OUTPUT"
-          else echo "::warning::Chybí RECAPTION_DATA_TOKEN – zkoušky aplikace v TV a balíčků (ReCaption-data/testy) se nepouštějí, pustit místně (bash ci/zkousky.sh tv aplikace)"; fi
+          else echo "::warning::Chybí RECAPTION_DATA_TOKEN – zkoušky aplikace v TV a balíčků (ReCaption-data/testy) se nepouštějí, pustit místně (zkoušky tv a aplikace z ReCaption-data)"; fi
       - uses: actions/checkout@v5
         if: steps.data.outputs.je == '1'
         with:

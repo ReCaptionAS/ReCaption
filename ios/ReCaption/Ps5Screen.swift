@@ -438,7 +438,7 @@ final class Ps5Model: ObservableObject {
             self.poradiUkolu += 1
             let poradi = self.poradiUkolu
             guard !en.isEmpty else { self.naTvUkol?(ukol.schovat()); return }
-            // barvy slov úkolu se čtou i kvůli sběru (Sláva 30. 11. 2026) – do sběru vždy, ukazují se jen s barevnými slovy
+            // barvy slov úkolu se čtou i kvůli sběru (rozhodnutí 30. 11. 2026) – do sběru vždy, ukazují se jen s barevnými slovy
             let barevne = UkolBarvy.vezmi()
             Repliky.ukol(en, slova: barevne.slova, barvy: barevne.barvy)
             let ukazatBarvy = UkolVolba.barvy

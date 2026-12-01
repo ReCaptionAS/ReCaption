@@ -79,7 +79,7 @@ jobs:
       # Unit testy jsou od 26. 11. 2026 v soukromém repu ReCaption-data (testy/, přání majitele – veřejně jen to, co chce
       # licence AGPL). Tady se obě varianty jen přeloží; testy se stáhnou ze soukromého repa (jen složka testy/) a pustí
       # proti tomuto stavu kódu, když je v repu tajný údaj RECAPTION_DATA_TOKEN (jen čtení obsahu ReCaption-data).
-      # Bez něj se přeskočí s upozorněním – pak je pouštět místně (bash ci/zkousky.sh) nebo workflow „Testy“ v ReCaption-data.
+      # Bez něj se přeskočí s upozorněním – pak je pouštět místně (zkoušky z ReCaption-data) nebo workflow „Testy“ v ReCaption-data.
       - name: Překlad obou variant
         run: chmod +x gradlew && bash ci/opakuj-sit.sh ./gradlew testTelefonDebugUnitTest testBoxDebugUnitTest --no-daemon $NATIVNI
 

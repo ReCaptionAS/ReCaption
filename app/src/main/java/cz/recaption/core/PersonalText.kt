@@ -12,10 +12,10 @@ package cz.recaption.core
  * Jazyk textu nerozhoduje – pravidla platí pro texty ve všech jazycích stejně.
  *
  * Adresy webů projdou (herní weby, texty vydavatele) – vypadne jen odkaz na profil člověka a stránky konzole; e-mail
- * projde jen na doméně se jménem z profilu hry (Adam 30. 11. 2026: osobní údaj nesmí projít, herní prvky se nesmí zablokovat).
+ * projde jen na doméně se jménem z profilu hry (rozhodnutí 30. 11. 2026: osobní údaj nesmí projít, herní prvky se nesmí zablokovat).
  * Co projde (rozhodnutí, viz testy): částky („$2,320“, „$1,250,000“), skóre a čísla s čárkami po tisících, data, časy a roky v copyrightu,
- * krátká čísla, smyšlená čísla 555 z filmů a her („Vice City 555-0100“, „(305) 555-0123“), věty s „password“ v rozhovoru
- * („What's the password?“), jména postav („Call Lucia“), účty postav ve hře („@ViceCityLove“, „BigDave99“).
+ * krátká čísla, smyšlená čísla 555 z filmů a her („Harbor City 555-0100“, „(305) 555-0123“), věty s „password“ v rozhovoru
+ * („What's the password?“), jména postav („Call Mira“), účty postav ve hře („@HarborCityLove“, „BigTony99“).
  * Přezdívky podle tvaru se nevyřazují – jen oznámení konzole a online hry se jmény hráčů ([OZNAMENI]).
  */
 object PersonalText {
@@ -30,7 +30,7 @@ object PersonalText {
     /**
      * Druh osobního údaje v [text], nebo null = text může do sběru. [names] = jména z profilu hry (místa, postavy –
      * [GameProfile.names]): e-mail na doméně se jménem z hry („…@leonidagov.org“) a smyšlené číslo u jména z hry
-     * („Vice City 305 555 012“) jsou text hry.
+     * („Harbor City 305 555 012“) jsou text hry.
      */
     fun find(text: String, names: Collection<String> = emptyList()): String? {
         val t = text.replace('\u00A0', ' ')
@@ -132,7 +132,7 @@ object PersonalText {
         return groups.size == 1 || groups.dropLast(1).all { it.length == 4 }
     }
 
-    // Přezdívky podle tvaru (@jmeno, Hrac1989, hrac_cz) se tu NEvyřazují (rozhodnutí Adama 30. 11. 2026): účty postav
+    // Přezdívky podle tvaru (@jmeno, Hrac1989, hrac_cz) se tu NEvyřazují (rozhodnutí 30. 11. 2026): účty postav
     // v herním telefonu a sociální síti hry jsou texty hry. Vyřazují se jen oznámení konzole a online hry se jmény
     // skutečných hráčů (níž); druhou pojistkou je `ci/repliky.py` – řádek s přezdívkou od jediného hráče jde stranou.
     // Oznámení podle toho, co ve sběru skutečně bylo: „X joined the match“, „X has invited you to join a race“,
