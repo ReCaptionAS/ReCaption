@@ -1540,6 +1540,20 @@ class MainActivity : Activity() {
         // telefon, který nastavuje TV, sám nepřekládá – Spustit je v TV
         // tlačítka nahoře nad přehledem (od 0.97.129, přání majitele)
         if (!remote) add(buttons, 14)
+        // Android TV: přepnutí na zobrazovač na očích hned pod tlačítky (majitel 1. 12. 2026 – v ⚙ → Zařízení ho nenašel);
+        // zpět jde stejně viditelným řádkem na Domů zobrazovače
+        if (cz.recaption.core.AtvMode.homeOffersDisplay(NetInfo.isTvDevice(this), remote, Prefs.readerDevice(this)))
+            add(tagged(ui.settingRow("📺  " + t("atv_to_display"), "›", Theme.MUTED) {
+                if (!running) setTvMode(display = true)
+                else try {
+                    // běžící překlad se přepnutím zastaví – nejdřív se zeptat
+                    AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(t("atv_to_display")).setMessage(t("dev_tv_display_d"))
+                        .setPositiveButton(t("gp_switch")) { d, _ -> d.dismiss(); setTvMode(display = true) }
+                        .setNegativeButton(t("wz_back")) { d, _ -> d.dismiss() }
+                        .show()
+                } catch (_: Exception) {}
+            }, "todisplay"), 10)
         val status = ui.card()
         // velký nadpis jen, když je potřeba něco vědět (připojuje se, PS5 spí, chyba, čeká na TV…); „Překlad běží“ a „Připraveno“
         // ne – to ukazují tlačítka nahoře a body přehledu (od 0.97.129, přání majitele)
@@ -1583,6 +1597,8 @@ class MainActivity : Activity() {
             if (running) stopService(Intent(this, DisplayService::class.java)) else startDisplay()
             main.postDelayed({ render(true) }, 400)
         }, "start"), 14)
+        // zpět na celou appku (čte sama) hned pod Spustit, ať je na očích (dřív dole pod přehledem, majitel 1. 12. 2026)
+        add(tagged(ui.settingRow("📺  " + t("ds_to_full"), "›", Theme.MUTED) { setTvMode(display = false) }, "dtofull"), 10)
         // přehled v bodech jako Domů u LG/Samsungu: telefon (spojení) a pruh přes hru
         val card = ui.card()
         fun dot(color: Int, text: String) = card.addView(ui.text("●  $text", 16f, color), ui.lp(top = if (card.childCount == 0) 0 else 8))
@@ -1599,8 +1615,6 @@ class MainActivity : Activity() {
         add(card, 14)
         // záloha: telefon v síti nejde najít → adresa ručně (schovaná, jako u LG)
         displayManualRow(content)
-        // zpět na celou appku (čte sama) – stejná volba jako v průvodci, krok Zařízení
-        add(tagged(ui.settingRow(t("ds_to_full"), "›", Theme.MUTED) { setTvMode(display = false) }, "dtofull"), 10)
     }
 
     /** „Zadat adresu telefonu ručně“ – rozbalovací řádek s políčkem (Domů zobrazovače i krok Připojení v průvodci). */
@@ -1615,12 +1629,13 @@ class MainActivity : Activity() {
      * Přepne Android TV mezi celou appkou (čte sama) a zobrazovačem (čte telefon) – kdykoli z Nastavení nebo z Domů
      * zobrazovače (přání majitele 26. 11. 2026, i kvůli zkoušení). Běžící čtení / zobrazovač druhého režimu zastaví.
      */
-    private fun setTvMode(display: Boolean) {
+    private fun setTvMode(display: Boolean, stay: Section = Section.HOME) {
         if (display && TranslatorService.running) stopService(Intent(this, TranslatorService::class.java))
         if (!display && DisplayService.running) stopService(Intent(this, DisplayService::class.java))
         setReader(false); Prefs.setDisplayOnly(this, display)
         displayStopped = false; DisplayService.stoppedByUser = false
-        section = Section.HOME
+        toast(t(if (display) "atv_now_display" else "atv_now_full"))
+        section = stay
         buildShell(); render()
     }
 
@@ -4012,13 +4027,22 @@ class MainActivity : Activity() {
      * zvolená) a zvolenou konzoli. ✔ / ○ podle skutečného stavu – jen pro zvolenou televizi.
      */
     private fun help() {
-        val chosen = Prefs.tvType(this)
+        // Android TV jako zobrazovač: „Instalace pro“ ukazuje „Android TV (jen zobrazuje)“ (tato TV), ne uložený typ
+        val chosen = Prefs.tvType(this).let { if (it == TvType.ANDROID && !remote && displayMode()) TvType.ANDROID_DISPLAY else it }
         val tv = helpTv ?: chosen
         val mine = tv == chosen
         val ps = Prefs.console(this) == Console.PLAYSTATION
         val types = TvType.values().toList()
         add(tagged(ui.settingRow(t("help_for"), TvChoice.label(this, tv)) {
-            choose(t("help_for"), types.map { TvChoice.label(this, it) }, types.indexOf(tv)) { i -> helpTv = types[i]; render(true) }
+            choose(t("help_for"), types.map { TvChoice.label(this, it) }, types.indexOf(tv)) { i ->
+                // na Android TV výběr „Android TV (jen zobrazuje)“ / „Android TV“ tuhle TV opravdu přepne (majitel 1. 12. 2026:
+                // dřív se měnil jen návod a TV zůstala v celé aplikaci); ostatní typy jen ukážou návod
+                when (cz.recaption.core.AtvMode.afterHelpPick(types[i], NetInfo.isTvDevice(this), remote, Prefs.readerDevice(this), displayMode())) {
+                    cz.recaption.core.AtvMode.Switch.TO_DISPLAY -> { helpTv = null; EventFile.add("HELP|Instalace pro → zobrazovač"); setTvMode(display = true, stay = Section.HELP) }
+                    cz.recaption.core.AtvMode.Switch.TO_FULL -> { helpTv = null; EventFile.add("HELP|Instalace pro → celá appka"); setTvMode(display = false, stay = Section.HELP) }
+                    cz.recaption.core.AtvMode.Switch.NONE -> { helpTv = types[i]; render(true) }
+                }
+            }
         }, "helpfor"), 12)
 
         fun body(vararg keys: String) = ui.card().apply {
