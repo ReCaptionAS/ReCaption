@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Šifra proudu, jak ji potřebuje Takion (díl 3): GMAC 4 B a XOR proudem klíče na pozici. */

@@ -67,7 +67,7 @@ final class JadroTests: XCTestCase {
     }
 }
 
-/// Vlastní spojení s PS5 (bez chiaki-ng): Kotlin v Jadru (RpRelaceIos) + síť ve Swiftu (RpSit). Na adrese bez PS5
+/// Vlastní spojení s PS5: Kotlin v Jadru (RpRelaceIos) + síť ve Swiftu (RpSit). Na adrese bez PS5
 /// (127.0.0.1, port 9295 zavřený) musí relace skončit sama – odmítnutím spojení, nejpozději po 5 s.
 final class RpSpojeniTests: XCTestCase {
     private final class Vysledek: @unchecked Sendable { var odmitnuti = "?"; var duvod = "" }

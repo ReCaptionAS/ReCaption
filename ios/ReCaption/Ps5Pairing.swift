@@ -1,4 +1,4 @@
-// Spárování s PS5: vlastní kód bez knihovny chiaki-ng (RpParovaniIos z Jadra – core/rp/RpPairMachine, stejné kroky
+// Spárování s PS5: vlastní kód (RpParovaniIos z Jadra – core/rp/RpPairMachine, stejné kroky
 // jako Ps5Register na Androidu; síť RpSit v RpSpojeni.swift). Adresa ručně nebo z Najít PS5 (Ps5Hledani – po
 // jednotlivých adresách, bez multicastu); osmimístný kód se opisuje z obrazovky PS5. Uložení (Ps5Ulozeni, Klíčenka)
 // se nemění – PS5 spárované dřív s knihovnou fungují dál bez nového párování.

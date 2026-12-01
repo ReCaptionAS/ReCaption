@@ -8,8 +8,8 @@ Použité projekty a převzatý kód / Projects and code used
 --------------------------------------------------------
 
 - chiaki-ng (https://github.com/streetpea/chiaki-ng) a Chiaki (Florian Märkl a přispěvatelé),
-  AGPL-3.0 – spojení s PlayStationem (submodul third_party/chiaki-ng, naše úpravy v app/src/main/cpp,
-  app/src/main/java/com/metallic; iPhone ji od 29. 11. 2026 nepoužívá).
+  AGPL-3.0 – spojení s PlayStationem v aplikaci pro Android (submodul third_party/chiaki-ng, naše úpravy
+  v app/src/main/cpp, app/src/main/java/com/metallic).
 - Xbox: postup spojení (adresy a tvary zpráv služeb Microsoftu a vzdáleného hraní) odpovídá otevřeným projektům
   xbox-xcloud-player (https://github.com/unknownskl/xbox-xcloud-player, MIT) a XStreaming
   (https://github.com/Geocld/XStreaming, AGPL-3.0); kód ReCaptionu pro Xbox je napsaný vlastní cestou, nic z nich
@@ -25,8 +25,8 @@ Použité projekty a převzatý kód / Projects and code used
 - Google ML Kit (rozpoznání textu, offline překlad) – podmínky Google ML Kit.
 - Písma Noto Sans Hebrew / Thai / Devanagari (Google), SIL Open Font License 1.1 (webos/obchod/app/fonty/OFL.txt).
 
-Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
-Some parts are based on ideas and approaches from other open-source projects, among them PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
+Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+Some parts are based on ideas and approaches from other open-source projects, among them Overlingo, GlossaSub, GamesSub Caption, Translumo. Thanks to their authors.
 
 Úplný přehled pro hráče / overview for players: https://recaption.pages.dev/licence.html
 

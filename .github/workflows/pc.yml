@@ -1,6 +1,6 @@
 # ReCaption pro počítač s Windows jako balíček ke stažení (ReCaption-PC.zip): rozbalit a spustit ReCaption.exe.
 # Nic se neinstaluje – Java i Python s knihovnami pro čtení a překlad jsou uvnitř; po prvním spuštění se jen
-# stáhne překladový model (Domů → Připravit) a program Remote Play chiaki-ng (Domů → Stáhnout).
+# stáhne překladový model (Domů → Připravit) a program pro Remote Play (Domů → Stáhnout).
 #
 # Každý push, který mění pc/ nebo core (pc se z core překládá), složí balíček a vyzkouší ho:
 #   - přibalený Python přečte a přeloží ukázkový titulek (pc/zkouska_balicku.py),
@@ -14,7 +14,6 @@ on:
     paths:
       - "pc/**"
       - "app/src/main/java/cz/recaption/core/**"
-      - "ios/chiaki/**"          # knihovna vestavěného spojení pro PC se staví i odtud (plchiaki.c)
       - ".github/workflows/pc.yml"
   workflow_dispatch:
 
@@ -60,9 +59,9 @@ jobs:
         # --no-daemon: běžící Gradle na Windows držel zámky v ~/.gradle/caches a ukládání mezipaměti na konci padalo (tar.exe)
         run: .\gradlew.bat -p pc installDist --console=plain --no-daemon
 
-      # vestavěné spojení s PS5 (zkušební, pc/chiaki): chiaki-ng + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
+      # vestavěné spojení s PS5 (zkušební): původní spojení + vrstva z iPhonu jako recaption_rp.dll vedle jarů.
       # Když se knihovnu sestavit nepodaří, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“).
-      - name: Spojení s PS5 – zdroje chiaki-ng
+      - name: Spojení s PS5 – zdroje
         id: rpzdroje
         continue-on-error: true
         shell: bash
@@ -191,4 +190,4 @@ jobs:
           gh release delete pc --yes --cleanup-tag || true
           gh release create pc ReCaption-PC.zip pc-verze.txt --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "ReCaption pro PC (zkušební) $VERZE" \
-            --notes "ReCaption pro počítač s Windows 10/11 (64 bit), zkušební. Rozbalit ZIP a spustit ReCaption.exe – nic se neinstaluje. Jako čtečka pro TV LG / Samsung: ⚙ → Použití → Čtečka pro TV. Návod: https://recaption.pages.dev/pc.html. Spojení s PlayStationem obstarává program chiaki-ng (AGPL-3.0), který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři."
+            --notes "ReCaption pro počítač s Windows 10/11 (64 bit), zkušební. Rozbalit ZIP a spustit ReCaption.exe – nic se neinstaluje. Jako čtečka pro TV LG / Samsung: ⚙ → Použití → Čtečka pro TV. Návod: https://recaption.pages.dev/pc.html. Spojení s PlayStationem obstarává program pro Remote Play, který si ReCaption stáhne samo; zdrojový kód je v tomto repozitáři."

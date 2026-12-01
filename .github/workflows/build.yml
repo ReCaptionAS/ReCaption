@@ -52,10 +52,10 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0" | tail -3
 
-      # Nativní část (chiaki-ng, spojení s PS5) se překládá nejdéle a mění se jen výjimečně: hotové knihovny pro ARM
-      # se ukládají do mezipaměti podle zdrojů (podmodul, app/src/main/cpp, ChiakiPatch.kt, volby CMake v build.gradle.kts)
+      # Nativní část (původní spojení s PS5) se překládá nejdéle a mění se jen výjimečně: hotové knihovny pro ARM
+      # se ukládají do mezipaměti podle zdrojů (podmodul, app/src/main/cpp, záplata v core/, volby CMake v build.gradle.kts)
       # a při shodě se jen převezmou (-PnativniZ, jako sestavit-na-pc.ps1) – vydání o několik minut dřív (přání majitele
-      # 24. 11. 2026). ChiakiPatch.kt (core/ChiakiPatch.kt) patchuje zdroj podmodulu přímo při sestavení (patchTakion),
+      # 24. 11. 2026). Záplata v core/ upravuje zdroj podmodulu přímo při sestavení (patchTakion),
       # mimo app/src/main/cpp a beze změny ukazatele podmodulu – klíč ho musí hashovat zvlášť, jinak mezipaměť změnu
       # záplaty nikdy nepozná a appka dál dostává starou nativní knihovnu bez opravy (25. 11. 2026, oprava EBADF
       # v 1.3.10 se tak nikdy nedostala do sestavené appky, zjištěno z hlášení testera po vydání).

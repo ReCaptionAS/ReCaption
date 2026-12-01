@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** GF(2^8) s polynomem 0x11D a Cauchyho Reed-Solomon pro jednotky obrazu (díl 4, § 4). */

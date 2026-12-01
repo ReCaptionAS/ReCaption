@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Hlavička zvuku ze STREAMINFO (díl 8, § 1): bajt 0 kanály, 1 bity, 2..5 frekvence, 6..9 rámec, 10..13 neznámé (BE). */

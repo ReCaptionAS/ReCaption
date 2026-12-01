@@ -1,4 +1,4 @@
-// Spojení s PS5: vlastní spojení bez knihovny chiaki-ng (RpSpojeni.swift – protokol dělá společné jádro core/rp,
+// Spojení s PS5: vlastní spojení (RpSpojeni.swift – protokol dělá společné jádro core/rp,
 // stejný postup jako vlastní spojení na Androidu, RpSession). Snímky se rovnou dekódují (H264Decoder, VideoToolbox)
 // a čtou (TitulkyCteni).
 

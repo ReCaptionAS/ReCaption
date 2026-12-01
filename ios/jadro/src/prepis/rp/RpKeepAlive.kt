@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Obsah paketů udržení relace (díl 5, § 2, § 5) – čisté funkce; volá je TakionCore, které vyhradí pozici klíče. */

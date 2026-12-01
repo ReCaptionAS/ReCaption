@@ -1,7 +1,7 @@
 # ReCaption pro iPhone (zkušební, čtečka pro TV LG / Samsung) – postup v interní dokumentaci.
 #
 # Každý push, který mění ios/ nebo společnou logiku (core), ji přeloží pro iPhone (ios/jadro, testy z Androidu na macOS),
-# (od 29. 11. 2026 i vlastní spojení s PS5 – knihovna chiaki-ng se už nepřekládá), sestaví aplikaci na Macu, pustí testy a vyzkouší ji v simulátoru:
+# (od 29. 11. 2026 i vlastní spojení s PS5 – knihovna původního spojení se už nepřekládá), sestaví aplikaci na Macu, pustí testy a vyzkouší ji v simulátoru:
 # ios/zkouska/tv.mjs předstírá aplikaci v TV a čeká na zkušební větu (snímek obrazovky v artefaktu „snimky-ios“).
 # Zdarma na 7 dní (Sideloadly, bez účtu Apple Developer): úloha ipa → vydání ios-zkusebni / ios.
 # Do TestFlightu nahrává hlavně Codemagic (codemagic.yaml, workflow iphone-testflight); tady záložní cesta
@@ -52,7 +52,6 @@ jobs:
         working-directory: .
         run: |
           echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
-          echo "chiaki=$(git ls-tree HEAD third_party/chiaki-ng | cut -c15-54)-${{ hashFiles('ios/chiaki/**', 'ios/priprav.sh') }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: |
@@ -60,12 +59,6 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-ios-${{ steps.gk.outputs.klic }}
           restore-keys: gradle-${{ runner.os }}-ios-
-      # hotová knihovna pro PS5 (ios/priprav.sh ji při stejných zdrojích jen zkopíruje, jinak přeloží a uloží sem)
-      - uses: actions/cache@v4
-        with:
-          path: ~/.recaption-chiaki
-          key: chiaki-ios-${{ steps.gk.outputs.chiaki }}
-
       - uses: actions/cache@v4
         with:
           path: ~/.konan
@@ -198,7 +191,6 @@ jobs:
         working-directory: .
         run: |
           echo "klic=$(bash ci/klic-gradle.sh)" >> "$GITHUB_OUTPUT"
-          echo "chiaki=$(git ls-tree HEAD third_party/chiaki-ng | cut -c15-54)-${{ hashFiles('ios/chiaki/**', 'ios/priprav.sh') }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: |
@@ -206,12 +198,6 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-ios-${{ steps.gk.outputs.klic }}
           restore-keys: gradle-${{ runner.os }}-ios-
-      # hotová knihovna pro PS5 (ios/priprav.sh ji při stejných zdrojích jen zkopíruje, jinak přeloží a uloží sem)
-      - uses: actions/cache@v4
-        with:
-          path: ~/.recaption-chiaki
-          key: chiaki-ios-${{ steps.gk.outputs.chiaki }}
-
       - uses: actions/cache@v4
         with:
           path: ~/.konan

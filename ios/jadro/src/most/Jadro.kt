@@ -124,8 +124,8 @@ object ReCaptionJadro {
     fun ps5PortHledani(): Int = Ps5.DISCOVERY_PORT_PS5
 
     /**
-     * Zpráva, která probudí PS5 z klidového režimu (UDP na [ps5PortHledani]) – stejný text jako chiaki_discovery_wakeup
-     * (chiaki-ng lib/src/discovery.c), který posílá Android (Ps5Link.wake). [registKeyBase64] = klíč ze spárování
+     * Zpráva, která probudí PS5 z klidového režimu (UDP na [ps5PortHledani]) – stejný text, jaký posílá
+     * Android (Ps5Link.wake). [registKeyBase64] = klíč ze spárování
      * (Ps5Host.registKey); null = z klíče nejde číslo pro probuzení vzít.
      */
     fun ps5ProbouzeciZprava(registKeyBase64: String): String? {

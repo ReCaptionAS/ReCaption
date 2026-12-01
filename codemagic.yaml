@@ -41,7 +41,7 @@ workflows:
       # během pár sekund: věci, které Kotlin pro iPhone neumí (java.net, java.io.File, \p{N}…) – dřív než 25 min buildu
       - name: Kontrola společného jádra pro iPhone
         script: python3 ios/kontrola-jadra.py
-      # od 29. 11. 2026 bez knihovny chiaki-ng: spojení s PS5 je ve společné logice (core/rp)
+      # od 29. 11. 2026 bez knihovny původního spojení: spojení s PS5 je ve společné logice (core/rp)
       - name: Společná logika a projekt pro Xcode
         script: ios/priprav.sh
       - name: Testy společné logiky (testy z Androidu na macOS)
@@ -231,7 +231,7 @@ workflows:
       - name: Sestavit ReCaption pro počítač
         script: bash ./gradlew -p pc installDist --console=plain
 
-      # vestavěné spojení s PS5 (zkušební, pc/chiaki) jako librecaption_rp.dylib vedle jarů – jako v mac.yml;
+      # vestavěné spojení s PS5 (zkušební) jako librecaption_rp.dylib vedle jarů – jako v mac.yml;
       # když se nepovede, balíček vznikne i tak
       - name: Spojení s PS5 – knihovna
         ignore_failure: true
@@ -286,7 +286,7 @@ workflows:
           codesign --force --deep --sign - out/ReCaption.app
           codesign --verify --verbose=2 out/ReCaption.app
 
-      - name: Zkouška – části pro Mac (okna, nastavení chiaki-ng, Klíčenka, pruh)
+      - name: Zkouška – části pro Mac (okna, nastavení programu pro Remote Play, Klíčenka, pruh)
         script: |
           JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac" out/ReCaption.app/Contents/MacOS/ReCaption
           defaults delete com.chiaki.Chiaki-recaption-zkouska || true
@@ -332,6 +332,6 @@ workflows:
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
           gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$CM_COMMIT" --prerelease --latest=false \
             --title "$NAZEV" \
-            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program chiaki-ng, který si ReCaption stáhne samo. Obojí vychází z chiaki-ng (AGPL-3.0); zdrojový kód je v tomto repozitáři. Sestaveno v Codemagicu." || echo "GitHub nedostupný – soubor je v R2 a v artefaktech"
+            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program pro Remote Play, který si ReCaption stáhne samo. Zdrojový kód je v tomto repozitáři. Sestaveno v Codemagicu." || echo "GitHub nedostupný – soubor je v R2 a v artefaktech"
     artifacts:
       - ReCaption-Mac.dmg

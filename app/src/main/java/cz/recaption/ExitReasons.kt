@@ -11,7 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Pády, které Java nezachytí (`CrashLog`): pád v nativní části (spojení s konzolí, chiaki-ng) a zamrznutí
+ * Pády, které Java nezachytí (`CrashLog`): pád v nativní části (původní spojení s konzolí) a zamrznutí
  * („Aplikace neodpovídá“). Android 11+ je po dalším spuštění vydá ([ActivityManager.getHistoricalProcessExitReasons]);
  * appka je pak pošle jako automatické hlášení ([AutoReportSender], jen technický otisk chyby). Od 27. 11. 2026.
  * Na starších Androidech nic. Běží jednou při spuštění, na vlastním vlákně (dotaz na systém).
