@@ -284,7 +284,7 @@ object Pruvodce {
             pozn("Nic z toho nepomohlo? Na Macu jde cesta <b>Xcode</b>, jinak <b>SideStore</b> – volba v 0.1.", "None of this helped? On a Mac there's the <b>Xcode</b> way, otherwise <b>SideStore</b> – the choice in 0.1."),
         ), kdy = SL, klip = Klip("sideloadly")),
 
-        // ---- Xcode (Mac) – převzato ze skryté stránky iphone-test (od 1. 12. 2026 jen přesměrování sem) ----
+        // ---- Xcode (Mac) – převzato ze skryté stránky iphone-test (smazaná 1. 12. 2026) ----
         Podkrok("iphone-xcode", tx("Xcode v Macu", "Xcode on the Mac"), kde(T("💻 Mac", "💻 Mac")), listOf(
             ol(i("Z App Storu nainstalovat <b>Xcode</b> (zdarma, kolem 10 GB).", "Install <b>Xcode</b> from the App Store (free, about 10 GB)."),
                 i("Xcode jednou otevřít a nechat doinstalovat součásti a <b>iOS</b> (jinak Xcode → Settings → <b>Components</b>).", "Open Xcode once and let it install the components and <b>iOS</b> (otherwise Xcode → Settings → <b>Components</b>)."),
