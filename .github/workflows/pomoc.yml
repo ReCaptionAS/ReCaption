@@ -96,7 +96,7 @@ jobs:
       - name: Program pro stahování a skryté stránky (ze soukromého repa)
         run: |
           test -s _data/cloudflare/_worker.js && cp _data/cloudflare/_worker.js _cf/_worker.js
-          # skryté stránky (tester.html, iphone-test.html) jsou od 1. 12. 2026 v ReCaption-data, pokusna.html se vyrábí
+          # skryté stránky (tester.html, iphone-test.html = jen přesměrování na průvodce) jsou od 1. 12. 2026 v ReCaption-data, pokusna.html se vyrábí
           # z pruvodce.html – jen na Cloudflare, ne do artefaktu ani na záložní GitHub Pages
           cp _data/cloudflare/stranky/*.html _cf/
           RECAPTION_VEREJNE="$PWD" node _data/testy/web/pokusna.test.js --zapsat _cf/pokusna.html

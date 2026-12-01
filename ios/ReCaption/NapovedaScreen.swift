@@ -15,7 +15,7 @@ struct NapovedaScreen: View {
     private let kapitoly = Array(1...7)
 
     private let odkazy: [Odkaz] = [
-        Odkaz(klic: "nap_o_navod", url: URL(string: "https://recaption.pages.dev/iphone-test")!),
+        Odkaz(klic: "nap_o_navod", url: URL(string: "https://recaption.pages.dev/pruvodce.html#tv=lg&na=iphone&k=0")!),
         Odkaz(klic: "nap_o_ucet", url: URL(string: "https://recaption.pages.dev/ps5.html#ucet")!),
         Odkaz(klic: "nap_o_deepl", url: URL(string: "https://recaption.pages.dev/deepl.html")!),
         Odkaz(klic: "nap_o_zacit", url: URL(string: "https://recaption.pages.dev/zacit.html")!),
