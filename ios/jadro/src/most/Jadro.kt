@@ -296,7 +296,7 @@ object Skladani {
      */
     internal fun bloky(lines: List<OcrLine>): List<OcrBlock> {
         val out = ArrayList<MutableList<OcrLine>>()
-        for (l in lines.sortedBy { it.top }) {
+        for (l in spojitRadky(lines).sortedBy { it.top }) {
             val blok = out.lastOrNull { b ->
                 val p = b.last()
                 val mezera = l.top - p.bottom
@@ -305,6 +305,30 @@ object Skladani {
             if (blok != null) blok.add(l) else out.add(mutableListOf(l))
         }
         return out.map { OcrBlock(it) }
+    }
+
+    /**
+     * Kusy jednoho řádku obrazu → jeden řádek (jako řádek z ML Kitu na Androidu). Apple Vision vrací barevné jméno
+     * mluvčího („Lucia:“) jako samostatný kus vedle repliky – bez spojení skončily v různých blocích a jméno vypadlo
+     * (sběr replik iPhonu 29. 11.–1. 12. 2026: z 1471 replik GTA VI jen 20 se jménem, Android má jméno u většiny).
+     * Spojí se jen kusy podobné výšky, které se svisle překrývají aspoň z 60 % a vodorovně je dělí nejvýš 1,5 výšky písma.
+     */
+    internal fun spojitRadky(lines: List<OcrLine>): List<OcrLine> {
+        val out = ArrayList<OcrLine>()
+        for (l in lines.sortedBy { it.left }) {
+            val i = out.indexOfLast { p ->
+                val h = minOf(p.height, l.height).coerceAtLeast(1)
+                val hMax = maxOf(p.height, l.height)
+                val prekryv = minOf(p.bottom, l.bottom) - maxOf(p.top, l.top)
+                val mezera = l.left - p.right
+                hMax <= h * 1.6f && prekryv >= 0.6f * h && mezera >= -h / 2 && mezera <= 1.5f * maxOf(p.height, l.height)
+            }
+            if (i < 0) { out.add(l); continue }
+            val p = out[i]
+            out[i] = OcrLine(p.text.trimEnd() + " " + l.text.trimStart(), p.left, minOf(p.top, l.top), maxOf(p.right, l.right),
+                maxOf(p.bottom, l.bottom), words = if (p.words.isNotEmpty() && l.words.isNotEmpty()) p.words + l.words else emptyList())
+        }
+        return out
     }
 }
 
@@ -889,6 +913,12 @@ object GameListBridge {
      */
     /** Zná profil hry pokyny a úkol pod titulky? Podle toho se v Titulkách ukáže volba úkolu. */
     fun maUkol(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).prompts
+
+    /**
+     * Rada, jak hru nastavit, aby se titulky četly (GameProfile.hint, jako řádek „gamehint“ v Titulkách na Androidu):
+     * klíč textu („<klíč>“ popisek, „<klíč>_val“ hodnota, „<klíč>_desc“ vysvětlení); "" = hra radu nemá.
+     */
+    fun rada(hraId: String): String = if (hraId.isEmpty()) "" else GameProfiles.of(hraId).hint ?: ""
 
     fun bezHlasek(radky: List<String>, hraId: String): List<String> {
         val screen = GameProfiles.of(hraId.ifEmpty { null }).screen

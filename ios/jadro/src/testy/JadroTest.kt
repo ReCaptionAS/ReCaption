@@ -126,6 +126,39 @@ class JadroTest {
         assertEquals("MAREK: Where are you going?\nNINA: Home.", Skladani.titulek(radky, 1920, 1080, ""))
     }
 
+    // Apple Vision vrací barevné jméno mluvčího jako samostatný kus vedle repliky na stejném řádku (sběr replik iPhonu
+    // 29. 11.–1. 12. 2026: z 1471 replik GTA VI jen 20 se jménem) – kusy jednoho řádku se spojí, jméno zůstane
+    @Test fun skladaniJmenoZvlastVision() {
+        val radky = listOf(
+            RadekObrazu("Lucia:", 780, 200, 900, 240),
+            RadekObrazu("Shit. Hope you're ok.", 912, 201, 1140, 241),
+        )
+        assertEquals("Lucia: Shit. Hope you're ok.", Skladani.titulek(radky, 1920, 1080, ""))
+        val dva = listOf(
+            RadekObrazu("MAREK:", 560, 200, 700, 240),
+            RadekObrazu("I told you we should", 712, 200, 1360, 240),
+            RadekObrazu("leave before dark.", 700, 245, 1220, 285),
+        )
+        assertEquals("MAREK: I told you we should leave before dark.", Skladani.titulek(dva, 1920, 1080, ""))
+        // daleko od sebe na stejné výšce (údaj v rohu) se nespojí
+        val roh = listOf(RadekObrazu("Ammo 30", 20, 200, 200, 240), RadekObrazu("Okay.", 900, 200, 1020, 240))
+        assertEquals("Okay.", Skladani.titulek(roh, 1920, 1080, ""))
+    }
+
+    @Test fun pametPrekladu() {
+        val p = PametPrekladu()
+        p.uloz("Hey,  Cal!", "Ahoj, Cale!")
+        p.uloz("Nothing", "")
+        assertEquals("Ahoj, Cale!", p.najdi(" Hey, Cal! "))
+        assertEquals(null, p.najdi("Nothing"))
+        assertEquals(1, p.zmen())
+        val q = PametPrekladu()
+        q.nacti(p.vypis())
+        assertEquals(0, p.zmen())
+        assertEquals("Ahoj, Cale!", q.najdi("Hey, Cal!"))
+        assertEquals(1, q.pocet())
+    }
+
     @Test fun skladaniJenRoh() {
         assertEquals("", Skladani.titulek(listOf(RadekObrazu("Ammo 30", 20, 300, 200, 330)), 1920, 1080, ""))
         assertEquals("", Skladani.titulek(emptyList(), 1920, 1080, ""))
@@ -250,7 +283,16 @@ class JadroTest {
         } finally { cz.recaption.core.GameProfiles.use(null) }
     }
 
+    // vymyšlená hra s polem tipu vlevo nahoře (místo tipu jen z profilu, od 1. 12. 2026)
+    private val hraTip = "{\"format\":1,\"verze\":11,\"minAppVerze\":1,\"hry\":[{\"id\":\"x\",\"nazev\":\"X\",\"jmena\":[\"Marek\"]," +
+        "\"oblasti\":{\"tip\":{\"pole\":[0.0,0.03,0.34,0.55],\"textVlevoDo\":0.1,\"prekladVpravoDo\":0.36,\"podDo\":0.74}}}]}"
+
     @Test fun tipyHry() {
+        GameListBridge.nactiUlozeny(hraTip, 999)
+        try { tipyHryX() } finally { cz.recaption.core.GameProfiles.use(null) }
+    }
+
+    private fun tipyHryX() {
         val t = TipyHry("x")
         // box tipu vlevo nahoře (1920 × 1080): řádky u levého okraje, písmo ~2,5 % výšky, rozestup ~2,9 %
         val radky = listOf(
@@ -312,7 +354,7 @@ class JadroTest {
         // bez profilu hry (veřejné repo nemá data her) telefon nic nečte; volby sedí s Androidem
         val t = TelefonHry("")
         assertTrue(!t.zapnuto && !t.ukazany)
-        assertEquals(4, t.oblast(0).size)
+        assertEquals(0, t.oblast(0).size)   // místo telefonu jen z profilu hry (od 1. 12. 2026)
         assertEquals(0, t.precti(listOf(RadekTelefonu("Hi", 10, 10, 50, 20, 0f, IntArray(4))), 1920, 1080, 0))
         assertEquals(TelefonVolba.SKRYT, t.zprava("cs", emptyList(), emptyList()))
         assertTrue(!t.chceBarvy && t.ramecky().isEmpty() && t.telefonBox().isEmpty() && t.prahModre > 0)
@@ -344,8 +386,9 @@ class JadroTest {
 
     @Test fun upozorneniSms() {
         val u = UpozorneniHry()
-        assertEquals(4, u.oblast().size)
-        assertEquals(0, u.precti(emptyList(), 1920, 1080))
+        // hra bez upozornění v profilu (oblast jen z profilu, od 1. 12. 2026): nic se nečte
+        assertEquals(0, u.oblast("").size)
+        assertEquals(0, u.precti(emptyList(), 1920, 1080, ""))
         assertEquals(UpozorneniVolba.SKRYT, u.zprava("Ahoj"))
     }
 
@@ -506,15 +549,16 @@ class JadroTest {
         // bez ikony ovládání vpravo dole je telefon zavřený a nic se neschovává
         val t = TelefonHry("")
         assertEquals(false, t.otevreny)
-        assertEquals(5, t.branaIkona(1920, 1080).size)
-        assertEquals(6, t.branaDisplej().size)
+        // bez profilu hry ani ikona, ani displej (místa jen z profilu, od 1. 12. 2026)
+        assertEquals(0, t.branaIkona(1920, 1080).size)
+        assertEquals(0, t.branaDisplej().size)
         t.branaKontrola(false, IntArray(0), 1920, 1080, null)
         assertEquals(false, t.otevreny)
         assertEquals(false, t.zavreno())
         // hra bez menu vpravo dole: nic se nečte ani neposílá
         val r = RohHry("", RohVolba.NAD)
         assertEquals(false, r.zapnuto)
-        assertEquals(false, r.cist(List(RohVolba.otisk().size / 4) { 0 }, 0))
+        assertEquals(false, r.cist(List(r.otisk().size / 4) { 0 }, 0))
         assertEquals(RohVolba.SKRYT, r.zprava("cs", emptyList(), emptyList(), 50))
         assertEquals(false, RohVolba.maRoh(""))
     }
@@ -531,7 +575,7 @@ class JadroTest {
     }
 
     // vymyšlená hra s pokyny a úkolem pod titulky (jako – data skutečných her do veřejného repa nepatří
-    private val hraU = "{\"format\":1,\"verze\":10,\"minAppVerze\":1,\"hry\":[{\"id\":\"u\",\"nazev\":\"U\",\"jmena\":[\"Marek\"],\"pokyny\":true}]}"
+    private val hraU = "{\"format\":1,\"verze\":10,\"minAppVerze\":1,\"hry\":[{\"id\":\"u\",\"nazev\":\"U\",\"jmena\":[\"Marek\"],\"pokyny\":true,\"oblasti\":{\"ukolOd\":0.915}}]}"
 
     @Test fun ukolPodTitulky() {
         GameListBridge.nactiUlozeny(hraU, 999)

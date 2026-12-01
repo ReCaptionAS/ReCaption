@@ -39,6 +39,9 @@ object TelefonVolba {
     /** Výchozí stav volby „Překlad telefonu ve hře“ (vypnuto, u zapnuto – GameOptions.GAME_DEFAULTS). */
     fun vychozi(hraId: String): Boolean = GameOptions.GAME_DEFAULTS[hraId]?.contains(GameOptions.Option.PHONE) == true
 
+    /** Výchozí stav volby „Telefon jako ve hře“ (vypnuto, u GTA VI zapnuto – GameOptions.GAME_DEFAULTS, PHONE_SHAPE). */
+    fun vychoziTvar(hraId: String): Boolean = GameOptions.GAME_DEFAULTS[hraId]?.contains(GameOptions.Option.PHONE_SHAPE) == true
+
     /** Umístění překladu telefonu (objekt kvůli Swiftu): vedle telefonu / přes text / na volné straně. */
     const val VEDLE = TelefonHry.UMISTENI_VEDLE
     const val PRES = TelefonHry.UMISTENI_PRES
@@ -82,6 +85,13 @@ class TelefonHry(val hraId: String) {
     private var posunY = 0f
 
     val zapnuto: Boolean get() = spec != null
+
+    /**
+     * Telefon jako ve hře (Titulky → Hra, jako Prefs.phoneShape / PHONE_SHAPE na Androidu od 1.4-rc13, u GTA VI výchozí
+     * zapnuto): panel vedle telefonu velký jako jeho displej, řádky ve výšce jako v telefonu, seznam konverzací a karta
+     * upozornění jako karty se jménem. Jen s umístěním „vedle telefonu“. Swift nastaví před každou zprávou.
+     */
+    var tvar: Boolean = false
     /** Je v TV panel telefonu? */
     var ukazany: Boolean = false
         private set
@@ -107,7 +117,10 @@ class TelefonHry(val hraId: String) {
     }
 
     /** Široký pás pro tvar displeje (zlomky) a mřížka: [vlevo, nahoře, vpravo, dole, sloupců, řádků]. */
-    fun branaDisplej(): List<Float> = (zona?.wide?.toList() ?: return emptyList()) + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+    fun branaDisplej(): List<Float> {
+        val w = zona?.wide ?: return emptyList()
+        return w.toList() + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+    }
 
     /** Je vpravo dole ikona tlačítka v kroužku (ovládání telefonu)? [mrizka] = jas n×n z [branaIkona] (PhoneGate.sample). */
     fun ikona(mrizka: IntArray, n: Int): Boolean = PhoneGate.icon(mrizka, n)
@@ -360,6 +373,8 @@ class TelefonHry(val hraId: String) {
         val strana = volna ?: PhoneScreen.panel(read)
         val seznam = !read.card && read.names.count { it != null } >= PhoneScreen.LIST_MIN
         val px = kotlin.math.round((if (read.lineH > 0f) read.lineH else 0.021f) * 1080 * 0.95f).toInt().coerceIn(14, 60)
+        val a = oblast
+        if (tvar && umisteni == UMISTENI_VEDLE && a != null) return zpravaTvar(read, texts, title, seznam, a)
         if ((umisteni == UMISTENI_PRES && !read.card) || seznam) {
             // přes text v telefonu (každý odstavec na svém místě), nebo náhledy seznamu vedle telefonu ve výšce řádku
             val items = texts.indices.mapNotNull { i ->
@@ -390,6 +405,43 @@ class TelefonHry(val hraId: String) {
             "\"pozadi\":${GameMenu.SETTINGS_BG.coerceIn(0, 100)}," + (if (volna != null) "\"volna\":true," else "") +
             // „nacita“ (aplikace v TV 1.6.15, jako TvSender.phoneMessage): konverzace se ještě načítá; starší TV pole přeskočí
             (if (nacitani.on) "\"nacita\":true," else "") + (if (title.isNullOrBlank()) "" else "\"nadpis\":${TvSender.json(title)},") + "\"zpravy\":[$z]}"
+    }
+
+    /**
+     * Zpráva „telefon“ jako ve hře (TvSender.phoneMessage(pevny = true) na Androidu): panel PhoneScreen.shapePanel u displeje
+     * (z brány, jinak odhadem z textu), u každé zprávy „y“ = výška v displeji; seznam konverzací a karta upozornění jako
+     * karty („k“) se jménem tučně („jmeno“, text dál „Jméno: …“ pro starší TV). Části telefonu (PhoneSections) zatím ne.
+     */
+    private fun zpravaTvar(read: PhoneRead, texts: List<String>, title: String?, seznam: Boolean, a: cz.recaption.core.PhoneArea): String {
+        val display = brana.box ?: PhoneScreen.displayOf(read)
+        val side = PhoneScreen.shapePanel(read, display, a)
+        fun obr(i: Int) = obrazky.getOrNull(i)?.takeIf { it.startsWith("data:image/jpeg;base64,") }
+        val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || obr(i) != null) }
+        if (keep.isEmpty()) { ukazany = false; return TelefonVolba.SKRYT }
+        ukazany = true
+        val z = keep.joinToString(",") { i ->
+            val karta = if (read.card) PhoneCard.item(texts[i]) else null
+            val t = karta?.second ?: texts[i]
+            val s0 = read.sides.getOrElse(i) { 's' }
+            val s = if (seznam || read.card) 'k' else if (s0 == 'p' || s0 == 'l') s0 else 's'
+            val jmeno = (if (seznam) read.names.getOrNull(i) else karta?.first)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }
+            val y = PhoneScreen.shapeY(read.boxes.getOrNull(i), display)
+            "{\"text\":${TvSender.json(t)},\"strana\":\"$s\"" +
+                (obr(i)?.takeIf { t.isBlank() }?.let { ",\"obrazek\":\"$it\"" } ?: "") +
+                (y?.let { ",\"y\":" + f3(it) } ?: "") +
+                (jmeno?.let { ",\"jmeno\":${TvSender.json(it)}" } ?: "") + "}"
+        }
+        val misto = pos(side).joinToString(",") { f(it) }
+        return "{\"typ\":\"telefon\",\"misto\":[$misto],\"pismo\":${kotlin.math.round(0.021f * 1080).toInt().coerceIn(12, 60)}," +
+            "\"pozadi\":${GameMenu.SETTINGS_BG.coerceIn(0, 100)},\"pevny\":true," +
+            (if (nacitani.on && !read.card && !seznam) "\"nacita\":true," else "") +
+            (if (title.isNullOrBlank()) "" else "\"nadpis\":${TvSender.json(title)},") + "\"zpravy\":[$z]}"
+    }
+
+    /** Zlomek 0–1 na tři desetinná místa (bez String.format). */
+    private fun f3(v: Float): String {
+        val x = kotlin.math.round(v.coerceIn(0f, 1f) * 1000f).toInt()
+        return (x / 1000).toString() + "." + (x % 1000).toString().padStart(3, '0')
     }
 
     private fun f(v: Float): String {

@@ -176,6 +176,18 @@ struct TitulkyScreen: View {
                     ForEach(model.hry, id: \.id) { Text($0.nazev).tag($0.id) }
                 }
                 .pickerStyle(.navigationLink)
+                // rada, jak hru nastavit, aby se titulky četly (GTA VI: pozadí titulků zapnout) – jako na Androidu
+                let rada = GameListBridge.shared.rada(hraId: model.vybranaHra)
+                if !rada.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: rada))
+                            Spacer()
+                            Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: rada + "_val")).foregroundColor(.secondary)
+                        }
+                        Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: rada + "_desc")).font(.footnote).foregroundColor(.secondary)
+                    }
+                }
                 // překlad telefonu ve hře – jen u hry s rohem ovládání v profilu každá hra zvlášť (telefon_preklad@<hra>)
                 if TelefonVolba.shared.maTelefon(hraId: model.vybranaHra) {
                     Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone"), isOn: Binding(
@@ -187,6 +199,13 @@ struct TitulkyScreen: View {
                             Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone_side")).tag(Int(TelefonVolba.shared.VEDLE))
                             Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone_over")).tag(Int(TelefonVolba.shared.PRES))
                             Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone_free")).tag(Int(TelefonVolba.shared.VOLNA))
+                        }
+                        // telefon jako ve hře (panel velký jako displej, řádky ve výšce jako v telefonu) – jen vedle telefonu, jako Android
+                        if TelefonNastaveni.umisteni == Int(TelefonVolba.shared.VEDLE) {
+                            Toggle(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone_shape"), isOn: Binding(
+                                get: { TelefonNastaveni.tvar(hra: model.vybranaHra) },
+                                set: { TelefonNastaveni.nastavitTvar($0, hra: model.vybranaHra); model.objectWillChange.send() }))
+                            Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_phone_shape_desc")).font(.footnote).foregroundColor(.secondary)
                         }
                     }
                 }

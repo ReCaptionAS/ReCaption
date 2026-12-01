@@ -15,6 +15,9 @@ import cz.recaption.core.Lang
 import cz.recaption.core.MenuLine
 import cz.recaption.core.MenuWord
 import cz.recaption.core.PhoneScreen
+import cz.recaption.core.ReadyKind
+import cz.recaption.core.ReadyStore
+import cz.recaption.core.TextLogic
 import cz.recaption.core.TvLook
 import cz.recaption.core.TvSender
 
@@ -114,7 +117,15 @@ class RohHry(val hraId: String, val rezim: Int) {
         val l = lang(langCode) ?: return emptyList()
         return v.items.filter { s.word(l, it.text) == null && CornerPrompts.action(l, it.text) == null }
             .map { CornerPrompts.titleCase(it.text) }.distinct()
+            .filter { hotovy(l, it) == null }  // texty s hotovým překladem Swift nepřekládá
     }
+
+    /**
+     * Hotový překlad položky ze souboru hotových překladů hry (od 1.4.x, core/ReadyLines, druh „h“ – jako menuTranslate(kind =
+     * CORNER) na Androidu; dřív iPhone položky vpravo dole překládal jen offline). iPhone čte jen anglické ovládání.
+     */
+    private fun hotovy(l: Lang, x: String): String? =
+        ReadyStore.of(hraId, "en", l.code)?.find(x, ReadyKind.CORNER)?.let { TextLogic.finishTranslation(x, it) }
 
     /**
      * Zpráva `roh` pro TV (TvSender.cornerMessage + SubtitleOverlay.showCorner na Androidu): překlady verzálkami jako ve hře,
@@ -127,7 +138,7 @@ class RohHry(val hraId: String, val rezim: Int) {
         val m = en.indices.associate { en[it] to tr.getOrElse(it) { "" } }
         val radky = v.items.map { item ->
             val t = s.word(l, item.text) ?: CornerPrompts.action(l, item.text)
-                ?: CornerPrompts.titleCase(item.text).let { x -> m[x]?.takeIf { it.isNotBlank() } ?: x }
+                ?: CornerPrompts.titleCase(item.text).let { x -> hotovy(l, x) ?: m[x]?.takeIf { it.isNotBlank() } ?: x }
             CornerPrompts.line(t.uppercase(), item) to item.dim
         }
         val boxes = CornerPrompts.boxes(v, rezim, s)

@@ -609,6 +609,7 @@ final class Ps5Model: ObservableObject {
                 // odstavce souběžně: DeepL (je-li klíč), jinak offline; příchozí zprávy s rodem podle kontaktu
                 let tr = en.isEmpty ? [] : await DeeplClient.prelozVse(en, do: cil, hra: hra) { telefon.mluvci(text: $0) }
                 guard let self, poradi == self.poradiTelefonu else { return }
+                telefon.tvar = TelefonNastaveni.tvar(hra: hra)
                 self.naTvUkol?(telefon.zpravaUmisteni(langCode: cil, en: en, tr: tr, umisteni: Int32(TelefonNastaveni.umisteni)))
             }
         }

@@ -71,6 +71,7 @@ struct ReCaptionApp: App {
                 UIApplication.shared.isIdleTimerDisabled = false
                 Ps5Model.shared.doPozadi()
                 Repliky.ulozitTed()
+                Task { await OfflinePreklad.shared.ulozitPamet() }
                 Pocitadlo.stop()
                 model.stop()
             case .inactive:

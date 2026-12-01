@@ -8,7 +8,7 @@ import Jadro
 enum Texty {
     private static let cs: [String: String] = [
         "lic_row": "Licence a zdrojový kód",
-        "lic_text": "ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nDalší použité projekty a jejich licence: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption je svobodný software pod licencí GNU AGPL-3.0 a poskytuje se bez jakékoli záruky. Zdrojový kód je veřejně na github.com/ReCaptionAS/ReCaption.\n\nLicence použitých knihoven jsou ve zdrojovém kódu (soubor NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nepřipojeno",
         "port": "Spojení s TV · nejde otevřít",
@@ -157,7 +157,7 @@ enum Texty {
     ]
     private static let sk: [String: String] = [
         "lic_row": "Licencia a zdrojový kód",
-        "lic_text": "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nĎalšie použité projekty a ich licencie: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption je slobodný softvér pod licenciou GNU AGPL-3.0 a poskytuje sa bez akejkoľvek záruky. Zdrojový kód je verejne na github.com/ReCaptionAS/ReCaption.\n\nLicencie použitých knižníc sú v zdrojovom kóde (súbor NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nepripojené",
         "port": "Spojenie s TV · nedá sa otvoriť",
@@ -306,7 +306,7 @@ enum Texty {
     ]
     private static let en: [String: String] = [
         "lic_row": "Licence and source code",
-        "lic_text": "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nOther projects used and their licences: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption is free software under the GNU AGPL-3.0 licence and comes with no warranty of any kind. The source code is public at github.com/ReCaptionAS/ReCaption.\n\nThe licences of the libraries used are in the source code (NOTICE file).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · not connected",
         "port": "TV connection · cannot open",
@@ -455,7 +455,7 @@ enum Texty {
     ]
     private static let pl: [String: String] = [
         "lic_row": "Licencja i kod źródłowy",
-        "lic_text": "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nInne użyte projekty i ich licencje: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption jest wolnym oprogramowaniem na licencji GNU AGPL-3.0 i jest udostępniany bez żadnej gwarancji. Kod źródłowy jest publicznie dostępny na github.com/ReCaptionAS/ReCaption.\n\nLicencje użytych bibliotek są w kodzie źródłowym (plik NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · niepołączone",
         "port": "Połączenie z TV · nie można otworzyć",
@@ -604,7 +604,7 @@ enum Texty {
     ]
     private static let de: [String: String] = [
         "lic_row": "Lizenz und Quellcode",
-        "lic_text": "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nWeitere verwendete Projekte und ihre Lizenzen: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption ist freie Software unter der Lizenz GNU AGPL-3.0 und wird ohne jegliche Gewährleistung bereitgestellt. Der Quellcode ist öffentlich auf github.com/ReCaptionAS/ReCaption.\n\nDie Lizenzen der verwendeten Bibliotheken stehen im Quellcode (Datei NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "WLAN · nicht verbunden",
         "port": "Verbindung zum TV · lässt sich nicht öffnen",
@@ -753,7 +753,7 @@ enum Texty {
     ]
     private static let hu: [String: String] = [
         "lic_row": "Licenc és forráskód",
-        "lic_text": "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nTovábbi felhasznált projektek és licenceik: recaption.pages.dev/licence.html",
+        "lic_text": "A ReCaption szabad szoftver a GNU AGPL-3.0 licenc alatt, és mindenféle garancia nélkül érhető el. A forráskód nyilvános: github.com/ReCaptionAS/ReCaption.\n\nA felhasznált könyvtárak licencei a forráskódban találhatók (NOTICE fájl).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · nincs csatlakozva",
         "port": "Kapcsolat a TV-vel · nem nyitható meg",
@@ -902,7 +902,7 @@ enum Texty {
     ]
     private static let uk: [String: String] = [
         "lic_row": "Ліцензія та вихідний код",
-        "lic_text": "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nІнші використані проєкти та їхні ліцензії: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption — вільне програмне забезпечення за ліцензією GNU AGPL-3.0, яке надається без будь-яких гарантій. Вихідний код відкрито на github.com/ReCaptionAS/ReCaption.\n\nЛіцензії використаних бібліотек є у вихідному коді (файл NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · не підключено",
         "port": "З’єднання з TV · не вдається відкрити",
@@ -1051,7 +1051,7 @@ enum Texty {
     ]
     private static let es: [String: String] = [
         "lic_row": "Licencia y código fuente",
-        "lic_text": "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nOtros proyectos usados y sus licencias: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption es software libre bajo la licencia GNU AGPL-3.0 y se ofrece sin ninguna garantía. El código fuente es público en github.com/ReCaptionAS/ReCaption.\n\nLas licencias de las bibliotecas usadas están en el código fuente (archivo NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · sin conexión",
         "port": "Conexión con la TV · no se puede abrir",
@@ -1200,7 +1200,7 @@ enum Texty {
     ]
     private static let fr: [String: String] = [
         "lic_row": "Licence et code source",
-        "lic_text": "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nAutres projets utilisés et leurs licences : recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption est un logiciel libre sous licence GNU AGPL-3.0, fourni sans aucune garantie. Le code source est public sur github.com/ReCaptionAS/ReCaption.\n\nLes licences des bibliothèques utilisées se trouvent dans le code source (fichier NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · non connecté",
         "port": "Connexion à la TV · impossible à ouvrir",
@@ -1349,7 +1349,7 @@ enum Texty {
     ]
     private static let it: [String: String] = [
         "lic_row": "Licenza e codice sorgente",
-        "lic_text": "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nAltri progetti usati e le loro licenze: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption è software libero con licenza GNU AGPL-3.0 ed è fornito senza alcuna garanzia. Il codice sorgente è pubblico su github.com/ReCaptionAS/ReCaption.\n\nLe licenze delle librerie usate sono nel codice sorgente (file NOTICE).",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · non connesso",
         "port": "Connessione alla TV · impossibile aprire",
@@ -1498,7 +1498,7 @@ enum Texty {
     ]
     private static let hi: [String: String] = [
         "lic_row": "लाइसेंस और सोर्स कोड",
-        "lic_text": "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nउपयोग किए गए अन्य प्रोजेक्ट और उनके लाइसेंस: recaption.pages.dev/licence.html",
+        "lic_text": "ReCaption, GNU AGPL-3.0 लाइसेंस के तहत मुफ़्त सॉफ़्टवेयर है और बिना किसी वारंटी के दिया जाता है। सोर्स कोड सार्वजनिक रूप से github.com/ReCaptionAS/ReCaption पर है।\n\nउपयोग की गई लाइब्रेरी के लाइसेंस स्रोत कोड में हैं (फ़ाइल NOTICE)।",
         "phone": "iPhone · %@",
         "wifi_off": "Wi-Fi · कनेक्ट नहीं",
         "port": "TV से कनेक्शन · खुल नहीं सका",
