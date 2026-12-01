@@ -84,8 +84,10 @@ class GameScreen(hud: List<String>, menu: List<String>, private val skip: List<R
 
 /**
  * Odhad hry podle jmen v titulcích: jména, která má jen jedna hra (Caminos, Port Gellhorn…).
- * Nic nepřepíná – jen nabídne řádek v Nastavení („?“ s Přepnout).
- * Hra platí, když se objevila aspoň [MIN_NAMES] různá její jména a žádná jiná hra jich nemá ani polovinu.
+ * [guess] = nabídka (Přepnout / Nechat): hra platí, když se objevila aspoň [MIN_NAMES] různá její jména a žádná jiná
+ * hra jich nemá ani polovinu. [sure] = jistota, se kterou aplikace profil zapne sama (rozhodnutí majitele 29. 11. 2026 –
+ * šetří DeepL, využijí se hotové překlady ze seznamu her): aspoň [SURE_NAMES] různá jména v aspoň [SURE_LINES] titulcích
+ * a jiná hra nanejvýš čtvrtinu jmen.
  */
 class GameGuess(games: List<GameProfile> = GameProfiles.GAMES, ambiguous: Set<String> = GameProfiles.AMBIGUOUS) {
     private val owner: Map<String, GameProfile>
@@ -102,16 +104,31 @@ class GameGuess(games: List<GameProfile> = GameProfiles.GAMES, ambiguous: Set<St
         longest = owner.keys.maxOfOrNull { it.count { c -> c == ' ' } + 1 } ?: 1
     }
     private val seen = HashMap<String, MutableSet<String>>()
+    /** Kolik titulků obsahovalo aspoň jedno jméno hry (jedno jméno opakovaně potvrzené = víc titulků). */
+    private val lines = HashMap<String, Int>()
 
     /** Přečtený titulek (anglicky, i se jménem mluvčího). */
     @Synchronized fun onText(text: String) {
         val words = TextLogic.simplify(text).split(' ').filter { it.isNotEmpty() }
+        val hit = HashSet<String>()
         for (i in words.indices) for (len in 1..longest) {
             if (i + len > words.size) break
             val k = words.subList(i, i + len).joinToString(" ")
             val g = owner[k] ?: continue
             seen.getOrPut(g.id) { HashSet() }.add(k)
+            hit += g.id
         }
+        for (id in hit) lines[id] = (lines[id] ?: 0) + 1
+    }
+
+    /** Hra rozpoznaná s jistotou (profil se může zapnout sám), nebo null. */
+    @Synchronized fun sure(): GameProfile? {
+        val ranked = seen.entries.sortedByDescending { it.value.size }
+        val best = ranked.firstOrNull() ?: return null
+        if (best.value.size < SURE_NAMES || (lines[best.key] ?: 0) < SURE_LINES) return null
+        val second = ranked.getOrNull(1)?.value?.size ?: 0
+        if (second * 4 > best.value.size) return null
+        return GameProfiles.of(best.key).takeIf { it.id == best.key }
     }
 
     /** Odhadnutá hra, nebo null (zatím málo jmen, nebo se to plete). */
@@ -124,9 +141,13 @@ class GameGuess(games: List<GameProfile> = GameProfiles.GAMES, ambiguous: Set<St
         return GameProfiles.of(best.key)
     }
 
-    @Synchronized fun reset() = seen.clear()
+    @Synchronized fun reset() { seen.clear(); lines.clear() }
 
-    companion object { const val MIN_NAMES = 3 }
+    companion object {
+        const val MIN_NAMES = 3
+        const val SURE_NAMES = 4
+        const val SURE_LINES = 6
+    }
 }
 
 /** Ohlášení souboru hotových překladů v seznamu her (pole `hotovePreklady`, [GameListJson]). */

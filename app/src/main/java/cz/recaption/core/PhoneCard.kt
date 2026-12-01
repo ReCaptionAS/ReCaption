@@ -107,15 +107,42 @@ object PhoneCard {
             kotlin.math.abs(o.top + o.bottom - l.top - l.bottom) / 2f < minOf(o.bottom - o.top, l.bottom - l.top) / 3f } }
         val steps = rows.zipWithNext { a, b -> b.top - a.top }.filter { it > rowH * 0.6f }
         val step = steps.minOrNull() ?: 0
+        // položky jsou ve hře oddělené kartami: mezery uvnitř položky malé, mezi položkami velké. Když se mezery jasně dělí na
+        // dvě skupiny, platí hranice mezi nimi – pevná 0,6 řádku dělila „Mia“ | „Call“ na dvě položky, když čtečka dala nižší
+        // rámeček (hlášení JU25-P5N7, 1.4.3-pokus4: v překladu nebylo poznat, co k čemu patří)
+        val split = gapSplit(rows.zipWithNext { a, b -> b.top - a.bottom }, rowH)
         for (l in rows) {
             val prev = items.lastOrNull()?.last()
-            if (prev == null || l.top - prev.bottom > (l.bottom - l.top) * 0.6f || (steps.size >= 2 && l.top - prev.top > step * 1.5f))
+            if (prev == null || (if (split != null) l.top - prev.bottom > split
+                    else l.top - prev.bottom > (l.bottom - l.top) * 0.6f || (steps.size >= 2 && l.top - prev.top > step * 1.5f)))
                 items += mutableListOf(l) else items.last() += l
         }
         val paras = items.map { it.first().text.trim() + if (it.size > 1) SEP + it.drop(1).joinToString(" ") { l -> l.text.trim() } else "" }
         val all = rows + head
         return PhoneRead(paras, all.minOf { it.left }.toFloat() / fullW, all.minOf { it.top }.toFloat() / fullH,
             all.maxOf { it.right }.toFloat() / fullW, all.maxOf { it.bottom }.toFloat() / fullH, title = head.text.trim().trimStart { !it.isLetter() }, card = true)
+    }
+
+    /**
+     * Hranice mezi mezerou uvnitř položky a mezerou mezi položkami (px), nebo null, když se mezery [gaps] jasně nedělí na dvě
+     * skupiny (největší skok mezi seřazenými mezerami aspoň půl řádku [rowH] a horní skupina aspoň 1,8× dolní).
+     */
+    fun gapSplit(gaps: List<Int>, rowH: Int): Float? {
+        if (gaps.size < 2) return null
+        val s = gaps.sorted()
+        val k = (0 until s.size - 1).maxByOrNull { s[it + 1] - s[it] } ?: return null
+        val lo = s[k]; val hi = s[k + 1]
+        if (hi - lo < rowH * 0.5f || hi < maxOf(lo, 1) * 1.8f) return null
+        return (lo + hi) / 2f
+    }
+
+    /** Přeložená položka „Název · podrobnost“ → (název, „Název: podrobnost“) pro panel s tučným názvem, jinak null. */
+    fun item(text: String): Pair<String, String>? {
+        val i = text.indexOf(SEP)
+        if (i <= 0) return null
+        val name = text.substring(0, i).trim(); val rest = text.substring(i + SEP.length).trim()
+        if (name.isEmpty() || rest.isEmpty()) return null
+        return name to "$name: $rest"
     }
 
     /** Oddělovač názvu a počtu, když je karet víc (služba překládá části zvlášť). */

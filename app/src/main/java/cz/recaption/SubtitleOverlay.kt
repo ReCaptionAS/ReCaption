@@ -901,12 +901,14 @@ class SubtitleOverlay(
                             val r = px * 0.8f; val small = px * 0.2f
                             background = GradientDrawable().apply {
                                 setColor(if (side == 'p') PHONE_OWN_BUBBLE else PHONE_IN_BUBBLE)
-                                cornerRadii = if (side == 'p') floatArrayOf(r, r, r, r, small, small, r, r) else floatArrayOf(r, r, r, r, r, r, small, small)
+                                // položka seznamu zpráv / připomínka (od 1.4.4): karta přes celou šířku se zaoblenými rohy jako v telefonu
+                                cornerRadii = when (side) { 'p' -> floatArrayOf(r, r, r, r, small, small, r, r)
+                                    'k' -> FloatArray(8) { r * 0.7f }; else -> floatArrayOf(r, r, r, r, r, r, small, small) }
                             }
                             setPadding((px * 0.6f).toInt(), (px * 0.35f).toInt(), (px * 0.6f).toInt(), (px * 0.35f).toInt())
                         }
                     }
-                    val blp = LinearLayout.LayoutParams(if (side == 's') LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT,
+                    val blp = LinearLayout.LayoutParams(if (side == 's' || side == 'k') LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                         topMargin = (px * 0.4f).toInt()
                         gravity = if (side == 'p') Gravity.END else Gravity.START

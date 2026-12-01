@@ -1176,7 +1176,8 @@
         continue;
       }
       text = String(c.text === undefined || c.text === null ? '' : c.text);
-      strana = c.strana === 'p' ? 'p' : (c.strana === 's' ? 's' : 'l');
+      // „k“ (ReCaption 1.4.4, TV 1.6.16) = položka seznamu zpráv / připomínky jako karta přes celou šířku; starší TV ji kreslí jako bublinu
+      strana = c.strana === 'p' ? 'p' : (c.strana === 's' ? 's' : (c.strana === 'k' ? 'k' : 'l'));
       // bublina jen s emoji (ReCaption 1.00-rc21): bez textu, s obrázkem ze hry
       if (!/\S/.test(text) && strana !== 's' && typeof c.obrazek === 'string' && c.obrazek.indexOf('data:image/jpeg;base64,') === 0 &&
           c.obrazek.length < 70000) {

@@ -52,7 +52,7 @@ object UsageCount {
      */
     private val NOT_SETTINGS = setOf(
         "first_run", "seen_version", "stats", "gloss_sig", "hry_kontrola", "wizard_max_step", "klic", "unlocked",
-        "ps5_host", "ps5_hosts", "ps5_ip", "ps5_login_pin", "psn_id", "psn_name", "phone_accounts", "game_guess", "game_guess_no",
+        "ps5_host", "ps5_hosts", "ps5_ip", "ps5_login_pin", "psn_id", "psn_name", "phone_accounts", "game_guess", "game_guess_no", "hra_auto",
         "repliky_dotaz", "repliky_odeslano", "repliky_server", "layout", "test_channel", "glossary", "tv_seen", "upd_ohlaseno",
     )
     private val NOT_SETTINGS_PREFIX = listOf("ps5", "psn", "lg_", "deepl_k", "xbox_", "ui_jednou", "obj_volba", "game_menu_volba")
