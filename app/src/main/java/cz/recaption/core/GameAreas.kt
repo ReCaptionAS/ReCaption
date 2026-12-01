@@ -27,7 +27,8 @@ data class GameAreas(
 
 /** Obdélník ve zlomcích obrazu. */
 data class AreaBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
-    val array: FloatArray get() = floatArrayOf(left, top, right, bottom)
+    /** Jako pole [vlevo, nahoře, vpravo, dole] – vždy totéž (porovnává se i totožností, nesmí se měnit). */
+    val array: FloatArray by lazy { floatArrayOf(left, top, right, bottom) }
     val valid: Boolean get() = left in 0f..1f && right in 0f..1f && top in 0f..1f && bottom in 0f..1f && left < right && top < bottom
 }
 

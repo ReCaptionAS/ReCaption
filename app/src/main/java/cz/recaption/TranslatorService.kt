@@ -1792,7 +1792,7 @@ class TranslatorService : Service() {
             ?: cz.recaption.core.PhoneCard.read(own, crop.fullW, crop.fullH) { l -> cz.recaption.core.PhoneCard.light(gray(l)) }
         // upozornění na SMS vpravo dole (bez telefonu v ruce) překládá [checkNotice] na jeho místě – telefon to není
         val read0 = read00?.takeIf { r -> !(r.top > 0.7f && cz.recaption.core.PhoneNotice.sms(lines, crop.fullW, crop.fullH, pa, areas.corner) != null) }
-        phoneZone.found(read0?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, SystemClock.uptimeMillis())
+        phoneZone?.found(read0?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, SystemClock.uptimeMillis())
         val (paras, changed) = tracker.update(read0?.paragraphs ?: emptyList())
         // proč se překlad (ne)ukázal – jen při změně stavu, bez textu (dávka NDNS-VQZ7: ze záznamu nešlo poznat, kde to vázlo);
         // od 1.00-rc21 i jestli se četl jen výřez kolem telefonu a jestli byl telefon natočený
@@ -2244,7 +2244,7 @@ class TranslatorService : Service() {
     private suspend fun checkTip(ov: SubtitleOverlay) {
         val H = cz.recaption.core.HelpTip
         val ta = areas.tip ?: return
-        val crop = reader?.grabArea("tip", ta.left, ta.top, ta.right, ta.bottom, 1000) ?: return
+        val crop = reader?.grabArea("tip", ta.box.left, ta.box.top, ta.box.right, ta.box.bottom, 1000) ?: return
         val gen = tipGen
         val tracker = tipTracker
         val t0 = SystemClock.uptimeMillis()

@@ -770,7 +770,7 @@ class Ctecka(
             tipAt = now
             val H = cz.recaption.core.HelpTip
             val ta = oblasti.tip ?: return
-            val m = helper.oblast(ta.left, ta.top, ta.right, ta.bottom) ?: return
+            val m = helper.oblast(ta.box.left, ta.box.top, ta.box.right, ta.box.bottom) ?: return
             val (t, zmena) = tipTracker.update(H.read(m.lines, m.w, m.h, ta) { it.bright >= 170 })
             if (!zmena) return
             if (t == null) {
