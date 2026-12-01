@@ -262,6 +262,9 @@ val samsungBalicek by tasks.registering {
         }
         val (id, version) = cz.recaption.core.SamsungWgt.config(String(files.getValue("config.xml")))
         require(id == cz.recaption.core.SamsungWgt.APP_ID) { "tizen/app/config.xml má jiné id: $id" }
+        cz.recaption.core.SamsungWgt.widgetId(String(files.getValue("config.xml"))).let { w ->
+            require(w == cz.recaption.core.SamsungWgt.WIDGET_ID) { "tizen/app/config.xml má jiné id widgetu: $w" }
+        }
         require(cz.recaption.core.SamsungWgt.platformVersion(String(files.getValue("platforma.js"))) == version) {
             "tizen/app: verze v platforma.js nesedí s config.xml ($version)"
         }
