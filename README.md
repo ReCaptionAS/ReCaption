@@ -28,11 +28,10 @@ Návod pro hráče: https://recaption.pages.dev
 - PC/Mac: `./gradlew -p pc installDist` (`.github/workflows/pc.yml`, `mac.yml`), iPhone: `ios/project.yml` (XcodeGen, `ios.yml`, `codemagic.yaml`).
 - Vydaná verze odpovídá značce `v<verze>` v tomto repozitáři.
 
-## Licence a poděkování
+## Licence
 
 - Aplikace je pod AGPL-3.0, zdrojový kód zůstává veřejný. Přehled použitých projektů
   a jejich licencí je v souboru `NOTICE` a na stránce https://recaption.pages.dev/licence.html.
-- Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
 - Spojení SSH/SFTP s televizí: knihovna JSch (https://github.com/mwiede/jsch, licence BSD).
 - Xbox – přihlášení účtem Microsoft a spojení přes vzdálené hraní: postup protokolu odpovídá projektům **xbox-xcloud-player** (https://github.com/unknownskl/xbox-xcloud-player,
   unknownskl, MIT) a **XStreaming** (https://github.com/Geocld/XStreaming, Geocld, AGPL-3.0); kód je vlastní.
