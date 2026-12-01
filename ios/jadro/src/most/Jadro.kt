@@ -914,6 +914,12 @@ object GameListBridge {
     /** Zná profil hry pokyny a úkol pod titulky? Podle toho se v Titulkách ukáže volba úkolu. */
     fun maUkol(hraId: String): Boolean = hraId.isNotEmpty() && GameProfiles.of(hraId).prompts
 
+    /**
+     * Rada, jak hru nastavit, aby se titulky četly (GameProfile.hint, jako řádek „gamehint“ v Titulkách na Androidu):
+     * klíč textu („<klíč>“ popisek, „<klíč>_val“ hodnota, „<klíč>_desc“ vysvětlení); "" = hra radu nemá.
+     */
+    fun rada(hraId: String): String = if (hraId.isEmpty()) "" else GameProfiles.of(hraId).hint ?: ""
+
     fun bezHlasek(radky: List<String>, hraId: String): List<String> {
         val screen = GameProfiles.of(hraId.ifEmpty { null }).screen
         if (screen.isMenu(radky)) return emptyList()

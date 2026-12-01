@@ -868,6 +868,9 @@ enum TipyNastaveni {
 enum TelefonNastaveni {
     static func zapnuto(hra: String) -> Bool { UserDefaults.standard.object(forKey: "telefon_preklad@" + hra) as? Bool ?? TelefonVolba.shared.vychozi(hraId: hra) }
     static func nastavit(_ zapnuto: Bool, hra: String) { UserDefaults.standard.set(zapnuto, forKey: "telefon_preklad@" + hra) }
+    /// „Telefon jako ve hře“ – klíč telefon_tvar@<hra> jako na Androidu (GameOptions.PHONE_SHAPE), výchozí podle hry (GTA VI zapnuto).
+    static func tvar(hra: String) -> Bool { UserDefaults.standard.object(forKey: "telefon_tvar@" + hra) as? Bool ?? TelefonVolba.shared.vychoziTvar(hraId: hra) }
+    static func nastavitTvar(_ zapnuto: Bool, hra: String) { UserDefaults.standard.set(zapnuto, forKey: "telefon_tvar@" + hra) }
 
     /// Umístění (TelefonVolba.VEDLE / PRES / VOLNA) – klíče telefon_pres a telefon_volna jako Prefs.phoneOver / phoneFree na Androidu.
     static var umisteni: Int {
