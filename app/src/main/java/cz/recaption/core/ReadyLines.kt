@@ -100,6 +100,20 @@ class ReadyLines private constructor(
         return out
     }
 
+    /**
+     * Je přečtený [text] celý v hotových překladech (každá část titulku; jméno mluvčího bez zkomolení, [StableLines.noise])?
+     * Takový text je jistě přečtený správně – [SubtitleTracker] a [ObjectiveTracker] ho ukážou hned, bez čekání na druhé
+     * shodné čtení (od 1.4.x). Do záznamu se nepočítá. [kind] = druh pro pořadí hledání (null = kterýkoli).
+     */
+    fun knows(text: String, kind: ReadyKind? = null): Boolean {
+        val segs = TextLogic.segments(ButtonIcons.bare(text))
+        if (segs.isEmpty()) return false
+        return segs.all { s ->
+            (s.speaker == null || StableLines.noise(s.speaker + ":") == 0) &&
+                findKey(simple(s.body), kind, count = false) != null
+        }
+    }
+
     /** Řádek do záznamu: kolik textů se vzalo z hotových překladů (po druzích) a kolik ne. */
     fun logLine(): String = "PREKLAD|hotovy|$key|v$version|" +
         ReadyKind.values().joinToString(" ") { "${it.code}=${hits[it.ordinal]}" } + "|jinak=$misses|polozek=$size"
@@ -272,6 +286,9 @@ object ReadyStore {
      */
     fun single(source: String, target: String): ReadyLines? =
         all.values.filter { it.source == source && it.target == target }.singleOrNull()
+
+    /** Je [text] v některých načtených hotových překladech ([ReadyLines.knows])? Pro iPhone (jeden načtený soubor). */
+    fun knows(text: String, kind: ReadyKind? = null): Boolean = all.values.any { it.knows(text, kind) }
 
     fun remove(key: String) { all = all - key }
 
