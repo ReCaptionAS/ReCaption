@@ -1797,7 +1797,15 @@ class TranslatorService : Service() {
         val read00 = S.read(own, crop.fullW, crop.fullH, pa, { l -> S.whiteCard(gray(l)) }) { l -> S.darkText(gray(l)) }
             ?: cz.recaption.core.PhoneCard.read(own, crop.fullW, crop.fullH) { l -> cz.recaption.core.PhoneCard.light(gray(l)) }
         // upozornění na SMS vpravo dole (bez telefonu v ruce) překládá [checkNotice] na jeho místě – telefon to není
-        val read0 = read00?.takeIf { r -> !(r.top > 0.7f && cz.recaption.core.PhoneNotice.sms(lines, crop.fullW, crop.fullH, pa, areas.corner) != null) }
+        val read01 = read00?.takeIf { r -> !(r.top > 0.7f && cz.recaption.core.PhoneNotice.sms(lines, crop.fullW, crop.fullH, pa, areas.corner) != null) }
+        // záhlaví konverzace (jméno a vedle něj kolečko s fotkou, od 1.4.3.11): bubliny i ve ztlumeném displeji, kde modrá skoro není
+        val read0 = read01?.let { r ->
+            if (r.card || r.feed || r.titleBox == null) r
+            else r.copy(chat = S.chatHeader(r, crop.fullW, crop.fullH) { x, y ->
+                val cx = x - crop.x0; val cy = y - crop.y0
+                if (cx in 0 until crop.w && cy in 0 until crop.h) crop.gray[cy * crop.w + cx] and 0xFF else null
+            })
+        }
         phoneZone?.found(read0?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) }, SystemClock.uptimeMillis())
         val (paras, changed) = tracker.update(read0?.paragraphs ?: emptyList())
         // proč se překlad (ne)ukázal – jen při změně stavu, bez textu (dávka NDNS-VQZ7: ze záznamu nešlo poznat, kde to vázlo);
@@ -1809,7 +1817,7 @@ class TranslatorService : Service() {
             (read0?.let { r -> "|" + when {
                 r.card -> "karta"; r.feed -> "prispevek"
                 r.names.count { it != null } >= cz.recaption.core.PhoneScreen.LIST_MIN -> "seznam"
-                r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "") +
+                r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } + (if (r.chat) "|hlavicka" else "") } ?: "") +
             // část telefonu podle sady vpravo dole a obsahu (od 1.4.5; „sekce=“ chybí = neznámá, vzhled jako dřív)
             (read0?.let { r -> cz.recaption.core.PhoneSections.decide(phoneControlsNow(), r, phoneSections).code.takeIf { it.isNotEmpty() }?.let { "|sekce=$it" } } ?: "")
         if (diag != phoneDiag) { phoneDiag = diag; tp(diag) }

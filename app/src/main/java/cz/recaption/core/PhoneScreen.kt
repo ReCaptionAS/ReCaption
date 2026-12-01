@@ -37,6 +37,13 @@ data class PhoneRead(
     val attach: List<Boolean> = paragraphs.map { false },
     /** Natočení telefonu (sklon řádků, [PhoneScreen.tilt]; 0 = rovně) – překlad přes text se natočí stejně (od 1.00-rc21). */
     val tilt: Float = 0f,
+    /** Kde je nadpis (zlomky obrazu; u natočeného telefonu střed otočený do obrazu) – pro [PhoneScreen.chatHeader]. */
+    val titleBox: FloatArray? = null,
+    /**
+     * Záhlaví konverzace (od 1.4.3.11, Adam 1. 12. 2026): vedle jména nahoře kolečko s fotkou kontaktu ([PhoneScreen.chatHeader]).
+     * Pak jsou odstavce bubliny, i když se vlastní (modrá) bublina v ztlumeném displeji barvou skoro nepozná.
+     */
+    val chat: Boolean = false,
 )
 
 object PhoneScreen {
@@ -116,7 +123,9 @@ object PhoneScreen {
         val t = text.trim()
         val at = t.indexOf('@')
         if (at !in 0..2) return null
-        val name = t.substring(at).substringBefore(' ')
+        // modrá fajfka ověřeného účtu za jménem se čte jako „?“, „©“, „Ø“ (dávka J8KFNWVG: „@Jmeno?“ – příspěvek se pak
+        // nepoznal a jméno se překládalo slité s textem)
+        val name = t.substring(at).substringBefore(' ').let { n -> n.take(1) + n.drop(1).trimEnd { !it.isLetterOrDigit() && it != '_' } }
         return name.takeIf { n -> n.length >= 3 && n.drop(1).all { it.isLetterOrDigit() || it == '_' || it == '.' } }
     }
 
@@ -197,12 +206,21 @@ object PhoneScreen {
         if (texts.isEmpty() || texts.any { blue[it] == null }) return r
         // za denního světla hra tónuje obraz do žluta (dávka F6PV-UY39: světle modrá vlastní bublina −10, šedá příchozí −35,
         // obě pod [BLUE]) – SMS pak neměly bubliny vlevo / vpravo. Proto i o [BLUE_REL] modřejší než nejméně modrý odstavec.
-        val least = texts.minOf { blue[it]!! }
-        val own = texts.filter { blue[it]!! >= BLUE || blue[it]!! - least >= BLUE_REL }
+        // nejméně modrý odstavec – bez odlehlé hodnoty (zelená cedule nad telefonem v autě, modrost −27 proti −5…−7 u bublin,
+        // dávka V9XKEABM: proti ní vypadaly všechny bubliny jako vlastní)
+        val sorted = texts.map { blue[it]!! }.sorted()
+        // (jen jediná odlehlá hodnota mezi aspoň 5 odstavci – za dne bývá příchozí bublina jediná a o 25 méně modrá než vlastní)
+        val least = if (sorted.size >= 5 && sorted[1] >= sorted[sorted.size / 2] - BLUE_OUTLIER && sorted[0] < sorted[sorted.size / 2] - BLUE_OUTLIER)
+            sorted[1] else sorted.first()
+        // ztlumený displej v noci (dávky V9XKEABM a GPYT64AS, v autě): vlastní bublina jen +5…+6, příchozí −6…−10 – rozdíl 11–15,
+        // pod [BLUE_REL]; v konverzaci (jméno nahoře / kolečko s fotkou) stačí [BLUE_REL_DIM], když je bublina opravdu do modra
+        val dim = r.chat || r.title != null
+        val own = texts.filter { val b = blue[it]!!
+            b >= BLUE || b - least >= BLUE_REL || (dim && b >= BLUE_DIM && b - least >= BLUE_REL_DIM) }
         // SMS, nebo jiná aplikace? (od 1.00-rc21, majitel: „neumíš poznat, co je sms a co ne“) – zprávy jsou v bublinách:
         // vlastní modrá, příchozí světlejší než pozadí displeje ([lift] = o kolik je okraj kolem textu světlejší než okraj
         // displeje). Nadpis nahoře mají i jiné aplikace (zprávy z novin), proto bez modré bubliny jen s bublinami příchozími.
-        val chat = own.isNotEmpty() || (r.title != null && (lift == null || lift >= BUBBLE_LIFT))
+        val chat = own.isNotEmpty() || r.chat || (r.title != null && (lift == null || lift >= BUBBLE_LIFT))
         val sides = r.sides.indices.map { i ->
             if (r.sides[i] == 'c') 'c' else if (i in own) 'p' else if (chat) 'l' else 's'
         }
@@ -267,6 +285,67 @@ object PhoneScreen {
         }
         return r.copy(paragraphs = all.map { it.text }, sides = all.map { it.side }, images = all.map { it.image },
             boxes = all.map { it.box }, names = all.map { it.name }, attach = all.map { it.attach })
+    }
+
+    /**
+     * Záhlaví konverzace (od 1.4.3.11, Adam 1. 12. 2026: „nejde detekovat SMS třeba podle kolečka s fotkou vpravo nahoře?“):
+     * vpravo od jména nahoře je kolečko s fotkou kontaktu – jediná souvislá skvrna velká zhruba jako 1–2 výšky řádku, zřetelně
+     * jiná než pozadí záhlaví. Měřeno na dávkách V9XKEABM, GPYT64AS (v autě, ztlumený displej: pozadí záhlaví ~65, fotka 5–35)
+     * a J8KFNWVG (pěšky, telefon natočený ~0,1). [luma] = jas bodu celého obrazu (null = mimo čtený výřez).
+     * Bez nadpisu nebo místa nadpisu false.
+     */
+    fun chatHeader(r: PhoneRead, fullW: Int, fullH: Int, luma: (Int, Int) -> Int?): Boolean {
+        val tb = r.titleBox ?: return false
+        if (r.card || r.feed || fullW <= 0 || fullH <= 0) return false
+        val lh = (r.lineH * fullH).coerceAtLeast(6f)
+        val cx = (tb[0] + tb[2]) / 2f * fullW; val cy = (tb[1] + tb[3]) / 2f * fullH
+        // u dvouřádkového nadpisu skupiny je fotka u horního řádku
+        val rowY = if ((tb[3] - tb[1]) * fullH > lh * 1.6f) tb[1] * fullH + lh * 0.6f else cy
+        val x0 = (tb[2] * fullW + lh).toInt(); val x1 = (r.right * fullW + lh * 3.5f).toInt().coerceAtMost(fullW - 1)
+        if (x1 - x0 < lh * 2) return false
+        val half = (lh * 1.3f).toInt()
+        fun yAt(x: Int) = (rowY + r.tilt * (x - cx)).toInt()
+        // pozadí záhlaví hned vpravo od jména (dál už může být fotka nebo rámeček telefonu)
+        val near = ArrayList<Int>()
+        for (x in (tb[2] * fullW + lh * 0.3f).toInt()..(tb[2] * fullW + lh * 1.5f).toInt())
+            for (dy in -(lh * 0.3f).toInt()..(lh * 0.3f).toInt()) luma(x, yAt(x) + dy)?.let { near += it }
+        if (near.size < 10) return false
+        near.sort()
+        val bg = near[near.size / 2]
+        val thr = maxOf(20, bg * 3 / 10)
+        fun ink(x: Int, dy: Int) = luma(x, yAt(x) + dy)?.let { kotlin.math.abs(it - bg) >= thr } ?: true
+        // pravý okraj displeje: první sloupce „jiné“ skoro celou výškou (rámeček telefonu, za ním scéna) – fotka má nad sebou
+        // a pod sebou pozadí záhlaví
+        var end = x1
+        var run = 0
+        for (x in x0..x1) {
+            run = if ((-half..half).count { ink(x, it) } >= (2 * half + 1) * 0.85f) run + 1 else 0
+            if (run >= lh * 0.5f) { end = x - run; break }
+        }
+        if (end - x0 < lh) return false
+        // řádky „jiné“ skoro celou šířkou (okraj displeje nad záhlavím, hrana záhlaví) se nepočítají
+        val rowsOk = (-half..half).filter { dy -> (x0..end).count { ink(it, dy) } < (end - x0 + 1) * 0.5f }
+        // sloupce: kolik bodů se liší od pozadí a jak vysoko / nízko
+        val cnt = IntArray(end - x0 + 1); val lo = IntArray(cnt.size) { Int.MAX_VALUE }; val hi = IntArray(cnt.size) { Int.MIN_VALUE }
+        for (x in x0..end) for (dy in rowsOk) {
+            if (ink(x, dy)) { val k = x - x0; cnt[k]++; lo[k] = minOf(lo[k], dy); hi[k] = maxOf(hi[k], dy) }
+        }
+        val need = maxOf(2, (lh * 0.3f).toInt())
+        val runs = ArrayList<IntArray>()
+        var start = -1
+        for (k in 0..cnt.size) {
+            val on = k < cnt.size && cnt[k] >= need
+            if (on && start < 0) start = k
+            if (!on && start >= 0) { runs += intArrayOf(start, k - 1); start = -1 }
+        }
+        // drobnosti (šum, kousek písmene) se nepočítají, ani pás až na konec (rámeček telefonu, který nebyl tmavý celou výškou –
+        // žlutý kryt telefonu pěšky, dávka J8KFNWVG)
+        val big = runs.filter { it[1] - it[0] + 1 >= lh * 0.4f && it[1] < cnt.size - 1 }
+        if (big.size != 1) return false
+        val (a, b) = big[0].let { it[0] to it[1] }
+        val w = b - a + 1
+        val h = (a..b).maxOf { hi[it] } - (a..b).minOf { lo[it] } + 1
+        return w >= lh * 0.6f && w <= lh * 2.4f && h >= lh * 0.6f && h <= lh * 2.4f && w <= h * 1.8f && h <= w * 1.8f
     }
 
     /**
@@ -345,7 +424,8 @@ object PhoneScreen {
         }
         val corners = listOf(back(r.left, r.top), back(r.right, r.top), back(r.left, r.bottom), back(r.right, r.bottom))
         return r.copy(left = corners.minOf { it.first }, top = corners.minOf { it.second }, right = corners.maxOf { it.first },
-            bottom = corners.maxOf { it.second }, boxes = r.boxes.map { turn(it) }, images = r.images.map { turn(it) }, tilt = a)
+            bottom = corners.maxOf { it.second }, boxes = r.boxes.map { turn(it) }, images = r.images.map { turn(it) }, tilt = a,
+            titleBox = turn(r.titleBox))
     }
 
     /**
@@ -386,8 +466,9 @@ object PhoneScreen {
         val r = straight(adj, fullW, fullH, { l -> adj.indexOfFirst { it === l }.let { it >= 0 && w[it] } },
             { l -> adj.indexOfFirst { it === l }.let { it >= 0 && d[it] } }, area) ?: return null
         // místa odstavců zpátky do šikmého obrazu (překlad přes text, barva bubliny)
-        return r.copy(boxes = r.boxes.map { b -> b?.let { val s = dx((it[1] + it[3]) / 2f * fullH) / fullW
-            floatArrayOf(it[0] + s, it[1], it[2] + s, it[3]) } })
+        fun shift(b: FloatArray?) = b?.let { val s = dx((it[1] + it[3]) / 2f * fullH) / fullW
+            floatArrayOf(it[0] + s, it[1], it[2] + s, it[3]) }
+        return r.copy(boxes = r.boxes.map { shift(it) }, titleBox = shift(r.titleBox))
     }
 
     private fun straight(lines: List<MenuLine>, fullW: Int, fullH: Int, white: (MenuLine) -> Boolean, dark: (MenuLine) -> Boolean,
@@ -430,8 +511,13 @@ object PhoneScreen {
         var feedName: String? = null
         var from = 0; var to = colAll.size
         // jméno autora: se zavináčem, nebo bez něj jedno „slepené“ slovo, pod kterým je fotka (mezera přes 4 řádky)
+        // jméno bez zavináče jen mimo střed (autor příspěvku je u levého okraje): jméno konverzace nahoře uprostřed (název
+        // aplikace nad skoro prázdnou konverzací, dávky V9XKEABM a GPYT64AS) se dřív bralo jako autor a konverzace se ukázala jako příspěvek
+        val allL = colAll.minOfOrNull { it.left } ?: 0; val allR = colAll.maxOfOrNull { it.right } ?: 0
+        fun centered(l: MenuLine) = l.left - allL > (allR - allL) * 0.15f &&
+            kotlin.math.abs((l.left + l.right) / 2f - (allL + allR) / 2f) < (allR - allL) * 0.15f
         fun author(i: Int): String? = handle(colAll[i].text) ?: bareHandle(colAll[i].text)?.takeIf {
-            i + 1 < colAll.size && colAll[i + 1].top - colAll[i].bottom > (colAll[i].bottom - colAll[i].top) * 4 }
+            !centered(colAll[i]) && i + 1 < colAll.size && colAll[i + 1].top - colAll[i].bottom > (colAll[i].bottom - colAll[i].top) * 4 }
         val likesAt = colAll.indices.firstOrNull { i -> likes(colAll[i].text) && (0 until i).any { author(it) != null } }
         // řádek se srdíčky čtečka někdy nepřečte: pak se bere jen první odstavec pod jménem (pod ním bývá místo a další příspěvek)
         var firstOnly = false
@@ -442,7 +528,10 @@ object PhoneScreen {
         } else colAll.indices.firstOrNull { author(it) != null && ' ' !in colAll[it].text.trim() }?.let { h0 ->   // jen samotné jméno na řádku
             if (h0 + 1 < colAll.size) { feedName = author(h0); from = h0 + 1; firstOnly = true }
         }
-        val col0 = colAll.subList(from, to).filter { !junk(it.text) || marks(it.text) }
+        // název aplikace jako jméno konverzace nahoře (zprávy od aplikace, dávky V9XKEABM a GPYT64AS): zůstává jako
+        // nadpis (nepřekládá se), jinak by nadpisem byl systémový štítek pod ním
+        val col0 = colAll.subList(from, to).filterIndexed { i, l -> !junk(l.text) || marks(l.text) ||
+            (i == 0 && feedName == null && l.text.trim().lowercase().replace(" ", "") in apps) }
         if (col0.isEmpty()) return null
         // řádek napůl schovaný pod jménem nahoře (konverzace odrolovaná – horní půlka písmen je pod lištou se jménem): čtečka
         // z něj dělá nesmyslná slova, která se slila s první zprávou (dávka 6RKU-RZW3). Pozná se
@@ -453,7 +542,10 @@ object PhoneScreen {
             kotlin.math.abs((col0[0].left + col0[0].right) / 2f - (col0.minOf { it.left } + col0.maxOf { it.right }) / 2f) <
                 (col0.maxOf { it.right } - col0.minOf { it.left }) * 0.12f) col0.filterIndexed { i, _ -> i != 1 } else col0
         class Para(val text: StringBuilder, var left: Int, var right: Int, var lines: Int, val divider: Boolean = false,
-                   val imgTop: Int = 0, val imgBottom: Int = 0, var top: Int = 0, var bottom: Int = 0, val first: String = "")
+                   val imgTop: Int = 0, val imgBottom: Int = 0, var top: Int = 0, var bottom: Int = 0, val first: String = "") {
+            /** Poslední řádek odstavce (vlevo, vpravo, počet znaků) – nadpis skupiny na dva řádky. */
+            var lastL = left; var lastR = right; var lastN = text.length
+        }
         val paras = ArrayList<Para>()
         // rozestup řádků uvnitř odstavce (středy řádků, ne mezera mezi rámečky): u natočeného telefonu je mezera mezi
         // rámečky velmi citlivá na to, jak těsně čtečka rámeček zakreslí – o pár bodů těsnější rámečky a jedna bublina SMS
@@ -478,7 +570,7 @@ object PhoneScreen {
                 imgTop = p.bottom + h / 2, imgBottom = l.top - h / 2)
             if (newPara) paras += Para(StringBuilder(l.text.trim()), l.left, l.right, 1, top = l.top, bottom = l.bottom, first = l.text.trim())
             else paras.last().let { q -> q.text.append(' ').append(l.text.trim()); q.left = minOf(q.left, l.left); q.right = maxOf(q.right, l.right); q.lines++
-                q.bottom = maxOf(q.bottom, l.bottom) }
+                q.bottom = maxOf(q.bottom, l.bottom); q.lastL = l.left; q.lastR = l.right; q.lastN = l.text.trim().length }
             prev = l
         }
         if (firstOnly) paras.indexOfFirst { !it.divider }.let { i -> if (i >= 0) { val keep = paras[i]; paras.clear(); paras += keep } }
@@ -489,12 +581,30 @@ object PhoneScreen {
         if (paras.isEmpty()) return null
         val colL = col.minOf { it.left }; val colR = col.maxOf { it.right }
         val colW = (colR - colL).coerceAtLeast(1); val colC = (colL + colR) / 2f
-        // nadpis: první odstavec, jeden krátký řádek uprostřed (jméno v konverzaci, „Messages“…)
-        val first = paras.first()
-        val title = feedName ?: first.text.toString().takeIf {
-            paras.size > 1 && first.lines == 1 && it.length <= 30 &&
-                kotlin.math.abs((first.left + first.right) / 2f - colC) < colW * 0.15f && first.left - colL > colW * 0.15f
+        // nadpis: první odstavec, krátký řádek uprostřed (jméno v konverzaci, „Messages“…); u skupiny dva řádky – jména
+        // a pod nimi počet členů (dávka V9XKEABM: dřív nadpis nebyl a jména s počtem členů se překládala jako zpráva)
+        fun titleLike(q: Para) = q.lines in 1..2 && q.text.length <= (if (q.lines == 1) 30 else 50) &&
+            kotlin.math.abs((q.left + q.right) / 2f - colC) < colW * 0.15f && (if (q.lines == 1) q.left - colL > colW * 0.15f
+                // dva řádky: i druhý (krátký, počet členů) na střed – dvouřádková vlastní bublina má druhý řádek u svého levého okraje
+                else q.lastN <= 20 && kotlin.math.abs((q.lastL + q.lastR) / 2f - colC) < colW * 0.1f && q.lastL - colL > colW * 0.15f)
+        // jméno skupiny a počet členů pod ním jako dva odstavce (natočený telefon – řádky na střed mají jiný levý okraj, dávka
+        // J8KFNWVG): oba na střed a těsně pod sebou → jeden nadpis (dlouhé jméno skupiny skoro přes celou šířku začíná u okraje)
+        if (feedName == null && paras.size > 2 && paras[0].lines == 1 && paras[1].lines == 1 && !paras[0].divider && !paras[1].divider &&
+            paras[0].text.length <= 50 && kotlin.math.abs((paras[0].left + paras[0].right) / 2f - colC) < colW * 0.1f &&
+            titleLike(paras[1]) && paras[1].text.length <= 20 && paras[1].top - paras[0].bottom < lh * 0.8f) {
+            val a0 = paras[0]; val a1 = paras.removeAt(1)
+            a0.text.append(' ').append(a1.text); a0.lines = 2; a0.lastL = a1.left; a0.lastR = a1.right; a0.lastN = a1.text.length
+            a0.left = minOf(a0.left, a1.left); a0.right = maxOf(a0.right, a1.right); a0.bottom = maxOf(a0.bottom, a1.bottom)
         }
+        // samotný řádek vysoko nad nadpisem (cedule u silnice nad telefonem v autě, dávka V9XKEABM):
+        // nad jménem konverzace v telefonu nic není, takže to do telefonu nepatří (dřív kvůli němu nebyl nadpis a modrost
+        // zelené cedule udělala ze všech bublin vlastní)
+        if (feedName == null && paras.size > 2 && paras[0].lines == 1 && !paras[0].divider && !paras[1].divider && !titleLike(paras[0]) && titleLike(paras[1]) &&
+            paras[1].top - paras[0].bottom > lh * 2) paras.removeAt(0)
+        val first = paras.first()
+        val title = feedName ?: first.text.toString().takeIf { paras.size > 1 && !first.divider && titleLike(first) }
+        val titleBox = if (title != null && feedName == null) floatArrayOf(first.left.toFloat() / fullW, first.top.toFloat() / fullH,
+            first.right.toFloat() / fullW, first.bottom.toFloat() / fullH) else null
         val body = if (title != null && feedName == null) paras.drop(1) else paras
         if (body.isEmpty()) return null
         // vlastní zpráva = bublina zarovnaná vpravo (začíná daleko od levého okraje); s ní je to konverzace a ostatní
@@ -540,7 +650,7 @@ object PhoneScreen {
         return PhoneRead(texts, colL.toFloat() / fullW, col.minOf { it.top }.toFloat() / fullH,
             colR.toFloat() / fullW, col.maxOf { it.bottom }.toFloat() / fullH, kept.map { sides[it] }, title, images,
             boxes = boxes, lineH = col.map { it.bottom - it.top }.sorted()[col.size / 2].toFloat() / fullH, feed = feedName != null,
-            names = kept.map { names0[it] }, attach = kept.map { attach0[it] })
+            names = kept.map { names0[it] }, attach = kept.map { attach0[it] }, titleBox = titleBox)
     }
 
     /** Jméno kontaktu v seznamu konverzací: 1–3 slova, nejvýš 22 znaků, velké písmeno nebo @ na začátku, žádný konec věty. */
@@ -625,6 +735,11 @@ object PhoneScreen {
     const val IN_COLOR = 0x9DB2D2
     /** Vlastní bublina proti nejméně modrému odstavci v téže konverzaci (tónovaný obraz, [withBubbleColors]). */
     const val BLUE_REL = 15
+    /** Ztlumený displej v konverzaci: vlastní bublina aspoň [BLUE_DIM] modrá a o [BLUE_REL_DIM] modřejší než příchozí. */
+    const val BLUE_REL_DIM = 11
+    const val BLUE_DIM = 3
+    /** Odstavec o tolik méně modrý než medián se do „nejméně modrého“ nepočítá (barevný nápis ve scéně, ne bublina). */
+    const val BLUE_OUTLIER = 15
     /** O kolik je bublina příchozí zprávy světlejší než pozadí displeje (jas; ve hře ~12–20, ztlumený displej ~6). */
     const val BUBBLE_LIFT = 3
     /**
