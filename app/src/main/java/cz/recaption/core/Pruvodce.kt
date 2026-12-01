@@ -207,7 +207,7 @@ object Pruvodce {
     // iPhone sám (zkušební); do TV Samsung ne – tam jednou telefon s Androidem (Apps2Samsung) nebo počítač (Tizen Studio).
     private val PC_IPHONE = T("💻 počítač + 📱 iPhone", "💻 computer + 📱 iPhone")
     private val MAC_IPHONE = T("💻 Mac + 📱 iPhone", "💻 Mac + 📱 iPhone")
-    private const val IPA = "<a class=\"stahnout\" href=\"https://recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa\">⬇ ReCaption-iPhone.ipa</a>"
+    private const val IPA = "<a class=\"stahnout\" href=\"https://recaption.pages.dev/d/ios/ReCaption-iPhone.ipa\">⬇ ReCaption-iPhone.ipa</a>"
     private const val SIDELOADLY = "<a href=\"https://sideloadly.io\" target=\"_blank\" rel=\"noopener\">Sideloadly</a>"
     private const val ITUNES = "<a href=\"https://www.apple.com/itunes/download/win64\" target=\"_blank\" rel=\"noopener\">iTunes ze stránek Apple</a>"
     private const val ITUNES_EN = "<a href=\"https://www.apple.com/itunes/download/win64\" target=\"_blank\" rel=\"noopener\">iTunes from Apple's website</a>"
