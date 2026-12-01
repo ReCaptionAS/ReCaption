@@ -65,6 +65,11 @@ class SamsungInstallActivity : Activity() {
     private var installerHere = false
     /** Rozbalená záloha „počítač (Tizen Studio)“. */
     private var pcOpen = false
+    /**
+     * Krátká stránka aktualizace (z „Aktualizovat v TV“ u fungující starší aplikace v TV, 1. 12. 2026): jen Update
+     * v Apps2Samsungu, případně jedna věta o nové adrese telefonu – bez celého průvodce nahráním. „Celý postup“ ji vypne.
+     */
+    private var shortUpdate = false
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
@@ -96,6 +101,7 @@ class SamsungInstallActivity : Activity() {
         savedInstanceState?.let {
             okDev = it.getBoolean("okDev"); okInstaller = it.getBoolean("okInst"); okSource = it.getBoolean("okSrc"); pcOpen = it.getBoolean("pc")
         }
+        shortUpdate = savedInstanceState?.getBoolean("kratce") ?: (intent?.getBooleanExtra(LgInstallActivity.EXTRA_UPDATE, false) == true)
         val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Theme.BG) }
         content = ui.vbox().apply {
             val side = if (resources.configuration.screenWidthDp >= 900) ui.dp(80) else ui.dp(20)
@@ -116,6 +122,7 @@ class SamsungInstallActivity : Activity() {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putBoolean("okDev", okDev); out.putBoolean("okInst", okInstaller); out.putBoolean("okSrc", okSource); out.putBoolean("pc", pcOpen)
+        out.putBoolean("kratce", shortUpdate)
     }
 
     override fun onResume() {
@@ -220,10 +227,52 @@ class SamsungInstallActivity : Activity() {
         check = check,
     )
 
+    /**
+     * Krátká stránka aktualizace: verze v TV → nová, Update v Apps2Samsungu, a jen když TV hlásí vývojářský režim
+     * zapnutý pro jinou adresu (telefon dostal od routeru novou), jedna věta s postupem. Starší aplikace v TV dál
+     * funguje – „Později“ nabídku této verze schová.
+     */
+    private fun renderShortUpdate(focused: Any?) {
+        val seen = TvSender.lastSeen?.announce?.takeIf { it.platform == TvAnnounce.TIZEN }?.version
+            ?: Prefs.tvSeen(this, TvAnnounce.TIZEN)?.let { TvChoice.storedVersion(it) }
+        val done = check.ok
+        add(ui.text(t("ss_title"), 26f, Theme.TEXT, bold = true), 0)
+        add(ui.card().apply {
+            if (done) addView(ui.text("✔ " + t("ss_ok").replace("%s", TvSender.lastSeen?.announce?.version ?: "?"), 17f, Theme.OK, bold = true).apply { tag = "sscheck" })
+            else {
+                addView(ui.text(t("tv_ver_old").replace("%1", seen ?: "").replace("%2", bundle?.version ?: "").replace("  ", " "), 17f, Theme.TEXT, bold = true).apply { tag = "sscheck" })
+                addView(ui.text(t("sa_upd_keep"), 15f, Theme.MUTED), ui.lp(top = 6))
+                addView(ui.text(t("sa_update_how"), 15f, Theme.TEXT), ui.lp(top = 12))
+                // telefon má jinou adresu, než je v TV jako Host PC IP: jedna věta, žádný průvodce
+                if (!Prefs.isTv(this@SamsungInstallActivity) && SamsungSetup.addressChanged(devState))
+                    NetInfo.homeAddress(this@SamsungInstallActivity)?.let { me ->
+                        addView(ui.text(t("sa_upd_ip").replace("%s", me), 15f, Theme.WARN).apply { tag = "ssdm" }, ui.lp(top = 10))
+                    }
+                if (!Prefs.isTv(this@SamsungInstallActivity) && installerHere)
+                    addView(tagged(ui.button(t("sa_open"), primary = true) {
+                        packageManager.getLaunchIntentForPackage(SamsungSetup.INSTALLER_PACKAGE)?.let { i -> try { startActivity(i) } catch (_: Exception) {} }
+                            ?: open(SamsungSetup.sourceLink())
+                    }, "ssact"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 12))
+            }
+        }, 18)
+        if (!done) {
+            add(tagged(ui.button(t("sa_upd_later")) { TvChoice.postpone(this, TvType.SAMSUNG); finish() }, "sslater"), 18)
+            add(tagged(ui.settingRow(t("sa_upd_full"), "›") { shortUpdate = false; render() }, "ssfull"), 10)
+        }
+        add(tagged(ui.button(t("wz_back")) { finish() }, "ssback"), if (done) 22 else 10)
+        val target = focused?.let { content.findViewWithTag<View>(it) }
+            ?: content.findViewWithTag<View>(if (done) "ssback" else "ssact") ?: content.findViewWithTag<View>("sslater")
+        ui.restoringFocus()
+        target?.requestFocus()
+    }
+
     private fun render(keepFocus: Boolean = false) {
         val focused = if (keepFocus) currentFocus?.tag else null
         val tv = Prefs.isTv(this)
         content.removeAllViews()
+        // aktualizace fungující aplikace v TV: krátká stránka; když se z TV ještě nic neohlásilo, platí celý průvodce
+        if (shortUpdate && check != TvCheck.OTHER &&
+            (check != TvCheck.WAITING || Prefs.tvSeen(this, TvAnnounce.TIZEN) != null)) { renderShortUpdate(focused); return }
         add(ui.text(t("ss_title"), 26f, Theme.TEXT, bold = true), 0)
         add(ui.text(t("sa_overview"), 16f, Theme.MUTED), 8)
 

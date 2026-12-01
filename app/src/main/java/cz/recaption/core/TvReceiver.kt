@@ -94,6 +94,46 @@ enum class TvCheck {
     }
 }
 
+/**
+ * Co o aplikaci v TV ukázat na Domů a v průvodci (1. 12. 2026): fungující aplikace v TV se po aktualizaci telefonu
+ * nikdy nevynucuje k novému nahrání ani k aktualizaci – starší verze dál funguje (zprávy jsou zpětně kompatibilní).
+ * U TV Samsung se nová verze jen nenápadně nabídne a dá se odložit (aktualizace jde přes Apps2Samsung a vývojářský
+ * režim TV vázaný na adresu telefonu); u TV LG zůstává „Aktualizovat v TV“ jedním tlačítkem přímo na Domů.
+ */
+enum class TvAppAdvice {
+    /** Aplikace se z TV ještě nikdy neohlásila → nabídnout nahrání (jediný stav s průvodcem instalací). */
+    INSTALL,
+    /** V TV je starší verze, aktualizace jedním tlačítkem (LG). */
+    UPDATE,
+    /** V TV je starší verze, nová se jen nenápadně nabízí (Samsung). */
+    OFFER,
+    /** V TV je starší verze a hráč nabídku této nové verze odložil → jen verze v TV, nic se nenabízí. */
+    KEEP,
+    /** V TV je stejná nebo novější verze. */
+    CURRENT,
+    /** Nic se neví (verze k nahrání nejde zjistit, ohlásila se jiná TV) → nic nenabízet. */
+    NONE;
+
+    /** Řádek chce po hráči zásah (oranžová tečka)? Nabídka a odložená nabídka nikdy. */
+    val urgent: Boolean get() = this == INSTALL || this == UPDATE
+
+    companion object {
+        /**
+         * [seenEver] = aplikace se z TV tohoto typu už někdy ohlásila; [check] = porovnání ohlášené verze s verzí
+         * k nahrání ([bundled], null = nejde zjistit); [quiet] = nová verze se jen nabízí (Samsung);
+         * [postponed] = verze, jejíž nabídku hráč odložil (další novější verze se nabídne znovu).
+         */
+        fun of(seenEver: Boolean, check: TvCheck, bundled: String?, quiet: Boolean, postponed: String?): TvAppAdvice = when {
+            !seenEver -> INSTALL
+            bundled == null -> NONE
+            check.ok -> CURRENT
+            check == TvCheck.OLDER || check == TvCheck.NO_VERSION ->
+                if (!quiet) UPDATE else if (postponed == bundled) KEEP else OFFER
+            else -> NONE
+        }
+    }
+}
+
 /** Ověřený balíček pro Samsung z APK (assets/samsung). */
 class SamsungBundle(val id: String, val version: String, val fileName: String, val sha256: String, val data: ByteArray)
 

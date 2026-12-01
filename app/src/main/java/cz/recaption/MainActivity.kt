@@ -1882,6 +1882,7 @@ class MainActivity : Activity() {
             val bundled = TvChoice.bundledVersion(this, type)
             val old = TvChoice.outdated(this, type)
             val current = TvChoice.upToDate(this, type)
+            val advice = TvChoice.advice(this, type)
             when {
                 TvChoice.needsInstall(this, type) -> row(Theme.WARN, t("h_tv_app_none").replace("%s", tvName), "htvapp", t("w_install"), { TvChoice.openInstall(this, type) })
                 // neznámá verze v TV (aplikace před 1.1.0) = bez čísla, ne „?“ (přání majitele, 0.97.30)
@@ -1890,6 +1891,13 @@ class MainActivity : Activity() {
                     row(Theme.WARN, "ReCaption " + t("h_ver_tv").replace("%s", tvName) + " · " + t("lg_p_" + (LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).name.lowercase()), "htvapp")
                     card.addView(ui.progress(((LgUpdate.phase ?: cz.recaption.core.LgPhase.PACKAGE).ordinal + 1f) / cz.recaption.core.LgPhase.values().size), ui.lp(h = ui.dp(8), top = 2))
                 }
+                // TV Samsung s fungující starší aplikací (1. 12. 2026): nová verze se nikdy nevynucuje – starší dál funguje.
+                // Jen šedá nabídka s krátkou stránkou „Update v Apps2Samsungu“; po „Později“ zůstane zelený řádek s verzí v TV.
+                old != null && advice == cz.recaption.core.TvAppAdvice.KEEP ->
+                    row(Theme.OK, "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}"), "htvapp")
+                old != null && advice == cz.recaption.core.TvAppAdvice.OFFER ->
+                    row(Theme.MUTED, "ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}") +
+                        " · " + t("h_ver_new").replace("%s", old.second), "htvapp", t("lg_update"), { TvChoice.openInstall(this, type, update = true) })
                 old != null -> {
                     val update: () -> Unit = {
                         // appka pro TV (box) do TV LG nahrát neumí – rovnou hláška „nahrát z telefonu nebo PC“ (openInstall),
@@ -2738,6 +2746,11 @@ class MainActivity : Activity() {
             val current = TvChoice.upToDate(this, type) ?: return null
             return tagged(ui.text("✔ ReCaption " + t("h_ver_tv").replace("%s", "$tvName $current"), 16f, Theme.OK, bold = true), tag)
         }
+        // TV Samsung: starší aplikace v TV dál funguje, nová verze se jen nabízí (šedě); odložená = zelená verze v TV
+        val advice = TvChoice.advice(this, type)
+        val quiet = advice == cz.recaption.core.TvAppAdvice.OFFER || advice == cz.recaption.core.TvAppAdvice.KEEP
+        if (advice == cz.recaption.core.TvAppAdvice.KEEP && wizard)
+            return tagged(ui.text("✔ ReCaption " + t("h_ver_tv").replace("%s", if (old.first == "?") tvName else "$tvName ${old.first}"), 16f, Theme.OK, bold = true), tag)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             if (type == TvType.LG && LgUpdate.running) {
@@ -2749,7 +2762,8 @@ class MainActivity : Activity() {
             }
             // neznámá verze v TV (aplikace před 1.1.0) = bez čísla, ne „?“
             val from = if (old.first == "?") "" else old.first
-            addView(tagged(ui.text(t("tv_ver_old").replace("%1", from).replace("%2", old.second).replace("  ", " "), 16f, Theme.WARN, bold = true), tag))
+            addView(tagged(ui.text(t("tv_ver_old").replace("%1", from).replace("%2", old.second).replace("  ", " "), 16f,
+                if (quiet) Theme.MUTED else Theme.WARN, bold = !quiet), tag))
             val failed = if (type == TvType.LG) LgUpdate.error else null
             if (failed != null) addView(ui.text(if (LgUpdate.tvOff) t("lg_wait_tv") else t("lg_e_" + failed.name.lowercase()), 14f,
                 if (LgUpdate.tvOff) Theme.WARN else Theme.BAD), ui.lp(top = 4))
@@ -4033,7 +4047,9 @@ class MainActivity : Activity() {
         // 3. televize
         chapters += Triple("hc3", if (!mine) null else when (tv) {
             TvType.ANDROID, TvType.ANDROID_DISPLAY -> SubtitleOverlay.canShow(this)
-            else -> TvChoice.upToDate(this, tv) != null
+            // fungující (i starší) aplikace v TV Samsung = hotovo; u LG beze změny (starší = Aktualizovat v TV)
+            else -> TvChoice.advice(this, tv).let { it == cz.recaption.core.TvAppAdvice.CURRENT ||
+                it == cz.recaption.core.TvAppAdvice.OFFER || it == cz.recaption.core.TvAppAdvice.KEEP }
         }, {
             when (tv) {
                 TvType.ANDROID -> body("hc3_android", "hc3_restricted").apply {
@@ -4051,7 +4067,7 @@ class MainActivity : Activity() {
                     page(cz.recaption.core.HelpLinks.LG_ACCOUNT, "hpage3")
                     video("zarizeni")
                 }
-                TvType.SAMSUNG -> body("sa_help", "sa_tips").apply {   // sa_tips: rady k vývojářskému režimu, instalaci a Anynet+ (1.0.x)
+                TvType.SAMSUNG -> body("sa_help", "sa_tips", "sa_tip_ip").apply {   // sa_tips: rady k vývojářskému režimu, instalaci a Anynet+ (1.0.x)
                     // verze ReCaptionu v TV (stará = Aktualizovat v TV) – stejně jako krok Televize v průvodci
                     if (mine) tvVersionView(tv, "hc3ver", wizard = false)?.let { addView(it, ui.lp(top = 10)) }
                     button(t("ss_open"), "sshelp") { startActivity(Intent(this@MainActivity, SamsungInstallActivity::class.java)) }
