@@ -20,7 +20,8 @@ import cz.recaption.core.TvSender
 
 object RohVolba {
     /** Zná profil hry menu vpravo dole? */
-    fun maRoh(hraId: String): Boolean = GameOptions.hasOptions(hraId) && GameProfiles.of(hraId).cornerSpec != null
+    fun maRoh(hraId: String): Boolean = GameOptions.hasOptions(hraId) && GameProfiles.of(hraId).cornerSpec != null &&
+        GameProfiles.of(hraId).places.corner != null
 
     /** Volba: 0 = vypnuto, 1 = nad položkami (překlad vlevo vedle), 2 = přes položky. Klíč jako na Androidu (corner_menu@<hra>). */
     const val VYPNUTO = 0
@@ -31,22 +32,20 @@ object RohVolba {
     /** Schovat menu vpravo dole v TV (TvSender.CORNER_HIDE). */
     const val SKRYT = "{\"typ\":\"roh\",\"polozky\":[]}"
 
-    /** Výřez vpravo dole, kde se čte (zlomky celého snímku, počátek vlevo nahoře). */
-    val vlevo: Float get() = CornerPrompts.ZONE_LEFT
-    val nahore: Float get() = CornerPrompts.ZONE_TOP
-
-    /** Otisk výřezu jako CORNER_PRINT na Androidu: políčka ikon (GATE) a dvě políčka textu vlevo od každé. */
-    private val OTISK: List<FloatArray> = CornerPrompts.GATE.let { g ->
-        g + g.flatMap { listOf(floatArrayOf(0.80f, it[1], 0.88f, it[3]), floatArrayOf(0.88f, it[1], 0.96f, it[3])) }
-    }
-
-    /** Políčka otisku po čtyřech zlomcích (vlevo, nahoře, vpravo, dole) – Swift změří průměrný jas každého. */
-    fun otisk(): List<Float> = OTISK.flatMap { it.take(4) }
 }
 
 /** Menu vpravo dole jedné hry v jednom režimu (nová instance při změně hry nebo volby). Jen z fronty čtení. */
 class RohHry(val hraId: String, val rezim: Int) {
     private val spec = GameProfiles.of(hraId.ifEmpty { null }).cornerSpec
+    /** Místo ovládání vpravo dole z profilu hry; bez něj se roh nečte. */
+    private val oblast = GameProfiles.of(hraId.ifEmpty { null }).places.corner
+
+    /** Výřez, kde se čte (zlomky celého snímku, počátek vlevo nahoře). */
+    val vlevo: Float get() = oblast?.left ?: 1f
+    val nahore: Float get() = oblast?.top ?: 1f
+
+    /** Políčka otisku (CornerPrompts.print jako na Androidu) po čtyřech zlomcích – Swift změří průměrný jas každého. */
+    fun otisk(): List<Float> = oblast?.let { CornerPrompts.print(it).flatMap { b -> b.take(4) } } ?: emptyList()
     private val tracker = CornerTracker()
     private var view: CornerView? = null
     private var brana: IntArray? = null
@@ -55,7 +54,7 @@ class RohHry(val hraId: String, val rezim: Int) {
     private var ctenoV = 0L
     private var kontrolaV = -10_000L
 
-    val zapnuto: Boolean get() = spec != null && rezim > 0
+    val zapnuto: Boolean get() = spec != null && oblast != null && rezim > 0
     /** Je teď v TV ukázané? */
     val ukazany: Boolean get() = view != null
     /** Seznam je ovládání telefonu ve hře (BACK/EXIT a SCROLL, SEND…) – brána telefonu se otevře i bez tvaru displeje. */
@@ -65,7 +64,7 @@ class RohHry(val hraId: String, val rezim: Int) {
 
     /**
      * Číst teď roh? (startCorner na Androidu) Bez seznamu nejvýš 1× za 1 s, se seznamem 1× za 0,5 s; [jasy] = průměrný jas
-     * políček [RohVolba.otisk] tohoto snímku. Beze změny jasu ikon (bez seznamu) / otisku (se seznamem) se nečte, nejdéle 3 s.
+     * políček [otisk] tohoto snímku. Beze změny jasu ikon (bez seznamu) / otisku (se seznamem) se nečte, nejdéle 3 s.
      */
     fun cist(jasy: List<Int>, nyni: Long): Boolean {
         if (!zapnuto) return false
@@ -73,7 +72,7 @@ class RohHry(val hraId: String, val rezim: Int) {
         if (nyni - kontrolaV < (if (ukazano) 500 else 1000)) return false
         kontrolaV = nyni
         val vse = jasy.toIntArray()
-        val n = CornerPrompts.GATE.size
+        val n = CornerPrompts.gate(oblast ?: return false).size
         if (vse.size < n) return false
         val g = vse.copyOfRange(0, n)
         val minulaBrana = brana
@@ -96,7 +95,7 @@ class RohHry(val hraId: String, val rezim: Int) {
         val lines = radky.map { r ->
             MenuLine(r.text, r.left, r.top, r.right, r.bottom, r.jas, r.slova.map { MenuWord(it.text, it.left, it.top, it.right, it.bottom, it.jas) })
         }
-        val read = CornerPrompts.read(lines, sirka, vyska, s)
+        val read = CornerPrompts.read(lines, sirka, vyska, s, oblast ?: return 0)
         val r = tracker.update(read, s.layout)
         if (!r.changed) return 0
         val bylo = view

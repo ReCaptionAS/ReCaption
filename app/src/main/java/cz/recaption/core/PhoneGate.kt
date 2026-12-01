@@ -18,7 +18,7 @@ import kotlin.math.sin
  * displej ostré hrany nemají. Na dávce CW8G-3SHU (297 snímků bez telefonu) projdou obě podmínky jen na dvou snímcích.
  */
 object PhoneGate {
-    /** Mřížka jasu pro [quad]: [ROWS] vodorovných řezů širokým pásem telefonu ([PhoneZone.WIDE]), každý [COLS] bodů. */
+    /** Mřížka jasu pro [quad]: [ROWS] vodorovných řezů širokým pásem telefonu ([PhoneArea.band]), každý [COLS] bodů. */
     const val ROWS = 48
     const val COLS = 300
 
@@ -28,10 +28,7 @@ object PhoneGate {
     private const val TOL = 2
     /** Jaká část řezů v úseku hrany ji musí mít. */
     private const val FILL = 0.7f
-    /** Nejmenší výška úseku s oběma hranami, šířka displeje (zlomky obrazu) a poměr výšky k šířce v bodech. */
-    private const val MIN_H = 0.38f
-    private const val MIN_W = 0.12f
-    private const val MAX_W = 0.27f
+    /** Poměr výšky k šířce displeje v bodech (nejmenší výška a šířka jsou v profilu hry – [PhoneArea]). */
     private const val MIN_ASPECT = 1.5f
     private const val MAX_ASPECT = 4.5f
     /** O kolik musí být vnitřek displeje světlejší než pás těsně vedle hran. */
@@ -65,16 +62,16 @@ object PhoneGate {
     private class Edge(val x: Int, val from: Int, val to: Int, val slope: Float, val k: Float)
 
     /**
-     * Displej telefonu v mřížce jasu [s] ([ROWS] × [COLS] hodnot 0–255 z pásu [PhoneZone.WIDE] snímku [fullW] × [fullH]):
+     * Displej telefonu v mřížce jasu [s] ([ROWS] × [COLS] hodnot 0–255 z pásu [PhoneArea.band] snímku [fullW] × [fullH]):
      * obdélník (zlomky obrazu: vlevo, nahoře, vpravo, dole), nebo null. [spots] = polohy z profilu (prázdné = kdekoli v pásu).
      */
-    fun quad(s: IntArray, fullW: Int, fullH: Int, spots: List<FloatArray> = emptyList()): FloatArray? {
+    fun quad(s: IntArray, fullW: Int, fullH: Int, area: PhoneArea, spots: List<FloatArray> = emptyList()): FloatArray? {
         if (s.size != ROWS * COLS || fullW <= 0 || fullH <= 0) return null
-        val z = PhoneZone.WIDE
+        val z = area.band.array
         val cw = (z[2] - z[0]) * fullW / COLS          // bodů obrazu na sloupec mřížky
         val rh = (z[3] - z[1]) * fullH / ROWS          // bodů obrazu na řez
-        val minRows = (MIN_H * fullH / rh).toInt()
-        val wMin = MIN_W * fullW / cw; val wMax = MAX_W * fullW / cw
+        val minRows = (area.displayMinH * fullH / rh).toInt()
+        val wMin = area.displayMinW * fullW / cw; val wMax = area.displayMaxW * fullW / cw
         // skok jasu přes dva body na každou stranu; hrana = místní vrchol skoku
         val e = IntArray(ROWS * COLS)
         for (r in 0 until ROWS) { val o = r * COLS; for (c in 2 until COLS - 2) e[o + c] = (s[o + c + 1] + s[o + c + 2] - s[o + c - 1] - s[o + c - 2]) / 2 }
@@ -149,17 +146,16 @@ object PhoneGate {
         return best
     }
 
-    /** Střed ikony posledního řádku ovládání vpravo dole (zlomky obrazu) – první políčko [CornerPrompts.GATE]. */
-    val ICON_X = (CornerPrompts.GATE[0][0] + CornerPrompts.GATE[0][2]) / 2
-    val ICON_Y = (CornerPrompts.GATE[0][1] + CornerPrompts.GATE[0][3]) / 2
     /** Polovina strany čtverce kolem ikony v bodech obrazu vysokého 720 (ikona má poloměr ~9). */
     const val ICON_HALF = 18
 
     /** Čtverec kolem ikony (zlomky obrazu) a jeho strana v bodech pro snímek [fullW] × [fullH] – výřez pro [icon]. */
-    fun iconBox(fullW: Int, fullH: Int): Pair<FloatArray, Int> {
+    fun iconBox(fullW: Int, fullH: Int, corner: CornerArea): Pair<FloatArray, Int> {
+        // střed ikony posledního řádku ovládání (první políčko [CornerPrompts.gate])
+        val iconX = (corner.iconLeft + corner.iconRight) / 2; val iconY = corner.iconBottom
         val u = fullH / 720f
         val hx = ICON_HALF * u / fullW; val hy = ICON_HALF * u / fullH
-        return floatArrayOf(ICON_X - hx, ICON_Y - hy, minOf(1f, ICON_X + hx), minOf(1f, ICON_Y + hy)) to (2 * ICON_HALF * u).roundToInt()
+        return floatArrayOf(iconX - hx, iconY - hy, minOf(1f, iconX + hx), minOf(1f, iconY + hy)) to (2 * ICON_HALF * u).roundToInt()
     }
 
     /**
@@ -191,7 +187,8 @@ object PhoneGate {
     private const val ICON_CONTRAST = 60
 
     /** Výřez pro čtení kolem displeje [box] z brány: do stran s okrajem, na výšku celý telefon (hrany bývají vidět jen zčásti). */
-    fun zone(box: FloatArray): FloatArray = PhoneZone.around(floatArrayOf(box[0], minOf(box[1], 0.21f), box[2], maxOf(box[3], 0.84f)))
+    fun zone(box: FloatArray, area: PhoneArea): FloatArray =
+        PhoneZone.around(floatArrayOf(box[0], minOf(box[1], area.tallTop), box[2], maxOf(box[3], area.tallBottom)), area.band.array)
 
     /** Otisk výřezu [zone]: 6 × 6 políček jasu – beze změny se výřez znovu nečte (porovnání [PhoneScreen.changed]). */
     fun grid(zone: FloatArray): List<FloatArray> {

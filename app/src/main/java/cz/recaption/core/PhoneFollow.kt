@@ -12,7 +12,7 @@ data class PhoneSpot(val name: String, val box: FloatArray, val tilt: Float = 0f
 }
 
 /**
- * Kde telefon hledat (od 1.00-rc21). Dřív se pokaždé četl široký pás vpravo od minimapy ([PhoneScreen.ZONE_L]…) – velký
+ * Kde telefon hledat (od 1.00-rc21). Dřív se pokaždé četl široký pás vpravo od minimapy ([PhoneArea.band]) – velký
  * výřez = pomalejší čtení (SMS v autě se ukázaly pozdě) a víc nápisů ze scény. Teď:
  * - telefon nalezený nedávno ([RECENT_MS]) → jen kolem něj (s okrajem [MARGIN], telefon se při chůzi pohybuje),
  * - jinak polohy z profilu hry ([PhoneSpot]) – každé druhé čtení, mezi nimi široký pás (náhled zprávy vpravo dole
@@ -21,7 +21,10 @@ data class PhoneSpot(val name: String, val box: FloatArray, val tilt: Float = 0f
  * Rychlá kontrola profilu: telefon nalezený mimo všechny polohy profilu [MISFITS]× za sebou = hra vypadá jinak → polohy
  * profilu se do konce překladu nepoužijí (měří se jen z obrazu).
  */
-class PhoneZone(private val spots: List<PhoneSpot>) {
+class PhoneZone(private val spots: List<PhoneSpot>, private val area: PhoneArea) {
+    /** Široký pás, kde se telefon hledá, když poloha není známá ([PhoneArea.band]). */
+    val wide: FloatArray = area.band.array
+
     private var last: FloatArray? = null
     private var lastAt = -1L
     private var turn = 0
@@ -39,13 +42,13 @@ class PhoneZone(private val spots: List<PhoneSpot>) {
         val l = last
         // s branou nikdy menší než výřez brány (celý telefon na výšku): výřez jen kolem nalezeného textu rostl o okraj za
         // čtení a seznam zpráv tak naskakoval po jednom řádku ~15 s, dokud hráč telefonem nepohnul (hlášení JU25-P5N7)
-        if (l != null && now - lastAt <= RECENT_MS) return if (open != null) union(around(l), open) else around(l)
+        if (l != null && now - lastAt <= RECENT_MS) return if (open != null) union(around(l, wide), open) else around(l, wide)
         if (open != null) return open
         if (spotsOk && (turn++ % 2 == 0)) {
             val u = floatArrayOf(spots.minOf { it.box[0] }, spots.minOf { it.box[1] }, spots.maxOf { it.box[2] }, spots.maxOf { it.box[3] })
-            return around(u)
+            return around(u, wide)
         }
-        return WIDE
+        return wide
     }
 
     /** Výsledek čtení: obdélník nalezeného telefonu (zlomky), nebo null (telefon není). */
@@ -61,16 +64,15 @@ class PhoneZone(private val spots: List<PhoneSpot>) {
     fun spotOf(box: FloatArray): PhoneSpot? = spots.filter { overlap(it.box, box) >= FIT }.maxByOrNull { overlap(it.box, box) }
 
     companion object {
-        val WIDE = floatArrayOf(PhoneScreen.ZONE_L, PhoneScreen.ZONE_T, PhoneScreen.ZONE_R, PhoneScreen.ZONE_B)
         const val RECENT_MS = 3000L
         const val MARGIN = 0.06f
         const val MISFITS = 2
         /** Jaká část nalezeného textu musí ležet v poloze profilu. */
         const val FIT = 0.6f
 
-        /** Obdélník rozšířený o [MARGIN] a oříznutý na široký pás. */
-        fun around(b: FloatArray): FloatArray = floatArrayOf(
-            maxOf(WIDE[0], b[0] - MARGIN), maxOf(WIDE[1], b[1] - MARGIN), minOf(WIDE[2], b[2] + MARGIN), minOf(WIDE[3], b[3] + MARGIN))
+        /** Obdélník rozšířený o [MARGIN] a oříznutý na široký pás [wide]. */
+        fun around(b: FloatArray, wide: FloatArray): FloatArray = floatArrayOf(
+            maxOf(wide[0], b[0] - MARGIN), maxOf(wide[1], b[1] - MARGIN), minOf(wide[2], b[2] + MARGIN), minOf(wide[3], b[3] + MARGIN))
 
         /** Nejmenší obdélník, ve kterém leží [a] i [b]. */
         fun union(a: FloatArray, b: FloatArray): FloatArray =

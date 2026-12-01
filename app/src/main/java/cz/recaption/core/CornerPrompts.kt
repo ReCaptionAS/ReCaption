@@ -10,7 +10,7 @@ package cz.recaption.core
  * Nic se v něm nevybírá – jen se překládá, kdykoli je vidět, i souběžně s titulky a úkolem.
  * Ikona tlačítka u položky ([CornerItem.icon]): L1/R1/L2/R2 z textu, kotouč × ○ □ △ z jasu výřezu ([ButtonIcons]);
  * ukáže se za překladem jen „nad položkami“ ([icons]).
- * Místo na obrazovce má každá hra v profilu ([GameAreas.corner], [CornerArea]); konstanty tady jsou výchozí.
+ * Místo na obrazovce je jen v profilu hry ([GameAreas.corner], [CornerArea]); hra bez něj ovládání v rohu nemá.
  * Volba Titulky → Hra → „Menu vpravo dole“ (výchozí vypnuto). Bez Androidu – testy `CornerPromptsTest`.
  */
 class CornerSpec(
@@ -71,10 +71,9 @@ data class CornerLayout(val step: Float = 0f)
 
 /**
  * Seznam vpravo dole v pořadí shora dolů. [step] = rozestup řádků (zlomek výšky), [top] = horní okraj první položky,
- * [right] = pravý okraj textu (zlomky obrazu), [leftLimit] = nejdál doleva, kam smí překlad růst (z profilu hry).
+ * [right] = pravý okraj textu (zlomky obrazu), [leftLimit] = nejdál doleva, kam smí překlad růst (z profilu hry; 0 = bez meze).
  */
-data class CornerView(val items: List<CornerItem>, val step: Float, val top: Float, val right: Float,
-                      val leftLimit: Float = CornerPrompts.LEFT_LIMIT) {
+data class CornerView(val items: List<CornerItem>, val step: Float, val top: Float, val right: Float, val leftLimit: Float = 0f) {
     /** Jen na porovnání, jestli se seznam změnil. */
     val key: String get() = items.joinToString("|") { it.text + (if (it.suffix.isEmpty()) "" else " " + it.suffix) + (if (it.dim) "~" else "") }
 
@@ -93,29 +92,22 @@ object CornerPrompts {
      */
     val DEFAULT_ICONS = mapOf("SCROLL" to ButtonIcons.RIGHT_STICK)
 
-    /** Výřez pro čtení (zlomky obrazu, výchozí): vpravo dole, i s nejvyšší položkou nejdelšího seznamu. */
-    const val ZONE_LEFT = 0.60f
-    const val ZONE_TOP = 0.60f
-    /** Spodní položka seznamu má střed v téhle výšce (výchozí). */
-    const val BOTTOM_FROM = 0.94f
-    const val BOTTOM_TO = 0.975f
     /**
      * Roh vyhrazený ovládání: řádek, který **začíná** vpravo od [CornerArea.reservedLeft] šířky a pod [CornerArea.top]
      * výšky, patří ovládání (nebo upozornění telefonu, to má vlastní čtení) – titulek ani úkol tam nezačínají (jsou na středu).
      * [left], [top] = levý horní roh řádku ve zlomcích obrazu.
      */
-    const val RESERVED_LEFT = 0.78f
-    fun reserved(left: Float, top: Float, area: CornerArea = CornerArea()): Boolean = left >= area.reservedLeft && top >= area.top
+    fun reserved(left: Float, top: Float, area: CornerArea): Boolean = left >= area.reservedLeft && top >= area.top
 
     /**
      * Řádek ovládání vpravo dole podle tvaru (bez slovníku): verzálky, nejvýš 4 slova, konec u sloupce ikon. Upozornění
      * telefonu (jméno odesílatele / text zprávy malými písmeny) takhle nevypadá – [PhoneNotice] takové řádky nebere.
      */
-    fun looksLikePrompt(l: MenuLine, w: Int, h: Int): Boolean {
-        if (w <= 0 || h <= 0 || !reserved(l.left.toFloat() / w, l.top.toFloat() / h)) return false
+    fun looksLikePrompt(l: MenuLine, w: Int, h: Int, area: CornerArea): Boolean {
+        if (w <= 0 || h <= 0 || !reserved(l.left.toFloat() / w, l.top.toFloat() / h, area)) return false
         val ls = l.text.filter { it.isLetter() }
         if (ls.length < 3 || l.text.trim().split(Regex("\\s+")).size > 5) return false
-        return ls.count { it.isUpperCase() } >= ls.length * 0.8f && l.right >= w * 0.90f
+        return ls.count { it.isUpperCase() } >= ls.length * 0.8f && l.right >= w * (area.iconLeft - 0.062f)
     }
 
     /** Jas písma (90. percentil v rámečku) pod touhle hranicí = šedá neaktivní položka. */
@@ -188,10 +180,19 @@ object CornerPrompts {
     fun holdingItem(view: CornerView?): Boolean = view?.items?.any { it.text.equals("PUT DOWN", ignoreCase = true) } == true
 
     /**
-     * Levná brána před čtením: pásy ve sloupci ikon (x 0,962–0,984) kolem řádků seznamu. Když se jejich jas od minula
-     * nezměnil a seznam není vidět, čtení se přeskočí (nejdéle 3 s).
+     * Levná brána před čtením: pásy ve sloupci ikon ([CornerArea.iconLeft]–[CornerArea.iconRight]) kolem až [MAX_ITEMS]
+     * řádků seznamu. Když se jejich jas od minula nezměnil a seznam není vidět, čtení se přeskočí (nejdéle 3 s).
      */
-    val GATE: List<FloatArray> = listOf(0.960f, 0.912f, 0.864f, 0.816f, 0.768f, 0.720f, 0.672f, 0.624f).map { c -> floatArrayOf(0.962f, c - 0.012f, 0.984f, c + 0.012f) }
+    fun gate(area: CornerArea): List<FloatArray> = (0 until MAX_ITEMS).map { i ->
+        val c = area.iconBottom - i * area.iconStep
+        floatArrayOf(area.iconLeft, c - 0.012f, area.iconRight, c + 0.012f)
+    }
+
+    /** Otisk výřezu: políčka ikon ([gate]) a dvě políčka textu vlevo od každého – změna = jiný seznam. */
+    fun print(area: CornerArea): List<FloatArray> = gate(area).let { g ->
+        g + g.flatMap { listOf(floatArrayOf(area.iconLeft - 0.162f, it[1], area.iconLeft - 0.082f, it[3]),
+            floatArrayOf(area.iconLeft - 0.082f, it[1], area.iconLeft - 0.002f, it[3])) }
+    }
 
     /** Řádek, který vypadá jako vodorovná lišta v menu (položky vedle sebe) – pak se nepřekládá nic. */
     private val BAR = CornerItem("", "", false, false, 0f, 0f, 0f, 0f)
@@ -218,7 +219,7 @@ object CornerPrompts {
     fun compact(s: String): String = TextLogic.simplify(s).replace(" ", "")
 
     /** Rozpozná seznam z řádků výřezu (souřadnice v celém obrazu [w] × [h]); [area] = místo podle profilu hry. null = žádný seznam. */
-    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea = CornerArea()): CornerView? {
+    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea): CornerView? {
         if (w <= 0 || h <= 0) return null
         val zone = lines.filter { it.top >= h * area.top && it.right > w * 0.5f }
         val cands = ArrayList<Pair<CornerItem, MenuLine>>()
@@ -439,9 +440,6 @@ object CornerPrompts {
     }
 
     // ---------- kam položit překlad ----------
-
-    /** Nejdál doleva, kam smí překlad růst (zlomek šířky, výchozí; z profilu hry [CornerView.leftLimit]). */
-    const val LEFT_LIMIT = 0.55f
 
     /**
      * Obdélník pro překlad každé položky (vlevo, nahoře, vpravo, dole ve zlomcích obrazu), v pořadí položek.

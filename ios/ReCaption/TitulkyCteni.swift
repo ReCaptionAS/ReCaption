@@ -120,7 +120,7 @@ final class TitulkyCteni {
     private static func pridatMenuKolo() { zamekRychlosti.lock(); _menuKol += 1; _precteno += 1; zamekRychlosti.unlock() }
     private static func pridatZaseknuti() -> Int64 { zamekRychlosti.lock(); defer { zamekRychlosti.unlock() }; _zaseknuti += 1; return _zaseknuti }
 
-    /// Pole tipu ve stejném snímku – vlastní dotaz Vision jen na levý horní roh (HelpTip.ZONE_*), souřadnice celého snímku.
+    /// Pole tipu ve stejném snímku – vlastní dotaz Vision jen na pole tipu z profilu hry (TipyHry.vlevo…), souřadnice celého snímku.
     private func prectiTip(_ pixelBuffer: CVPixelBuffer, sirka: Int, vyska: Int, hra: String) {
         guard TipyVolba.shared.maTipy(hraId: hra), TipyNastaveni.zapnuto(hra: hra) else {
             if let t = tipy { tipy = nil; DispatchQueue.main.async { self.onTip?("", t) } }
@@ -425,7 +425,8 @@ final class TitulkyCteni {
         guard ted - upozorneniV >= 1 else { return }
         upozorneniV = ted
         let u = upozorneni
-        let z = u.oblast().map { Double(truncating: $0) }
+        let z = u.oblast(hraId: hra).map { Double(truncating: $0) }
+        guard z.count == 4 else { return }
         let w = Double(sirka), h = Double(vyska)
         var radky: [RadekTelefonu] = []
         let dotaz = VNRecognizeTextRequest { vysledek, _ in
@@ -444,7 +445,7 @@ final class TitulkyCteni {
         dotaz.regionOfInterest = CGRect(x: z[0], y: 1 - z[3], width: z[2] - z[0], height: z[3] - z[1])
         try? VNImageRequestHandler(cvPixelBuffer: pb, options: [:]).perform([dotaz])
         guard platne else { return }
-        let zmena = Int(u.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska)))
+        let zmena = Int(u.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska), hraId: hra))
         if zmena != 0 {
             Zaznam.pis("NOTICE|" + (zmena == 2 ? "off" : "show"))
             DispatchQueue.main.async { self.onUpozorneni?(zmena, u) }
@@ -651,7 +652,7 @@ final class TitulkyCteni {
         }
         guard let r = roh else { return }
         let nyni = Int64(ProcessInfo.processInfo.systemUptime * 1000)
-        let o = RohVolba.shared.otisk().map { Double(truncating: $0) }
+        let o = r.otisk().map { Double(truncating: $0) }
         CVPixelBufferLockBaseAddress(pb, .readOnly)
         var jasy: [KotlinInt] = []
         var i = 0
@@ -662,7 +663,7 @@ final class TitulkyCteni {
         }
         CVPixelBufferUnlockBaseAddress(pb, .readOnly)
         guard r.cist(jasy: jasy, nyni: nyni) else { return }
-        let zl = Double(RohVolba.shared.vlevo), zt = Double(RohVolba.shared.nahore)
+        let zl = Double(r.vlevo), zt = Double(r.nahore)
         let w = Double(sirka), h = Double(vyska)
         var radky: [RadekMenu] = []
         let dotaz = VNRecognizeTextRequest { vysledek, _ in

@@ -52,14 +52,6 @@ data class Picked(
  */
 object TextLogic {
 
-    /**
-     * Horní hrana pásu pro úkol (zlomek výšky obrazu,. Měřeno na snímcích testera 21. 11. 2026 (dávky
-     * TT4B49AQ, DQWRWGER, GQAKD9Q7, X6UVANQJ): úkol 94,3–94,9 % (spodek 97 %), titulky nejníž 87,8–88,5 % (spodek
-     * 91–92 %) – i v cutscénách s černými pruhy a i když je úkol zobrazený. Do 0.97.82 bylo 0,86 a druhý řádek titulku
-     * (88 %) se bral jako úkol (krátká druhá část repliky, „What?“).
-     */
-    const val OBJECTIVE_ZONE_TOP = 0.915f
-
     private val WS = Regex("\\s+")
     // osamocené "l" nebo "1" na místě zájmena I ("l think" → "I think")
     private val LONE_L = Regex("(^|[\\s\"'(])[l1](?=\\s+[a-z'])")
@@ -534,7 +526,7 @@ object TextLogic {
         // (titulky končí kolem 0,88 výšky, úkol na dva řádky sahá jen kousek nad 0,915) – oba dohromady jsou jeden úkol
         if (minTop >= 0 && nearest != null) twoLineObjective(lines, nearest, last, minTop)?.let { return it }
         if (!objectiveShape(last.text)) return null
-        // V pásu úkolu ([minTop], od 0.97.83 podle snímků testera, [OBJECTIVE_ZONE_TOP]) titulky nikdy nejsou: úkol je
+        // V pásu úkolu ([minTop], od 0.97.83 podle snímků testera, [GameAreas.objectiveTop]) titulky nikdy nejsou: úkol je
         // i samotný řádek (bez naučeného místa – samotný úkol se dřív přeložil jako titulek) a i pod
         // nedočtenou větou (oblast čtení uřízla „…in VIP.“ na „…in VI“ a úkol se přilepil k titulku).
         // Jen řádek těsně pod jiným (mezera pod 0,6 výšky řádku) je pořád druhý řádek titulku. Měří se výškou

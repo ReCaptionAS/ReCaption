@@ -23,11 +23,13 @@ package cz.recaption.core
  *                     // + "sekce":{"pravidla":[{"ovladani":["SCROLL"],"bez":[…],"sekce":["konverzace","clanek"]}],"znacky":{…},
  *                     //   "mezititulky":[…],"stitky":[…],"clenove":[…],"podpis":[…],"pocty":[…],"ikony":{…},"odpoved":"SEND",
  *                     //   "preklady":{"cs":{…}}}   // od 1.4.5, nepovinné (části telefonu, [PhoneSections])
- *          "oblasti":{"titulky":{"hledatOd":0.66,"stredOd":0.68,"pasNejnizOd":0.72},"ukolOd":0.915,   // místa textů hry ([GameAreas]),
- *                     "tip":{"pole":[0,0.03,0.34,0.55],"textVlevoDo":0.1,"prekladVpravoDo":0.36,"podDo":0.74},   // nepovinné,
- *                     "roh":{"vlevoOd":0.6,"nahoreOd":0.6,"vyhrazenoOd":0.78,"prekladOd":0.55,"dolniRadek":[0.94,0.975]},   // starší
- *                     "menu":{"popisDo":0.85,"prekladPopisuDo":0.88,"pruhVpravo":0.262,"patickaVlevo":0.025,"listaNahoreDo":0.06},   // aplikace
- *                     "penize":{"vlevoOd":0.75,"doleDo":0.14}},   // ho přeskočí; chybějící / neplatná hodnota = výchozí
+ *          "oblasti":{"titulky":{"hledatOd":…,"stredOd":…,"pasNejnizOd":…},"ukolOd":…,   // místa textů hry ([GameAreas]), nepovinné,
+ *                     "tip":{"pole":[l,t,r,b],"textVlevoDo","prekladVpravoDo","podDo"},             // starší aplikace ho přeskočí;
+ *                     "roh":{"vlevoOd","nahoreOd","vyhrazenoOd","prekladOd","dolniRadek":[od,do],"ikony":[l,r],"ikonaDole","ikonyPo"},
+ *                     "menu":{"popisDo","prekladPopisuDo","pruhVpravo","patickaVlevo","listaNahoreDo","znakMenu":[…],"znakMise":[…]},
+ *                     "penize":{"vlevoOd","doleDo"},
+ *                     "telefon":{"pas":[…],"upozorneni":[…],"smsOd":[x,y],"displej":{"vyskaOd","sirka":[od,do],"naVysku":[od,do]},
+ *                                "panel":{"vpravoKdyzStredDo","doleDo"}}},   // část bez oblasti (nebo neplatná) se nečte; titulky výchozí
  *          "rada":"gp_bg_gta6"}],              // klíč textu rady v aplikaci (jen existující texty)
  *  "slovniky":{"obraty":[{"vzor","nahrada","velikost"}],"hlasky":{"cs":{…}},"kratka":{…},"zvuky":{…},   // od 0.97.149
  *              "menuSlova":{"cs":[["fotoaparát","kamera"],…]},"paticka":{…},"jmena":[…]},
@@ -127,49 +129,77 @@ object GameListJson {
         return "{" + f.joinToString(",\n ") + "}"
     }
 
-    /** Místa textů hry ([GameAreas]): vždy všechny hodnoty, zlomky obrazu na 4 místa. */
+    /** Místa textů hry ([GameAreas]): titulky vždy, ostatní části jen ty, které hra má; zlomky obrazu na 4 místa. */
     private fun areas(a: GameAreas): String {
         fun obj(vararg kv: Pair<String, String>) = kv.joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + v }
         fun list(vararg v: Float) = v.joinToString(",", "[", "]") { num(it) }
-        val t = a.subtitles; val tip = a.tip; val c = a.corner; val m = a.menu
-        return obj(
-            "titulky" to obj("hledatOd" to num(t.scanTop), "stredOd" to num(t.learnFrom), "pasNejnizOd" to num(t.bandTop)),
-            "ukolOd" to num(a.objectiveTop),
-            "tip" to obj("pole" to list(tip.left, tip.top, tip.right, tip.bottom), "textVlevoDo" to num(tip.maxLeft),
-                "prekladVpravoDo" to num(tip.maxRight), "podDo" to num(tip.belowLimit)),
-            "roh" to obj("vlevoOd" to num(c.left), "nahoreOd" to num(c.top), "vyhrazenoOd" to num(c.reservedLeft),
-                "prekladOd" to num(c.leftLimit), "dolniRadek" to list(c.bottomFrom, c.bottomTo)),
-            "menu" to obj("popisDo" to num(m.bodyBottom), "prekladPopisuDo" to num(m.descBottom), "pruhVpravo" to num(m.pauseBarRight),
-                "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar)),
-            "penize" to obj("vlevoOd" to num(a.money.left), "doleDo" to num(a.money.bottom)))
+        fun box(b: AreaBox) = list(b.left, b.top, b.right, b.bottom)
+        val t = a.subtitles
+        val f = ArrayList<Pair<String, String>>()
+        f += "titulky" to obj("hledatOd" to num(t.scanTop), "stredOd" to num(t.learnFrom), "pasNejnizOd" to num(t.bandTop))
+        a.objectiveTop?.let { f += "ukolOd" to num(it) }
+        a.tip?.let { tip -> f += "tip" to obj("pole" to box(tip.box), "textVlevoDo" to num(tip.maxLeft),
+            "prekladVpravoDo" to num(tip.maxRight), "podDo" to num(tip.belowLimit)) }
+        a.corner?.let { c -> f += "roh" to obj("vlevoOd" to num(c.left), "nahoreOd" to num(c.top), "vyhrazenoOd" to num(c.reservedLeft),
+            "prekladOd" to num(c.leftLimit), "dolniRadek" to list(c.bottomFrom, c.bottomTo), "ikony" to list(c.iconLeft, c.iconRight),
+            "ikonaDole" to num(c.iconBottom), "ikonyPo" to num(c.iconStep)) }
+        a.menu?.let { m -> f += "menu" to obj("popisDo" to num(m.bodyBottom), "prekladPopisuDo" to num(m.descBottom), "pruhVpravo" to num(m.pauseBarRight),
+            "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar), "znakMenu" to box(m.pauseGate), "znakMise" to box(m.missionGate)) }
+        a.money?.let { m -> f += "penize" to obj("vlevoOd" to num(m.left), "doleDo" to num(m.bottom)) }
+        a.phone?.let { p -> f += "telefon" to obj("pas" to box(p.band), "upozorneni" to box(p.notice), "smsOd" to list(p.smsLeft, p.smsTop),
+            "displej" to obj("vyskaOd" to num(p.displayMinH), "sirka" to list(p.displayMinW, p.displayMaxW), "naVysku" to list(p.tallTop, p.tallBottom)),
+            "panel" to obj("vpravoKdyzStredDo" to num(p.panelSide), "doleDo" to num(p.panelBottom))) }
+        return obj(*f.toTypedArray())
     }
 
-    /** Místa textů hry z pole `oblasti`; chybějící nebo neplatná hodnota = výchozí, chybějící pole = null. */
+    /**
+     * Místa textů hry z pole `oblasti`; chybějící pole = null. Titulky: chybějící / neplatná hodnota = výchozí. Ostatní části
+     * (úkol, tip, roh, menu, peníze, telefon) jen celé a platné – jinak se část nečte (null).
+     */
     private fun areas(v: Any?): GameAreas? {
         val o = v as? Map<*, *> ?: return null
-        fun sub(k: String) = o[k] as? Map<*, *> ?: emptyMap<Any?, Any?>()
-        /** Zlomek 0–1, jinak [def]. */
-        fun f(m: Map<*, *>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat()?.takeIf { it in 0f..1f } ?: def
-        /** Rostoucí dvojice / čtveřice zlomků (od < do), jinak null. */
-        fun range(x: Any?, n: Int): List<Float>? = (x as? List<*>)?.takeIf { it.size == n }
-            ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return null }
-        val d = GameAreas.DEFAULT
-        val t = sub("titulky")
-        val subtitles = SubtitleArea(f(t, "hledatOd", d.subtitles.scanTop), f(t, "stredOd", d.subtitles.learnFrom), f(t, "pasNejnizOd", d.subtitles.bandTop))
-        val tp = sub("tip")
-        val box = range(tp["pole"], 4)?.takeIf { it[0] < it[2] && it[1] < it[3] }
-        val tip = TipArea(box?.get(0) ?: d.tip.left, box?.get(1) ?: d.tip.top, box?.get(2) ?: d.tip.right, box?.get(3) ?: d.tip.bottom,
-            f(tp, "textVlevoDo", d.tip.maxLeft), f(tp, "prekladVpravoDo", d.tip.maxRight), f(tp, "podDo", d.tip.belowLimit))
-        val r = sub("roh")
-        val bottom = range(r["dolniRadek"], 2)?.takeIf { it[0] < it[1] }
-        val corner = CornerArea(f(r, "vlevoOd", d.corner.left), f(r, "nahoreOd", d.corner.top), f(r, "vyhrazenoOd", d.corner.reservedLeft),
-            f(r, "prekladOd", d.corner.leftLimit), bottom?.get(0) ?: d.corner.bottomFrom, bottom?.get(1) ?: d.corner.bottomTo)
-        val m = sub("menu")
-        val menu = MenuArea(f(m, "popisDo", d.menu.bodyBottom), f(m, "prekladPopisuDo", d.menu.descBottom), f(m, "pruhVpravo", d.menu.pauseBarRight),
-            f(m, "patickaVlevo", d.menu.footerLeft), f(m, "listaNahoreDo", d.menu.topBar))
-        val p = sub("penize")
-        val money = MoneyArea(f(p, "vlevoOd", d.money.left), f(p, "doleDo", d.money.bottom))
-        return GameAreas(subtitles, f(o, "ukolOd", d.objectiveTop), tip, corner, menu, money)
+        fun sub(m: Map<*, *>, k: String) = m[k] as? Map<*, *>
+        /** Zlomek 0–1, jinak null. */
+        fun f(m: Map<*, *>?, k: String): Float? = (m?.get(k) as? Number)?.toFloat()?.takeIf { it in 0f..1f }
+        /** Rostoucí dvojice zlomků (od < do), jinak null. */
+        fun pair(m: Map<*, *>?, k: String): Pair<Float, Float>? = (m?.get(k) as? List<*>)?.takeIf { it.size == 2 }
+            ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return null }?.let { it[0] to it[1] }?.takeIf { it.first < it.second }
+        /** Platný obdélník, jinak null. */
+        fun box(m: Map<*, *>?, k: String): AreaBox? = (m?.get(k) as? List<*>)?.takeIf { it.size == 4 }
+            ?.map { (it as? Number)?.toFloat() ?: return null }?.let { AreaBox(it[0], it[1], it[2], it[3]) }?.takeIf { it.valid }
+        val d = SubtitleArea()
+        val t = sub(o, "titulky")
+        val subtitles = SubtitleArea(f(t, "hledatOd") ?: d.scanTop, f(t, "stredOd") ?: d.learnFrom, f(t, "pasNejnizOd") ?: d.bandTop)
+        val tip = sub(o, "tip")?.let { m ->
+            TipArea(box(m, "pole") ?: return@let null, f(m, "textVlevoDo") ?: return@let null, f(m, "prekladVpravoDo") ?: return@let null,
+                f(m, "podDo") ?: return@let null)
+        }
+        val corner = sub(o, "roh")?.let { m ->
+            val bottom = pair(m, "dolniRadek") ?: return@let null
+            val icons = pair(m, "ikony") ?: return@let null
+            CornerArea(f(m, "vlevoOd") ?: return@let null, f(m, "nahoreOd") ?: return@let null, f(m, "vyhrazenoOd") ?: return@let null,
+                f(m, "prekladOd") ?: return@let null, bottom.first, bottom.second, icons.first, icons.second,
+                f(m, "ikonaDole") ?: return@let null, f(m, "ikonyPo")?.takeIf { it > 0f } ?: return@let null)
+        }
+        val menu = sub(o, "menu")?.let { m ->
+            MenuArea(f(m, "popisDo") ?: return@let null, f(m, "prekladPopisuDo") ?: return@let null, f(m, "pruhVpravo") ?: return@let null,
+                f(m, "patickaVlevo") ?: return@let null, f(m, "listaNahoreDo") ?: return@let null,
+                box(m, "znakMenu") ?: return@let null, box(m, "znakMise") ?: return@let null)
+        }
+        val money = sub(o, "penize")?.let { m -> MoneyArea(f(m, "vlevoOd") ?: return@let null, f(m, "doleDo") ?: return@let null) }
+        val phone = sub(o, "telefon")?.let { m ->
+            // bod (x, y), ne rozsah
+            val sms = (m["smsOd"] as? List<*>)?.takeIf { it.size == 2 }
+                ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return@let null } ?: return@let null
+            val disp = sub(m, "displej") ?: return@let null
+            val width = pair(disp, "sirka") ?: return@let null
+            val tall = pair(disp, "naVysku") ?: return@let null
+            val panel = sub(m, "panel") ?: return@let null
+            PhoneArea(box(m, "pas") ?: return@let null, box(m, "upozorneni") ?: return@let null, sms[0], sms[1],
+                f(disp, "vyskaOd") ?: return@let null, width.first, width.second, tall.first, tall.second,
+                f(panel, "vpravoKdyzStredDo") ?: return@let null, f(panel, "doleDo") ?: return@let null)
+        }
+        return GameAreas(subtitles, f(o, "ukolOd"), tip, corner, menu, money, phone)
     }
 
     /** Rozložení menu hry (od 1.00-rc21): jen známé hodnoty, zlomky obrazu na 4 místa. */
