@@ -10,7 +10,17 @@ final class AndroidTvTests: XCTestCase {
             XCTAssertEqual(Set(TextyAndroidTv.tabulky[kod].map { Array($0.keys) } ?? []), cs, kod)
             XCTAssertEqual(Set(TextyPrihlaseni.tabulky[kod].map { Array($0.keys) } ?? []),
                            Set(TextyPrihlaseni.tabulky["cs"]!.keys), kod)
+            XCTAssertEqual(Set(TextyNastaveniTv.tabulky[kod].map { Array($0.keys) } ?? []),
+                           Set(TextyNastaveniTv.tabulky["cs"]!.keys), kod)
         }
+    }
+
+    /// Nastavení TV z iPhonu: čtvereček z TV (adresa stránky) i odkaz z tlačítka na stránce míří na tutéž TV.
+    func testNastaveniTvCil() {
+        let m = NastaveniTvMost.shared
+        XCTAssertEqual(m.cil(odkaz: "http://192.168.1.20:8790/p/abcd2345"), "192.168.1.20|8790|abcd2345|")
+        XCTAssertEqual(m.cil(odkaz: "recaption://login?h=192.168.1.20&p=8790&k=abcd2345&l=cs"), "192.168.1.20|8790|abcd2345|")
+        XCTAssertNil(m.cil(odkaz: "http://8.8.8.8:8790/p/abcd2345"))
     }
 
     func testOdkazZTvJenDomaciSit() {

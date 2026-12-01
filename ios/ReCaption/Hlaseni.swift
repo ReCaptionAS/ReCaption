@@ -100,7 +100,7 @@ final class HlaseniModel: ObservableObject {
     /// Kategorie situace (titulky, ovládání, menu…), výchozí žádná, „Vše“ nahoře (jako Android).
     @Published var kategorie: Set<String> = []   // výchozí nic (neoznačené = „-“), „Vše“ označí / odznačí všechny
 
-    /// Skrytá hvězdička (27. 11. 2026, přání majitele): podržení „Poslat“ 3 s pošle hlášení rovnou jako důležité.
+    /// Skrytá hvězdička (27. 11. 2026, přání majitele): podržení „Poslat“ 2 s (jako Android) a Ano pošle hlášení jako důležité.
     /// Nikde se nenabízí; takové odeslání nebrzdí pojistka proti zahlcení.
     func poslat(appModel: Model, dulezite: Bool = false) {
         guard !posila else { return }
@@ -306,12 +306,16 @@ final class HlaseniModel: ObservableObject {
 
 /// Skupina v Nastavení: popis, Poslat, výsledek (kód s Kopírovat).
 struct HlaseniSekce: View {
+    /// Jak dlouho podržet Poslat pro dotaz „Odeslat jako důležité?“ – stejně jako Android (2 s).
+    static let drzeni: Double = 2
     @ObservedObject var appModel: Model
     /// Předvyplněný popis (Odpovědět na odpověď vývojáře: „Re: K7M2-QX9P“).
     var predvyplnit: String? = nil
     @StateObject private var model = HlaseniModel()
     @ObservedObject private var snimky = ZaznamSnimku.shared
     @State private var dotazDulezite = false
+    /// Tlačítko Poslat bylo podržené 2 s – puštění prstu pak neposílá.
+    @State private var podrzeno = false
 
     var body: some View {
         Section(Texty.t("hl_sekce")) {
@@ -333,22 +337,23 @@ struct HlaseniSekce: View {
             if model.posila {
                 HStack { ProgressView(); Text(Texty.t("hl_posila")) }
             } else {
-                // Vlastní pohled místo Button: ve Form si Button podržení „sní“ a LongPressGesture se nezachytil.
-                // Klepnutí = odeslat jako dřív, podržení 3 s = dotaz „Odeslat jako důležité?“ (skrytá hvězdička).
-                Text(Texty.t("hl_poslat"))
-                    .foregroundColor(.accentColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { model.poslat(appModel: appModel) }
-                    .onLongPressGesture(minimumDuration: 3) {
-                        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                        dotazDulezite = true
-                    }
-                    .accessibilityAddTraits(.isButton)
-                    .alert(Texty.t("hl_dulezite_dotaz"), isPresented: $dotazDulezite) {
-                        Button(Texty.t("hl_dulezite_odeslat")) { model.poslat(appModel: appModel, dulezite: true) }
-                        Button(Texty.t("ps5_zrusit"), role: .cancel) {}
-                    }
+                // Podržení 2 s (jako Android, ReportSender.IMPORTANT_HOLD_MS) = dotaz „Odeslat jako důležité?“ (skrytá hvězdička),
+                // klepnutí = odeslat jako dřív. Dřívější onTapGesture + onLongPressGesture(3 s) ve Form nefungovalo (řádek seznamu
+                // dotyk převzal a dlouhé podržení se zrušilo) – teď Button s vlastním stylem, který měří, jak dlouho je stisknutý.
+                Button {
+                    // po podržení už puštění prstu nic neposílá – rozhodne dotaz
+                    if podrzeno { podrzeno = false; return }
+                    model.poslat(appModel: appModel)
+                } label: {
+                    Text(Texty.t("hl_poslat"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PodrzeniStyl {
+                    podrzeno = true
+                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                    dotazDulezite = true
+                })
             }
             if let kod = model.kod {
                 Text(Texty.t("hl_kod", kod)).foregroundColor(.green)
@@ -358,6 +363,40 @@ struct HlaseniSekce: View {
             Text(Texty.t("hl_soukromi")).font(.footnote).foregroundColor(.secondary)
             Text(Texty.t("snd_reply")).font(.footnote).foregroundColor(.secondary)
         }
+        .alert(Texty.t("hl_dulezite_dotaz"), isPresented: $dotazDulezite) {
+            Button(Texty.t("hl_dulezite_odeslat")) { podrzeno = false; model.poslat(appModel: appModel, dulezite: true) }
+            Button(Texty.t("hl_dulezite_ne"), role: .cancel) { podrzeno = false }
+        }
         .onAppear { if let p = predvyplnit, model.popis.isEmpty, model.kod == nil { model.popis = p } }
+    }
+}
+
+/// Styl tlačítka, který po [HlaseniSekce.drzeni] stisku zavolá [podrzeno] (podržení Poslat = skrytá hvězdička).
+struct PodrzeniStyl: ButtonStyle {
+    let podrzeno: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        PodrzeniObsah(stisknuto: configuration.isPressed, podrzeno: podrzeno) { configuration.label }
+    }
+}
+
+private struct PodrzeniObsah<Obsah: View>: View {
+    let stisknuto: Bool
+    let podrzeno: () -> Void
+    @ViewBuilder let obsah: () -> Obsah
+    @State private var casovac: DispatchWorkItem?
+
+    var body: some View {
+        obsah()
+            .foregroundColor(.accentColor)
+            .opacity(stisknuto ? 0.5 : 1)
+            .onChange(of: stisknuto) { ted in
+                casovac?.cancel()
+                casovac = nil
+                guard ted else { return }
+                let w = DispatchWorkItem { podrzeno() }
+                casovac = w
+                DispatchQueue.main.asyncAfter(deadline: .now() + HlaseniSekce.drzeni, execute: w)
+            }
     }
 }

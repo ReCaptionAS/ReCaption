@@ -1670,6 +1670,7 @@ enum Texty {
         if let s = TextyAndroidTv.tabulky[jazyk]?[klic] ?? TextyAndroidTv.tabulky["en"]?[klic] { return s }
         if let s = TextyPrihlaseni.tabulky[jazyk]?[klic] ?? TextyPrihlaseni.tabulky["en"]?[klic] { return s }
         if let s = TextyDrobnosti.tabulky[jazyk]?[klic] ?? TextyDrobnosti.tabulky["en"]?[klic] { return s }
+        if let s = TextyNastaveniTv.tabulky[jazyk]?[klic] ?? TextyNastaveniTv.tabulky["en"]?[klic] { return s }
         return ReCaptionJadro.shared.text(lang: jazyk, key: klic)
     }
 
