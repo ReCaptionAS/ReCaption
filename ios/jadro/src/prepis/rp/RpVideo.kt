@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Jedna jednotka obrazu – pole z hlavičky paketu (díl 3) a rozšifrovaná data (díl 4, § 9). */

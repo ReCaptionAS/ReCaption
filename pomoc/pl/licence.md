@@ -12,8 +12,8 @@ własny tag `v<wersja>`. Pełny tekst licencji: [LICENSE](https://github.com/ReC
 
 ReCaption nie powstałby bez otwartych projektów innych autorów. Dziękujemy:
 
-- **[chiaki-ng](https://github.com/streetpea/chiaki-ng)** i **Chiaki** (Florian Märkl i współtwórcy, AGPL-3.0) –
-  połączenie z PlayStation.
+- **chiaki-ng** i **Chiaki** (Florian Märkl i współtwórcy, AGPL-3.0) –
+  połączenie z PlayStation w aplikacji na Androida.
 - **[xbox-xcloud-player](https://github.com/unknownskl/xbox-xcloud-player)** (unknownskl, MIT) i
   **[XStreaming](https://github.com/Geocld/XStreaming)** (Geocld, AGPL-3.0) – opis sposobu połączenia z Xboxem
   (kod ReCaption dla Xboxa jest własny).
@@ -22,7 +22,7 @@ ReCaption nie powstałby bez otwartych projektów innych autorów. Dziękujemy:
   **[ZXing](https://github.com/zxing/zxing)** (Apache-2.0), na iPhonie **[Citadel](https://github.com/orlandos-nl/Citadel)** (MIT)
   i **SwiftNIO** (Apache-2.0), **Google ML Kit** oraz czcionki **Noto** (SIL Open Font License).
 
-Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom.
+Niektóre części opierają się na pomysłach i rozwiązaniach innych projektów open source, m.in. Overlingo, GlossaSub, GamesSub Caption, Translumo. Dziękujemy ich autorom.
 
 Szczegółowa lista znajduje się w pliku [NOTICE](https://github.com/ReCaptionAS/ReCaption/blob/main/NOTICE).
 

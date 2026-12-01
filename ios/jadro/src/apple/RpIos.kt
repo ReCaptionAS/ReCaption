@@ -1,4 +1,4 @@
-// Vlastní spojení s PS5 pro iPhone (náhrada knihovny chiaki-ng): stroj relace a spárování z core/rp (RpMachine,
+// Vlastní spojení s PS5 pro iPhone: stroj relace a spárování z core/rp (RpMachine,
 // RpPairMachine, šifrování RpSoftCrypto) a tady jen převod bajtů na NSData pro Swift a náhoda od systému.
 // Síť dělá Swift (ios/ReCaption/RpSpojeni.swift) přes RpSitIos; všechno se volá z jedné fronty.
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)

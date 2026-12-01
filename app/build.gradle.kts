@@ -36,7 +36,7 @@ android {
         // s -PabiApk (vydání na GitHubu) určují procesory dělené APK níž – abiFilters by se s nimi tloukly
         if (!project.hasProperty("abiApk")) ndk { abiFilters += abis }
 
-        // spojení s PlayStationem: otevřená knihovna chiaki-ng (third_party/chiaki-ng)
+        // spojení s PlayStationem: knihovna původního spojení (third_party/)
         if (nativniZ == null) externalNativeBuild {
             cmake {
                 arguments += listOf(
@@ -153,17 +153,17 @@ if (proPlay) androidComponents {
 }
 
 // Naše úprava nativní části (bez zvuku a bez nativního dekodéru videa) se před sestavením
-// zkopíruje na místo původní android/app v knihovně chiaki-ng.
-val patchChiaki by tasks.registering(Copy::class) {
+// zkopíruje na místo původní android/app v knihovně původního spojení.
+val patchPuvodniSpojeni by tasks.registering(Copy::class) {
     from("src/main/cpp")
     into("../third_party/chiaki-ng/android/app")
 }
-tasks.named("preBuild") { dependsOn(patchChiaki) }
+tasks.named("preBuild") { dependsOn(patchPuvodniSpojeni) }
 
-// Oprava jednoho místa v chiaki-ng, kde send() může trefit mezitím zavřený socket (EBADF, tester
-// XB44-3PKC po hodině hraní) - cz.recaption.core.ChiakiPatch (testy ChiakiPatchTest). Submodul se
+// Oprava jednoho místa v původním spojení, kde send() může trefit mezitím zavřený socket (EBADF, tester
+// XB44-3PKC po hodině hraní) - záplata v core/ (testy v datech). Submodul se
 // needituje přímo, záplata se zapojí vždy znovu při sestavení; na jiný tvar zdroje (nová verze
-// chiaki-ng) sestavení skončí chybou, ne potichu beze změny.
+// knihovny) sestavení skončí chybou, ne potichu beze změny.
 val patchTakion by tasks.registering {
     doLast {
         val file = rootProject.file("third_party/chiaki-ng/lib/src/takion.c")

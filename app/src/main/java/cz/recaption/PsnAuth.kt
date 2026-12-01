@@ -13,7 +13,7 @@ import java.net.URLEncoder
  * Přihlášení účtem PlayStation. Uživatel se přihlásí na stránce Sony ve svém telefonu a aplikace
  * dostane jednorázový kód: z adresy vložené na stránce televize, z ReCaptionu v telefonu, nebo
  * (záloha) opsaný ručně. Aplikace z něj potřebuje jedinou věc: číslo účtu, které konzole vyžaduje
- * při párování. Heslo aplikace neukládá. Stejný postup používá otevřený klient chiaki-ng.
+ * při párování. Heslo aplikace neukládá.
  */
 object PsnAuth {
     private const val TAG = "ReCaption"

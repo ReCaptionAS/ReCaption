@@ -74,5 +74,5 @@ jobs:
           fi
           VARIANTY=$(ls ReCaption-telefon*.apk ReCaption-box*.apk 2>/dev/null | tr '\n' ' ' || true)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest ReCaption.apk ReCaption-arm64.apk ReCaption-arm32.apk $VARIANTY version.txt ReCaption-Samsung.wgt ReCaption-LG.ipk tv-verze.txt --target "$CILOVY_COMMIT" --title "ReCaption – nejnovější APK" --notes "Verze $VERZE, ručně vydaná do latest (workflow Vydat ReCaption) z vydání v$VERZE. Spojení s PlayStationem používá otevřenou knihovnu chiaki-ng (AGPL-3.0); zdrojový kód je v tomto repozitáři."
+          gh release create latest ReCaption.apk ReCaption-arm64.apk ReCaption-arm32.apk $VARIANTY version.txt ReCaption-Samsung.wgt ReCaption-LG.ipk tv-verze.txt --target "$CILOVY_COMMIT" --title "ReCaption – nejnovější APK" --notes "Verze $VERZE, ručně vydaná do latest (workflow Vydat ReCaption) z vydání v$VERZE. Zdrojový kód je v tomto repozitáři (AGPL-3.0)."
           echo "::notice::ReCaption $VERZE vydán do latest."

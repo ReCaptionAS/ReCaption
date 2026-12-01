@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Výsledek měření linky (díl 6, § 8); FALLBACK = pevné hodnoty dílu 2. */

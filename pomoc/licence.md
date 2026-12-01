@@ -9,8 +9,8 @@ svou značku `v<verze>`. Celé znění licence: [LICENSE](https://github.com/ReC
 
 ReCaption by nevznikl bez otevřených projektů jiných autorů. Děkujeme:
 
-- **[chiaki-ng](https://github.com/streetpea/chiaki-ng)** a **Chiaki** (Florian Märkl a přispěvatelé, AGPL-3.0) –
-  spojení s PlayStationem.
+- **chiaki-ng** a **Chiaki** (Florian Märkl a přispěvatelé, AGPL-3.0) –
+  spojení s PlayStationem v aplikaci pro Android.
 - **[xbox-xcloud-player](https://github.com/unknownskl/xbox-xcloud-player)** (unknownskl, MIT) a
   **[XStreaming](https://github.com/Geocld/XStreaming)** (Geocld, AGPL-3.0) – popis postupu spojení s Xboxem
   (kód ReCaptionu pro Xbox je vlastní).
@@ -19,7 +19,7 @@ ReCaption by nevznikl bez otevřených projektů jiných autorů. Děkujeme:
   **[ZXing](https://github.com/zxing/zxing)** (Apache-2.0), v iPhonu **[Citadel](https://github.com/orlandos-nl/Citadel)** (MIT)
   a **SwiftNIO** (Apache-2.0), **Google ML Kit** a písma **Noto** (SIL Open Font License).
 
-Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné PlayCaption, Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
+Některé části vycházejí z nápadů a postupů jiných open-source projektů, mimo jiné Overlingo, GlossaSub, GamesSub Caption, Translumo. Děkujeme jejich autorům.
 
 Podrobný seznam je v souboru [NOTICE](https://github.com/ReCaptionAS/ReCaption/blob/main/NOTICE).
 

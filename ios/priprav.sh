@@ -1,6 +1,6 @@
 #!/bin/bash
 # Příprava pro Xcode na Macu (GitHub i ručně): společná logika z Androidu (ios/jadro → Jadro.xcframework, od 29. 11. 2026
-# i vlastní spojení s PS5 – knihovna chiaki-ng se už nepřekládá) a projekt pro Xcode (XcodeGen).
+# i vlastní spojení s PS5 – knihovna původního spojení se už nepřekládá) a projekt pro Xcode (XcodeGen).
 # Potřebuje Xcode, Javu 17 (Kotlin) a brew (xcodegen se doinstaluje).
 set -euo pipefail
 cd "$(dirname "$0")/.."

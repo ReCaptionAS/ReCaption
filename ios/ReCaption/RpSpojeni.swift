@@ -1,4 +1,4 @@
-// Vlastní spojení s PS5 bez knihovny chiaki-ng (od 29. 11. 2026, jako Android v pokusné verzi): protokol dělá
+// Vlastní spojení s PS5 (od 29. 11. 2026, jako Android v pokusné verzi): protokol dělá
 // společné jádro (core/rp: RpMachine, RpPairMachine – v Jadru RpRelaceIos, RpParovaniIos), tady je jen síť:
 // TCP přes Network.framework, UDP přes soket BSD (odeslání hned s výsledkem, velký příjmový buffer) a časovač.
 // Všechno – síť, časovač i volání jádra – běží na jedné sériové frontě [fronta].

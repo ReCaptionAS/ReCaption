@@ -1,16 +1,16 @@
 # ReCaption pro Mac jako aplikace ke stažení (ReCaption-Mac.dmg): otevřít, přetáhnout ReCaption do Aplikací a spustit.
 # Nic dalšího se neinstaluje – Java, Python s knihovnami pro čtení a překlad i vestavěné spojení s PS5 (librecaption_rp.dylib:
-# chiaki-ng, FFmpeg, Opus, SDL2 – obraz, zvuk, ovladač) jsou uvnitř ReCaption.app; po prvním spuštění se jen stáhne překladový
-# model (Domů → Připravit). Program chiaki-ng (Domů → Stáhnout) je potřeba jen bez vestavěného spojení.
+# původní spojení, FFmpeg, Opus, SDL2 – obraz, zvuk, ovladač) jsou uvnitř ReCaption.app; po prvním spuštění se jen stáhne překladový
+# model (Domů → Připravit). Program pro Remote Play (Domů → Stáhnout) je potřeba jen bez vestavěného spojení.
 # Balíček je pro Macy s Apple Silicon (M1 a novější), sestavuje se na Macu s Apple Silicon (macos-26).
 # Na čem se sestavuje, nemění, pro které Macy balíček je (dál macOS 12 a novější). 23. 11. 2026 úlohy na macos-15
 # (i macos-latest) 15 min čekaly ve frontě a GitHub je zrušil, macos-14 už nepodporuje – proto macos-26 jako ios.yml.
 #
 # Každý push, který mění pc/ nebo core (pc se z core překládá), složí aplikaci a vyzkouší ji na skutečném Macu:
-#   - části pro Mac (`--zkouska-mac`): okna od systému, nastavení chiaki-ng v předvolbách macOS, Klíčenka, okno pruhu,
+#   - části pro Mac (`--zkouska-mac`): okna od systému, nastavení programu pro Remote Play v předvolbách macOS, Klíčenka, okno pruhu,
 #     vestavěné spojení (knihovna se načte, dekodér H.264/H.265, ovladače SDL2, okno hry se snímkem ze sdílené paměti),
 #   - přibalený Python přečte a přeloží ukázkový titulek (pc/zkouska_balicku.py) a přečte ho i ze snímku okna,
-#   - chiaki-ng se stáhne stejně jako tlačítkem Stáhnout a vypíše konzoli, kterou ReCaption „spárovalo“,
+#   - program pro Remote Play se stáhne stejně jako tlačítkem Stáhnout a vypíše konzoli, kterou ReCaption „spárovalo“,
 #   - okno aplikace se otevře a uloží snímky stránek (artefakt „snimky-mac“).
 # Hotový balíček se pak zkouší ještě na novějších verzích macOS (úloha „zkouska“).
 # Z větve jde balíček do zkušebního vydání „mac-zkusebni“, z main do vydání „mac“
@@ -75,9 +75,9 @@ jobs:
           path: pc/chiaki/build/ffmpeg
           key: rp-ffmpeg-${{ runner.os }}-arm64-${{ hashFiles('pc/chiaki/sestav.sh') }}
 
-      # vestavěné spojení s PS5 (pc/chiaki – jako v pc.yml pro Windows: spojení, obraz, zvuk AudioQueue, ovladač SDL2)
+      # vestavěné spojení s PS5 (jako v pc.yml pro Windows: spojení, obraz, zvuk AudioQueue, ovladač SDL2)
       # jako librecaption_rp.dylib vedle jarů; když se nepovede, balíček vznikne i tak (aplikace pak hlásí „knihovna chybí“
-      # a zůstane cesta přes chiaki-ng).
+      # a zůstane cesta přes stažený program).
       - name: Spojení s PS5 – knihovna
         id: rpknihovna
         continue-on-error: true
@@ -141,21 +141,21 @@ jobs:
           codesign --verify --verbose=2 out/ReCaption.app
           /usr/libexec/PlistBuddy -c "Print" "$PLIST"
 
-      - name: Zkouška – části pro Mac (okna, nastavení chiaki-ng, Klíčenka, pruh)
+      - name: Zkouška – části pro Mac (okna, nastavení programu pro Remote Play, Klíčenka, pruh)
         run: |
-          # --nechat: zkušební profil chiaki-ng zůstane pro další krok (víc slov příkazu dělí čárka)
+          # --nechat: zkušební profil programu pro Remote Play zůstane pro další krok (víc slov příkazu dělí čárka)
           JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--zkouska-mac,--nechat -Drecaption.snimek=$PWD/snimky" out/ReCaption.app/Contents/MacOS/ReCaption
 
-      - name: Zkouška – chiaki-ng se stáhne a vidí konzoli spárovanou ReCaptionem
+      - name: Zkouška – program pro Remote Play se stáhne a vidí konzoli spárovanou ReCaptionem
         continue-on-error: true
         run: |
           JAVA_TOOL_OPTIONS="-Drecaption.prikaz=--stahni-chiaki" out/ReCaption.app/Contents/MacOS/ReCaption
-          CHIAKI="$HOME/Library/Application Support/ReCaptionTools/chiaki-ng/chiaki-ng.app/Contents/MacOS/chiaki"
-          "$CHIAKI" --profile recaption-zkouska list | tee chiaki-list.txt
-          grep -q "Host: PS5-Zkouska" chiaki-list.txt
-          grep -q "Host: PS5-Druha" chiaki-list.txt
+          PROGRAM="$HOME/Library/Application Support/ReCaptionTools/chiaki-ng/chiaki-ng.app/Contents/MacOS/chiaki"
+          "$PROGRAM" --profile recaption-zkouska list | tee remoteplay-seznam.txt
+          grep -q "Host: PS5-Zkouska" remoteplay-seznam.txt
+          grep -q "Host: PS5-Druha" remoteplay-seznam.txt
 
-      - name: Úklid zkušebního profilu chiaki-ng
+      - name: Úklid zkušebního profilu programu pro Remote Play
         if: always()
         run: defaults delete com.chiaki.Chiaki-recaption-zkouska || true
 
@@ -243,7 +243,7 @@ jobs:
           gh release delete "$ZNACKA" --yes --cleanup-tag || true
           gh release create "$ZNACKA" ReCaption-Mac.dmg pc-verze.txt --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "$NAZEV" \
-            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program chiaki-ng, který si ReCaption stáhne samo. Obojí vychází z chiaki-ng (AGPL-3.0); zdrojový kód je v tomto repozitáři."
+            --notes "ReCaption pro Mac s Apple Silicon (M1 a novější, macOS 12 a novější), zkušební. Otevřít ReCaption-Mac.dmg a přetáhnout ReCaption do Aplikací. Aplikace není podepsaná u Applu – první otevření povolit v Nastavení systému → Soukromí a zabezpečení → Přesto otevřít. Návod: https://recaption.pages.dev/mac.html. Spojení s PlayStationem: vestavěné (⚙ → Spojení s PS5 → Vestavěné, zkušební – obraz, zvuk a ovladač přímo v ReCaptionu), nebo program pro Remote Play, který si ReCaption stáhne samo. Zdrojový kód je v tomto repozitáři."
 
   # Hotový balíček na novějších verzích macOS: otevře se, části pro Mac fungují, okno jde vyfotit a přečíst.
   zkouska:

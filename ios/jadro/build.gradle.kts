@@ -59,9 +59,9 @@ kotlin {
                 // šifrování (javax.crypto) a čtení ze soketu při nahrávání do TV LG – jen Android
                 "LgWire.kt",
                 "SealedData.kt",
-                // doslovné řádky zdroje chiaki-ng (záplata pro Android) – iPhone je bez chiaki-ng (29. 11. 2026)
+                // doslovné řádky zdroje původního spojení (záplata pro Android) – iPhone ho nemá (29. 11. 2026)
                 "ChiakiPatch.kt",
-                // stopa pádu v nativní knihovně chiaki-ng (ByteBuffer s absolutními pozicemi) – jen Android, iPhone chiaki-ng nemá
+                // stopa pádu v nativní knihovně původního spojení (ByteBuffer s absolutními pozicemi) – jen Android
                 "NativeTrace.kt",
             )
         }
@@ -122,7 +122,7 @@ kotlin {
                 // Zkouška zařízení čte vzorek videa ze souboru (java.io.File); seznamy telefonu ve hře volají TvSender (1.4.4)
                 "DeviceCheckTest.kt",
                 "PhoneSeznamyTest.kt",
-                "NativeTraceTest.kt",    // NativeTrace.kt je pro iPhone vyřazený (stopa pádu chiaki-ng, jen Android)
+                "NativeTraceTest.kt",    // NativeTrace.kt je pro iPhone vyřazený (stopa pádu v nativní knihovně, jen Android)
                 // TvHint.kt (UDP ohlášení do TV LG, java.net) je pro iPhone vyřazený – i jeho test
                 "TvHintTest.kt",
                 // TvSchop.kt (zkouška schopností TV, java.io.File) je pro iPhone vyřazený – i jeho test

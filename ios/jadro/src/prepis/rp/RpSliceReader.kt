@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Čtení SPS a prvního řezu podle norem H.264 / H.265 (díl 4, § 6.5, § 7) – jen to, co potřebuje kontrola referencí. */

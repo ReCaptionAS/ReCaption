@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Důvod ukončení relace. Čísla = dnešní čísla důvodů (Ps5.kt porovnává 4 a 11); názvy jsou naše (díl 5, § 9). */

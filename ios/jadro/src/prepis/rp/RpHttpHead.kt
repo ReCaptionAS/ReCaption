@@ -1,4 +1,4 @@
-// Vlastní kód ReCaptionu. Postup protokolu odpovídá otevřenému projektu chiaki-ng.
+// Vlastní kód ReCaptionu.
 package cz.recaption.core.rp
 
 /** Rozebraná hlavička odpovědi HTTP (díl 2, § 2.3; stejně i odpověď registrace, díl 1 § 3.5). */
