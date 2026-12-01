@@ -6,12 +6,12 @@ přes Remote Play 🔵 účtem pro ReCaption, čte obraz, překládá a hotové 
 
 Potřeba: **Windows 10 nebo 11 (64 bit)** ve stejné domácí síti jako PS5 a TV, asi 1,5 GB místa.
 Mac (Apple Silicon): **[ReCaption pro Mac](mac.md)** – stejná aplikace, vlastní kroky pro stažení a povolení.
+Krok za krokem: **[průvodce nastavením – Windows](pruvodce.html#tv=lg&na=pc&ko=ps5&os=win)**.
 
 <a id="stazeni"></a>
 ## 1. Stáhnout a spustit
 
-1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/d/pc/ReCaption-PC.zip)**
-   (asi 250 MB).
+1. **[Stáhnout ReCaption-PC.zip](https://recaption.pages.dev/stahnout/pc)** (asi 250 MB).
 2. ZIP rozbalit (pravé tlačítko → **Extrahovat vše**) třeba do Dokumentů a ve složce spustit **ReCaption.exe**.
    Nic se neinstaluje; smazáním složky ReCaption zmizí. Nová verze: Domů ukáže „ReCaption · nová …“ s tlačítkem **Stáhnout** – rozbalit znovu, nastavení zůstává.
 3. Aplikace není podepsaná, Windows proto může ukázat „Systém Windows ochránil váš počítač“ –
@@ -22,15 +22,15 @@ Mac (Apple Silicon): **[ReCaption pro Mac](mac.md)** – stejná aplikace, vlast
 
 - **Brána firewall** – na dotaz Windows **Povolit přístup** (PS5 a TV se hledají v domácí síti, TV a telefon
   se k počítači připojují).
-- Obraz okna hry Windows vydá bez dalšího povolení.
+- Nic dalšího není potřeba – ReCaption se k PS5 připojuje sám.
 
 <a id="priprava"></a>
 ## 3. Příprava (jen poprvé)
 
-Na stránce **Domů**:
+Při prvním spuštění vede průvodce v aplikaci (Jazyk → Použití → Příprava → …). Na stránce **Domů** pak:
 
 - **Překlad · chybí → Připravit** – stáhne překladový model pro zvolený jazyk (asi minuta).
-- **chiaki-ng · chybí → Stáhnout** – program pro Remote Play, přes který se počítač k PS5 připojí (asi 120 MB).
+  Spojení s PS5 je v aplikaci, nic dalšího se nestahuje.
 
 <a id="ctecka"></a>
 ## 4. Čtečka pro TV
@@ -40,29 +40,30 @@ Na stránce **Domů**:
    přihlásit se telefonem (i iPhonem) přes čtvereček, pak na PS5 pod 🔵 uživatelem **Nastavení → Systém →
    Remote Play → Spárovat zařízení** (ve starším systému Propojit zařízení) a osmimístné číslo opsat do ReCaptionu.
    Potom na PS5 zpět na 🟢 herní účet.
-3. ReCaption do TV: s telefonem s Androidem podle [LG](lg.md) / [Samsung](samsung.md); jen z počítače
-   [LG přes webOS Dev Manager](lg.md#pocitac) / [Samsung přes Apps2Samsung pro počítač](samsung.md#pocitac).
+3. ReCaption do TV:
+   - **LG přímo z počítače:** ⚙ → Televize LG → **Nahrát ReCaption do TV LG** (nebo tlačítko na Domů). Okno provede
+     vývojářským režimem a Key Serverem v TV, adresu TV najde samo, stačí opsat **Passphrase** z aplikace Developer Mode
+     → **Nahrát do TV**. Volba **Prodlužovat vývojářský režim** ho pak jednou denně prodlouží (počítač musí aspoň občas běžet).
+     Náhradní cesta: [webOS Dev Manager](lg.md#pocitac).
+   - **Samsung:** [Apps2Samsung pro počítač](samsung.md#pocitac) (v **Host PC IP** v TV adresa počítače: Nastavení → Síť
+     a internet → Vlastnosti → **Adresa IPv4**), nebo z telefonu s Androidem podle [Samsung](samsung.md).
 4. V TV spustit **ReCaption** a vybrat HDMI s PS5 – TV najde počítač v síti sama.
-5. **Spustit.** Pak PS5 zapnout ovladačem – počítač se připojí sám, PS5 sám nebudí. Okno chiaki-ng může zůstat
-   za jinými okny, jen ho **neminimalizovat** (minimalizované okno ReCaption na Domů ohlásí s tlačítkem Obnovit okno).
-   Zvuk z počítače je vypnutý.
+5. **Spustit.** Pak PS5 zapnout ovladačem – počítač se připojí sám, PS5 sám nebudí (jde zapnout
+   ⚙ → **Probouzet PlayStation**). Obraz z PS5 se na počítači neukazuje, jen se z něj čtou titulky.
+   Když PS5 chce kód účtu (4 číslice), zeptá se okno ReCaptionu.
 6. Počítač nesmí usnout: na napájení a v ReCaptionu **⚙ → Použití → Nezhasínat PC při překladu · Ano** (dokud běží překlad,
    PC neusne a displej nezhasne; po Zastavit platí zase nastavení Windows).
-
-**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** – ReCaption se k PS5 připojí sám jako telefon,
-obraz se na PC neukazuje, jen se z něj čtou titulky. Když PS5 chce kód účtu (4 číslice), zeptá se okno ReCaptionu.
 
 Na Domů: **❚❚ Pozastavit** (překlad stojí, spojení s PS5 a TV zůstává) a **≡ Titulky ke čtení** (všechny repliky v pořadí).
 
 <a id="hrani"></a>
 ## 5. Hraní přímo na počítači
 
-**⚙ → Použití → Hraji na PC** a tlačítko **Hrát**: hra běží v okně chiaki-ng na počítači 🟢 herním účtem
-a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na PC, TV, nebo obojí).
-
-**Bez chiaki-ng (zkušební):** ⚙ → Použití → **Spojení s PS5 · Vestavěné** → Hrát. Hra běží v okně ReCaptionu se zvukem
-(⚙ → Hlasitost hry). Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace), nebo klávesnice: WASD levá páčka, šipky
-směrový kříž, IJKL pravá páčka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. F11 nebo dvojklik = celá obrazovka.
+**⚙ → Použití → Hraji na PC** a tlačítko **Hrát**: hra běží v okně ReCaptionu na počítači 🟢 herním účtem, se zvukem
+(⚙ → Hlasitost hry), a překlad se ukáže v pruhu přes okno hry (⚙ → Výstup: pruh na PC, TV, nebo obojí).
+Ovladač Xbox, DualSense nebo DualShock 4 (i vibrace; ⚙ → Vibrace ovladače), nebo klávesnice: WASD levá páčka, šipky
+směrový kříž, IJKL pravá páčka, Enter ×, Backspace ○, Q □, E △, Tab touchpad, P tlačítko PS. **F11** nebo dvojklik = celá obrazovka.
+Herní handheld s Windows (Legion Go, ROG Ally…) ReCaption pozná sám (⚙ → Herní handheld).
 
 Co dalšího umí okno (stejně jako aplikace v telefonu): Nápověda, Titulky → Hra (menu, tipy, telefon ve hře, menu vpravo dole,
 pokyny u předmětů), vlastní slovník, ⚙ → O aplikaci → Jazyk aplikace.

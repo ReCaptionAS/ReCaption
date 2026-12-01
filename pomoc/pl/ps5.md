@@ -24,7 +24,7 @@ ani do ReCaption hasła nie wpisuje się nigdy. ReCaption zapamiętuje tylko num
 | **Telefon z Androidem** (pomocnik albo czytnik dla TV LG / Samsung) | 🔵 | bezpośrednio w ReCaption w telefonie, na stronie Sony; pomocnik zawsze zaczyna od zera, e-mail i hasło wpisuje się za każdym razem |
 | **iPhone** (strona z TV; próbna aplikacja na iPhone’a loguje się tak samo) | 🔵 | w Safari na stronie Sony, potem skopiować adres pustej strony „redirect” i wkleić go na stronie ReCaption |
 | **PC – Czytnik dla TV** (gra idzie z PS5 do TV) | 🔵 | w telefonie przez kod QR z okna PC albo w przeglądarce PC |
-| **PC – Gram na PC** (gra działa w oknie chiaki-ng) | 🟢 | w telefonie przez kod QR z okna PC albo w przeglądarce PC; drugie konto nie jest tu potrzebne |
+| **PC – Gram na PC** (gra działa w oknie ReCaption) | 🟢 | w telefonie przez kod QR z okna PC albo w przeglądarce PC; drugie konto nie jest tu potrzebne |
 | **PS5** (raz, przy dodaniu użytkownika 🔵 – punkt 2) | 🔵 | bezpośrednio na PS5 kontrolerem albo telefonem przez kod QR, który PS5 sama zaproponuje |
 
 <a id="prohlizec"></a>
