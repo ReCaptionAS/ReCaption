@@ -75,13 +75,13 @@ final class XboxModel: ObservableObject {
         let jina = k.id != XboxUcet.idKonzole
         XboxUcet.vybratKonzoli(id: k.id, jmeno: k.jmeno)
         // běží spojení s jiným Xboxem → ukončit, příští ▶ vezme nový
-        if jina, Konzole.jeXbox, Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit() }
+        if jina, Konzole.jeXbox, Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit(kdo: "přepnutí konzole") }
         zprava = nil
         zmeneno()
     }
 
     func odhlasit() {
-        if Konzole.jeXbox, Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit() }
+        if Konzole.jeXbox, Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit(kdo: "přepnutí konzole") }
         Task { @MainActor in
             await XboxUcet.shared.odhlasit()
             konzole = nil; zprava = nil
@@ -99,7 +99,7 @@ struct KonzoleVolba: View {
             Picker(Texty.t("c_console"), selection: Binding(get: { konzole }, set: { nova in
                 guard nova != konzole else { return }
                 // běžící spojení patří k předchozí konzoli
-                if Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit() }
+                if Ps5Model.shared.spojeniStav != nil { Ps5Model.shared.odpojit(kdo: "přepnutí konzole") }
                 konzole = nova
                 Ps5Model.shared.objectWillChange.send()
             })) {

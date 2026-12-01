@@ -4,7 +4,8 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins { kotlin("multiplatform") version "2.0.21" }
 
-val jadro = rootDir.resolve("../../app/src/main/java/cz/recaption/core")
+val jadro = rootDir.resolve("../../app/src/main/java/cz/recaption/core").normalize()
+val prepis = rootDir.resolve("src/prepis")
 // Testy logiky z Androidu jsou od 26. 11. 2026 v soukromém repu ReCaption-data (testy/src/test/kotlin/cz/recaption/core):
 // cesta v proměnné RECAPTION_TESTY (ios.yml ji nastaví po stažení), jinak ReCaption-data vedle tohoto repa. Bez nich
 // běží jen testy v src/testy.
@@ -14,6 +15,8 @@ val testy: File? = (System.getenv("RECAPTION_TESTY")?.let { file(it) }
 kotlin {
     // Linux jen pro překlad a testy bez Macu (cloudové sezení); pro iPhone framework Jadro (statický) do Xcode
     linuxX64()
+    // jen místně na PC s Windows (-Pwindows): testy jádra pro iPhone se dají pustit bez Macu (mingwX64Test)
+    if (providers.gradleProperty("windows").isPresent) mingwX64()
     macosArm64() // testy z Androidu na Macu (GitHub)
     val xcf = XCFramework("Jadro")
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
@@ -27,6 +30,12 @@ kotlin {
         all { languageSettings.optIn("kotlin.ExperimentalStdlibApi"); languageSettings.optIn("kotlin.io.encoding.ExperimentalEncodingApi"); languageSettings.optIn("kotlin.experimental.ExperimentalNativeApi") }
         val commonMain by getting {
             kotlin.srcDir(jadro)
+            // Kopie souborů core jen pro iPhone (od 1. 12. 2026): přepis LG/Xbox/čtení a vlastní spojení s PS5 (core/rp) z pokusné
+            // větve iPhonu, který Android zatím nemá (Sláva vrátil 29. 11. revertem, dokud se neověří na zařízeních). Soubor
+            // v src/prepis nahradí stejnojmenný soubor z core jen tady; app/ se tím nemění. Až přepis přijde do core,
+            // kopii smazat.
+            kotlin.srcDir(prepis)
+            kotlin.exclude { el -> el.file.startsWith(jadro) && prepis.resolve(el.relativePath.pathString).isFile }
             kotlin.srcDir("src/nahrady")
             kotlin.srcDir("src/most")
             // síť, soubory a balíčky pro TV – iPhone je má po svém (Swift)
@@ -49,8 +58,15 @@ kotlin {
                 // šifrování (javax.crypto) a čtení ze soketu při nahrávání do TV LG – jen Android
                 "LgWire.kt",
                 "SealedData.kt",
+                // doslovné řádky zdroje chiaki-ng (záplata pro Android) – iPhone je bez chiaki-ng (29. 11. 2026)
+                "ChiakiPatch.kt",
+                // stopa pádu v nativní knihovně chiaki-ng (ByteBuffer s absolutními pozicemi) – jen Android, iPhone chiaki-ng nemá
+                "NativeTrace.kt",
             )
         }
+        // jen pro iPhone / Mac: převod bajtů na NSData a náhoda od systému pro vlastní spojení s PS5 (src/apple/RpIos.kt)
+        // (appleMain šablona hierarchie vytvoří až po tomto bloku – proto rovnou do každého cíle pro Apple)
+        for (cil in listOf("iosArm64Main", "iosSimulatorArm64Main", "macosArm64Main")) getByName(cil).kotlin.srcDir("src/apple")
         val commonTest by getting {
             if (testy != null) kotlin.srcDir(testy)
             kotlin.srcDir("src/testy")
@@ -105,6 +121,11 @@ kotlin {
                 // Zkouška zařízení čte vzorek videa ze souboru (java.io.File); seznamy telefonu ve hře volají TvSender (1.4.4)
                 "DeviceCheckTest.kt",
                 "PhoneSeznamyTest.kt",
+                "NativeTraceTest.kt",    // NativeTrace.kt je pro iPhone vyřazený (stopa pádu chiaki-ng, jen Android)
+                // TvHint.kt (UDP ohlášení do TV LG, java.net) je pro iPhone vyřazený – i jeho test
+                "TvHintTest.kt",
+                // TvUpdate.kt (balíčky pro TV ke stažení) je pro iPhone vyřazený – test kanálů ho volá
+                "UpdateChannelsTest.kt",
             )
             dependencies { implementation(kotlin("test")) }
         }

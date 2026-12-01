@@ -1,4 +1,4 @@
-// Dekodér H.264 (díl 2, dokončení „dekódování videa“): snímky z plchiaki.c chodí v Annex B (start kódy
+// Dekodér H.264 (díl 2, dokončení „dekódování videa“): snímky z vlastního spojení (RpSpojeni.swift) chodí v Annex B (start kódy
 // 00 00 00 01), VideoToolbox chce AVCC (délka místo start kódu) a SPS/PPS zvlášť jako „format description“.
 // Zatím bez zvuku a bez čtení titulků – to je díl 3, až tohle ověří uživatel na skutečné PS5.
 
@@ -57,6 +57,15 @@ final class H264Decoder {
     /// Čeká se na klíčový snímek – Ps5Connection ho od PS5 vyžádá (nejvýš 1× za 1 s, jako Ps5Link.requestKey).
     var potrebujeKlic: Bool { cekaNaKlicOd != nil }
     func klicVyzadan() { zapocti { $0.klicu += 1 } }
+
+    /// Návrat aplikace z pozadí (snímky mezi tím nešly do dekodéru, iOS mohl relaci zneplatnit): nová relace a čekat
+    /// na klíčový snímek – Ps5Connection ho hned vyžádá. Jen vlákno knihovny (jako zpracuj).
+    func poPozadi() {
+        posledniObnova = Date()
+        pripravSession()
+        cekaNaKlicOd = Date()
+        zapocti { $0.obnov += 1; $0.neplatna = false; $0.chybPoSobe = 0 }
+    }
     /// Po tolika chybách dekódování po sobě (asi 1 s obrazu při 30 snímcích/s) se dekodér vymění.
     private static let chybNaVymenu = 30
 

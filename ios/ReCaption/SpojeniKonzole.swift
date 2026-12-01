@@ -13,6 +13,7 @@ protocol SpojeniKonzole: AnyObject {
     var onMenu: ((Int, MenuHry) -> Void)? { get set }
     var onTelefon: ((Int, TelefonHry) -> Void)? { get set }
     var onUpozorneni: ((Int, UpozorneniHry) -> Void)? { get set }
+    var onRoh: ((Int, RohHry) -> Void)? { get set }
     var snimku: Int { get }
     var dekodovanychSnimku: Int { get }
     var poslednaVelikost: CGSize { get }

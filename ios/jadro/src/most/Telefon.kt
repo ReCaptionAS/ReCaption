@@ -24,6 +24,8 @@ import cz.recaption.core.Notice
 import cz.recaption.core.PhoneScreen
 import cz.recaption.core.PhoneTracker
 import cz.recaption.core.PhoneZone
+import cz.recaption.core.PhoneGate
+import cz.recaption.core.PhoneOpen
 import cz.recaption.core.TvSender
 
 /** Řádek z výřezu kolem telefonu: text, rámeček v pixelech celého snímku, sklon (o kolik bodů klesne na bod šířky) a body jasu. */
@@ -81,8 +83,55 @@ class TelefonHry(val hraId: String) {
     var ukazany: Boolean = false
         private set
 
-    /** Kde číst: výřez kolem telefonu (zlomky obrazu vlevo, nahoře, vpravo, dole), jinak široká oblast. */
-    fun oblast(nyni: Long): List<Float> = zona.next(nyni).toList()
+    /** Kde číst: výřez kolem telefonu (zlomky obrazu vlevo, nahoře, vpravo, dole), jinak široká oblast; s otevřenou branou kolem displeje. */
+    fun oblast(nyni: Long): List<Float> = zona.next(nyni, brana.box?.let { PhoneGate.zone(it) }).toList()
+
+    // ---- brána „telefon je otevřený“ (core/PhoneGate jako startPhone na Androidu od 1.00-rc21): bez otevřeného telefonu
+    // se nečte vůbec – při jízdě se jinak jako telefon četly nápisy nad silnicí (dávka CW8G-3SHU) ----
+    private val brana = PhoneOpen()
+
+    /** Telefon je podle brány otevřený (čte se). */
+    val otevreny: Boolean get() = brana.open
+
+    /** Obdélník ikony tlačítka vpravo dole (zlomky) a velikost mřížky n×n: [vlevo, nahoře, vpravo, dole, n] pro snímek [sirka]×[vyska]. */
+    fun branaIkona(sirka: Int, vyska: Int): List<Float> {
+        val (b, n) = PhoneGate.iconBox(sirka, vyska)
+        return b.toList() + n.toFloat()
+    }
+
+    /** Široký pás pro tvar displeje (zlomky) a mřížka: [vlevo, nahoře, vpravo, dole, sloupců, řádků]. */
+    fun branaDisplej(): List<Float> = PhoneZone.WIDE.toList() + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+
+    /** Je vpravo dole ikona tlačítka v kroužku (ovládání telefonu)? [mrizka] = jas n×n z [branaIkona] (PhoneGate.sample). */
+    fun ikona(mrizka: IntArray, n: Int): Boolean = PhoneGate.icon(mrizka, n)
+
+    /**
+     * Nová kontrola brány: [ikona] z [ikona], [displej] = mřížka z [branaDisplej] (prázdná = neměřeno – bez ikony se neměří),
+     * [roh] = menu vpravo dole, je-li zapnuté (ovládání telefonu otevře bránu i bez tvaru displeje; držený předmět
+     * „PUT DOWN“ ji zavře). Vrací true, když se stav změnil – popis pro záznam [branaPopis].
+     */
+    fun branaKontrola(ikona: Boolean, displej: IntArray, sirka: Int, vyska: Int, roh: RohHry?): Boolean {
+        val drzi = roh?.drziPredmet == true
+        val ic = ikona && !drzi
+        val quad = if (!ic || displej.isEmpty()) null else PhoneGate.quad(displej, sirka, vyska, profil.phoneSpots.map { it.box })
+        val ovladani = ic && quad == null && roh?.ovladaniTelefonu == true
+        val spots = profil.phoneSpots
+        val zaloha = if (spots.isEmpty()) null else floatArrayOf(spots.minOf { it.box[0] }, spots.minOf { it.box[1] }, spots.maxOf { it.box[2] }, spots.maxOf { it.box[3] })
+        val zmena = brana.update(ic, quad, ovladani, zaloha)
+        if (zmena) branaPopis = if (brana.open) "otevreny" + (if (quad == null) "|ovladani-telefonu" else "") else "zavreny|" + brana.reason
+        return zmena
+    }
+
+    /** Stav brány do záznamu (PHONEP|brana|…). */
+    var branaPopis: String = ""
+        private set
+
+    /** Brána zavřená: ukázaný překlad pryč hned (true = poslat schování do TV). */
+    fun zavreno(): Boolean {
+        val bylo = ukazany || tracker.waiting
+        if (bylo) reset()
+        return bylo
+    }
 
     /** Čeká obsah na potvrzující čtení (pak číst hned znovu, jako na Androidu)? */
     val ceka: Boolean get() = tracker.waiting

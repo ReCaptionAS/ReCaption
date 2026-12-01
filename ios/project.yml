@@ -1,6 +1,6 @@
 # Projekt pro Xcode se skládá z tohoto souboru nástrojem XcodeGen (`xcodegen generate` ve složce ios/),
 # soubor .xcodeproj se do repozitáře neukládá. Sestavení a zkoušku dělá .github/workflows/ios.yml.
-# Před ním je potřeba sestavit knihovnu pro PS5 a společnou logiku – ios/priprav.sh (PlChiaki.xcframework, Jadro.xcframework).
+# Před ním je potřeba sestavit společnou logiku (i spojení s PS5) – ios/priprav.sh (Jadro.xcframework).
 name: ReCaption
 options:
   bundleIdPrefix: cz.recaption
@@ -66,8 +66,8 @@ targets:
           - CFBundleURLName: cz.recaption.odkaz
             CFBundleURLSchemes: [recaption]
         # Šifrování (dotaz Applu u každého nahraného sestavení): aplikace používá jen běžné veřejné šifry – HTTPS systému
-        # a k tomu vlastní kopie běžných šifer ve spojení s PS5 (chiaki-ng, mbedtls), s Xboxem (WebRTC) a s TV LG (SSH).
-        # „false“ = nic, k čemu by Apple chtěl doklady; před prvním odesláním do App Storu potvrdit v dotazníku
+        # a k tomu vlastní kopie běžných šifer ve vlastním spojení s PS5 (AES jen pro protokol konzole, core/rp), s Xboxem (WebRTC)
+        # a s TV LG (SSH). „false“ = nic, k čemu by Apple chtěl doklady; před prvním odesláním do App Storu potvrdit v dotazníku
         # App Store Connect (ReCaption-data/navrhy/iphone-appstore.md, oddíl Šifrování – Francie).
         ITSAppUsesNonExemptEncryption: false
         # sestavení z obchodu (TestFlight / App Store) = "1", jinak "0" – čte Obchod.swift
@@ -75,11 +75,8 @@ targets:
         # knihovna WebRTC (Xbox) mikrofon umí, ReCaption ho nepoužívá (zvuk je vypnutý) – Apple popis chce i tak
         NSMicrophoneUsageDescription: "ReCaption mikrofon nepoužívá. Z Xboxu se bere jen obraz kvůli titulkům."
     dependencies:
-      # společná logika z Androidu (core) přeložená Kotlinem: ./gradlew -p ios/jadro assembleJadroReleaseXCFramework
+      # společná logika z Androidu (core, i vlastní spojení s PS5 core/rp) přeložená Kotlinem: ./gradlew -p ios/jadro assembleJadroReleaseXCFramework
       - framework: jadro/build/XCFrameworks/release/Jadro.xcframework
-        embed: false
-      # spojení s PS5: chiaki-ng + vrstva pro Swift (ios/chiaki, sestaví ios/priprav.sh)
-      - framework: chiaki/build/PlChiaki.xcframework
         embed: false
       # SSH do TV LG (nahrání ReCaptionu ve vývojářském režimu)
       - package: Citadel

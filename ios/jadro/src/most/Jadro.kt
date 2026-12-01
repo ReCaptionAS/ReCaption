@@ -33,6 +33,8 @@ import cz.recaption.core.CoverBox
 import cz.recaption.core.ReadSlowdown
 import cz.recaption.core.Captions
 import cz.recaption.core.MoneyHud
+import cz.recaption.core.NetTrouble
+import cz.recaption.core.Perf
 import cz.recaption.core.CornerPrompts
 import cz.recaption.core.RecentLines
 import cz.recaption.core.HelpLinks
@@ -169,6 +171,15 @@ object ReCaptionJadro {
 
     /** Tolik výpadků během okna (Ps5.FLAP_WINDOW_MS) = spojení „škytá“ → obnovit ho (Ps5.flapping jako na Androidu). */
     fun ps5Kolisani(vypadku: Int): Boolean = Ps5.flapping(vypadku)
+
+    /**
+     * Rozlišení obrazu z PS5 jako na Androidu (core/Perf.kt + Ps5.allowHighRes): 4 = 1080p na silném iPhonu (paměť jako
+     * TV s 3 GB a víc), jinak 3 = 720p. iPhone pásmo Wi-Fi nezjistí – bere se jako neznámé (Android na neznámé síti
+     * 1080p také dovolí); po nestabilním spojení s 1080p ([selhalo], Ps5Opakovani.snizitKvalitu) už jen 720p.
+     * [nizkyVykon] = úsporný režim nebo přehřátý iPhone – drobné titulky se pak čtou z 720p.
+     */
+    fun ps5Rozliseni(pametMb: Long, nizkyVykon: Boolean, selhalo: Boolean): Int =
+        if (!selhalo && !nizkyVykon && Perf.forDevice(pametMb, false).captureWidth >= 1920 && Ps5.allowHighRes(Ps5.Net.UNKNOWN)) 4 else 3
 
     fun ps5Hlidani(spojenoMs: Long, bezObrazuMs: Long, bezDatMs: Long): Int = when (Ps5.watchdog(spojenoMs, bezObrazuMs, bezDatMs)) {
         Ps5.Watchdog.OK -> 0
@@ -312,6 +323,11 @@ class Ps5Opakovani {
      */
     private var zotaveni = false
 
+    /** Spojení běží v 1080p (nastaví Ps5Model před každým pokusem). */
+    var vysoke = false
+    /** Po krátkých spojeních s 1080p se má přejít na 720p (Ps5Model si to uloží a shodí). */
+    var snizitKvalitu = false
+
     /** Spojení se navázalo (událost „připojeno“). */
     fun pripojeno(nyni: Long) { pripojenoOd = nyni; zotaveni = false }
 
@@ -324,12 +340,29 @@ class Ps5Opakovani {
             if (nyni - od >= Ps5.STABLE_SESSION_MS) { neuspechy = 0; kratkaSpojeni = 0 } else kratkaSpojeni++
             zotaveni = true
         }
-        if (Ps5.afterShortSessions(kratkaSpojeni, false) == Ps5.Unstable.GIVE_UP) return -1L
+        when (Ps5.afterShortSessions(kratkaSpojeni, vysoke)) {
+            Ps5.Unstable.GIVE_UP -> return -1L
+            // dvě krátká spojení s 1080p → dál 720p (jako Ps5Link na Androidu, Prefs.highResFailed)
+            Ps5.Unstable.LOWER_QUALITY -> { vysoke = false; snizitKvalitu = true }
+            Ps5.Unstable.RETRY -> {}
+        }
         neuspechy++
         return maxOf(Ps5.retryDelayMs(neuspechy), if (rozpadle || zotaveni) Ps5.AFTER_DROP_MS else 0L)
     }
 
     fun reset() { neuspechy = 0; kratkaSpojeni = 0; pripojenoOd = -1L; zotaveni = false }
+
+    /**
+     * Spojení skončilo, protože Remote Play používá jiné zařízení („Remote is already in use“, 0x80108b10, nebo ho
+     * převzalo za běhu): nepočítá se mezi krátká spojení ani neúspěchy – ReCaption čeká, až se uvolní, a zkouší to
+     * dál po [OBSAZENO_MS], místo aby po čtyřech pokusech přestal (jako čtečka pro TV na PC 0.4). Vrací ms do pokusu.
+     */
+    fun konecObsazeno(nyni: Long): Long {
+        if (pripojenoOd >= 0) zotaveni = true
+        pripojenoOd = -1L
+        kratkaSpojeni = 0
+        return OBSAZENO_MS
+    }
 
     /**
      * Spojení ukončil ReCaption sám (Zastavit, odchod z aplikace; [odpojeno], ms): za kolik ms se smí spojit znovu.
@@ -833,6 +866,17 @@ object GameListBridge {
         return VysledekStazeni(if (nove) r.text else null, r.detail)
     }
 
+    /**
+     * Hotový překlad jednoho textu daného [druh]u ([ReadyKind.code], např. „u“ úkol), null = není. S univerzálním profilem
+     * ([hraId] "" nebo univerzální) z načteného souboru odhadnuté hry ([ReadyStore.single]). Pro úkol (bez PrekladTitulku).
+     */
+    fun hotovy(text: String, hraId: String, zdroj: String, cil: String, druh: String): String? {
+        val kind = druh.firstOrNull()?.let { ReadyKind.of(it) } ?: return null
+        val r = if (hraId.isEmpty() || hraId == GameProfiles.UNIVERSAL.id) ReadyStore.single(zdroj, cil) else ReadyStore.of(hraId, zdroj, cil)
+        val t = text.trim()
+        return r?.find(t, kind)?.let { TextLogic.finishTranslation(t, it) }
+    }
+
     /** Řádek do záznamu (`PREKLAD|hotovy|…`: kolik textů se vzalo z hotových překladů), "" = žádné načtené. */
     fun hotoveZaznam(hraId: String, zdroj: String, cil: String): String = ReadyStore.of(hraId, zdroj, cil)?.logLine() ?: ""
 
@@ -1041,6 +1085,42 @@ class PomaleCteni {
     private val r = ReadSlowdown()
     /** true = čtení je pomalé (oranžový řádek ve stavu TV). [aktivni] = spojení drží a čte se, [videt] = aplikace je vidět. */
     fun vzorek(nyni: Long, pocet: Long, aktivni: Boolean, videt: Boolean): Boolean = r.sample(nyni, pocet, aktivni, videt)
+}
+
+/**
+ * Výpadky obrazu z PS5 (jako core/NetTrouble na Androidu od 1.4.2): oranžový řádek „Obraz z PS5 · výpadky obrazu“ na Domů
+ * a ve stavu v TV, když obraz za posledních [NetTrouble.WINDOW_MS] vypadl aspoň [NetTrouble.MIN_EVENTS]× (blízké události
+ * do [NetTrouble.SAME_MS] jako jedna), nebo když šlo o opakované krátké výpadky (flapping). Zmizí, když za posledních 10 min
+ * už nejsou. iPhone pásmo Wi-Fi ani sílu signálu nezjistí (iOS je bez zvláštního oprávnění nedá) a zhasnutý displej na
+ * iPhonu výpadky nedělá (aplikace na pozadí nečte) – proto bez příčiny v závorce; co s tím, říká Nápověda (hc7_warn, hc7_net).
+ */
+class VypadkyObrazu {
+    private val casy = ArrayList<Long>()
+    private val opakovane = ArrayList<Boolean>()
+
+    /** Výpadek obrazu: data z PS5 přestala chodit, obraz stojí, nebo [flapping] (opakované krátké výpadky). */
+    fun vypadek(nyni: Long, flapping: Boolean) {
+        val posledni = casy.lastOrNull()
+        if (posledni != null && nyni - posledni < NetTrouble.SAME_MS) {
+            if (flapping) opakovane[opakovane.size - 1] = true
+            return
+        }
+        casy.add(nyni); opakovane.add(flapping)
+        orezat(nyni)
+    }
+
+    /** Ukázat upozornění? */
+    fun upozornit(nyni: Long): Boolean {
+        orezat(nyni)
+        return casy.size >= NetTrouble.MIN_EVENTS || opakovane.any { it }
+    }
+
+    /** Nové Připojit: zapomenout. */
+    fun reset() { casy.clear(); opakovane.clear() }
+
+    private fun orezat(nyni: Long) {
+        while (casy.isNotEmpty() && nyni - casy[0] > NetTrouble.WINDOW_MS) { casy.removeAt(0); opakovane.removeAt(0) }
+    }
 }
 
 /**

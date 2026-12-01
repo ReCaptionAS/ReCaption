@@ -167,8 +167,34 @@ private fun fixed(v: Double, decimals: Int): String {
     return if (neg && scaled != 0.0) "-$s" else s
 }
 
-/** Jen co logika potřebuje: zda je znak latinka. */
+/** Jen co logika potřebuje: zda je znak latinka a kategorie C (řídicí, formátovací…) pro důvod chyby z TV LG. */
 object Character {
+    /** Hodnota číslice v soustavě [radix], jinak -1 (jako Java). */
+    fun digit(c: Char, radix: Int): Int = c.digitToIntOrNull(radix) ?: -1
+    const val UNASSIGNED: Byte = 0
+    const val CONTROL: Byte = 15
+    const val FORMAT: Byte = 16
+    const val PRIVATE_USE: Byte = 18
+    const val SURROGATE: Byte = 19
+    private const val OTHER_SYMBOL = 28
+
+    /** Typ znaku jako v Javě, ale jen pro kategorii C; mimo základní rovinu jen soukromé roviny a značky. */
+    fun getType(cp: Int): Int {
+        if (cp in 0..0xFFFF) return when (cp.toChar().category) {
+            CharCategory.UNASSIGNED -> UNASSIGNED.toInt()
+            CharCategory.CONTROL -> CONTROL.toInt()
+            CharCategory.FORMAT -> FORMAT.toInt()
+            CharCategory.PRIVATE_USE -> PRIVATE_USE.toInt()
+            CharCategory.SURROGATE -> SURROGATE.toInt()
+            else -> OTHER_SYMBOL
+        }
+        return when (cp) {
+            in 0xF0000..0x10FFFF -> PRIVATE_USE.toInt()
+            0xE0001, in 0xE0020..0xE007F -> FORMAT.toInt()
+            else -> OTHER_SYMBOL
+        }
+    }
+
     enum class UnicodeScript {
         LATIN, OTHER;
         companion object {

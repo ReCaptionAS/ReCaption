@@ -178,9 +178,13 @@ final class HlaseniModel: ObservableObject {
         r.append("iOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(model)")
         r.append("Jazyk aplikace: \(Texty.jazyk) · překladu: \(d.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad) · hra: \(d.string(forKey: "hra_id") ?? "")")
         r.append("DeepL: " + ((DeeplUlozeni.nactiKlic() ?? "").isEmpty ? "ne" : "ano"))
+        let hotove = GameList.hotoveZaznam(hra: d.string(forKey: "hra_id") ?? "", cil: d.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad)
+        r.append("Hotové překlady: " + (hotove.isEmpty ? "žádné" : hotove))
         // volby hráče: jen přepínače a čísla (názvy klíčů a hodnoty, žádné texty – ty můžou být účty nebo adresy)
+        // jen vlastní klíče ReCaptionu (začínají malým písmenem, bez teček: hra_id, tipy@…, tv_barvaPisma) – systémové klíče
+        // iOS (INNext…, ActivePrototyping…, Apple…, NS…, com.apple.…, kCF…) jsou v hlášení jen šum
         let volby = d.dictionaryRepresentation().compactMap { k, v -> String? in
-            guard !k.hasPrefix("Apple"), !k.hasPrefix("NS"), !k.hasPrefix("com.apple"), !k.hasPrefix("AK"), !k.hasPrefix("PK") else { return nil }
+            guard k.range(of: "^[a-z][A-Za-z0-9_@\\-]*$", options: .regularExpression) != nil, !k.hasPrefix("kCF") else { return nil }
             // NSNumber jde převést na Bool vždy – přepínač se pozná podle typu CFBoolean
             guard let n = v as? NSNumber else { return nil }
             if CFGetTypeID(n) == CFBooleanGetTypeID() { return "\(k)=\(n.boolValue ? "ano" : "ne")" }
@@ -199,18 +203,18 @@ final class HlaseniModel: ObservableObject {
             r.append("=== události z minulého spuštění (uložené při přechodu do pozadí) ===")
             r.append(String(Zaznam.minuleSpusteni.suffix(30_000)))
         }
-        // konec záznamu knihovny chiaki-ng (spojení s PS5) – jako ps5-spojeni.txt v hlášení z Androidu
+        // konec záznamu vlastního spojení s PS5 – jako ps5-spojeni.txt v hlášení z Androidu
         // jen bezpečné řádky – bez klíčů, kódu z PS5 a podrobných řádků [V] (Ps5ZaznamFiltr)
         let predchozi = Ps5ZaznamFiltr.bezpecne(Ps5Connection.konecZaznamu(radku: 120, predchozi: true))
         if !predchozi.isEmpty {
             r.append("")
-            r.append("=== předchozí pokus o spojení s PlayStationem (knihovna) ===")
+            r.append("=== předchozí pokus o spojení s PlayStationem (vlastní spojení) ===")
             r.append(predchozi)
         }
         let knihovna = Ps5ZaznamFiltr.bezpecne(Ps5Connection.konecZaznamu(radku: 120))
         if !knihovna.isEmpty {
             r.append("")
-            r.append("=== spojení s PlayStationem (knihovna) ===")
+            r.append("=== spojení s PlayStationem (vlastní spojení) ===")
             r.append(knihovna)
         }
         return r.joined(separator: "\n")

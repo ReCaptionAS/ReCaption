@@ -34,10 +34,74 @@ enum GameList {
         return vysledek.detail
     }
 
-    /// Jako při spuštění aplikace (uložený seznam) a pak jednou stažení na pozadí.
+    /// Jako při spuštění aplikace (uložený seznam) a pak jednou stažení na pozadí (i hotových překladů hry).
     static func spustit() {
         nactiUlozeny()
-        DispatchQueue.global(qos: .utility).async { _ = stahnoutSynchronne() }
+        DispatchQueue.global(qos: .utility).async {
+            _ = stahnoutSynchronne()
+            hotoveObnovit(hra: UserDefaults.standard.string(forKey: "hra_id") ?? "", cil: JazykTitulku.cil, stahnout: true)
+        }
+    }
+
+    // ---- hotové překlady hry (core/ReadyLines, jako GameListUpdate na Androidu) ----
+    // Soubor `hotove-<klíč>.txt` vedle `hry-profily.json`, klíč = hra-zdroj-cíl. Hra = vybraná, s univerzálním
+    // profilem odhadnutá z titulků ([klicOdhadu]). Bez souboru na serveru vše jako dřív.
+
+    /// Uložená odhadnutá hra (id) – i když hráč nabídku přepnout odmítl.
+    static let klicOdhadu = "hra_odhad"
+    private static let fronta = DispatchQueue(label: "cz.recaption.hotove")
+    private static let zamek = NSLock()
+    /// Klíč načtený do paměti (jen z [fronta]); "" = nic.
+    private static var nactenyKlic: String?
+    /// Klíč, pro který se už zkoušelo stažení v tomto spuštění (ať se při každém titulku nestahuje znovu).
+    private static var stazenyKlic = ""
+    /// Poslední hlídaná trojice z hlavního vlákna (levná kontrola při každém překladu).
+    private static var hlidano = ""
+
+    /// Hra pro hotové překlady: vybraná, jinak (univerzální profil) odhadnutá z titulků; "" = žádná.
+    private static func hraHotovych(_ hra: String) -> String {
+        let vybrana = GameListBridge.shared.hotoveKlic(hraId: hra, zdroj: "en", cil: "cs").isEmpty ? "" : hra
+        return vybrana.isEmpty ? (UserDefaults.standard.string(forKey: klicOdhadu) ?? "") : vybrana
+    }
+
+    /// Volá překlad (DeeplClient): změnila-li se hra nebo jazyk, načte na pozadí jiný soubor (a případně stáhne).
+    static func hotoveHlidat(hra: String, cil: String) {
+        let h = hraHotovych(hra) + "|" + JazykTitulku.kod + "|" + cil
+        zamek.lock(); defer { zamek.unlock() }
+        guard h != hlidano else { return }
+        hlidano = h
+        hotoveObnovit(hra: hra, cil: cil, stahnout: true)
+    }
+
+    /// Načte uložený soubor hotových překladů pro hru a jazyky; [stahnout] = pak zkusit novější ze serveru.
+    static func hotoveObnovit(hra: String, cil: String, stahnout: Bool) {
+        let id = hraHotovych(hra), zdroj = JazykTitulku.kod
+        fronta.async {
+            let b = GameListBridge.shared
+            let klic = b.hotoveKlic(hraId: id, zdroj: zdroj, cil: cil)
+            if klic != nactenyKlic {
+                let text = klic.isEmpty ? "" : ((try? String(contentsOf: souborHotovych(klic), encoding: .utf8)) ?? "")
+                let ok = b.hotoveNacti(text: text, hraId: id, zdroj: zdroj, cil: cil)
+                nactenyKlic = klic
+                if ok { Zaznam.pis("PREKLAD|hotove nacteno \(klic)") }
+            }
+            guard stahnout, !klic.isEmpty, klic != stazenyKlic else { return }
+            stazenyKlic = klic
+            let v = b.hotoveStahnout(hraId: id, zdroj: zdroj, cil: cil, get: get)
+            if let text = v.text {
+                try? text.write(to: souborHotovych(klic), atomically: true, encoding: .utf8)
+                Zaznam.pis("PREKLAD|hotove stazeno \(klic)")
+            }
+        }
+    }
+
+    /// Řádek do hlášení: kolik textů se vzalo z hotových překladů ("" = žádné načtené).
+    static func hotoveZaznam(hra: String, cil: String) -> String {
+        GameListBridge.shared.hotoveZaznam(hraId: hraHotovych(hra), zdroj: JazykTitulku.kod, cil: cil)
+    }
+
+    private static func souborHotovych(_ klic: String) -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("hotove-\(klic).txt")
     }
 
     /// Hry v seznamu (bez univerzálního profilu), jako Titulky → Hra na Androidu.

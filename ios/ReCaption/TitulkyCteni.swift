@@ -13,9 +13,18 @@ import ImageIO
 import Jadro
 
 final class TitulkyCteni {
-    private let fronta = DispatchQueue(label: "cz.recaption.titulky", qos: .userInitiated)
+    /// Fronta čtení – po zaseknutí (pojistka níž) se vymění za novou, zaseknutá dobíhá stranou a nic už nezmění.
+    private var fronta: DispatchQueue
     /// Čtení dalšího snímku se nepřekrývá s předchozím – stejně jako na Androidu („čtení samo běží hned po sobě“).
-    private var cteSe = false
+    /// Kdy běžící čtení začalo (s od startu systému, nil = nečte se) a pořadí fronty – jen pod [zamekCteni].
+    private var cteSeOd: TimeInterval?
+    private var generace = 0
+    private let zamekCteni = NSLock()
+    private static let klicGenerace = DispatchSpecificKey<Int>()
+    /// Pojistka jako na Androidu (TranslatorService.OCR_TIMEOUT_MS, OCRHANG|): čtení, které běží déle, se přeskočí
+    /// a další snímek se čte na nové frontě s novým požadavkem. Hlášení iPhonu 28. 11. 2026: čtení stálo do konce spuštění
+    /// beze stopy (Apple Vision `perform` nemá časový limit).
+    static let pojistkaS: TimeInterval = 8
     private let titulkovac = Titulkovac()
     /// Volá se jen při skutečné změně: text k ukázání, nebo "" pro schování.
     let onZmena: (String) -> Void
@@ -71,13 +80,45 @@ final class TitulkyCteni {
     /** Sledování telefonu ~10× za s, posun do TV nejvýš ~3× za s (jako Android). */
     private var sledovaniV = 0.0
     private var posunPoslanV = 0.0
+    /// Menu vpravo dole: 1 = nový / změněný seznam, 2 = pryč; RohHry k překladu a zprávě do TV.
+    var onRoh: ((Int, RohHry) -> Void)?
+    /// Menu vpravo dole – jedna instance na hru a režim (volba Titulky → Hra), jen z fronty čtení.
+    private var roh: RohHry?
     /// Je teď v TV titulek? (zavřené menu se nehledá, dokud se hraje s titulky – Android ov.isShown)
     private var titulekVidet = false
 
     init(onZmena: @escaping (String) -> Void, onUkol: @escaping (String, SlozenyTitulek, UkolHry) -> Void) {
         self.onZmena = onZmena
         self.onUkol = onUkol
+        fronta = TitulkyCteni.novaFronta(0)
     }
+
+    private static func novaFronta(_ g: Int) -> DispatchQueue {
+        let q = DispatchQueue(label: "cz.recaption.titulky.\(g)", qos: .userInitiated)
+        q.setSpecific(key: klicGenerace, value: g)
+        return q
+    }
+
+    /// Běží tohle čtení na platné frontě? Na zaseknuté (kterou pojistka už nahradila) ne – když se probere, nic nemění.
+    /// Vision volá dokončení dotazu synchronně ve vlákně `perform`, takže to platí i uvnitř dokončení.
+    private var platne: Bool {
+        zamekCteni.lock(); defer { zamekCteni.unlock() }
+        return DispatchQueue.getSpecific(key: Self.klicGenerace) == generace
+    }
+
+    private func dokonceno() {
+        zamekCteni.lock()
+        if DispatchQueue.getSpecific(key: Self.klicGenerace) == generace { cteSeOd = nil }
+        zamekCteni.unlock()
+    }
+
+    /// Kolik kol čtení skončilo v menu hry a kolikrát pojistka přeskočila zaseknuté čtení – do PERF| (Poslat vývojáři).
+    private static var _menuKol: Int64 = 0
+    private static var _zaseknuti: Int64 = 0
+    static var menuKol: Int64 { zamekRychlosti.lock(); defer { zamekRychlosti.unlock() }; return _menuKol }
+    static var zaseknuti: Int64 { zamekRychlosti.lock(); defer { zamekRychlosti.unlock() }; return _zaseknuti }
+    private static func pridatMenuKolo() { zamekRychlosti.lock(); _menuKol += 1; _precteno += 1; zamekRychlosti.unlock() }
+    private static func pridatZaseknuti() -> Int64 { zamekRychlosti.lock(); defer { zamekRychlosti.unlock() }; _zaseknuti += 1; return _zaseknuti }
 
     /// Pole tipu ve stejném snímku – vlastní dotaz Vision jen na levý horní roh (HelpTip.ZONE_*), souřadnice celého snímku.
     private func prectiTip(_ pixelBuffer: CVPixelBuffer, sirka: Int, vyska: Int, hra: String) {
@@ -93,6 +134,7 @@ final class TitulkyCteni {
         let zl = Double(t.vlevo), zt = Double(t.nahore), zr = Double(t.vpravo), zb = Double(t.dole)
         let w = Double(sirka), h = Double(vyska)
         let dotaz = VNRecognizeTextRequest { vysledek, _ in
+            guard self.platne else { return }
             let radky: [RadekObrazu] = (vysledek.results as? [VNRecognizedTextObservation])?.compactMap { o in
                 guard let text = o.topCandidates(1).first?.string else { return nil }
                 let r = o.boundingBox
@@ -186,6 +228,29 @@ final class TitulkyCteni {
         var y = y0
         while y < y1 { var x = x0; while x < x1 { soucet += Int(p[y * radek + x]); n += 1; x += sx }; y += sy }
         return n > 0 ? soucet / n : -1
+    }
+
+    /// Mřížka jasu [sloupcu]×[radku] z obdélníku [box] (zlomky) jako PhoneGate.sample / grayGrid na Androidu: z každého řádku
+    /// mřížky jeden vodorovný řez jeho středem, bod = průměr jasu přes šířku políčka. nil = obraz bez rovin. Volající drží zámek.
+    private static func mrizka(_ pb: CVPixelBuffer, _ box: [Double], sloupcu: Int, radku: Int) -> KotlinIntArray? {
+        guard box.count == 4, sloupcu > 0, radku > 0, CVPixelBufferIsPlanar(pb), let z = CVPixelBufferGetBaseAddressOfPlane(pb, 0) else { return nil }
+        let fw = CVPixelBufferGetWidthOfPlane(pb, 0), fh = CVPixelBufferGetHeightOfPlane(pb, 0)
+        let radek = CVPixelBufferGetBytesPerRowOfPlane(pb, 0)
+        let p = z.assumingMemoryBound(to: UInt8.self)
+        let x0 = max(0, min(fw - 1, Int(box[0] * Double(fw)))), x1 = max(x0 + 1, min(fw, Int(box[2] * Double(fw))))
+        let y0 = max(0, min(fh - 1, Int(box[1] * Double(fh)))), y1 = max(y0 + 1, min(fh, Int(box[3] * Double(fh))))
+        let out = KotlinIntArray(size: Int32(sloupcu * radku))
+        for r in 0..<radku {
+            let y = min(fh - 1, y0 + (y1 - y0) * (2 * r + 1) / (2 * radku))
+            for c in 0..<sloupcu {
+                let a = x0 + (x1 - x0) * c / sloupcu
+                let b = max(a + 1, x0 + (x1 - x0) * (c + 1) / sloupcu)
+                var soucet = 0
+                for x in a..<b { soucet += Int(p[y * radek + min(x, fw - 1)]) }
+                out.set(index: Int32(r * sloupcu + c), value: Int32(soucet / (b - a)))
+            }
+        }
+        return out
     }
 
     /// Body jasu řádku (mřížka 48×10 jako PhoneScreen.samples) z jasové roviny; prázdné = obraz bez rovin.
@@ -378,6 +443,7 @@ final class TitulkyCteni {
         dotaz.recognitionLanguages = ["en-US"]
         dotaz.regionOfInterest = CGRect(x: z[0], y: 1 - z[3], width: z[2] - z[0], height: z[3] - z[1])
         try? VNImageRequestHandler(cvPixelBuffer: pb, options: [:]).perform([dotaz])
+        guard platne else { return }
         let zmena = Int(u.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska)))
         if zmena != 0 {
             Zaznam.pis("NOTICE|" + (zmena == 2 ? "off" : "show"))
@@ -396,6 +462,23 @@ final class TitulkyCteni {
         let ted = ProcessInfo.processInfo.systemUptime
         guard t.ceka || ted - telefonCtenV >= (t.ukazany ? 0.6 : 1.0) else { return }
         telefonCtenV = ted
+        // brána „telefon je otevřený“ (PhoneGate jako na Androidu): ikona ovládání vpravo dole a světlý displej – jen z jasu.
+        // Bez otevřeného telefonu se nečte vůbec (při jízdě se jinak jako telefon četly nápisy nad silnicí).
+        let ib = t.branaIkona(sirka: Int32(sirka), vyska: Int32(vyska)).map { Double(truncating: $0) }
+        let db = t.branaDisplej().map { Double(truncating: $0) }
+        guard ib.count == 5, db.count == 6 else { return }
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        let n = Int(ib[4])
+        let ikona = Self.mrizka(pb, Array(ib[0..<4]), sloupcu: n, radku: n).map { t.ikona(mrizka: $0, n: Int32(n)) } ?? false
+        let displej = ikona ? Self.mrizka(pb, Array(db[0..<4]), sloupcu: Int(db[4]), radku: Int(db[5])) ?? KotlinIntArray(size: 0) : KotlinIntArray(size: 0)
+        CVPixelBufferUnlockBaseAddress(pb, .readOnly)
+        if t.branaKontrola(ikona: ikona, displej: displej, sirka: Int32(sirka), vyska: Int32(vyska), roh: roh) {
+            Zaznam.pis("PHONEP|brana|" + t.branaPopis)
+        }
+        guard t.otevreny else {
+            if t.zavreno() { Zaznam.pis("PHONEP|off|brana"); DispatchQueue.main.async { self.onTelefon?(2, t) } }
+            return
+        }
         let z = t.oblast(nyni: Int64(ted * 1000)).map { Double(truncating: $0) }
         guard z.count == 4, z[2] > z[0], z[3] > z[1] else { return }
         let w = Double(sirka), h = Double(vyska)
@@ -421,6 +504,7 @@ final class TitulkyCteni {
         dotaz.recognitionLanguages = ["en-US"]
         dotaz.regionOfInterest = CGRect(x: z[0], y: 1 - z[3], width: z[2] - z[0], height: z[3] - z[1])
         try? VNImageRequestHandler(cvPixelBuffer: pb, options: [:]).perform([dotaz])
+        guard platne else { return }
         let zmena = Int(t.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska), nyni: Int64(ted * 1000)))
         // nový obsah: barvy bublin z téhož snímku (vlastní / příchozí zpráva)
         if zmena == 1 { Self.barvyTelefonu(pb, t); Self.obrazkyTelefonu(pb, t) }
@@ -523,6 +607,7 @@ final class TitulkyCteni {
         dotaz.recognitionLanguages = ["en-US"]
         dotaz.regionOfInterest = CGRect(x: 0, y: 1 - cast, width: 1, height: cast)
         try? VNImageRequestHandler(cvPixelBuffer: pb, options: [:]).perform([dotaz])
+        guard platne else { return true }
         let nyni = Int64(ted * 1000)
         let zmena = Int(m.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska), nyni: nyni))
         if znak, !m.otevrene { branaMinulaV = ted }   // planý poplach: znak byl, menu se nenašlo
@@ -531,6 +616,94 @@ final class TitulkyCteni {
             DispatchQueue.main.async { self.onMenu?(zmena, m) }
         }
         return m.otevrene
+    }
+
+    /// Nejsvětlejší body písma v obdélníku (90. percentil jasu, nejvýš ~48×10 bodů) jako brightP90 na Androidu – šedé
+    /// (nedostupné) položky menu vpravo dole se poznají podle něj; -1 = nejde. Volající drží zámek snímku.
+    private static func jas90(_ pb: CVPixelBuffer, _ l: Int, _ t: Int, _ r: Int, _ b: Int) -> Int {
+        guard CVPixelBufferIsPlanar(pb), let z = CVPixelBufferGetBaseAddressOfPlane(pb, 0) else { return -1 }
+        let w = CVPixelBufferGetWidthOfPlane(pb, 0), h = CVPixelBufferGetHeightOfPlane(pb, 0)
+        let radek = CVPixelBufferGetBytesPerRowOfPlane(pb, 0)
+        let x0 = max(0, min(w - 1, l)), x1 = max(x0 + 1, min(w, r)), y0 = max(0, min(h - 1, t)), y1 = max(y0 + 1, min(h, b))
+        let sx = max(1, (x1 - x0) / 48), sy = max(1, (y1 - y0) / 10)
+        let p = z.assumingMemoryBound(to: UInt8.self)
+        var hist = [Int](repeating: 0, count: 256)
+        var n = 0
+        var y = y0
+        while y < y1 { var x = x0; while x < x1 { hist[Int(p[y * radek + x])] += 1; n += 1; x += sx }; y += sy }
+        guard n > 0 else { return -1 }
+        var zbyva = n - (n * 9) / 10
+        for v in stride(from: 255, through: 0, by: -1) { zbyva -= hist[v]; if zbyva <= 0 { return v } }
+        return 0
+    }
+
+    /// Menu vpravo dole (jako startCorner / checkCorner na Androidu): levná brána z jasu políček (RohHry.cist), pak dotaz Vision
+    /// jen na výřez vpravo dole, řádky a slova s jasem písma → RohHry (core/CornerPrompts).
+    private func prectiRoh(_ pb: CVPixelBuffer, sirka: Int, vyska: Int, hra: String) {
+        let rezim = RohNastaveni.rezim(hra: hra)
+        guard rezim > 0, RohVolba.shared.maRoh(hraId: hra) else {
+            if let r = roh { roh = nil; if r.ukazany { DispatchQueue.main.async { self.onRoh?(2, r) } } }
+            return
+        }
+        if roh?.hraId != hra || roh?.rezim != Int32(rezim) {
+            if let r = roh, r.ukazany { DispatchQueue.main.async { self.onRoh?(2, r) } }
+            roh = RohHry(hraId: hra, rezim: Int32(rezim))
+        }
+        guard let r = roh else { return }
+        let nyni = Int64(ProcessInfo.processInfo.systemUptime * 1000)
+        let o = RohVolba.shared.otisk().map { Double(truncating: $0) }
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        var jasy: [KotlinInt] = []
+        var i = 0
+        while i + 3 < o.count {
+            jasy.append(KotlinInt(int: Int32(Self.jas(pb, Int(o[i] * Double(sirka)), Int(o[i + 1] * Double(vyska)),
+                                                     Int(o[i + 2] * Double(sirka)), Int(o[i + 3] * Double(vyska))))))
+            i += 4
+        }
+        CVPixelBufferUnlockBaseAddress(pb, .readOnly)
+        guard r.cist(jasy: jasy, nyni: nyni) else { return }
+        let zl = Double(RohVolba.shared.vlevo), zt = Double(RohVolba.shared.nahore)
+        let w = Double(sirka), h = Double(vyska)
+        var radky: [RadekMenu] = []
+        let dotaz = VNRecognizeTextRequest { vysledek, _ in
+            CVPixelBufferLockBaseAddress(pb, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+            // rámečky normalizované k výřezu (vpravo dole), počátek vlevo dole → pixely celého snímku, počátek nahoře
+            func px(_ b: CGRect) -> (Int, Int, Int, Int) {
+                (Int((zl + Double(b.minX) * (1 - zl)) * w), Int((zt + (1 - Double(b.maxY)) * (1 - zt)) * h),
+                 Int((zl + Double(b.maxX) * (1 - zl)) * w), Int((zt + (1 - Double(b.minY)) * (1 - zt)) * h))
+            }
+            for ob in (vysledek.results as? [VNRecognizedTextObservation]) ?? [] {
+                guard let k = ob.topCandidates(1).first else { continue }
+                let (l, t, rr, b) = px(ob.boundingBox)
+                var slova: [SlovoMenu] = []
+                let text = k.string
+                var j = text.startIndex
+                while j < text.endIndex {
+                    guard let zac = text[j...].firstIndex(where: { !$0.isWhitespace }) else { break }
+                    let kon = text[zac...].firstIndex(where: { $0.isWhitespace }) ?? text.endIndex
+                    if let box = (try? k.boundingBox(for: zac..<kon))?.boundingBox {
+                        let (sl, st, sr, sb) = px(box)
+                        slova.append(SlovoMenu(text: String(text[zac..<kon]), left: Int32(sl), top: Int32(st), right: Int32(sr), bottom: Int32(sb),
+                                               jas: Int32(Self.jas90(pb, sl, st, sr, sb))))
+                    }
+                    j = kon
+                }
+                radky.append(RadekMenu(text: text, left: Int32(l), top: Int32(t), right: Int32(rr), bottom: Int32(b),
+                                       jas: Int32(Self.jas90(pb, l, t, rr, b)), slova: slova))
+            }
+        }
+        dotaz.recognitionLevel = .accurate
+        dotaz.usesLanguageCorrection = false
+        dotaz.recognitionLanguages = ["en-US"]
+        dotaz.regionOfInterest = CGRect(x: zl, y: 0, width: 1 - zl, height: 1 - zt)
+        try? VNImageRequestHandler(cvPixelBuffer: pb, options: [:]).perform([dotaz])
+        guard platne else { return }
+        let zmena = Int(r.precti(radky: radky, sirka: Int32(sirka), vyska: Int32(vyska)))
+        if zmena != 0 {
+            Zaznam.pis("CORNER|" + (zmena == 2 ? "off" : "show|" + r.popis()))
+            DispatchQueue.main.async { self.onRoh?(zmena, r) }
+        }
     }
 
     /// Body YUV obdélníku jména (nejvýš ~48×16 jako StreamReader.sampleColor) → BarvyJmenZObrazu.zapis; vrací naučenou barvu.
@@ -562,21 +735,41 @@ final class TitulkyCteni {
     }
 
     func precist(_ pixelBuffer: CVPixelBuffer) {
-        guard !cteSe else { return }
-        cteSe = true
+        let ted = ProcessInfo.processInfo.systemUptime
+        zamekCteni.lock()
+        if let od = cteSeOd {
+            guard ted - od >= Self.pojistkaS else { zamekCteni.unlock(); return }
+            // čtení se zaseklo: kolo přeskočit, další snímek číst na nové frontě (zaseknutá dobíhá stranou a nic nezmění)
+            generace += 1
+            cteSeOd = nil
+            fronta = Self.novaFronta(generace)
+            zamekCteni.unlock()
+            let n = Self.pridatZaseknuti()
+            if n <= 5 || n % 10 == 0 { Zaznam.pis("OCRHANG|čtení běží \(Int(ted - od)) s · kolo přeskočeno, nové čtení (\(n)×)") }
+            return
+        }
+        cteSeOd = ted
+        let q = fronta
+        zamekCteni.unlock()
         let sirka = CVPixelBufferGetWidth(pixelBuffer)
         let vyska = CVPixelBufferGetHeight(pixelBuffer)
-        fronta.async { [weak self] in
-            defer { self?.cteSe = false }
+        q.async { [weak self] in
+            defer { self?.dokonceno() }
             guard let self else { return }
-            // menu hry má přednost: otevřené menu = titulky ani tip se nečtou (jako checkMenu na Androidu)
-            if self.prectiMenu(pixelBuffer, sirka: sirka, vyska: vyska, hra: UserDefaults.standard.string(forKey: "hra_id") ?? "") { return }
+            // menu hry má přednost: otevřené menu = titulky ani tip se nečtou (jako checkMenu na Androidu); kolo se počítá
+            // (dřív ne – hlídání zpomalení pak vidělo zastavené čtení)
+            if self.prectiMenu(pixelBuffer, sirka: sirka, vyska: vyska, hra: UserDefaults.standard.string(forKey: "hra_id") ?? "") {
+                if self.platne { Self.pridatMenuKolo() }
+                return
+            }
+            guard self.platne else { return }
             // oblast čtení (zlomky obrazu, počátek vlevo nahoře) – automatika jako na Androidu
             let ol = Double(self.oblast.vlevo), ot = Double(self.oblast.nahore)
             let orr = Double(self.oblast.vpravo), ob = Double(self.oblast.dole)
             let oblastY = Int(Double(vyska) * ot)
             let vyskaOblasti = max(1, Int(Double(vyska) * ob) - oblastY)
             let pozadavek = VNRecognizeTextRequest { vysledek, _ in
+                guard self.platne else { return }
                 // Rámečky jsou normalizované k oblasti čtení (regionOfInterest), počátek vlevo dole → x v pixelech celého
                 // snímku (Skladani porovnává se středem obrazu), y v pixelech oblasti s počátkem nahoře (oblastY níž).
                 let w = Double(sirka) * (orr - ol), xo = Double(sirka) * ol, h = Double(vyskaOblasti)
@@ -650,10 +843,12 @@ final class TitulkyCteni {
             pozadavek.regionOfInterest = CGRect(x: ol, y: 1 - ob, width: orr - ol, height: ob - ot)
             let zacatek = ProcessInfo.processInfo.systemUptime
             try? VNImageRequestHandler(cvPixelBuffer: pixelBuffer, options: [:]).perform([pozadavek])
+            guard self.platne else { return }
             TitulkyCteni.zapsatRychlost((ProcessInfo.processInfo.systemUptime - zacatek) * 1000)
             TitulkyCteni.pridatPrecteny()
             // tip hry a telefon až po titulcích (titulky mají přednost – jako SideReads na Androidu)
             let hraTed = UserDefaults.standard.string(forKey: "hra_id") ?? ""
+            self.prectiRoh(pixelBuffer, sirka: sirka, vyska: vyska, hra: hraTed)
             self.prectiTip(pixelBuffer, sirka: sirka, vyska: vyska, hra: hraTed)
             self.prectiTelefon(pixelBuffer, sirka: sirka, vyska: vyska, hra: hraTed)
             self.sledovatTelefon(pixelBuffer)
@@ -684,6 +879,16 @@ enum TelefonNastaveni {
             UserDefaults.standard.set(newValue == Int(TelefonVolba.shared.VOLNA), forKey: "telefon_volna")
         }
     }
+}
+
+/// Volba „Menu vpravo dole“ pro každou hru zvlášť (UserDefaults „corner_menu@<hra>“ jako na Androidu): 0 vypnuto (výchozí),
+/// 1 nad položkami, 2 přes položky.
+enum RohNastaveni {
+    static func rezim(hra: String) -> Int {
+        guard !hra.isEmpty else { return 0 }
+        return min(2, max(0, UserDefaults.standard.integer(forKey: RohVolba.shared.klic(hraId: hra))))
+    }
+    static func nastavit(_ rezim: Int, hra: String) { UserDefaults.standard.set(rezim, forKey: RohVolba.shared.klic(hraId: hra)) }
 }
 
 /// Volba „Překlad menu hry“ pro každou hru zvlášť (UserDefaults „game_menu@<hra>“ jako klíč na Androidu), výchozí podle hry.

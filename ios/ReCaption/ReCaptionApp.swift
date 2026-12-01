@@ -38,7 +38,13 @@ struct ReCaptionApp: App {
         .onChange(of: faze) { f in
             switch f {
             case .active:
-                Zaznam.pis("APP|popředí")
+                // jak dlouho byla aplikace pryč (hlášení: krátké odchody rušily spojení s PS5)
+                if let od = PobytNaPozadi.od {
+                    Zaznam.pis("APP|popředí · na pozadí \(Int(Date().timeIntervalSince(od) * 1000)) ms")
+                    PobytNaPozadi.od = nil
+                } else {
+                    Zaznam.pis("APP|popředí")
+                }
                 // telefon leží u TV celou hru – displej nezhasínat, jinak iOS aplikaci zastaví
                 UIApplication.shared.isIdleTimerDisabled = true
                 model.start()
@@ -50,6 +56,7 @@ struct ReCaptionApp: App {
                 Pocitadlo.start()
                 ZaznamVSiti.shared.obnovit()
             case .background:
+                PobytNaPozadi.od = Date()
                 Zaznam.pis("APP|pozadí")
                 Zaznam.ulozit()
                 UIApplication.shared.isIdleTimerDisabled = false
@@ -57,11 +64,19 @@ struct ReCaptionApp: App {
                 Repliky.ulozitTed()
                 Pocitadlo.stop()
                 model.stop()
+            case .inactive:
+                // Ovládací centrum, notifikace, přepínání aplikací – spojení se tím neruší (jen do záznamu)
+                Zaznam.pis("APP|neaktivní")
             default:
                 break
             }
         }
     }
+}
+
+/// Kdy aplikace odešla na pozadí (nil = je vidět) – délka pobytu jde při návratu do záznamu.
+enum PobytNaPozadi {
+    static var od: Date?
 }
 
 final class Model: ObservableObject {

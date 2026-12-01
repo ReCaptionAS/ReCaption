@@ -12,9 +12,11 @@ enum DeeplClient {
     /// – postup v PrekladTitulku (Jadro.kt, jako DeeplTranslator / OfflineTranslator na Androidu). Napřed DeepL (je-li
     /// klíč a jazyk), bez něj nebo při jeho chybě offline překladač iPhonu (OfflinePreklad); co nepřeloží ani ten,
     /// zůstane anglicky. Dokončení vždy na hlavním vlákně a vždy s textem.
-    static func preloz(_ text: String, do cilovyKod: String, hra: String, mluvci: String = "", dokonceno: @escaping (String) -> Void) {
+    /// [druh] = druh textu pro hotové překlady hry (ReadyKind: „t“ telefon, „i“ tip…; "" = replika / pokyn).
+    static func preloz(_ text: String, do cilovyKod: String, hra: String, mluvci: String = "", druh: String = "", dokonceno: @escaping (String) -> Void) {
         let slovnik = UserDefaults.standard.string(forKey: "dict_" + cilovyKod) ?? ""
-        let ukol = PrekladTitulku(text: text, langCode: cilovyKod, hraId: hra, slovnik: slovnik, zdroj: JazykTitulku.kod, mluvci: mluvci)
+        GameList.hotoveHlidat(hra: hra, cil: cilovyKod)
+        let ukol = PrekladTitulku(text: text, langCode: cilovyKod, hraId: hra, slovnik: slovnik, zdroj: JazykTitulku.kod, mluvci: mluvci, druh: druh)
         func offline() {
             let vstupy = ukol.offlineTexty()
             guard !vstupy.isEmpty else {
@@ -53,16 +55,17 @@ enum DeeplClient {
 /// Klíč DeepL v Keychain – patří jen hráči, nikde jinde se neukládá (stejná zásada jako na Androidu).
 extension DeeplClient {
     /// Totéž jako async (DeepL, jinak offline, jinak anglicky).
-    static func preloz(_ text: String, do cilovyKod: String, hra: String, mluvci: String = "") async -> String {
-        await withCheckedContinuation { c in preloz(text, do: cilovyKod, hra: hra, mluvci: mluvci) { c.resume(returning: $0) } }
+    static func preloz(_ text: String, do cilovyKod: String, hra: String, mluvci: String = "", druh: String = "") async -> String {
+        await withCheckedContinuation { c in preloz(text, do: cilovyKod, hra: hra, mluvci: mluvci, druh: druh) { c.resume(returning: $0) } }
     }
 
     /// Víc textů souběžně (odstavce telefonu – jako Android od 1.00-rc21); [mluvci] = mluvčí pro rod u každého textu.
+    /// Hotové překlady hry se hledají jako text telefonu („t“).
     static func prelozVse(_ texty: [String], do cilovyKod: String, hra: String, mluvci: @escaping (String) -> String) async -> [String] {
         await withTaskGroup(of: (Int, String).self) { g in
             for (i, t) in texty.enumerated() {
                 let m = mluvci(t)
-                g.addTask { (i, await preloz(t, do: cilovyKod, hra: hra, mluvci: m)) }
+                g.addTask { (i, await preloz(t, do: cilovyKod, hra: hra, mluvci: m, druh: "t")) }
             }
             var out = texty
             for await (i, t) in g { out[i] = t }

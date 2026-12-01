@@ -79,7 +79,7 @@ extension Ps5Model {
     func prepnoutPs5(_ h: Ps5Ulozena) {
         guard let a = Ps5Seznam.aktivni, !Ps5Seznam.stejna(a, h) else { return }
         let bezelo = spojeniStav != nil
-        if bezelo { odpojit() }
+        if bezelo { odpojit(kdo: "přepnutí PS5") }
         Ps5Seznam.pridat(a.host, id: a.id)        // ať dosavadní nezmizí ze seznamu
         Ps5Ulozeni.uloz(h.host)
         Ps5Ulozeni.hostId = h.id
@@ -93,7 +93,7 @@ extension Ps5Model {
     func zapomenoutAktivniPs5() {
         let vse = Ps5Seznam.vse()
         guard let a = vse.first else { zapomenoutPs5(); return }
-        if spojeniStav != nil { odpojit() }
+        if spojeniStav != nil { odpojit(kdo: "zapomenutí PS5") }
         Ps5Seznam.odebrat(a)
         if let dalsi = vse.dropFirst().first {
             Ps5Ulozeni.uloz(dalsi.host)

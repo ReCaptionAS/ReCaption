@@ -30,6 +30,9 @@ final class Ps5Model: ObservableObject {
     @Published var odmitnuti = ""
     /// Zpomalilo čtení (ReadSlowdown, jako Android) – oranžový řádek ve stavu TV.
     @Published var pomaleCteni = false
+    /// Obraz z konzole opakovaně vypadává (VypadkyObrazu = NetTrouble na Androidu) – oranžový řádek na Domů a v TV.
+    @Published var vypadkyObrazuVarovani = false
+    private let vypadkyObrazu = VypadkyObrazu()
     /// Kdy naposledy šel do záznamu souhrn PERF| (ms od spuštění, [ms]).
     private var perfV: Int64 = 0
     private let pomale = PomaleCteni()
@@ -38,6 +41,10 @@ final class Ps5Model: ObservableObject {
     /// Krátké výpadky dat během spojení (ms, kdy začaly) a jestli právě jeden trvá – jako stallTimes / stallLogged na Androidu.
     private var vypadky: [Int64] = []
     private var vypadekTrva = false
+    /// Počet přečtených snímků při poslední změně a kdy se naposledy změnil (ms) – pozná úplné zastavení čtení.
+    private var poslednePrecteno: Int64 = 0
+    private var zmenaCteni: Int64 = 0
+    private var cteniStoji = false
 
     /// Pošle hotový text do TV (Model.posliTitulek) – nastaví Ps5Screen, ať Ps5Model nemusí znát celou appku.
     var naTv: ((String, String?) -> Void)?
@@ -65,9 +72,15 @@ final class Ps5Model: ObservableObject {
 
     private func zkusitOdhad(_ text: String) {
         odhadHry.text(t: text)
-        guard navrhHry == nil, let o = odhadHry.hra() else { return }
+        guard let o = odhadHry.hra() else { return }
         let d = o.split(separator: "|", maxSplits: 1).map(String.init)
         guard d.count == 2 else { return }
+        // hotové překlady odhadnuté hry i s univerzálním profilem (i když hráč nabídku odmítl – jako Android)
+        if UserDefaults.standard.string(forKey: GameList.klicOdhadu) != d[0] {
+            UserDefaults.standard.set(d[0], forKey: GameList.klicOdhadu)
+            GameList.hotoveHlidat(hra: UserDefaults.standard.string(forKey: "hra_id") ?? "", cil: JazykTitulku.cil)
+        }
+        guard navrhHry == nil else { return }
         let vybrana = UserDefaults.standard.string(forKey: "hra_id") ?? ""
         let odmitnuta = UserDefaults.standard.string(forKey: "hra_odhad_ne") ?? ""
         if d[0] != vybrana && d[0] != odmitnuta {
@@ -91,6 +104,7 @@ final class Ps5Model: ObservableObject {
     private var poradiMenu = 0
     private var poradiTelefonu = 0
     private var poradiUpozorneni = 0
+    private var poradiRohu = 0
     /// Tatáž replika = tentýž překlad (StalyPreklad / core RecentLines, jako Android).
     private let staly = StalyPreklad()
     static var minZobrazeni: Int {
@@ -121,6 +135,17 @@ final class Ps5Model: ObservableObject {
     }
 
     private static func ms() -> Int64 { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
+
+    /// 1080p se s touto PS5 neosvědčilo (krátká spojení po sobě) – dál jen 720p.
+    static let klic1080Selhalo = "ps5_1080_selhalo"
+
+    /// Obraz 1080p? Silný iPhone (paměť), ne úsporný režim ani přehřátí, 1080p dřív neselhalo (ReCaptionJadro.ps5Rozliseni).
+    static var vysokeRozliseni: Bool {
+        let p = ProcessInfo.processInfo
+        let nizky = p.isLowPowerModeEnabled || p.thermalState == .serious || p.thermalState == .critical
+        return ReCaptionJadro.shared.ps5Rozliseni(pametMb: Int64(p.physicalMemory / 1_048_576), nizkyVykon: nizky,
+                                                  selhalo: UserDefaults.standard.bool(forKey: klic1080Selhalo)) == 4
+    }
 
     func prihlasitHotovo(_ kodZOdpovedi: String) {
         probihaPrihlaseni = true
@@ -153,13 +178,13 @@ final class Ps5Model: ObservableObject {
             case .uspech(let h):
                 // jiná konzole než dosud aktivní (Spárovat další) = host-id jen z hledání, staré by k ní nepatřilo
                 let jina = self.parovatDalsi && self.host.map { $0.ip != h.ip } ?? false
-                if jina { self.odpojit(); Ps5Ulozeni.hostId = "" }
+                if jina { self.odpojit(kdo: "přepnutí PS5"); Ps5Ulozeni.hostId = "" }
                 self.host = h; Ps5Ulozeni.uloz(h)
                 if let n = self.nalezenePs5.first(where: { $0.ip == h.ip }), !n.id.isEmpty { Ps5Ulozeni.hostId = n.id }
                 Ps5Seznam.pridat(h, id: Ps5Ulozeni.hostId)
                 self.parovatDalsi = false
-            case .selhani(let d):
-                self.chyba = Texty.t("ps5_parovani_chyba") + " (\(d))"
+            case .selhani(let d, let duvod):
+                self.chyba = Texty.t("ps5_parovani_chyba") + " (\(duvod))"
                 // proč: odpoví na adrese vůbec PS5? (do záznamu; vypnutá Místní síť = rada s cestou do Nastavení)
                 let ip = self.adresa
                 Task { @MainActor [weak self] in
@@ -204,6 +229,8 @@ final class Ps5Model: ObservableObject {
         chceSpojeni = true
         bylPripojen = false
         opakovani.reset()
+        vypadkyObrazu.reset()
+        vypadkyObrazuVarovani = false
         // ▶ krátce po ■: PS5 drží starou relaci ještě 7–8 s – hned by spojení odmítla jako obsazené
         // a další pokus by přišel až za 20 s (hlášení iPhonu 28. 11. 2026); takhle se počká jen pár sekund
         var odklad = odklad
@@ -292,6 +319,7 @@ final class Ps5Model: ObservableObject {
             pripojenoOd = ted; zmenaDat = ted; zmenaObrazu = ted
             posledniSnimky = 0; posledniDekodovane = 0
             vypadky = []; vypadekTrva = false
+            zmenaCteni = Self.ms(); cteniStoji = false
             spojeniStav = stav
         case .konec(let duvod):
             skoncilo(duvod)
@@ -302,11 +330,18 @@ final class Ps5Model: ObservableObject {
 
     /// Spojení skončilo (PS5, síť, hlídání obrazu): uvolnit a – chce-li hráč spojení – naplánovat další pokus.
     private func skoncilo(_ duvod: String) {
+        // spojení skončilo samo, zatímco se drželo na pozadí (iOS přiškrtil síť, PS5 ho ukončila): žádné pokusy na pozadí,
+        // po návratu spojit znovu jako po odchodu z aplikace
+        if drziNaPozadi {
+            konecLhuty("spojení skončilo samo (\(duvod))")
+            return
+        }
         if let s = spojeni as? Ps5Connection, pripojenoOd != nil {
             // proč obraz nešel: kolik dat přišlo a co z nich dekodér udělal (Poslat vývojáři)
             Zaznam.pis("PS5|obraz: " + s.poctyObrazu)
         }
         let bezObrazu = pripojenoOd != nil && dekodovanychSnimku == 0
+        let bylaPs5 = spojeni is Ps5Connection
         spojeni?.odpojit()
         spojeni = nil
         pripojenoOd = nil
@@ -318,7 +353,15 @@ final class Ps5Model: ObservableObject {
         schovatUkol()
         Repliky.ulozitTed()
         guard chceSpojeni else { spojeniStav = .konec(duvod: duvod); return }
-        let za = opakovani.konec(nyni: Self.ms())
+        // Remote Play používá jiné zařízení: nepočítá se mezi krátká spojení – čeká se, až se uvolní (jako PC 0.4)
+        let obsazeno = bylaPs5 && (Ps5Connection.posledniOdmitnuti == "IN_USE" || ReCaptionJadro.shared.ps5JineZarizeni(duvod: duvod))
+        let za = obsazeno ? opakovani.konecObsazeno(nyni: Self.ms()) : opakovani.konec(nyni: Self.ms())
+        if opakovani.snizitKvalitu {
+            // dvě krátká spojení po sobě s 1080p → od teď 720p (jako Prefs.highResFailed na Androidu)
+            opakovani.snizitKvalitu = false
+            UserDefaults.standard.set(true, forKey: Self.klic1080Selhalo)
+            Zaznam.pis("PS5|nestabilní s 1080p → dál 720p")
+        }
         // opakované výpadky → automatické hlášení (jako AutoReport.REASON_FLAPPING na Androidu)
         let t = ProcessInfo.processInfo.systemUptime
         let okno = Double(HlaseniIos.shared.oknoVypadku) / 1000
@@ -326,6 +369,7 @@ final class Ps5Model: ObservableObject {
         if konceSpojeni.count >= Int(HlaseniIos.shared.vypadkuNaHlaseni) {
             Zaznam.pis("PS5|flapping: \(konceSpojeni.count) konců za \(Int(okno)) s")
             konceSpojeni = []
+            vypadkyObrazu.vypadek(nyni: Self.ms(), flapping: true)
             // za 1 s, ať je v hlášení i důvod ze záznamu knihovny
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -333,11 +377,12 @@ final class Ps5Model: ObservableObject {
             }
         }
         Zaznam.pis("PS5|konec \(duvod) · další pokus za \(za) ms")
-        // důvod z konce záznamu knihovny – za chvíli, ať knihovna stihne dopsat poslední řádky (jako Android, 200 ms)
+        // řádky z konce záznamu spojení – za chvíli, ať se stihnou dopsat (jako Android, 200 ms)
         let bylPripojenTed = bylPripojen
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { [weak self] in
             let konec = Ps5Connection.konecZaznamu()
-            var kod = ReCaptionJadro.shared.ps5Odmitnuti(konecZaznamu: konec)
+            // důvod odmítnutí nese přímo konec relace (vlastní spojení – záznam se už nečte, jako na Androidu)
+            var kod = Ps5Connection.posledniOdmitnuti
             if kod.isEmpty, ReCaptionJadro.shared.ps5JineZarizeni(duvod: duvod) { kod = "IN_USE" }
             // spojeno, ale bez obrazu: víc řádků (Takion / StreamConnection / Senkusha…), ať je vidět, kde se zastavilo
             let radky = konec.split(separator: "\n").filter {
@@ -346,7 +391,7 @@ final class Ps5Model: ObservableObject {
             }.filter { !$0.contains("offset 0  1  2") && !$0.contains("[W]      ") && Ps5ZaznamFiltr.bezpecny(String($0)) }.suffix(bezObrazu ? 20 : 4)
             DispatchQueue.main.async {
                 guard let self else { return }
-                for r in radky { Zaznam.pis("PS5|knihovna: " + String(r.suffix(200))) }
+                for r in radky { Zaznam.pis("PS5|spojení: " + String(r.suffix(200))) }
                 if !kod.isEmpty { Zaznam.pis("PS5|refusal \(kod)" + (bylPripojenTed ? " (po spojení)" : "")) }
                 self.odmitnuti = kod
                 // PS5 ještě drží minulou relaci: krátce po konci našeho spojení ji pustí za pár sekund (změřeno na PC:
@@ -378,13 +423,39 @@ final class Ps5Model: ObservableObject {
         let v = s.poslednaVelikost
         velikostObrazu = v.width > 0 ? "\(Int(v.width))×\(Int(v.height))" : ""
         let ted0 = Self.ms()
-        let pom = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: spojeniStav == .pripojeno, videt: true)
-        if pom != pomaleCteni { pomaleCteni = pom; Zaznam.pis("SLOW|" + (pom ? "čtení zpomalilo" : "čtení zase v pořádku")) }
+        // na pozadí (krátký odchod, spojení se drží) se nečte ani nehlídá obraz – iOS dekodér nedá, nejde o výpadek
+        if drziNaPozadi {
+            _ = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: false, videt: false)
+            zmenaCteni = ted0
+            return
+        }
+        let varovani = chceSpojeni && vypadkyObrazu.upozornit(nyni: ted0)
+        if varovani != vypadkyObrazuVarovani {
+            vypadkyObrazuVarovani = varovani
+            Zaznam.pis("NET|" + (varovani ? "upozornění: výpadky obrazu" : "výpadky obrazu odezněly"))
+        }
+        let cteSe = spojeniStav == .pripojeno && !pozastaveno
+        let pom = pomale.vzorek(nyni: ted0, pocet: TitulkyCteni.precteno, aktivni: cteSe, videt: true)
+        // úplné zastavení čtení: obraz se dekóduje, ale smyčka čtení přes 10 s nic nezpracovala (hlášení 28. 11. 2026: čtení
+        // stálo do konce spuštění a hlídání zpomalení po 90 s ohlásilo „v pořádku“, protože pomalou rychlost vzalo za obvyklou)
+        let precteno = TitulkyCteni.precteno
+        if precteno != poslednePrecteno || !cteSe { poslednePrecteno = precteno; zmenaCteni = ted0 }
+        let stoji = cteSe && ted0 - zmenaCteni > 10_000 && Date().timeIntervalSince(zmenaObrazu) < 3
+        if stoji != cteniStoji {
+            cteniStoji = stoji
+            Zaznam.pis("SLOW|" + (stoji ? "čtení stojí \((ted0 - zmenaCteni) / 1000) s, obraz chodí" : "čtení zase běží"))
+        }
+        let pomalu = pom || stoji
+        if pomalu != pomaleCteni {
+            pomaleCteni = pomalu
+            Zaznam.pis("SLOW|" + (pomaleCteni ? "čtení zpomalilo" : "čtení zase v pořádku"))
+        }
         // jednou za půl minuty souhrn rychlosti (jako PERF| na Androidu) – jen čísla, která už jsou spočítaná
         if ted0 - perfV >= 30_000, spojeniStav == .pripojeno {
             perfV = ted0
             let p = ProcessInfo.processInfo
-            Zaznam.pis("PERF|čtení=\(TitulkyCteni.precteno)|průměr=\(TitulkyCteni.rychlostMs)ms|snímků=\(snimku)|dekódováno=\(dekodovanychSnimku)" +
+            Zaznam.pis("PERF|čtení=\(TitulkyCteni.precteno)|menu=\(TitulkyCteni.menuKol)|zaseknutí=\(TitulkyCteni.zaseknuti)" +
+                "|průměr=\(TitulkyCteni.rychlostMs)ms|snímků=\(snimku)|dekódováno=\(dekodovanychSnimku)" +
                 "|obraz=\(velikostObrazu)|teplota=\(p.thermalState.rawValue)|úspora=\(p.isLowPowerModeEnabled)")
         }
         // Xbox si obraz hlídá sám (XboxSpojeni: bez snímku do 25 s spojení znovu)
@@ -406,10 +477,12 @@ final class Ps5Model: ObservableObject {
             vypadekTrva = true
             Zaznam.pis("PS5|stall: z konzole nic nepřichází \(bezDat / 1000) s")
             let t = Self.ms()
+            vypadkyObrazu.vypadek(nyni: t, flapping: false)
             vypadky = vypadky.filter { t - $0 <= HlaseniIos.shared.oknoVypadku } + [t]
             if j.ps5Kolisani(vypadku: Int32(vypadky.count)) {
                 Zaznam.pis("PS5|flapping: \(vypadky.count)× výpadek za \(HlaseniIos.shared.oknoVypadku / 1000) s, spojení se obnoví samo")
                 vypadky = []
+                vypadkyObrazu.vypadek(nyni: t, flapping: true)
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     HlaseniModel.automaticky(duvod: HlaseniIos.shared.duvodVypadky, appModel: Model.posledni)
@@ -422,7 +495,10 @@ final class Ps5Model: ObservableObject {
             Zaznam.pis("PS5|stall: data zase chodí")
         }
         let r = ReCaptionJadro.shared.ps5Hlidani(spojenoMs: ms(od), bezObrazuMs: ms(zmenaObrazu), bezDatMs: ms(zmenaDat))
-        if r != 0 { skoncilo(Texty.t(r == 1 ? "ps5_obraz_stoji" : "ps5_data_nechodi")) }
+        if r != 0 {
+            vypadkyObrazu.vypadek(nyni: Self.ms(), flapping: false)
+            skoncilo(Texty.t(r == 1 ? "ps5_obraz_stoji" : "ps5_data_nechodi"))
+        }
     }
 
     private func noveSpojeni(_ host: Ps5Host?) {
@@ -448,9 +524,13 @@ final class Ps5Model: ObservableObject {
             let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
             // DeepL jako u titulků, jen úkol-rozkaz offline („Jeď k jachtě“, ne „Cesta autem k jachtě“ – jako Android)
             let deepl = !(DeeplUlozeni.nactiKlic() ?? "").isEmpty && !ukol.jeRozkaz(en: en, langCode: cil, anglicky: anglicky)
+            // hotový překlad úkolu ze souboru hry (ručně přeložený rozkaz) má přednost před DeepL i offline překladem
+            let hotovy = GameListBridge.shared.hotovy(text: en, hraId: hra, zdroj: JazykTitulku.kod, cil: cil, druh: "u")
             Task { @MainActor [weak self] in
                 let hotovo: String
-                if deepl {
+                if let hotovy {
+                    hotovo = hotovy
+                } else if deepl {
                     let p = await DeeplClient.preloz(en, do: cil, hra: hra)
                     hotovo = ukol.poDeepl(en: en, langCode: cil, preklad: p)
                 } else {
@@ -485,7 +565,7 @@ final class Ps5Model: ObservableObject {
             let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
             let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
             Zaznam.pis("TIP|show|" + String(en.prefix(60)))
-            DeeplClient.preloz(en, do: cil, hra: hra) { [weak self] preklad in
+            DeeplClient.preloz(en, do: cil, hra: hra, druh: "i") { [weak self] preklad in
                 guard let self, poradi == self.poradiTipu else { return }
                 self.naTvUkol?(tipy.zprava(preklad: preklad))
             }
@@ -542,9 +622,23 @@ final class Ps5Model: ObservableObject {
             let hra = UserDefaults.standard.string(forKey: "hra_id") ?? ""
             let text = u.text, mluvci = u.mluvci
             Task { @MainActor [weak self] in
-                let tr = await DeeplClient.preloz(text, do: cil, hra: hra, mluvci: mluvci)
+                let tr = await DeeplClient.preloz(text, do: cil, hra: hra, mluvci: mluvci, druh: "t")
                 guard let self, poradi == self.poradiUpozorneni else { return }
                 self.naTvUkol?(u.zprava(preklad: tr))
+            }
+        }
+        // menu vpravo dole: položky, které profil hry nezná, přeložit offline (jako menuTranslate) a poslat do TV na jejich místo
+        s.onRoh = { [weak self] zmena, roh in
+            guard let self else { return }
+            self.poradiRohu += 1
+            let poradi = self.poradiRohu
+            guard zmena == 1 else { self.naTvUkol?(RohVolba.shared.SKRYT); return }
+            let cil = UserDefaults.standard.string(forKey: "jazyk_prekladu") ?? Texty.vychoziPreklad
+            let en = roh.kPrekladu(langCode: cil)
+            Task { @MainActor [weak self] in
+                let tr = en.isEmpty ? [] : await OfflinePreklad.shared.preloz(en)
+                guard let self, poradi == self.poradiRohu else { return }
+                self.naTvUkol?(roh.zprava(langCode: cil, en: en, tr: tr, pruhlednost: Int32(VzhledNastaveni.pruhlednost)))
             }
         }
         s.onTitulek = { [weak self] text in
@@ -580,7 +674,15 @@ final class Ps5Model: ObservableObject {
             }
         }
         spojeni = s
-        if let x = s as? XboxSpojeni { x.pripojit() } else if let p = s as? Ps5Connection, let host { p.pripojit(host: host) }
+        if let x = s as? XboxSpojeni {
+            x.pripojit()
+        } else if let p = s as? Ps5Connection, let host {
+            // 1080p na silném iPhonu jako na Androidu (drobné titulky a menu se čtou líp), po nestabilním 1080p jen 720p
+            let vysoke = Self.vysokeRozliseni
+            opakovani.vysoke = vysoke
+            Zaznam.pis("PS5|obraz " + (vysoke ? "1080p" : "720p"))
+            p.pripojit(host: host, resolution: vysoke ? 4 : 3)
+        }
         if sledovaniSnimku == nil {
             sledovaniSnimku = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.kontrolaSnimku() }
@@ -623,6 +725,8 @@ final class Ps5Model: ObservableObject {
     }
 
     private func schovatUkol() {
+        poradiRohu += 1
+        naTvUkol?(RohVolba.shared.SKRYT)
         poradiUpozorneni += 1
         naTvUkol?(UpozorneniVolba.shared.SKRYT)
         poradiTelefonu += 1
@@ -654,10 +758,15 @@ final class Ps5Model: ObservableObject {
         Zaznam.pis("PAUSE|" + (ano ? "pozastaveno" : "pokračuje"))
     }
 
-    func odpojit() {
+    /// Ukončí spojení. [kdo] jde do záznamu (Poslat vývojáři): „tlačítko“ (■ Zastavit), „pozadí“ (odchod z aplikace),
+    /// „přepnutí PS5“ / „přepnutí konzole“ – dřív se Zastavit v hlášení nedalo odlišit od pádu spojení.
+    func odpojit(kdo: String = "tlačítko") {
         // konec běžícího spojení s PS5: od teď PS5 relaci ještě pár sekund drží (pripojit pak počká)
         if spojeni is Ps5Connection, pripojenoOd != nil { zastavenoKdy = Self.ms() }
-        if chceSpojeni { Zaznam.pis("PS5|odpojeno") }
+        if chceSpojeni {
+            let trvalo = pripojenoOd.map { " · spojeno \(Int(Date().timeIntervalSince($0))) s" } ?? " · ještě nespojeno"
+            Zaznam.pis("PS5|zastaveno: \(kdo)" + trvalo)
+        }
         pozastavit(false)
         schovatUkol()
         frontaVymazat()
@@ -674,6 +783,8 @@ final class Ps5Model: ObservableObject {
         posledniPreklad = nil
         sledovaniSnimku?.invalidate()
         sledovaniSnimku = nil
+        // až po odeslání konce spojení: na pozadí iOS po vrácení času smí aplikaci hned uspat
+        konecPozadi()
     }
 
     /// Spojení přerušené odchodem z aplikace – po návratu se obnoví samo.
@@ -685,17 +796,90 @@ final class Ps5Model: ObservableObject {
     /// zkusí brzy znovu. Po pádu spojení se nenastavuje: tam PS5 drží relaci déle a platí dosavadní 15 s / 20 s.
     private var zastavenoKdy: Int64?
 
-    /// Aplikace jde na pozadí: iOS ji brzy zastaví, spojení se proto ukončí čistě (PS5 jinak čeká na mrtvé spojení).
+    /// Krátký odchod z aplikace (od 30. 11. 2026, hlášení iPhonu 28. 11.: 7 z 9 odchodů trvalo do 30 s, a přesto se pokaždé
+    /// spojení zrušilo a PS5 hráči hlásila odpojení): navázané spojení s PS5 se při odchodu neruší hned. Aplikace si od iOS
+    /// vyžádá čas na dokončení (beginBackgroundTask, obvykle ~30 s), během něj se nic nečte ani neposílá do TV a spojení se
+    /// čistě ukončí až po [lhutaPozadi] s, když iOS ohlásí konec času, nebo když spojení samo skončí. Návrat dřív = spojení
+    /// běží dál (dekodér si vyžádá klíčový snímek).
+    static let lhutaPozadi: Double = 25
+    /// Aplikace je na pozadí a spojení s PS5 se drží (čeká se na návrat nebo na konec lhůty).
+    private var drziNaPozadi = false
+    private var ukolPozadi: UIBackgroundTaskIdentifier = .invalid
+    private var casovacPozadi: Task<Void, Never>?
+
+    /// Aplikace jde na pozadí. Navázané spojení s PS5 se drží nejvýš [lhutaPozadi] s (viz výš); jinak (připojuje se,
+    /// čeká na další pokus, Xbox) se ukončí hned čistě jako dřív – iOS aplikaci brzy zastaví a PS5 by čekala na mrtvé spojení.
     func doPozadi() {
         guard chceSpojeni else { return }
+        if spojeni is Ps5Connection, pripojenoOd != nil, case .pripojeno? = spojeniStav, !drziNaPozadi {
+            let ukol = UIApplication.shared.beginBackgroundTask(withName: "ReCaption PS5") {
+                // iOS ohlásil konec času na pozadí: odpojit hned na hlavním vlákně a čas vrátit (bez odkladu), ať iOS aplikaci
+                // neukončí; běžně to nenastane – lhůta 25 s doběhne dřív než ~30 s od iOS
+                Task { @MainActor in Ps5Model.shared.konecLhuty("iOS ukončil čas na pozadí", vratitCasZa: 0) }
+            }
+            if ukol != .invalid {
+                ukolPozadi = ukol
+                drziNaPozadi = true
+                Pozastaveni.naPozadi = true
+                Zaznam.pis("PS5|pozadí: spojení drží nejvýš \(Int(Self.lhutaPozadi)) s · čas od iOS \(Int(min(UIApplication.shared.backgroundTimeRemaining, 999))) s")
+                casovacPozadi?.cancel()
+                casovacPozadi = Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: UInt64(Self.lhutaPozadi * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
+                    self?.konecLhuty("\(Int(Self.lhutaPozadi)) s na pozadí")
+                }
+                return
+            }
+            Zaznam.pis("PS5|pozadí: iOS nedal čas – odpojit hned")
+        }
+        odpojitNaPozadi()
+    }
+
+    /// Lhůta na pozadí vypršela (nebo ji ukončil iOS / konec spojení): odpojit čistě a po návratu spojit znovu.
+    /// [vratitCasZa] s: čas od iOS se vrátí až chvíli po odpojení, ať zpráva o konci spojení stihne odejít do PS5
+    /// (při vypršení času od iOS hned – jinak by iOS aplikaci ukončil).
+    private func konecLhuty(_ duvod: String, vratitCasZa: Double = 1.5) {
+        guard drziNaPozadi else { konecPozadi(); return }
+        Zaznam.pis("PS5|pozadí: \(duvod)")
+        konecPozadi(vratitCasZa: vratitCasZa)
+        odpojitNaPozadi()
+        Zaznam.ulozit()
+    }
+
+    private func odpojitNaPozadi() {
         odpojenoOdchodem = spojeni is Ps5Connection && pripojenoOd != nil ? Self.ms() : nil
-        odpojit()
+        odpojit(kdo: "pozadí")
         obnovitPoNavratu = true
     }
 
-    /// Zpět v aplikaci: spojit znovu, bylo-li spojeno před odchodem (napřed dotaz, jestli PS5 nespí). Po spojení,
-    /// které odchod ukončil, aspoň 9 s od odpojení (PS5 drží relaci 7–8 s, Ps5Opakovani.odkladPoOdpojeni).
+    /// Konec držení na pozadí: čtení zase smí běžet, iOS se vrátí čas (endBackgroundTask) – hned, nebo za [vratitCasZa] s.
+    private func konecPozadi(vratitCasZa: Double = 0) {
+        casovacPozadi?.cancel()
+        casovacPozadi = nil
+        drziNaPozadi = false
+        Pozastaveni.naPozadi = false
+        let ukol = ukolPozadi
+        ukolPozadi = .invalid
+        guard ukol != .invalid else { return }
+        if vratitCasZa > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + vratitCasZa) { UIApplication.shared.endBackgroundTask(ukol) }
+        } else {
+            UIApplication.shared.endBackgroundTask(ukol)
+        }
+    }
+
+    /// Zpět v aplikaci: spojení drženo na pozadí = běží dál; jinak spojit znovu, bylo-li spojeno před odchodem (napřed
+    /// dotaz, jestli PS5 nespí). Po spojení, které odchod ukončil, aspoň 9 s od odpojení (PS5 drží relaci 7–8 s,
+    /// Ps5Opakovani.odkladPoOdpojeni).
     func zPozadi() {
+        if drziNaPozadi {
+            konecPozadi()
+            Zaznam.pis("PS5|zpět z pozadí · spojení běží dál")
+            // hlídání obrazu nepočítá dobu na pozadí (na pozadí se nedekóduje); dekodér si vyžádá klíčový snímek sám
+            let ted = Date()
+            zmenaDat = ted; zmenaObrazu = ted
+            return
+        }
         guard obnovitPoNavratu else { return }
         obnovitPoNavratu = false
         let odklad = odpojenoOdchodem.map { opakovani.odkladPoOdpojeni(odpojeno: $0, nyni: Self.ms()) } ?? 0

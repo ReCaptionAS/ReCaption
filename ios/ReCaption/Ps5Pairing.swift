@@ -1,13 +1,13 @@
-// Spárování s PS5 (díl 2, viz ios/CTI-ME.md): vrstva nad plchiaki.h (C), stejný postup jako core Ps5Pairing.kt
-// a Ps5Host na Androidu. Adresa ručně nebo z Najít PS5 (Ps5Hledani – po jednotlivých adresách, bez multicastu);
-// osmimístný kód se opisuje z obrazovky PS5.
+// Spárování s PS5: vlastní kód bez knihovny chiaki-ng (RpParovaniIos z Jadra – core/rp/RpPairMachine, stejné kroky
+// jako Ps5Register na Androidu; síť RpSit v RpSpojeni.swift). Adresa ručně nebo z Najít PS5 (Ps5Hledani – po
+// jednotlivých adresách, bez multicastu); osmimístný kód se opisuje z obrazovky PS5. Uložení (Ps5Ulozeni, Klíčenka)
+// se nemění – PS5 spárované dřív s knihovnou fungují dál bez nového párování.
 
 import Foundation
 import Security
-import PlChiaki
+import Jadro
 
-/// Spárovaná PS5 (totéž, co potřebuje spojení – core Ps5Host na Androidu nese navíc jméno a MAC, tady jen to,
-/// co pl_session_create skutečně chce).
+/// Spárovaná PS5 (totéž, co potřebuje spojení – core Ps5Host na Androidu nese navíc jméno a MAC).
 struct Ps5Host: Codable {
     let ip: String
     let nazev: String
@@ -15,102 +15,80 @@ struct Ps5Host: Codable {
     let morning: Data     // rp_key, 16 bajtů
 }
 
-/// Běžící spárování; [zrusit] zastaví knihovnu (dokončení pak přijde s výsledkem „canceled“).
-final class Ps5ParovaniUkol {
-    fileprivate var regist: OpaquePointer?
-    func zrusit() { if let r = regist { pl_regist_stop(r) } }
-}
+/// Běžící spárování; [zrusit] ho zastaví (dokončení pak přijde s výsledkem „canceled“).
+final class Ps5ParovaniUkol: NSObject, RpParovaniPosluchac, RpSitCil, @unchecked Sendable {
+    fileprivate let sit: RpSit
+    fileprivate var parovani: RpParovaniIos?
+    fileprivate let host: String
+    fileprivate var hotovo = false
+    fileprivate var dokonceno: ((Ps5Pairing.Vysledek) -> Void)?
 
-private final class Kontext {
-    let host: String
-    /// Kód z PS5 – jen aby se jeho řádky ze záznamu knihovny nedostaly do hlášení.
-    var pin: UInt32 = 0
-    let dokonceno: (Ps5Pairing.Vysledek) -> Void
-    var hotovo = false
-    weak var ukol: Ps5ParovaniUkol?
-    init(host: String, dokonceno: @escaping (Ps5Pairing.Vysledek) -> Void) { self.host = host; self.dokonceno = dokonceno }
+    fileprivate init(host: String) {
+        self.host = host
+        sit = RpSit(ip: host, nazev: "tp-rp-pair")
+        super.init()
+        sit.cil = self
+    }
+
+    func zrusit() { sit.fronta.async { [self] in parovani?.stop() } }
+
+    // RpSitCil (fronta sítě)
+    func tcpPripojeno(_ id: Int32) { parovani?.tcpPripojeno(id: id) }
+    func tcpData(_ id: Int32, _ data: Data) { parovani?.tcpData(id: id, data: data) }
+    func tcpKonec(_ id: Int32, _ chyba: String?, _ odmitnuto: Bool) { parovani?.tcpKonec(id: id, chyba: chyba, odmitnuto: odmitnuto) }
+    func udpData(_ data: Data) { parovani?.udpData(data: data) }
+    func udpChyba(_ text: String, _ odmitnuto: Bool) { parovani?.udpChyba(text: text, odmitnuto: odmitnuto) }
+    func cas() -> Int64 { parovani?.cas() ?? 100 }
+
+    // RpParovaniPosluchac (fronta sítě)
+    func sparovano(nazev: String, registKey: Data, morning: Data, mac: String) {
+        dokoncit(.uspech(Ps5Host(ip: host, nazev: nazev, registKey: registKey, morning: morning)))
+    }
+    func chyba(chyba: String, kod: String) {
+        Zaznam.pis("PAIR|chyba \(chyba)" + (kod.isEmpty ? "" : " kód \(kod)"))
+        // „failed“ jako dřív z knihovny (Ps5Screen pak zjišťuje, zda PS5 na adrese vůbec odpovídá), zrušení „canceled“
+        dokoncit(.selhani(chyba == "CANCELED" ? "canceled" : "failed", chyba))
+    }
+    func zaznam(radek: String) {
+        // jen bezpečné řádky (bez kódu z PS5 a klíčů – stroj je sám nevypisuje, filtr pro jistotu)
+        if Ps5ZaznamFiltr.bezpecny(radek) { Zaznam.pis("PAIR|" + String(radek.prefix(200))) }
+    }
+
+    private func dokoncit(_ v: Ps5Pairing.Vysledek) {
+        guard !hotovo else { return }
+        hotovo = true
+        sit.zavritVse()
+        parovani = nil   // přeruší cyklus jádro → posluchač
+        let d = dokonceno
+        dokonceno = nil
+        DispatchQueue.main.async {
+            if case .uspech = v { Zaznam.pis("PAIR|ok") }
+            d?(v)
+        }
+    }
 }
 
 enum Ps5Pairing {
-    /// ChiakiTarget PS5_1 – stejná hodnota jako Target.PS5_1 na Androidu (com/metallic/chiaki/lib/Chiaki.kt).
-    private static let target: Int32 = 1_000_100
-
-    enum Vysledek { case uspech(Ps5Host); case selhani(String) }
+    /// Výsledek; u selhání krátký kód („failed“ / „canceled“) a důvod (PairError: WRONG_PIN, NO_RESPONSE…).
+    enum Vysledek { case uspech(Ps5Host); case selhani(String, String) }
 
     /// Spáruje s PS5 na dané adrese. [accountIdBase64] je Ps5Auth.Ucet.id, [pin] osmimístný kód z obrazovky PS5
     /// (core.ps5ParsePin). Dokončení přijde na hlavním vlákně, přesně jednou.
     @discardableResult
     static func spárovat(host: String, accountIdBase64: String, pin: UInt32,
                           dokonceno: @escaping (Vysledek) -> Void) -> Ps5ParovaniUkol? {
-        _ = Ps5Knihovna.pripravena
         guard let accountId = Data(base64Encoded: accountIdBase64), accountId.count == 8 else {
-            dokonceno(.selhani("account")); return nil
+            dokonceno(.selhani("account", "ACCOUNT")); return nil
         }
-        let ukol = Ps5ParovaniUkol()
-        let kontext = Kontext(host: host, dokonceno: dokonceno)
-        kontext.ukol = ukol
-        kontext.pin = pin
-        let ukazatel = Unmanaged.passRetained(kontext).toOpaque()
-        let bajty = [UInt8](accountId)
-
-        var chyba: Int32 = 0
-        // záznam knihovny o spárování – po skončení jde jeho konec do hlášení (Poslat vývojáři), ať je vidět, kde to stojí
-        try? FileManager.default.removeItem(at: zaznamKnihovny)
         Zaznam.pis("PAIR|start \(host)")
-        let regist: OpaquePointer? = host.withCString { hostC in
-            bajty.withUnsafeBufferPointer { acc in
-                zaznamKnihovny.path.withCString { logC in
-                pl_regist_start(target, hostC, false, nil, acc.baseAddress, acc.count, pin, logC, { typ, hostPtr, ctxPtr in
-                    guard let ctxPtr else { return }
-                    let kontext = Unmanaged<Kontext>.fromOpaque(ctxPtr).takeUnretainedValue()
-                    // PL_REGIST_* jsou (staré, bez typedef) importované do Swiftu jako Int, ne Int32 jako typ.
-                    let vysledek: Vysledek
-                    if Int(typ) == PL_REGIST_SUCCESS, let h = hostPtr?.pointee {
-                        let nazev = withUnsafeBytes(of: h.server_nickname) { raw in
-                            String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
-                        }
-                        let registKey = withUnsafeBytes(of: h.rp_regist_key) { Data($0) }
-                        let morning = withUnsafeBytes(of: h.rp_key) { Data($0) }
-                        vysledek = .uspech(Ps5Host(ip: kontext.host, nazev: nazev, registKey: registKey, morning: morning))
-                    } else {
-                        vysledek = .selhani(Int(typ) == PL_REGIST_CANCELED ? "canceled" : "failed")
-                    }
-                    DispatchQueue.main.async {
-                        guard !kontext.hotovo else { return }
-                        Ps5Pairing.zapisKnihovnu(pin: kontext.pin, vysledek: vysledek)
-                        kontext.hotovo = true
-                        kontext.dokonceno(vysledek)
-                        if let r = kontext.ukol?.regist { pl_regist_free(r) }
-                        Unmanaged<Kontext>.fromOpaque(ctxPtr).release()
-                    }
-                }, ukazatel, &chyba)
-                }
-            }
+        let ukol = Ps5ParovaniUkol(host: host)
+        ukol.dokonceno = dokonceno
+        ukol.parovani = RpParovaniIos(ip: host, accountId: accountId, pin: Int32(bitPattern: pin), sit: ukol.sit, posluchac: ukol)
+        ukol.sit.fronta.async {
+            ukol.parovani?.start()
+            ukol.sit.spustitCas()
         }
-        guard let regist else {
-            Zaznam.pis("PAIR|knihovna nespustila spárování: " + Ps5Knihovna.popisChyby(chyba))
-            Unmanaged<Kontext>.fromOpaque(ukazatel).release()
-            dokonceno(.selhani(Ps5Knihovna.popisChyby(chyba)))
-            return nil
-        }
-        ukol.regist = regist
         return ukol
-    }
-
-    private static let zaznamKnihovny = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("ps5-parovani.txt")
-
-    /// Výsledek a posledních 25 řádků záznamu knihovny do záznamu událostí (bez řádků s kódem z PS5 a s klíči – Ps5ZaznamFiltr; dál ještě Redact).
-    fileprivate static func zapisKnihovnu(pin: UInt32, vysledek: Vysledek) {
-        switch vysledek {
-        case .uspech: Zaznam.pis("PAIR|ok")
-        case .selhani(let d): Zaznam.pis("PAIR|chyba \(d)")
-        }
-        guard let data = try? Data(contentsOf: zaznamKnihovny) else { return }
-        let kod = String(format: "%08u", pin)
-        let radky = String(decoding: data.suffix(16 * 1024), as: UTF8.self)
-            .split(separator: "\n").map(String.init).filter { !$0.contains(kod) && Ps5ZaznamFiltr.bezpecny($0) }.suffix(25)
-        for r in radky { Zaznam.pis("PAIR|knihovna: " + String(r.prefix(200))) }
     }
 }
 

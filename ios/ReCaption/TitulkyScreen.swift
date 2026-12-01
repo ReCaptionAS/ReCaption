@@ -196,6 +196,20 @@ struct TitulkyScreen: View {
                         get: { MenuNastaveni.zapnuto(hra: model.vybranaHra) },
                         set: { MenuNastaveni.nastavit($0, hra: model.vybranaHra); model.objectWillChange.send() }))
                 }
+                // menu vpravo dole (nápovědy tlačítek) – jen u hry, jejíž profil ho zná; každá hra zvlášť (corner_menu@<hra>),
+                // výchozí vypnuto jako na Androidu; popis volby pod ní
+                if RohVolba.shared.maRoh(hraId: model.vybranaHra) {
+                    Picker(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_corner"), selection: Binding(
+                        get: { RohNastaveni.rezim(hra: model.vybranaHra) },
+                        set: { RohNastaveni.nastavit($0, hra: model.vybranaHra); model.objectWillChange.send() })) {
+                        Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "off")).tag(0)
+                        Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_corner_above")).tag(1)
+                        Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_corner_over")).tag(2)
+                    }
+                    if RohNastaveni.rezim(hra: model.vybranaHra) > 0 {
+                        Text(ReCaptionJadro.shared.text(lang: Texty.jazyk, key: "gp_corner_desc")).font(.footnote).foregroundColor(.secondary)
+                    }
+                }
                 // tipy hry vlevo nahoře – jen u hry s rohem ovládání v profilu každá hra zvlášť (tipy@<hra>)
                 if TipyVolba.shared.maTipy(hraId: model.vybranaHra) {
                     Toggle(Texty.t("gp_tip"), isOn: Binding(

@@ -469,6 +469,54 @@ class JadroTest {
         assertEquals(3_000L, o.poObsazeno(2_000))
         assertEquals(20_000L, o.poObsazeno(45_000))
         assertEquals(20_000L, o.poObsazeno(-1))
+        // 1080p: po dvou krátkých spojeních dál 720p (Ps5.afterShortSessions jako na Androidu)
+        o.reset(); o.vysoke = true
+        o.pripojeno(0); o.konec(10_000)
+        assertEquals(false, o.snizitKvalitu)
+        o.pripojeno(20_000); o.konec(30_000)
+        assertEquals(true, o.snizitKvalitu)
+        assertEquals(false, o.vysoke)
+    }
+
+    @Test fun ps5Rozliseni() {
+        assertEquals(4, ReCaptionJadro.ps5Rozliseni(6_000, false, false))   // silný iPhone
+        assertEquals(3, ReCaptionJadro.ps5Rozliseni(2_000, false, false))   // 2 GB
+        assertEquals(3, ReCaptionJadro.ps5Rozliseni(6_000, true, false))    // úsporný režim / horko
+        assertEquals(3, ReCaptionJadro.ps5Rozliseni(6_000, false, true))    // 1080p bylo nestabilní
+    }
+
+    @Test fun vypadkyObrazu() {
+        val v = VypadkyObrazu()
+        assertEquals(false, v.upozornit(0))
+        v.vypadek(1_000, false)
+        assertEquals(false, v.upozornit(1_000))           // jeden výpadek nic
+        v.vypadek(3_000, false)                            // týž výpadek z jiného místa (do 5 s)
+        assertEquals(false, v.upozornit(3_000))
+        v.vypadek(60_000, false)
+        assertEquals(true, v.upozornit(60_000))            // dva za 10 min
+        assertEquals(true, v.upozornit(600_000))
+        assertEquals(false, v.upozornit(661_001))          // starší než 10 min zmizí
+        v.vypadek(700_000, false); v.vypadek(702_000, true)   // flapping k témuž výpadku
+        assertEquals(true, v.upozornit(702_000))
+        v.reset()
+        assertEquals(false, v.upozornit(702_000))
+    }
+
+    @Test fun branaTelefonuARoh() {
+        // bez ikony ovládání vpravo dole je telefon zavřený a nic se neschovává
+        val t = TelefonHry("")
+        assertEquals(false, t.otevreny)
+        assertEquals(5, t.branaIkona(1920, 1080).size)
+        assertEquals(6, t.branaDisplej().size)
+        t.branaKontrola(false, IntArray(0), 1920, 1080, null)
+        assertEquals(false, t.otevreny)
+        assertEquals(false, t.zavreno())
+        // hra bez menu vpravo dole: nic se nečte ani neposílá
+        val r = RohHry("", RohVolba.NAD)
+        assertEquals(false, r.zapnuto)
+        assertEquals(false, r.cist(List(RohVolba.otisk().size / 4) { 0 }, 0))
+        assertEquals(RohVolba.SKRYT, r.zprava("cs", emptyList(), emptyList(), 50))
+        assertEquals(false, RohVolba.maRoh(""))
     }
 
     @Test fun barvyJmen() {

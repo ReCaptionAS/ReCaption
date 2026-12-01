@@ -21,6 +21,7 @@ final class XboxSpojeni: SpojeniKonzole {
     var onMenu: ((Int, MenuHry) -> Void)? { didSet { titulky.onMenu = onMenu } }
     var onTelefon: ((Int, TelefonHry) -> Void)? { didSet { titulky.onTelefon = onTelefon } }
     var onUpozorneni: ((Int, UpozorneniHry) -> Void)? { didSet { titulky.onUpozorneni = onUpozorneni } }
+    var onRoh: ((Int, RohHry) -> Void)? { didSet { titulky.onRoh = onRoh } }
 
     var snimku: Int { pocty.prijato }
     var dekodovanychSnimku: Int { pocty.prijato }

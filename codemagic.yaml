@@ -3,7 +3,7 @@
 #
 # ReCaption pro iPhone na Codemagic – náhrada za .github/workflows/ios.yml, když GitHub nedá Mac
 # (23. 11. 2026 úlohy na macOS hodiny ve frontě a pak zrušené). Dělá totéž co úloha „zkouska“ a „ipa“ v ios.yml:
-# společná logika z Androidu (testy na macOS), knihovna pro PS5, testy aplikace, zkouška v simulátoru se „TV“
+# společná logika z Androidu (testy na macOS, i vlastní spojení s PS5), testy aplikace, zkouška v simulátoru se „TV“
 # a nepodepsaný ReCaption-iPhone.ipa (Sideloadly, 7 dní). Jak Codemagic zapnout: ReCaption-data/dokumenty/ios/CTI-ME.md#codemagic.
 # Bezplatný plán: Mac mini M2, asi 500 minut měsíčně – proto se spouští jen ručně (Start new build),
 # ne při každém pushi. Do TestFlightu nahrává samostatný workflow iphone-testflight (níž) – workflow iphone se
@@ -37,13 +37,12 @@ workflows:
       cache_paths:
         - $HOME/.konan
         - $HOME/.gradle/caches
-        # hotová knihovna pro PS5 (ios/priprav.sh: při stejných zdrojích se jen zkopíruje, překlad ~4 min odpadne)
-        - $HOME/.recaption-chiaki
     scripts:
       # během pár sekund: věci, které Kotlin pro iPhone neumí (java.net, java.io.File, \p{N}…) – dřív než 25 min buildu
       - name: Kontrola společného jádra pro iPhone
         script: python3 ios/kontrola-jadra.py
-      - name: Knihovna pro PS5, společná logika a projekt pro Xcode
+      # od 29. 11. 2026 bez knihovny chiaki-ng: spojení s PS5 je ve společné logice (core/rp)
+      - name: Společná logika a projekt pro Xcode
         script: ios/priprav.sh
       - name: Testy společné logiky (testy z Androidu na macOS)
         script: bash ./gradlew -p ios/jadro macosArm64Test --console=plain

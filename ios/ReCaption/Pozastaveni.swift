@@ -11,4 +11,12 @@ enum Pozastaveni {
         get { zamek.lock(); defer { zamek.unlock() }; return hodnota }
         set { zamek.lock(); hodnota = newValue; zamek.unlock() }
     }
+
+    /// Aplikace je na pozadí a spojení s PS5 se ještě drží (Ps5Model.doPozadi, nejvýš 25 s): snímky z PS5 se přijímají,
+    /// ale nedekódují ani nečtou (iOS na pozadí dekodér nedá) – po návratu si dekodér vyžádá klíčový snímek.
+    private static var pozadi = false
+    static var naPozadi: Bool {
+        get { zamek.lock(); defer { zamek.unlock() }; return pozadi }
+        set { zamek.lock(); pozadi = newValue; zamek.unlock() }
+    }
 }

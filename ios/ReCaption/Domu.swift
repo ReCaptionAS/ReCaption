@@ -57,6 +57,7 @@ struct Domu: View {
                     }
                     konzoleRadek
                     odmitnutiRadek
+                    vypadkyRadek
                     tvRadek
                     // ReCaption v TV LG X · nová Y – Aktualizovat v TV (LgRezim.swift)
                     LgDomuRadky(televize: model.tv.televize)
@@ -236,6 +237,15 @@ struct Domu: View {
                     .accessibilityIdentifier("black")
                 }
             }
+        }
+    }
+
+    /// Obraz z konzole opakovaně vypadává (jako řádek „… · výpadky obrazu“ na Androidu) s radou ze společné Nápovědy.
+    @ViewBuilder private var vypadkyRadek: some View {
+        if ps5.vypadkyObrazuVarovani {
+            let t = { (k: String) in ReCaptionJadro.shared.text(lang: Texty.jazyk, key: k) }
+            Radek(barva: oranzova, text: t(Konzole.jeXbox ? "nt_img_xbox" : "nt_img_ps") + " · " + t("nt_drops"))
+            Text(t("hc7_net")).font(.footnote).foregroundColor(seda).padding(.leading, 22)
         }
     }
 

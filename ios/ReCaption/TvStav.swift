@@ -19,6 +19,8 @@ enum TvStav {
         let bezi = ps5.spojeniStav != nil
         radek(bezi ? "ok" : "pozor", t("tvs_dev_phone") + " · " + t(bezi ? "tvs_run" : "tvs_off"))
         if bezi, ps5.pomaleCteni { radek("pozor", t("tvs_dev_phone") + " · " + t("tvs_slow")) }
+        // obraz opakovaně vypadává (jako TvStatus.rows na Androidu; pásmo Wi-Fi iPhone nezjistí, proto bez příčiny)
+        if bezi, ps5.vypadkyObrazuVarovani { radek("pozor", t(Konzole.jeXbox ? "nt_img_xbox" : "nt_img_ps") + " · " + t("nt_drops")) }
         if ps5.host == nil {
             radek("pozor", jmeno + " · " + t("sum_nopair"))
         } else {

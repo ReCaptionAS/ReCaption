@@ -1,7 +1,7 @@
 # ReCaption pro iPhone (zkušební, čtečka pro TV LG / Samsung) – přehled v ReCaption-data/dokumenty/ios/CTI-ME.md.
 #
 # Každý push, který mění ios/ nebo společnou logiku (core), ji přeloží pro iPhone (ios/jadro, testy z Androidu na macOS),
-# sestaví knihovnu pro spojení s PS5 (ios/chiaki, chiaki-ng), aplikaci na Macu, pustí testy a vyzkouší ji v simulátoru:
+# (od 29. 11. 2026 i vlastní spojení s PS5 – knihovna chiaki-ng se už nepřekládá), sestaví aplikaci na Macu, pustí testy a vyzkouší ji v simulátoru:
 # ios/zkouska/tv.mjs předstírá aplikaci v TV a čeká na zkušební větu (snímek obrazovky v artefaktu „snimky-ios“).
 # Zdarma na 7 dní (Sideloadly, bez účtu Apple Developer): úloha ipa → vydání ios-zkusebni / ios.
 # Do TestFlightu nahrává hlavně Codemagic (codemagic.yaml, workflow iphone-testflight); tady záložní cesta

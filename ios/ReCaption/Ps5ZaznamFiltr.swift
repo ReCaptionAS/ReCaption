@@ -1,4 +1,4 @@
-// Co ze záznamu knihovny chiaki-ng (spárování i spojení s PS5) smí do záznamu událostí a do hlášení (Poslat vývojáři,
+// Co ze záznamu spojení s PS5 (spárování i spojení; dřív knihovna, od 29. 11. 2026 vlastní kód) smí do záznamu událostí a do hlášení (Poslat vývojáři,
 // záznam v síti). Knihovna v podrobných řádcích ([V]) a při spárování / BANG vypisuje klíče (RegistKey, RP-Key,
 // morning, klíče relace) a kód z PS5 – takové řádky se vynechají celé. Zbytek jde dál ještě přes Redact
 // (HlaseniIos.ocistit) s klíči uložené PS5 mezi tajnými hodnotami (Ps5Ulozeni.tajne).

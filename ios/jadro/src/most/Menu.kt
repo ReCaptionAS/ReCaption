@@ -5,6 +5,7 @@
 // řádky z Vision s jasem pod písmem (GameMenu.under) a přeloží, co profil hry nezná (offline, jako menuTranslate(deepl = false)).
 package cz.recaption.ios
 
+import cz.recaption.core.ButtonIcons
 import cz.recaption.core.GameMenu
 import cz.recaption.core.GameOptions
 import cz.recaption.core.GameProfiles
@@ -223,7 +224,7 @@ class MenuHry(val hraId: String) {
             "\"pismo\":${px.coerceIn(16, 120)},\"pozadi\":${GameMenu.SETTINGS_BG.coerceIn(0, 100)},\"barva\":\"#FFFFFF\"$n$sez}"
     }
 
-    /** Stejný tvar jako TvSender.menuLabelsMessage na Androidu (bez ikon položek – ty iPhone zatím nekreslí). */
+    /** Stejný tvar jako TvSender.menuLabelsMessage na Androidu (ikony tlačítek v patičce ano, obrázky položek ze hry zatím ne). */
     private fun stitky(items: List<MenuLabel>): String {
         val ok = items.filter { it.box.size >= 4 && it.text.isNotBlank() }.take(32)
         if (ok.isEmpty()) return MenuVolba.SKRYT
@@ -232,7 +233,8 @@ class MenuHry(val hraId: String) {
             "{\"text\":${TvSender.json(it.text)},\"misto\":[$mm],\"pismo\":${it.px.coerceIn(12, 120)},\"zarovnani\":\"${if (it.right) "r" else "l"}\"," +
                 "\"pozadi\":${it.bg.coerceIn(0, 100)}" + (if (it.selected) ",\"vybrana\":true" else ",\"barva\":\"${GameMenu.TINT_HEX}\"") +
                 (if (it.parts.isEmpty()) "" else ",\"casti\":[" + it.parts.take(6).joinToString(",") { (pt, ic) ->
-                    "{\"text\":${TvSender.json(pt)}" + (ic?.let { c -> ",\"tlacitko\":\"$c\"" } ?: "") + "}"
+                    // ikona tlačítka (○ ✕ R1…) jen ze známých tvarů, jako TvSender.menuLabelsMessage na Androidu
+                    "{\"text\":${TvSender.json(pt)}" + (ic?.takeIf { c -> c in ButtonIcons.KNOWN }?.let { c -> ",\"tlacitko\":\"$c\"" } ?: "") + "}"
                 } + "]") + "}"
         }
         return "{\"typ\":\"menupolozky\",\"polozky\":[$p]}"

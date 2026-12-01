@@ -43,7 +43,13 @@ def projdi(soubor, test):
         if 'System.getenv' in s: najdene.add('System.getenv')
     if najdene: chyby.append((soubor, sorted(najdene)))
 
-for f in sorted(glob.glob('app/src/main/java/cz/recaption/core/*.kt')) + sorted(glob.glob('ios/jadro/src/most/*.kt')):
+# core/rp = vlastní spojení s PS5 (od 29. 11. 2026 i na iPhonu)
+# ios/jadro/src/prepis = kopie souborů core jen pro iPhone (přepis, vlastní spojení s PS5); stejnojmenný soubor z core se pro iPhone nepřekládá
+PREPIS = 'ios/jadro/src/prepis'
+prepis = {os.path.relpath(f, PREPIS) for f in glob.glob(PREPIS + '/**/*.kt', recursive=True)}
+for f in sorted(glob.glob('app/src/main/java/cz/recaption/core/*.kt')) + sorted(glob.glob('app/src/main/java/cz/recaption/core/rp/*.kt')):
+    if os.path.basename(f) not in vyrazene and os.path.relpath(f, 'app/src/main/java/cz/recaption/core') not in prepis: projdi(f, False)
+for f in sorted(glob.glob(PREPIS + '/**/*.kt', recursive=True)) + sorted(glob.glob('ios/jadro/src/most/*.kt')):
     if os.path.basename(f) not in vyrazene: projdi(f, False)
 # testy jádra jsou od 26. 11. 2026 v soukromém ReCaption-data (RECAPTION_TESTY, jinak ReCaption-data vedle repa); bez nich se přeskočí
 # z pracovní kopie (.claude/worktrees/…) není ReCaption-data o složku výš – najít ho vedle hlavního repa (git common dir)
@@ -56,8 +62,19 @@ def _data():
         return os.path.join('..', 'Recaption-data')
 TESTY = os.environ.get('RECAPTION_TESTY') or os.path.join(_data(), 'testy', 'src', 'test', 'kotlin', 'cz', 'recaption', 'core')
 if not os.path.isdir(TESTY): print('pozor: testy z ReCaption-data nenalezeny (' + TESTY + ') – zkontrolovány jen soubory jádra')
+# objekty a třídy ze souborů jádra vyřazených pro iPhone – test, který je volá, se pro iPhone nepřeloží (29. 11. 2026:
+# TvHintTest, UpdateChannelsTest a PhoneSeznamyTest prošly kontrolou a spadl by až překlad testů v Codemagicu)
+JEN_ANDROID = set()
+for f in glob.glob('app/src/main/java/cz/recaption/core/*.kt'):
+    if os.path.basename(f) in vyrazene and os.path.basename(f) != 'TvSender.kt':   # TvSender hlídá TV výš (json má náhradu)
+        for m in re.finditer(r'^(?:internal |private |data |sealed |enum |abstract |open )*(?:class|object|interface)\s+(\w+)', open(f, encoding='utf-8').read(), re.M):
+            JEN_ANDROID.add(m.group(1))
 for f in sorted(glob.glob(os.path.join(TESTY, '*.kt'))):
-    if os.path.basename(f) not in vyrazene: projdi(f, True)
+    if os.path.basename(f) not in vyrazene:
+        projdi(f, True)
+        s = re.sub(r'//[^\n]*', '', open(f, encoding='utf-8').read())
+        pouzite = sorted(n for n in JEN_ANDROID if re.search(r'\b' + n + r'\b', s))
+        if pouzite: chyby.append((f, ['jen pro Android: ' + n for n in pouzite]))
 
 # Regex.escape je v jádru odedávna a na iPhonu prochází, kde se nepoužívá uvnitř (?i: … ) – jen upozornění
 vazne = [(f, [n for n in v if not n.startswith('Regex.escape')]) for f, v in chyby]

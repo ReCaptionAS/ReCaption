@@ -58,11 +58,25 @@ final class JadroTests: XCTestCase {
     }
 }
 
-final class Ps5KnihovnaTests: XCTestCase {
-    func testKnihovnaJeVAplikaci() {
-        XCTAssertTrue(Ps5Knihovna.pripravena)
-        XCTAssertEqual(Ps5Knihovna.popisChyby(0), "Success")
-        // CHIAKI_ERR_INVALID_DATA = 11 – stejně jako zkouška na Linuxu (ios/chiaki)
-        XCTAssertEqual(Ps5Knihovna.zkouskaOdmitnuti(), 11)
+/// Vlastní spojení s PS5 (bez chiaki-ng): Kotlin v Jadru (RpRelaceIos) + síť ve Swiftu (RpSit). Na adrese bez PS5
+/// (127.0.0.1, port 9295 zavřený) musí relace skončit sama – odmítnutím spojení, nejpozději po 5 s.
+final class RpSpojeniTests: XCTestCase {
+    private final class Vysledek: @unchecked Sendable { var odmitnuti = "?"; var duvod = "" }
+
+    func testRelaceBezKonzoleSkonciOdmitnutim() {
+        let konec = expectation(description: "konec relace")
+        let v = Vysledek()
+        let host = Ps5Host(ip: "127.0.0.1", nazev: "zkouška", registKey: Data(count: 16), morning: Data(count: 16))
+        let soubor = FileManager.default.temporaryDirectory.appendingPathComponent("rp-zkouska.txt")
+        let s = RpSpojeniPs5(host: host, rozliseni: 3, fps: 30, souborZaznamu: soubor,
+                             onPripojeno: {}, onKod: { _ in }, onSnimek: { _ in true },
+                             onKonec: { duvod, odmitnuti, _ in v.duvod = duvod; v.odmitnuti = odmitnuti; konec.fulfill() })
+        s.start()
+        wait(for: [konec], timeout: 15)
+        XCTAssertEqual(v.odmitnuti, "UNREACHABLE", v.duvod)
+        // záznam spojení se zapsal a nejsou v něm klíče
+        let zaznam = (try? String(contentsOf: soubor, encoding: .utf8)) ?? ""
+        XCTAssertTrue(zaznam.contains("žádost o relaci"), zaznam)
+        XCTAssertFalse(zaznam.contains("127.0.0.1"), zaznam)
     }
 }
