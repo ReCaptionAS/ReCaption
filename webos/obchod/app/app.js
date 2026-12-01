@@ -61,6 +61,7 @@
       ovladani: '◀ ▶ ▲ ▼ výběr · OK: potvrdit · Zpět: ukončit aplikaci',
       st_hledam: 'hledá se…',
       st_pripojeno: 'připojeno',
+      st_hostpc: 'Pro aktualizaci aplikace v TV zadat v režimu vývojáře novou adresu: %s',
       st_vstup: 'nejde otevřít',
       st_sit: 'TV bez sítě',
       st_ok: 'vzhled titulků',
@@ -139,6 +140,7 @@
       ovladani: '◀ ▶ ▲ ▼ select · OK: confirm · Back: exit app',
       st_hledam: 'searching…',
       st_pripojeno: 'connected',
+      st_hostpc: 'To update the TV app, enter the new address in Developer mode: %s',
       st_vstup: 'cannot open',
       st_sit: 'TV offline',
       st_ok: 'subtitle look',
@@ -368,7 +370,23 @@
   // Vlastní řádky televize (vstup HDMI, spojení s ReCaptionem) a pod nimi řádky z Androidu
   // (zpráva {"typ":"stav","radky":[{"barva":"ok|pozor|info","text":"…"}]}, od ReCaptionu 0.97.14).
   // Když je všechno zelené, po chvíli zmizí; oranžový řádek zůstává, dokud se to nespraví.
-  var stav = { vstupChyba: false, bezSite: false, android: [] };
+  var stav = { vstupChyba: false, bezSite: false, android: [], hostPc: '' };
+
+  // Adresa telefonu, ke kterému je TV připojená (z „ws://adresa:port“), nebo ''.
+  function adresaTelefonu() {
+    var m = /^wss?:\/\/(\d+\.\d+\.\d+\.\d+)(:|\/|$)/.exec(spojeniAdresa || '');
+    return m ? m[1] : '';
+  }
+
+  // TV Samsung (od 1.6.17): Host PC IP z režimu vývojáře jiná než adresa telefonu → aktualizace aplikace v TV
+  // z Apps2Samsungu v telefonu neprojde. Nenápadný šedý řádek s novou adresou; když totéž už poslal telefon
+  // (řádek s jeho adresou při nabídce aktualizace), podruhé ne. Neví-li se Host PC IP, nic.
+  function hostPcRadek() {
+    var ip = adresaTelefonu(), a = stav.android || [], i;
+    if (!stav.hostPc || !ip || stav.hostPc === ip) { return null; }
+    for (i = 0; i < a.length; i++) { if (a[i].text.indexOf(ip) >= 0) { return null; } }
+    return { barva: 'info', text: T.st_hostpc.replace('%s', ip) };
+  }
   var stavPodpis = '';
   var stavCasovac = null;
 
@@ -391,6 +409,7 @@
     if (prvni && prvni.barva !== 'pozor') { r.push(prvni); }
     r.push({ barva: 'ok', text: 'ReCaption · ' + T.st_pripojeno });
     for (i = 1; i < a.length; i++) { if (a[i].barva !== 'pozor') { r.push(a[i]); } }
+    if (hostPcRadek()) { r.push(hostPcRadek()); }
     // nápověda k OK: tlačítko v rámečku místo šedé tečky (od 1.5.4); jen při hře
     if (!naDomu) { r.push({ barva: 'klavesa', text: T.st_ok }); }
     return r;
@@ -1899,6 +1918,11 @@
     zapis('připojeno k ' + adresa);
     castoPodrobne = CASTO_PODROBNE;
     if (!pevna) { pamet('titulky', adresa); }
+    // Host PC IP z režimu vývojáře (jen Samsung, platforma.js hostPcIp) – jednou po každém připojení
+    stav.hostPc = '';
+    if (typeof P.hostPcIp === 'function') {
+      P.hostPcIp(function (ip) { if (spojeni === ws) { stav.hostPc = ip || ''; stavKresli(false); } });
+    }
     if (strana === 'hra') {
       if (panelRadek < 0) { pruh(null); }
       ukolSkryj();

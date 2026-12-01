@@ -58,6 +58,22 @@ Potom v televízore spustiť ReCaption; sprievodca v ReCaptione ukáže „hotov
 
 Keď niečo nejde, Apps2Samsung sám napíše, čo v televízore chýba (vývojársky režim, Host PC IP…).
 
+<a id="pevna-adresa"></a>
+## Pevná adresa telefónu
+
+Televízor pustí aktualizáciu aplikácie len z adresy, ktorá je v ňom zapísaná ako **Host PC IP**. Router však telefónu
+adresu občas zmení (po reštarte routera, po dlhšom čase mimo domova) – potom **Update** v Apps2Samsungu neprejde a TV
+hlási inú Host PC IP. Staršia aplikácia v TV ďalej normálne funguje, len ju nejde aktualizovať.
+
+Najistejšie je adresu telefónu v routeri **rezervovať**: v správe routera (býva na `192.168.1.1` alebo `192.168.0.1`,
+prihlasovacie údaje na štítku) nájsť **DHCP** → **Rezervácia adries** / **Statické DHCP** / **Address Reservation**, vybrať
+telefón a uložiť. Telefón potom dostáva stále rovnakú adresu. Kto do routera nemôže, nastaví adresu pevne priamo
+v telefóne: Nastavenia → Wi‑Fi → pripojená sieť → **Nastavenia IP: Statické** (adresa mimo rozsah, ktorý rozdáva router,
+ostatné údaje odpísať z podrobností siete).
+
+Keď sa adresa už zmenila: v TV znova otvoriť okno Developer mode (Aplikácie → **1 2 3 4 5**), do **Host PC IP** napísať
+novú adresu telefónu (ukáže ju ReCaption v TV aj stránka v telefóne) a TV reštartovať.
+
 <a id="dal"></a>
 ## 5. Čo ďalej
 
