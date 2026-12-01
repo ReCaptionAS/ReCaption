@@ -6,7 +6,8 @@ enum TextyDrobnosti {
     static let tabulky: [String: [String: String]] = [
         "cs": [
             "hl_dulezite_dotaz": "Odeslat jako důležité?",
-            "hl_dulezite_odeslat": "Odeslat",
+            "hl_dulezite_odeslat": "Ano",
+            "hl_dulezite_ne": "Ne",
             "sn_fotky": "Uložit snímky do Fotek",
             "sn_fotky_ok": "Uloženo · Fotky",
             "nap_7_t": "Další volby",
@@ -14,7 +15,8 @@ enum TextyDrobnosti {
         ],
         "sk": [
             "hl_dulezite_dotaz": "Odoslať ako dôležité?",
-            "hl_dulezite_odeslat": "Odoslať",
+            "hl_dulezite_odeslat": "Áno",
+            "hl_dulezite_ne": "Nie",
             "sn_fotky": "Uložiť snímky do Fotiek",
             "sn_fotky_ok": "Uložené · Fotky",
             "nap_7_t": "Ďalšie voľby",
@@ -22,7 +24,8 @@ enum TextyDrobnosti {
         ],
         "en": [
             "hl_dulezite_dotaz": "Send as important?",
-            "hl_dulezite_odeslat": "Send",
+            "hl_dulezite_odeslat": "Yes",
+            "hl_dulezite_ne": "No",
             "sn_fotky": "Save snapshots to Photos",
             "sn_fotky_ok": "Saved · Photos",
             "nap_7_t": "More options",
@@ -30,7 +33,8 @@ enum TextyDrobnosti {
         ],
         "pl": [
             "hl_dulezite_dotaz": "Wysłać jako ważne?",
-            "hl_dulezite_odeslat": "Wyślij",
+            "hl_dulezite_odeslat": "Tak",
+            "hl_dulezite_ne": "Nie",
             "sn_fotky": "Zapisać zrzuty w Zdjęciach",
             "sn_fotky_ok": "Zapisano · Zdjęcia",
             "nap_7_t": "Inne opcje",
@@ -38,7 +42,8 @@ enum TextyDrobnosti {
         ],
         "de": [
             "hl_dulezite_dotaz": "Als wichtig senden?",
-            "hl_dulezite_odeslat": "Senden",
+            "hl_dulezite_odeslat": "Ja",
+            "hl_dulezite_ne": "Nein",
             "sn_fotky": "Bilder in Fotos speichern",
             "sn_fotky_ok": "Gespeichert · Fotos",
             "nap_7_t": "Weitere Optionen",
@@ -46,7 +51,8 @@ enum TextyDrobnosti {
         ],
         "hu": [
             "hl_dulezite_dotaz": "Elküldés fontosként?",
-            "hl_dulezite_odeslat": "Küldés",
+            "hl_dulezite_odeslat": "Igen",
+            "hl_dulezite_ne": "Nem",
             "sn_fotky": "Képek mentése a Fotókba",
             "sn_fotky_ok": "Mentve · Fotók",
             "nap_7_t": "További beállítások",
@@ -54,7 +60,8 @@ enum TextyDrobnosti {
         ],
         "uk": [
             "hl_dulezite_dotaz": "Надіслати як важливе?",
-            "hl_dulezite_odeslat": "Надіслати",
+            "hl_dulezite_odeslat": "Так",
+            "hl_dulezite_ne": "Ні",
             "sn_fotky": "Зберегти знімки у Фото",
             "sn_fotky_ok": "Збережено · Фото",
             "nap_7_t": "Інші параметри",
@@ -62,7 +69,8 @@ enum TextyDrobnosti {
         ],
         "es": [
             "hl_dulezite_dotaz": "¿Enviar como importante?",
-            "hl_dulezite_odeslat": "Enviar",
+            "hl_dulezite_odeslat": "Sí",
+            "hl_dulezite_ne": "No",
             "sn_fotky": "Guardar capturas en Fotos",
             "sn_fotky_ok": "Guardado · Fotos",
             "nap_7_t": "Más opciones",
@@ -70,7 +78,8 @@ enum TextyDrobnosti {
         ],
         "fr": [
             "hl_dulezite_dotaz": "Envoyer comme important ?",
-            "hl_dulezite_odeslat": "Envoyer",
+            "hl_dulezite_odeslat": "Oui",
+            "hl_dulezite_ne": "Non",
             "sn_fotky": "Enregistrer les captures dans Photos",
             "sn_fotky_ok": "Enregistré · Photos",
             "nap_7_t": "Autres options",
@@ -78,7 +87,8 @@ enum TextyDrobnosti {
         ],
         "it": [
             "hl_dulezite_dotaz": "Inviare come importante?",
-            "hl_dulezite_odeslat": "Invia",
+            "hl_dulezite_odeslat": "Sì",
+            "hl_dulezite_ne": "No",
             "sn_fotky": "Salvare le istantanee in Foto",
             "sn_fotky_ok": "Salvato · Foto",
             "nap_7_t": "Altre opzioni",
@@ -86,7 +96,8 @@ enum TextyDrobnosti {
         ],
         "hi": [
             "hl_dulezite_dotaz": "महत्वपूर्ण के रूप में भेजें?",
-            "hl_dulezite_odeslat": "भेजें",
+            "hl_dulezite_odeslat": "हाँ",
+            "hl_dulezite_ne": "नहीं",
             "sn_fotky": "स्नैपशॉट Photos में सहेजें",
             "sn_fotky_ok": "सहेजा गया · Photos",
             "nap_7_t": "अन्य विकल्प",

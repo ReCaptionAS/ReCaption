@@ -30,6 +30,8 @@ object HelpLinks {
     val SAMSUNG get() = page("samsung")
     /** Stažení Apps2Samsung (hlavní odkaz + F-Droid, Obtainium, stránka vydání). */
     val SAMSUNG_INSTALLER get() = page("samsung", "apps2samsung")
+    /** Pevná adresa telefonu (rezervace v routeru) – Host PC IP v TV se pak nemusí měnit (od 1.4.5). */
+    val SAMSUNG_FIXED_IP get() = page("samsung", "pevna-adresa")
     /** Záloha bez telefonu s Androidem: Tizen Studio v počítači. */
     val SAMSUNG_PC get() = page("samsung", "pocitac")
     val XBOX get() = page("xbox")

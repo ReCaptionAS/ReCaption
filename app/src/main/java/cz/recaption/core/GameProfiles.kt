@@ -50,6 +50,11 @@ data class GameProfile(
      */
     val phoneApps: List<String> = emptyList(),
     /**
+     * Části telefonu ve hře (od 1.4.5): sady ovládání vpravo dole, značky obsahu a pevné překlady textů telefonu
+     * ([PhoneSections]); null = část se nepoznává a telefon vypadá jako dřív. Pole `telefon.sekce`.
+     */
+    val phoneSections: PhoneSectionSpec? = null,
+    /**
      * Místa textů hry na obrazovce (titulky, úkol, tip, ovládání vpravo dole, menu, peníze – [GameAreas]); null = hra je
      * nemá v profilu a platí výchozí. Pole `oblasti`.
      */

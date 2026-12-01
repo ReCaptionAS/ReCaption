@@ -472,7 +472,7 @@ object UkolVolby {
  */
 class UkolHry(val hraId: String) {
     private val profil = GameProfiles.of(hraId.ifEmpty { null })
-    private val tracker = ObjectiveTracker()
+    private val tracker = ObjectiveTracker().apply { known = { ReadyStore.knows(it, ReadyKind.OBJECTIVE) } }
     /** Postavy hry: jméno / přezdívka → žena (pro 4. pád jména a opravu jmen v úkolu). */
     private val postavy: Map<String, Boolean> =
         profil.characters.flatMap { c -> c.allNames.map { it to (c.gender == Gender.F) } }.toMap()
@@ -780,7 +780,8 @@ class ZmenaTv(val klic: String, val cislo: Int, val text: String)
 class Titulkovac {
     // fastComplete = true: obraz z PS5 je čistý (žádná kamera na TV), titulek se ukáže hned po prvním přečtení
     // – stejně jako TranslatorService.kt na Androidu (SubtitleTracker(hideAfterEmpty = 3, fastComplete = true)).
-    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true)
+    // věta z hotových překladů (načtený soubor) se ukáže po prvním čtení i zdánlivě zkomolená (jako na Androidu od 1.4.x)
+    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true).apply { known = { ReadyStore.knows(it) } }
 
     /**
      * null = nic se neděje (titulek beze změny), "" = schovat, jinak text k ukázání. Při Show se hned potvrdí

@@ -482,6 +482,8 @@ class Ctecka(
 
     private fun smycka(helper: Helper, sender: TvSender?, demo: Boolean) {
         val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true)
+        // věta z hotových překladů hry se ukáže po prvním čtení i zdánlivě zkomolená (jako na Androidu od 1.4.x)
+        tracker.known = { slovnik.ready?.knows(it) == true }
         val start = System.currentTimeMillis()
         var hideAt = 0L
         var shown = false
@@ -507,6 +509,7 @@ class Ctecka(
         var statusAt = 0L
         // úkol pod titulky: vyčlení se z titulků vždy (jako na Androidu), překládá a ukazuje jen s volbou
         val ukoly = ObjectiveTracker()
+        ukoly.known = { slovnik.ready?.knows(it, ReadyKind.OBJECTIVE) == true }
         // stálý překlad téhož řádku jako na Androidu od 0.97.83 (`RecentLines`): varianty čtení dostanou překlad,
         // který už v pruhu byl, a stejný překlad se do pruhu znovu neposílá (pruh by blikl)
         val recentLines = RecentLines()

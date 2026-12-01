@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.6.16';
+  var VERZE = '1.6.17';
 
   var OBRAZOVKA = ['0px', '0px', '1920px', '1080px'];
   var ADRESA_IPV4 = /^\d+\.\d+\.\d+\.\d+$/;
@@ -199,6 +199,33 @@
           hotovo(platnaAdresa(wifi), !!(kabel || wifi), maskaSite());
         });
       });
+    },
+
+    // Host PC IP z režimu vývojáře (od 1.6.17, Adam 1. 12. 2026): Tizen pro webové aplikace žádné API nemá, ale TV ji
+    // hlásí ve vlastním REST API na portu 8001 (`/api/v2/`, pole device.developerIP – totéž čte pomocník v telefonu,
+    // core/SamsungSetup). Jestli aplikace na TV smí na 127.0.0.1:8001, na skutečné TV neověřeno – bez odpovědi do 2 s
+    // hotovo(null) a nic se neukáže. hotovo(adresa IPv4 nebo null) se zavolá přesně jednou.
+    hostPcIp: function (hotovo) {
+      var vyrizeno = false, x = null;
+      function konec(ip) {
+        if (vyrizeno) { return; }
+        vyrizeno = true;
+        try { if (x) { x.onreadystatechange = null; } } catch (e) { /* nic */ }
+        hotovo(ip);
+      }
+      try {
+        x = new XMLHttpRequest();
+        x.open('GET', 'http://127.0.0.1:8001/api/v2/', true);
+        x.onreadystatechange = function () {
+          var j = null, ip;
+          if (x.readyState !== 4) { return; }
+          try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+          ip = j && j.device && typeof j.device.developerIP === 'string' ? j.device.developerIP : '';
+          konec(ADRESA_IPV4.test(ip) && ip !== '0.0.0.0' && String(j.device.developerMode) === '1' ? ip : null);
+        };
+        x.send();
+      } catch (e) { konec(null); return; }
+      setTimeout(function () { try { x.abort(); } catch (e) { /* nic */ } konec(null); }, 2000);
     },
 
     // Služba na pozadí s adresou telefonu je zatím jen v TV LG (webos/obchod/sluzba); Samsung hledá jen sám.

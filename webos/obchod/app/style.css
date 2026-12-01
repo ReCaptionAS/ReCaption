@@ -494,6 +494,37 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   color: #E6E8EC;
   text-shadow: 0 0 3px #000000;
 }
+/* Části telefonu jako v originálu (od TV 1.6.17, ReCaption 1.4.5). Jen barvy, okraje a velikost písma – bez stínů navíc a bez obrázků,
+   ať to slabé televize zvládnou. */
+#telefon .tel-podnadpis { margin: -0.3em 0 0.45em; font-size: 0.75em; color: #B8BEC8; text-align: center; }
+#telefon .tel-nadpis.tel-s-podnadpisem { margin-bottom: 0.4em; }
+#telefon .tel-d-stitek {
+  width: -webkit-fit-content; width: fit-content; max-width: 88%;
+  margin-left: auto; margin-right: auto; padding: 0.15em 0.6em;
+  font-size: 0.75em; color: #C8D8FF; text-align: center; background: rgba(58, 120, 216, 0.28); border-radius: 1em;
+}
+#telefon .tel-d-priloha { background: rgba(255, 255, 255, 0.27); border-radius: 10px; }
+#telefon .tel-d-odpoved { background: transparent; border: 2px solid #3A78D8; border-radius: 10px; }
+#telefon .tel-d-mezititulek { font-size: 0.8em; font-weight: bold; color: #AEB4BE; }
+#telefon .tel-d-nadpis { font-size: 1.12em; font-weight: bold; color: #FFFFFF; }
+#telefon .tel-d-podpis, #telefon .tel-d-pocty { font-size: 0.78em; color: #B8BEC8; }
+#telefon .tel-odesilatel { display: block; font-size: 0.8em; font-weight: bold; color: #A9A8FF; }
+#telefon .tel-ikona {
+  display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.35em; vertical-align: middle;
+  border-radius: 50%; background: #9DB2D2;
+}
+#telefon .tel-i-hovor { background: #34C759; }
+#telefon .tel-i-zpravy { background: #4A8CF0; }
+#telefon .tel-i-sit { background: #FF8A00; }
+#telefon .tel-i-clanek { background: #E04040; }
+#telefon .tel-ikona + .tel-jmeno { display: inline; }
+/* připomínky a domovská karta jsou ve hře tmavé průsvitné karty se světlým obrysem */
+#telefon.sek-pripominky .tel-k, #telefon.sek-domov .tel-k {
+  background: rgba(36, 38, 44, 0.6); border: 1px solid rgba(255, 255, 255, 0.22);
+}
+/* příspěvek v síti: @účet vlevo jako ve hře, text na kartě */
+#telefon.sek-sit .tel-nadpis { text-align: left; border-bottom: 0; }
+#telefon.sek-sit .tel-s:not(.tel-d-stitek) { background: rgba(255, 255, 255, 0.18); border-radius: 8px; padding: 0.3em 0.5em; }
 
 /* Licence v nápovědě (od 1.6.3) vlevo od Ukázky */
 #np-licence {

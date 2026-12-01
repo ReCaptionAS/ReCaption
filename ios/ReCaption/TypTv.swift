@@ -5,6 +5,8 @@
 //  - Android TV (čte sama): celá ReCaption TV čte titulky sama, iPhone jen pomáhá s nastavením – stránka z TV
 //    (čtvereček v ⚙ → Obecné → Nastavit z telefonu) v Safari, přihlášení účtem v aplikaci (PomocnikPrihlaseni).
 // Volba nic nepřepíná, jen popisuje (krátký řádek na Domů, popis v Nastavení a v průvodci). Nezvolený = „TV“ jako dřív.
+// Od 1. 12. 2026 v Nastavení: TV LG / Samsung / Android TV a u Android TV dvě možnosti s jednou větou (Samostatně / Jen
+// zobrazovat); u Samostatně vstup do Nastavení TV z iPhonu (NastaveniTv.swift).
 
 import SwiftUI
 import Jadro
@@ -51,26 +53,69 @@ enum TypTv: String, CaseIterable, Identifiable {
     }
 }
 
-/// Výběr typu TV (Nastavení a průvodce).
+/// Výběr typu TV (Nastavení): TV LG / TV Samsung / Android TV. U Android TV hned pod tím dvě jasné možnosti, jak s ní
+/// iPhone pracuje, každá s jednou větou (1. 12. 2026, převzato od Slávy): Samostatně (TV box čte sám, iPhone ho jen nastaví)
+/// a Jen zobrazovat (iPhone čte, TV ukazuje). Uložené hodnoty zůstávají („android“ / „android_display“).
 struct TypTvVolba: View {
     @AppStorage(TypTv.klic) private var ulozeny = ""
 
+    private var typ: TypTv? { TypTv(rawValue: ulozeny) }
+    private var android: Bool { typ == .androidCte || typ == .androidZobrazuje }
+
     var body: some View {
-        Picker(Texty.t("tv_type"), selection: $ulozeny) {
-            if TypTv(rawValue: ulozeny) == nil { Text("–").tag(ulozeny) }
-            ForEach(TypTv.allCases) { Text($0.nazev).tag($0.rawValue) }
+        Picker(Texty.t("tv_type"), selection: Binding(
+            get: { android ? "android_tv" : ulozeny },
+            set: { v in
+                if v == "android_tv" { if !android { ulozeny = TypTv.androidCte.rawValue } } else { ulozeny = v }
+            })) {
+            if typ == nil { Text("–").tag(ulozeny) }
+            Text(TypTv.lg.nazev).tag(TypTv.lg.rawValue)
+            Text(TypTv.samsung.nazev).tag(TypTv.samsung.rawValue)
+            Text("Android TV").tag("android_tv")
         }
         .accessibilityIdentifier("typtv")
+        if android {
+            moznost(.androidCte, nazev: Texty.t("atv_sam"), veta: Texty.t("atv_sam_d"))
+            moznost(.androidZobrazuje, nazev: Texty.t("atv_zobr"), veta: Texty.t("atv_zobr_kr"))
+        }
+    }
+
+    private func moznost(_ t: TypTv, nazev: String, veta: String) -> some View {
+        Button { ulozeny = t.rawValue } label: {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: typ == t ? "largecircle.fill.circle" : "circle")
+                    .foregroundColor(typ == t ? .accentColor : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nazev).foregroundColor(.primary)
+                    Text(veta).font(.footnote).foregroundColor(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .accessibilityIdentifier("typtv_" + t.rawValue)
+        .accessibilityAddTraits(typ == t ? .isSelected : [])
     }
 }
 
-/// Popis zvolené Android TV pod výběrem (u LG / Samsungu nic).
+/// Pod výběrem: u „Samostatně“ vstup do Nastavení TV z iPhonu (všechno, co jde nastavit v TV), u „Jen zobrazovat“ co
+/// zvolit v TV. U LG / Samsungu nic.
 struct TypTvPopis: View {
     @AppStorage(TypTv.klic) private var ulozeny = ""
 
     var body: some View {
-        if let popis = TypTv(rawValue: ulozeny)?.popis {
-            Text(popis).font(.footnote).foregroundColor(Color(white: 0.55))
+        switch TypTv(rawValue: ulozeny) {
+        case .androidCte:
+            NavigationLink(destination: NastaveniTvScreen()) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Texty.t("ntv_otevrit"))
+                    Text(Texty.t("ntv_otevrit_d")).font(.footnote).foregroundColor(.secondary)
+                }
+            }
+            .accessibilityIdentifier("ntv_otevrit")
+        case .androidZobrazuje:
+            Text(Texty.t("atv_zobr_d")).font(.footnote).foregroundColor(Color(white: 0.55))
+        default:
+            EmptyView()
         }
     }
 }

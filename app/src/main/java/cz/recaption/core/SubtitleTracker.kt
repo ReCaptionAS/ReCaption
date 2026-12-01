@@ -15,6 +15,9 @@ package cz.recaption.core
  *   shodné čtení (od 0.97.83): zkomolené čtení ([StableLines.noise] – „A0ore“, „ueia: Hi!“ při prolínání titulků)
  *   čtení, které je jen částí ukázaného titulku (zkrácení), a návrat k titulku ukázanému před tím (kmitání
  *   „… in VIP.“ / „… in VIF Follow Ben“) – jinak pruh skákal tam a zpět.
+ * - Text z hotových překladů hry ([known], od 1.4.x) je jistě přečtený správně: ukáže se po prvním čtení, i když vypadá
+ *   zkomoleně („So good tO see you“ je v souboru jako varianta čtení), a z variant téhož titulku vyhrává hned ta známá.
+ *   Ukázanou známou variantu jiné (neznámé) čtení téhož titulku nevymění. Zkrácení a návrat k předchozímu titulku čekají dál.
  * - Na nezměněném obrazu (stejný otisk oblasti, viz [FrameSignature]) ochuzené čtení – méně řádků,
  *   jen část slov nebo nic – zobrazený text nenahradí ani neschová. OCR občas z víceřádkového
  *   titulku přečte jen poslední řádek; obraz se přitom nezměnil, takže titulek tam pořád celý je.
@@ -34,6 +37,13 @@ class SubtitleTracker(
         data class Show(val text: String) : Action()
     }
 
+    /**
+     * Je přečtený text v hotových překladech hry ([ReadyLines.knows])? null = hotové překlady nejsou. Nastavuje služba.
+     */
+    @Volatile var known: ((String) -> Boolean)? = null
+
+    private fun isKnown(t: String): Boolean = t.isNotEmpty() && known?.invoke(t) == true
+
     /** Text, jehož překlad je právě zobrazený ("" = nic). */
     var shown: String = ""
         private set
@@ -44,7 +54,7 @@ class SubtitleTracker(
     private var prevShown: String = ""
 
     /** Varianty textu [candidate] (malými písmeny → text a počet čtení). */
-    private class Variant(var text: String, var count: Int, var noise: Int)
+    private class Variant(var text: String, var count: Int, var noise: Int, var known: Boolean)
     private val variants = LinkedHashMap<String, Variant>()
 
     /** Otisk obrazu, ze kterého je zobrazený text, a otisk posledního čtení (null = neznámý). */
@@ -98,13 +108,13 @@ class SubtitleTracker(
         }
         if (text.isNotEmpty()) {
             val noise = StableLines.noise(text)
-            val v = variants.getOrPut(text.lowercase()) { Variant(text, 0, noise) }
+            val v = variants.getOrPut(text.lowercase()) { Variant(text, 0, noise, isKnown(text)) }
             v.count++
             // stejný text jinými písmeny („tO“ / „to“) → pamatovat si čistší podobu
-            if (noise < v.noise) { v.text = text; v.noise = noise }
+            if (noise < v.noise) { v.text = text; v.noise = noise; v.known = isKnown(text) }
             if (variants.size > 20) variants.remove(variants.keys.first())
-            // nejčastější varianta, pak čistší, pak delší (OCR někdy usekne písmeno)
-            candidate = variants.values.maxWith(compareBy<Variant>({ it.count }, { -it.noise }, { it.text.length })).text
+            // varianta z hotových překladů, pak nejčastější, pak čistší, pak delší (OCR někdy usekne písmeno)
+            candidate = variants.values.maxWith(compareBy<Variant>({ it.known }, { it.count }, { -it.noise }, { it.text.length })).text
         }
 
         awaiting = false
@@ -115,9 +125,10 @@ class SubtitleTracker(
             }
             return Action.None
         }
-        // zkomolené čtení nebo zkrácení ukázaného titulku → počkat na druhé shodné čtení (jinak pruh skáče)
+        // zkomolené čtení nebo zkrácení ukázaného titulku → počkat na druhé shodné čtení (jinak pruh skáče);
+        // zkomolené jen zdánlivě (je v hotových překladech) → hned
         val confirm = fastComplete && !TextLogic.similar(candidate, shown) &&
-            (StableLines.noise(candidate) > 0 || (shown.isNotEmpty() && TextLogic.isSubsetRead(candidate, shown)) ||
+            ((StableLines.noise(candidate) > 0 && variants[candidate.lowercase()]?.known != true) || (shown.isNotEmpty() && TextLogic.isSubsetRead(candidate, shown)) ||
                 (prevShown.isNotEmpty() && TextLogic.similar(candidate, prevShown)))
         val needStable = when {
             confirm -> 2
@@ -130,6 +141,9 @@ class SubtitleTracker(
             // jiná varianta už ukázaného textu (první čtení useklo písmeno, „wil“ → „will“): opraví se, jen když ji
             // čtečka přečetla aspoň 2× a častěji než ukázanou – jedno zkomolené čtení překlad nemění
             if (fastComplete && !candidate.equals(shown, ignoreCase = true)) {
+                // varianta z hotových překladů místo neznámé ukázané hned; ukázanou známou neznámá nevymění
+                val k = variants[candidate.lowercase()]?.known == true
+                if (k != isKnown(shown)) return if (k) Action.Show(candidate) else Action.None
                 val c = variants[candidate.lowercase()]?.count ?: 0
                 if (c >= 2 && c > (variants[shown.lowercase()]?.count ?: 0)) return Action.Show(candidate)
             }

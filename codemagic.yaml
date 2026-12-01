@@ -4,7 +4,7 @@
 # ReCaption pro iPhone na Codemagic – náhrada za .github/workflows/ios.yml, když GitHub nedá Mac
 # (23. 11. 2026 úlohy na macOS hodiny ve frontě a pak zrušené). Dělá totéž co úloha „zkouska“ a „ipa“ v ios.yml:
 # společná logika z Androidu (testy na macOS, i vlastní spojení s PS5), testy aplikace, zkouška v simulátoru se „TV“
-# a nepodepsaný ReCaption-iPhone.ipa (Sideloadly, 7 dní). Jak Codemagic zapnout: ReCaption-data/dokumenty/ios/CTI-ME.md#codemagic.
+# a nepodepsaný ReCaption-iPhone.ipa (Sideloadly, 7 dní). Jak Codemagic zapnout: postup v interní dokumentaci.
 # Bezplatný plán: Mac mini M2, asi 500 minut měsíčně – proto se spouští jen ručně (Start new build),
 # ne při každém pushi. Do TestFlightu nahrává samostatný workflow iphone-testflight (níž) – workflow iphone se
 # s účtem Apple nemění a nepodepsaný .ipa pro Sideloadly dělá dál.
@@ -19,7 +19,7 @@
 # s GITHUB_TOKEN (token s právem Contents: Read and write k ReCaptionAS/ReCaption) a řádek „groups“ níž je odkomentovaný,
 # nahraje se i do vydání „mac“ (z main) / „mac-zkusebni“ (z ostatních větví) – na „mac“ vede stránka pomoc/mac.md.
 # Totéž u iPhonu (řádek „groups“ ve workflow iphone): ReCaption-iPhone.ipa do vydání „ios“ (z main) / „ios-zkusebni“ (z větví)
-# – na „ios-zkusebni“ vede interní stránka pomoc/iphone-test.html (recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa).
+# – na „ios-zkusebni“ vede interní stránka iphone-test (recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa).
 workflows:
   iphone:
     name: ReCaption pro iPhone
@@ -130,8 +130,7 @@ workflows:
       - ios/snimky/*.png
 
   # ReCaption pro iPhone do TestFlightu (a odtud do App Storu) – půjde až s účtem Apple Developer.
-  # Postup pro majitele krok za krokem: Claude Docs „ReCaption – iPhone do App Storu (kroky pro Slávu)“,
-  # rozbor rizik schválení: ReCaption-data/navrhy/iphone-appstore.md.
+  # Postup krok za krokem a rozbor rizik schválení: postup v interní dokumentaci.
   #
   # V Codemagicu musí být skupina proměnných přesně „appstore“ (aplikace ReCaption → Environment variables,
   # u všech zaškrtnout Secret; hodnoty nikdy do chatu ani do úložiště):

@@ -784,11 +784,18 @@ class SubtitleOverlay(
      * [fixed] = telefon jako ve hře (od 1.4-rc13): panel přesně velký jako [box] (displej telefonu), zprávy ve výšce [ys]
      * (0–1 v panelu, po zprávách [msgs]; null = bez místa).
      */
+    /**
+     * Část telefonu (od 1.4.5, [cz.recaption.core.PhoneSections]): [section] = kód části („konverzace“, „pripominky“…; "" = jako dřív),
+     * po zprávách [kinds] druh (štítek, příloha, nabízená odpověď, mezititulek, nadpis / podpis článku, počty), [senders] jméno
+     * odesílatele ve skupině (text „Jméno: zpráva“), [icons] ikona druhu připomínky; [subtitle] pod nadpisem (počet členů).
+     */
     fun showPhone(title: String?, msgs: List<Pair<String, Char>>, box: FloatArray, images: List<android.graphics.Bitmap?> = emptyList(),
-                  free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList(), names: List<String?> = emptyList()) {
+                  free: Boolean = false, fixed: Boolean = false, ys: List<Float?> = emptyList(), names: List<String?> = emptyList(),
+                  section: String = "", kinds: List<String?> = emptyList(), senders: List<String?> = emptyList(),
+                  icons: List<String?> = emptyList(), subtitle: String? = null) {
         if (msgs.isEmpty()) { hidePhone(); return }
         hidePhoneOver()
-        phoneLast = { showPhone(title, msgs, box, images, free, fixed, ys, names) }
+        phoneLast = { showPhone(title, msgs, box, images, free, fixed, ys, names, section, kinds, senders, icons, subtitle) }
         // průhledný panel (od 0.97.110, přání majitele: „dá se přes to i řídit“); od 0.97.114 průhlednější a průsvitné bubliny –
         // konverzace SMS zabírá velkou část obrazu (dávka 4KHZ-AJKC); od 1.00-rc21 průhledný jako ostatní překlady
         // ([cz.recaption.core.GameMenu.SETTINGS_BG], přání majitele: „chtěl jsem průhlednější smsky“)
@@ -803,7 +810,7 @@ class SubtitleOverlay(
                 val pics = if (tvVersion != null && TvSender.atLeast(tvVersion, TvSender.PHONE_IMAGE_TV)) TvPhoneImages.encode(images) else emptyList()
                 val send = { dx: Float, dy: Float ->
                     onPhone.invoke(TvSender.phoneMessage(title, msgs, shifted(box, dx, dy), Math.round(fontFrac * TvLook.SCREEN_H), opacity, pics, free,
-                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys, names, phoneLoadingOn)) }
+                        intArrayOf(phoneOwnRgb, phoneInRgb), fixed, ys, names, phoneLoadingOn, section, kinds, senders, icons, subtitle)) }
                 send(phoneDx, phoneDy)
                 phoneResend = send
             } else {
@@ -837,9 +844,15 @@ class SubtitleOverlay(
                 }
                 if (!title.isNullOrBlank()) root.addView(TextView(host).apply {
                     text = title; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
-                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); gravity = Gravity.CENTER
+                    // příspěvek v síti: @účet vlevo jako ve hře, jinak nadpis uprostřed
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); gravity = if (section == "sit") Gravity.START else Gravity.CENTER
                     maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(0, 0, 0, (px * 0.4f).toInt())
+                    setPadding(0, 0, 0, (px * (if (subtitle.isNullOrBlank()) 0.4f else 0.05f)).toInt())
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                // počet členů skupiny pod jménem konverzace (od 1.4.5) – menším šedým písmem, ne jako zpráva
+                if (!title.isNullOrBlank() && !subtitle.isNullOrBlank()) root.addView(TextView(host).apply {
+                    text = subtitle; setTextColor(Color.rgb(0xB8, 0xBE, 0xC8)); setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.75f)
+                    gravity = Gravity.CENTER; maxLines = 1; setPadding(0, 0, 0, (px * 0.4f).toInt())
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 for (i in from until msgs.size) {
                     val (t, side) = msgs[i]
@@ -880,14 +893,35 @@ class SubtitleOverlay(
                         })
                         continue
                     }
-                    // seznam SMS (od 1.4-rc17): jméno kontaktu tučně na vlastním řádku, náhled pod ním menším písmem
+                    // část telefonu (od 1.4.5): štítek, mezititulek, nadpis / podpis článku, počty – vlastní tvar bez bubliny
+                    val kind = kinds.getOrNull(i)
+                    val special = phoneKindView(kind, t, px, w)
+                    if (special != null) { root.addView(special.first, special.second); owner[special.first] = i; continue }
+                    // seznam SMS (od 1.4-rc17): jméno kontaktu tučně na vlastním řádku, náhled pod ním menším písmem;
+                    // odesílatel ve skupině (od 1.4.5): jméno malým modrofialovým písmem nad textem bubliny
                     val name = names.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }
+                    val sender = if (name == null) senders.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") } else null
+                    // ikona druhu připomínky (od 1.4.5): barevná tečka jako značka u kontaktu ve hře
+                    val dot = PHONE_ICONS[icons.getOrNull(i)]
                     val tv = TextView(host).apply {
-                        text = if (name == null) t else SpannableStringBuilder(name).apply {
+                        text = if (sender != null) SpannableStringBuilder(sender).apply {
                             setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            val start = length + 1
-                            append("\n").append(t.substring(name.length + 2))
-                            setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(android.text.style.ForegroundColorSpan(PHONE_SENDER), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(android.text.style.RelativeSizeSpan(0.8f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            append("\n").append(t.substring(sender.length + 2))
+                        } else if (name == null && dot == null) t else SpannableStringBuilder().apply {
+                            if (dot != null) {
+                                append("● ")
+                                setSpan(android.text.style.ForegroundColorSpan(dot), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            }
+                            if (name == null) append(t) else {
+                                val b = length
+                                append(name)
+                                setSpan(android.text.style.StyleSpan(Typeface.BOLD), b, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                val start = length + 1
+                                append("\n").append(t.substring(name.length + 2))
+                                setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            }
                         }
                         setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
                         bidiFor(t)
@@ -900,12 +934,27 @@ class SubtitleOverlay(
                         if (side != 's') {
                             val r = px * 0.8f; val small = px * 0.2f
                             background = GradientDrawable().apply {
-                                setColor(if (side == 'p') PHONE_OWN_BUBBLE else PHONE_IN_BUBBLE)
+                                setColor(when {
+                                    // nabízená odpověď (od 1.4.5): jen obrys jako tlačítko, ještě není odeslaná
+                                    kind == "odpoved" -> Color.TRANSPARENT
+                                    // příloha pod zprávou: světlá karta jako ve hře
+                                    kind == "priloha" -> Color.argb(70, 255, 255, 255)
+                                    // připomínky a domovská karta jsou ve hře tmavé průsvitné karty
+                                    side == 'k' && (section == "pripominky" || section == "domov") -> Color.argb(150, 36, 38, 44)
+                                    side == 'p' -> PHONE_OWN_BUBBLE; else -> PHONE_IN_BUBBLE })
+                                if (kind == "odpoved") setStroke(maxOf(1, dp(2)), Color.rgb((phoneOwnRgb shr 16) and 0xFF, (phoneOwnRgb shr 8) and 0xFF, phoneOwnRgb and 0xFF))
+                                if (side == 'k' && (section == "pripominky" || section == "domov")) setStroke(maxOf(1, dp(1)), Color.argb(60, 255, 255, 255))
                                 // položka seznamu zpráv / připomínka (od 1.4.4): karta přes celou šířku se zaoblenými rohy jako v telefonu
-                                cornerRadii = when (side) { 'p' -> floatArrayOf(r, r, r, r, small, small, r, r)
-                                    'k' -> FloatArray(8) { r * 0.7f }; else -> floatArrayOf(r, r, r, r, r, r, small, small) }
+                                cornerRadii = when {
+                                    kind == "odpoved" || kind == "priloha" -> FloatArray(8) { r * 0.7f }
+                                    side == 'p' -> floatArrayOf(r, r, r, r, small, small, r, r)
+                                    side == 'k' -> FloatArray(8) { r * 0.7f }; else -> floatArrayOf(r, r, r, r, r, r, small, small) }
                             }
                             setPadding((px * 0.6f).toInt(), (px * 0.35f).toInt(), (px * 0.6f).toInt(), (px * 0.35f).toInt())
+                        } else if (section == "sit") {
+                            // text příspěvku v síti (od 1.4.5): na kartě jako ve hře
+                            background = GradientDrawable().apply { setColor(Color.argb(46, 255, 255, 255)); cornerRadius = px * 0.5f }
+                            setPadding((px * 0.5f).toInt(), (px * 0.3f).toInt(), (px * 0.5f).toInt(), (px * 0.3f).toInt())
                         }
                     }
                     val blp = LinearLayout.LayoutParams(if (side == 's' || side == 'k') LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -975,6 +1024,47 @@ class SubtitleOverlay(
             // zdržení je ve frontě na hlavní vlákno, ne ve čtení/překladu
             cz.recaption.core.DiagLog.add("PHONEP|zobrazeno|sms")
         }
+    }
+
+    /** Barvy ikon druhu připomínky (od 1.4.5) jako značky ve hře: hovor zelená, zprávy modrá, síť oranžová, článek červená. */
+    private val PHONE_ICONS = mapOf("hovor" to Color.rgb(0x34, 0xC7, 0x59), "zpravy" to Color.rgb(0x4A, 0x8C, 0xF0),
+        "sit" to Color.rgb(0xFF, 0x8A, 0x00), "clanek" to Color.rgb(0xE0, 0x40, 0x40))
+    /** Jméno odesílatele ve skupině – modrofialově jako ve hře. */
+    private val PHONE_SENDER = Color.rgb(0xA9, 0xA8, 0xFF)
+
+    /**
+     * Odstavec části telefonu bez bubliny (od 1.4.5): systémový štítek uprostřed v oválku, mezititulek, nadpis a podpis článku,
+     * počty v profilu. null = obyčejná bublina / text.
+     */
+    private fun phoneKindView(kind: String?, t: String, px: Float, w: Int): Pair<View, LinearLayout.LayoutParams>? {
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT; val match = LinearLayout.LayoutParams.MATCH_PARENT
+        val tv = TextView(host).apply { text = t; setShadowLayer(px * 0.15f, 0f, 0f, Color.BLACK); bidiFor(t) }
+        val lp: LinearLayout.LayoutParams
+        when (kind) {
+            "stitek" -> {
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.75f); tv.setTextColor(Color.rgb(0xC8, 0xD8, 0xFF)); tv.gravity = Gravity.CENTER
+                tv.background = GradientDrawable().apply { setColor(Color.argb(70, 58, 120, 216)); cornerRadius = px }
+                tv.setPadding((px * 0.6f).toInt(), (px * 0.15f).toInt(), (px * 0.6f).toInt(), (px * 0.15f).toInt())
+                lp = LinearLayout.LayoutParams(wrap, wrap).apply { gravity = Gravity.CENTER_HORIZONTAL; leftMargin = (w * 0.06f).toInt(); rightMargin = leftMargin }
+            }
+            "mezititulek" -> {
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.8f); tv.setTextColor(Color.rgb(0xAE, 0xB4, 0xBE))
+                tv.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                lp = LinearLayout.LayoutParams(match, wrap)
+            }
+            "nadpis" -> {
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 1.12f); tv.setTextColor(Color.WHITE)
+                tv.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                lp = LinearLayout.LayoutParams(match, wrap)
+            }
+            "podpis", "pocty" -> {
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * 0.78f); tv.setTextColor(Color.rgb(0xB8, 0xBE, 0xC8))
+                lp = LinearLayout.LayoutParams(match, wrap)
+            }
+            else -> return null
+        }
+        lp.topMargin = (px * 0.4f).toInt()
+        return tv to lp
     }
 
     /** Konverzace v telefonu se ještě načítá ([cz.recaption.core.PhoneLoading]) – panel se překreslí s „• • •“ / bez něj. */

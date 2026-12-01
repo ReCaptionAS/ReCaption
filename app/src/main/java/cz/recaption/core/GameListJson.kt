@@ -20,6 +20,9 @@ package cz.recaption.core
  *                   "rozlozeni":{"radek":0.0222,"radekPodmenu":0.0296,"radekFoto":…,"patickaVpravo":0.983,"sloupec":0.157}},   // od 1.00-rc21, nepovinné (sloupec od 1.4-rc13)
  *          "roh":{"polozky":[…],"jmena":[…],"preklady":{"cs":{…}},"rozlozeni":{"radek":0.049}},   // menu vpravo dole (nepovinné, starší aplikace ho přeskočí)
  *          "telefon":{"polohy":[{"nazev":"auto","misto":[0.6,0.2,0.8,0.9],"sklon":0.0}]},   // od 1.00-rc21, nepovinné
+ *                     // + "sekce":{"pravidla":[{"ovladani":["SCROLL"],"bez":[…],"sekce":["konverzace","clanek"]}],"znacky":{…},
+ *                     //   "mezititulky":[…],"stitky":[…],"clenove":[…],"podpis":[…],"pocty":[…],"ikony":{…},"odpoved":"SEND",
+ *                     //   "preklady":{"cs":{…}}}   // od 1.4.5, nepovinné (části telefonu, [PhoneSections])
  *          "oblasti":{"titulky":{"hledatOd":0.66,"stredOd":0.68,"pasNejnizOd":0.72},"ukolOd":0.915,   // místa textů hry ([GameAreas]),
  *                     "tip":{"pole":[0,0.03,0.34,0.55],"textVlevoDo":0.1,"prekladVpravoDo":0.36,"podDo":0.74},   // nepovinné,
  *                     "roh":{"vlevoOd":0.6,"nahoreOd":0.6,"vyhrazenoOd":0.78,"prekladOd":0.55,"dolniRadek":[0.94,0.975]},   // starší
@@ -109,13 +112,15 @@ object GameListJson {
         // přibližné polohy telefonu ve hře (od 1.00-rc21); starší aplikace pole přeskočí
         // a barvy bublin překladu telefonu (vlastní / příchozí, „#RRGGBB“)
         val phoneColors = listOf("vlastni" to g.phoneOwn, "prichozi" to g.phoneIn).filter { it.second != 0 }
-        if (g.phoneSpots.isNotEmpty() || phoneColors.isNotEmpty() || g.phoneApps.isNotEmpty()) f += "\"telefon\":{\"polohy\":[" + g.phoneSpots.joinToString(",") { sp ->
+        if (g.phoneSpots.isNotEmpty() || phoneColors.isNotEmpty() || g.phoneApps.isNotEmpty() || g.phoneSections != null) f += "\"telefon\":{\"polohy\":[" + g.phoneSpots.joinToString(",") { sp ->
             "{\"nazev\":" + str(sp.name) + ",\"misto\":[" + sp.box.joinToString(",") { num(it) } + "]" +
                 (if (sp.tilt != 0f) ",\"sklon\":" + num(sp.tilt) else "") + "}"
         } + "]" + (if (phoneColors.isEmpty()) "" else ",\"barvy\":" + phoneColors.joinToString(",", "{", "}") { (k, c) ->
             "\"" + k + "\":\"#" + String.format(java.util.Locale.ROOT, "%06X", c and 0xFFFFFF) + "\"" }) +
             // značky aplikací v telefonu (od 1.4); starší aplikace pole přeskočí (mají je v kódu)
-            (if (g.phoneApps.isEmpty()) "" else ",\"aplikace\":" + arr(g.phoneApps)) + "}"
+            (if (g.phoneApps.isEmpty()) "" else ",\"aplikace\":" + arr(g.phoneApps)) +
+            // části telefonu (od 1.4.5); starší aplikace pole přeskočí a telefon ukážou jako dřív
+            (g.phoneSections?.let { ",\"sekce\":" + sections(it) } ?: "") + "}"
         // místa textů hry na obrazovce; starší aplikace pole přeskočí
         g.areas?.let { f += "\"oblasti\":" + areas(it) }
         g.hint?.let { f += "\"rada\":" + str(it) }
@@ -173,6 +178,40 @@ object GameListJson {
             "radekOvladac" to l.controlLine, "radekVolby" to l.optionLine)
             .filter { it.second > 0f }
             .joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + String.format(java.util.Locale.ROOT, "%.4f", v) }
+
+    /** Části telefonu (od 1.4.5): pravidla sady ovládání, značky, vzory a pevné překlady. */
+    private fun sections(p: PhoneSectionSpec): String {
+        val f = ArrayList<String>()
+        f += "\"pravidla\":[" + p.rules.joinToString(",") { r ->
+            "{\"ovladani\":" + arr(r.controls) + (if (r.without.isEmpty()) "" else ",\"bez\":" + arr(r.without)) +
+                ",\"sekce\":" + arr(r.sections.map { it.code }) + "}"
+        } + "]"
+        if (p.marks.isNotEmpty()) f += "\"znacky\":" + p.marks.entries.joinToString(",", "{", "}") { (k, v) -> str(k.code) + ":" + arr(v) }
+        listOf("mezititulky" to p.heads, "stitky" to p.labels, "clenove" to p.members, "podpis" to p.byline, "pocty" to p.counts)
+            .filter { it.second.isNotEmpty() }.forEach { (k, v) -> f += "\"" + k + "\":" + arr(v) }
+        if (p.icons.isNotEmpty()) f += "\"ikony\":" + p.icons.entries.joinToString(",", "{", "}") { (k, v) -> str(k) + ":" + arr(v) }
+        if (p.reply.isNotEmpty()) f += "\"odpoved\":" + str(p.reply)
+        if (p.texts.isNotEmpty()) f += "\"preklady\":" + langMap(p.texts)
+        return "{" + f.joinToString(",") + "}"
+    }
+
+    /** Části telefonu z „telefon.sekce“; neplatná pravidla se vynechají, bez pravidel = null (telefon jako dřív). */
+    private fun sections(v: Any?): PhoneSectionSpec? {
+        val m = (v as? Map<*, *>)?.get("sekce") as? Map<*, *> ?: return null
+        val rules = (m["pravidla"] as? List<*>).orEmpty().take(40).mapNotNull { x ->
+            val r = x as? Map<*, *> ?: return@mapNotNull null
+            val c = texts(r["ovladani"]).take(8).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val s = texts(r["sekce"]).mapNotNull { PhoneSection.of(it) }.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            PhoneSectionRule(c, texts(r["bez"]).take(8), s)
+        }
+        if (rules.isEmpty()) return null
+        val marks = LinkedHashMap<PhoneSection, List<String>>()
+        (m["znacky"] as? Map<*, *>)?.forEach { (k, l) -> PhoneSection.of(k as? String)?.let { marks[it] = texts(l).take(40) } }
+        val icons = LinkedHashMap<String, List<String>>()
+        (m["ikony"] as? Map<*, *>)?.forEach { (k, l) -> (k as? String)?.takeIf { it in PhoneSections.ICONS }?.let { icons[it] = texts(l).take(40) } }
+        return PhoneSectionSpec(rules, marks, texts(m["mezititulky"]).take(60), texts(m["stitky"]).take(60), texts(m["clenove"]).take(20),
+            texts(m["podpis"]).take(20), texts(m["pocty"]).take(20), icons, text(m["odpoved"], 30) ?: "", langMap(m["preklady"]))
+    }
 
     private fun num(v: Float): String = String.format(java.util.Locale.ROOT, "%.4f", v)
 
@@ -310,7 +349,7 @@ object GameListJson {
             prompts = o["pokyny"] == true, colors = colors, menuSpec = menuSpec, cornerSpec = cornerSpec, hint = hint,
             common = texts(o["bezne"]).filter { it in names }, phoneSpots = spots(o["telefon"]),
             phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"),
-            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60),
+            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60), phoneSections = sections(o["telefon"]),
             areas = try { areas(o["oblasti"]) } catch (_: Throwable) { null })
     }
 

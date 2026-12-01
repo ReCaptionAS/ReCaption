@@ -826,6 +826,8 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "tvs_dev_phone" to "फ़ोन",
     "tvs_off" to "अनुवाद नहीं चल रहा",
     "tvs_run" to "अनुवाद चल रहा है",
+    "tvs_sam_ip" to "TV ऐप अपडेट करने के लिए डेवलपर मोड में नया पता लिखें: %s",
+    "sa_ip_fixed" to "फ़ोन का पता बदलता रहता है? सबसे पक्का है उसे राउटर में आरक्षित करना (या फ़ोन के Wi‑Fi में स्थिर सेट करना) – गाइड",
     "tvs_slow" to "पढ़ना धीमा हुआ",
     "exit_app" to "ऐप बंद करें",
     "tvs_slow_bg" to "पढ़ना धीमा हुआ – ReCaption खोलें",
@@ -1043,4 +1045,9 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "zk_s_soubeh" to "सब एक साथ जैसे गेम में",
     "zk_s_pruh" to "चित्र पर पट्टी",
     "zk_s_sit" to "नेटवर्क और सर्वर",
+    // ruční povolení pruhu (core/I18nAtv.kt)
+    "a11y_man_title" to "पट्टी की अनुमति मैन्युअल रूप से दें",
+    "a11y_man_text" to "सेटिंग → सुलभता (Accessibility) → %s → चालू करें।",
+    "a11y_man_13" to "अगर स्विच चालू नहीं होता: सेटिंग → ऐप्स → %s → ⋮ → प्रतिबंधित सेटिंग की अनुमति दें, फिर दोबारा सुलभता।",
+    "a11y_man_overlay" to "अन्य ऐप के ऊपर दिखाएँ",
 )

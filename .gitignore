@@ -38,5 +38,5 @@ _data/
 # plné pokyny pro Claude Code na PC majitele (odkaz na ReCaption-data/CLAUDE-recaption.md)
 CLAUDE.local.md
 
-# mezipaměť překladače Kotlinu (sestavení na PC, ci/ladeni-tv.ps1)
+# mezipaměť překladače Kotlinu (sestavení na PC)
 .kotlin/

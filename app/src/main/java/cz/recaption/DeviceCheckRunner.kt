@@ -60,7 +60,7 @@ class DeviceCheckRunner(
         private const val H = 720
         private const val AVC = "video/avc"
         private const val HEVC = "video/hevc"
-        /** Jak dlouho běží souběh dekodéru, čtení a překladu (TV TCL padaly 1–35 s po prvním snímku – přání Adama 60 s). */
+        /** Jak dlouho běží souběh dekodéru, čtení a překladu (TV TCL padaly 1–35 s po prvním snímku – rozhodnutí 60 s). */
         const val PLAY_MS = 60_000L
         /** Jak dlouho je vidět zkušební pruh přes obraz. */
         const val BAR_MS = 2_000L

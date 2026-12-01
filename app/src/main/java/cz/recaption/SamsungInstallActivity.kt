@@ -337,6 +337,12 @@ class SamsungInstallActivity : Activity() {
                         val ip = NetInfo.homeAddress(this@SamsungInstallActivity)
                         if (tv) addView(ui.text(t("sa_ip_phone"), 16f, Theme.ACCENT, bold = true), ui.lp(top = 8))
                         else addView(ui.text(if (ip != null) t("sa_ip").replace("%s", ip) else t("ss_ip_none"), 20f, if (ip != null) Theme.ACCENT else Theme.WARN, bold = true), ui.lp(top = 8))
+                        // adresa telefonu se může změnit (router) – pak aktualizace z Apps2Samsungu neprojde; rezervace v routeru (od 1.4.5)
+                        val fixedUrl = cz.recaption.core.HelpLinks.SAMSUNG_FIXED_IP
+                        if (tv) addView(ui.text(t("sa_ip_fixed"), 14f, Theme.MUTED), ui.lp(top = 4))
+                        else addView(tagged(ui.text(t("sa_ip_fixed") + "  ›", 14f, Theme.MUTED).apply {
+                            isFocusable = true; isClickable = true; setOnClickListener { open(fixedUrl) }
+                        }, "ssfix"), ui.lp(top = 4))
                         addView(tagged(ui.button(t("sa_done"), primary = true) { okDev = true; render() }, "ssok"), ui.lp(w = LinearLayout.LayoutParams.WRAP_CONTENT, top = 10))
                         defaultFocus = "ssok"
                     }

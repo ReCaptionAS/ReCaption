@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import cz.recaption.core.A11yRoute
 import cz.recaption.core.ScreenLayout
 import cz.recaption.core.Segment
 import cz.recaption.core.DiagLog
@@ -503,6 +504,8 @@ class MainActivity : Activity() {
         // anonymní počítání: otevření aplikace (nejvýš 1× za 6 h, i bez překladu – UsagePing.opened)
         try { UsagePing.opened(this) } catch (_: Throwable) {}
         if (wizard == W_PERM && permAsked && SubtitleOverlay.canShow(this)) { permAsked = false; wizardMove(1) }
+        // návrat z nastavení po „Opravit“ a pruh pořád povolený není → okno s ručním postupem (jen jednou za návrat)
+        if (a11yWatch.returned(SubtitleOverlay.canShow(this))) main.post { a11yManual() }
         // návrat z dotazu systému na instalaci aktualizace bez odpovědi = zrušeno, Aktualizovat je hned zpět
         Updater.resumed(this) { if (!isFinishing) render(true) }
         render(keepFocus = true)
@@ -4399,6 +4402,8 @@ class MainActivity : Activity() {
      * (pravidla Play pro služby Usnadnění, které nejsou nástrojem pro lidi s postižením). Bez souhlasu se nic neotevře.
      * Verze z webu jde rovnou do nastavení jako dřív.
      */
+    private val a11yWatch = A11yRoute.Watch()
+
     private fun openAccessibility() {
         if (!Obchod.play || TitulkyAccessibility.instance != null) { openAccessibilitySettings(); return }
         try {
@@ -4410,22 +4415,50 @@ class MainActivity : Activity() {
         } catch (_: Exception) {}
     }
 
+    /**
+     * Android 11+: rovnou stránka služby ReCaption s vypínačem, jinak seznam služeb, jinak celé Nastavení. Na projektorech
+     * a levných krabičkách intent někdy „projde“ a nic se neotevře – proto se každá cesta předem ověří (A11yRoute)
+     * a po návratu bez povoleného pruhu (onResume) se ukáže okno s ručním postupem.
+     */
     private fun openAccessibilitySettings() {
         val comp = android.content.ComponentName(this, TitulkyAccessibility::class.java).flattenToString()
-        // Android 11+: rovnou stránka služby ReCaption s vypínačem (kde ji systém / výrobce TV má)
-        if (Build.VERSION.SDK_INT >= 30) try {
-            startActivity(Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME, comp))
+        for (way in A11yRoute.candidates(Build.VERSION.SDK_INT) { settingsTarget(a11yIntent(it, comp)) }) try {
+            startActivity(a11yIntent(way, comp))
+            if (way != A11yRoute.Way.DETAILS) toast(t("a11y_hint"))
+            a11yWatch.opened()
             return
         } catch (_: Exception) {}
+        a11yManual()
+    }
+
+    private fun a11yIntent(way: A11yRoute.Way, comp: String): Intent = when (way) {
+        A11yRoute.Way.DETAILS -> Intent(way.action).putExtra(Intent.EXTRA_COMPONENT_NAME, comp)
+        // seznam služeb se zvýrazněnou položkou ReCaption (systémy, které to umí; jinde se doplňky nevšímají)
+        A11yRoute.Way.LIST -> Intent(way.action)
+            .putExtra(":settings:fragment_args_key", comp)
+            .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", comp) })
+        A11yRoute.Way.SETTINGS -> Intent(way.action)
+    }
+
+    /** Aktivita, která intent vezme (jen s kategorií DEFAULT, jako startActivity), a jestli je exportovaná. */
+    private fun settingsTarget(intent: Intent): A11yRoute.Target? = try {
+        intent.resolveActivityInfo(packageManager, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            ?.let { A11yRoute.Target(it.packageName ?: "", it.exported) }
+    } catch (_: Exception) { null }
+
+    /** Okno s ručním postupem: Nastavení → Usnadnění → ReCaption, na Androidu 13+ omezená nastavení, záložně překrytí. */
+    private fun a11yManual() {
+        if (isFinishing) return
+        val app = try { applicationInfo.loadLabel(packageManager).toString() } catch (_: Exception) { "ReCaption" }
+        var text = t("a11y_man_text").replace("%s", app)
+        if (A11yRoute.restrictedStep(Build.VERSION.SDK_INT)) text += "\n\n" + t("a11y_man_13").replace("%s", app)
         try {
-            // seznam služeb se zvýrazněnou položkou ReCaption (systémy, které to umí; jinde se doplňky nevšímají)
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                .putExtra(":settings:fragment_args_key", comp)
-                .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", comp) }))
-            toast(t("a11y_hint"))
-        } catch (_: Exception) {
-            try { startActivity(Intent(Settings.ACTION_SETTINGS)); toast(t("a11y_hint")) } catch (_: Exception) {}
-        }
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(t("a11y_man_title")).setMessage(text)
+                .setPositiveButton(t("a11y_man_overlay")) { d, _ -> d.dismiss(); openOverlaySettings() }
+                .setNegativeButton(t("dg_close")) { d, _ -> d.dismiss() }
+                .show()
+        } catch (_: Exception) {}
     }
 
     private fun openOverlaySettings() {
@@ -4482,6 +4515,6 @@ class MainActivity : Activity() {
 }
 
 object BuildInfo {
-    const val VERSION = "verze 1.4.3.5"
-    const val VERSION_CODE = 389
+    const val VERSION = "verze 1.4.3.6"
+    const val VERSION_CODE = 390
 }

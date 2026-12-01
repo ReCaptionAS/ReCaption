@@ -1,6 +1,6 @@
 # Web ze složky pomoc/ (Jekyll): hlavní adresa pro hráče je Cloudflare Pages https://recaption.pages.dev (úloha
 # „cloudflare“), GitHub Pages https://recaptionas.github.io/ReCaption/ je jen záložní kopie (úloha „stranky“).
-# Program pro stahování (_worker.js) a kontrola průvodce jsou od 26. 11. 2026 v soukromém ReCaption-data –
+# Program pro stahování (_worker.js), kontrola průvodce a skryté stránky (tester, iphone-test, pokusna) jsou v soukromém ReCaption-data –
 # úloha „cloudflare“ je stáhne s tajným údajem RECAPTION_DATA_TOKEN (jen čtení obsahu ReCaption-data); bez něj se web
 # na Cloudflare NENAHRAJE (bez _worker.js by přestalo fungovat stahování /d/…, /stahnout i aktualizace v aplikaci).
 # Nasazuje se jen z main. Pozor: commit s [skip ci] nasazení přeskočí – pak spustit ručně: gh workflow run pomoc.yml
@@ -93,8 +93,17 @@ jobs:
           name: cloudflare-stranky
           path: _cf
           retention-days: 7
-      - name: Program pro stahování (ze soukromého repa)
-        run: test -s _data/cloudflare/_worker.js && cp _data/cloudflare/_worker.js _cf/_worker.js
+      - name: Program pro stahování a skryté stránky (ze soukromého repa)
+        run: |
+          test -s _data/cloudflare/_worker.js && cp _data/cloudflare/_worker.js _cf/_worker.js
+          # skryté stránky (tester.html, iphone-test.html) jsou od 1. 12. 2026 v ReCaption-data, pokusna.html se vyrábí
+          # z pruvodce.html – jen na Cloudflare, ne do artefaktu ani na záložní GitHub Pages
+          cp _data/cloudflare/stranky/*.html _cf/
+          RECAPTION_VEREJNE="$PWD" node _data/testy/web/pokusna.test.js --zapsat _cf/pokusna.html
+          for f in tester.html iphone-test.html pokusna.html; do
+            test -s "_cf/$f" || { echo "::error::Chybí skrytá stránka $f"; exit 1; }
+            sed -i -e 's#href="/ReCaption/#href="/#g' -e 's#src="/ReCaption/#src="/#g' "_cf/$f"
+          done
       - name: Nahrát na Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

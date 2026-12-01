@@ -24,7 +24,16 @@ struct ReCaptionApp: App {
             .modifier(OfflinePrekladUkol())
             // titulky z PS5 do TV – i když se spojí z Domů a stránka Konzole se neotevře
             // recaption://login?… ze stránky Android TV – přihlášení účtem pro TV (PomocnikPrihlaseni.swift)
-            .onOpenURL { PomocnikPrihlaseni.shared.otevri($0) }
+            // tatáž TV se zapamatuje i pro Nastavení TV z iPhonu (NastaveniTv.swift); recaption://tv = rovnou Nastavení TV
+            .onOpenURL { url in
+                if url.absoluteString.hasPrefix("recaption://tv") {
+                    NastaveniTvModel.shared.pouzij(odkaz: url.absoluteString)
+                    UserDefaults.standard.set(TypTv.androidCte.rawValue, forKey: TypTv.klic)
+                } else {
+                    PomocnikPrihlaseni.shared.otevri(url)
+                    if url.absoluteString.hasPrefix("recaption://login") { NastaveniTvModel.shared.zapamatuj(odkaz: url.absoluteString) }
+                }
+            }
             .sheet(item: $pomocnik.cil) { _ in PomocnikPrihlaseniView() }
             .onAppear {
                 Zaznam.hlidatPamet()

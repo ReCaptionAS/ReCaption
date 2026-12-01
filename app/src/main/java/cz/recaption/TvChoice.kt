@@ -236,6 +236,28 @@ object TvLookPrefs {
     }
 }
 
+/**
+ * Host PC IP z režimu vývojáře TV Samsung (od 1.4.5): REST API televize (`:8001/api/v2/`, [LgFinder.samsungInfo]) na poslední
+ * adrese TV, ze které se připojila. Zjišťuje se na pozadí nejvýš jednou za 2 min; null = nevíme (TV neodpověděla).
+ */
+object SamsungDevCheck {
+    @Volatile var hostPcIp: String? = null
+        private set
+    @Volatile private var host: String? = null
+    @Volatile private var at = 0L
+    @Volatile private var busy = false
+
+    fun poke(c: android.content.Context) {
+        val h = Prefs.tvLastHost(c) ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (busy || (h == host && now - at < 120_000L)) return
+        busy = true
+        Thread {
+            try { hostPcIp = LgFinder.samsungInfo(h)?.developerIp; host = h; at = now } catch (_: Throwable) {} finally { busy = false }
+        }.start()
+    }
+}
+
 object TvIdle {
     @Volatile private var sender: TvSender? = null
 
@@ -368,6 +390,14 @@ object TvStatus {
                 probe == Ps5Probe.State.REST -> "h_con_sleep"
                 else -> "h_con_ready"
             })
+        }
+        // TV Samsung (od 1.4.5): při nabídce nové aplikace v TV a jiné Host PC IP než adresa telefonu – jakou adresu zadat
+        // v režimu vývojáře (hned za prvním řádkem: TV ukáže nejvýš 6 řádků z telefonu)
+        if (Prefs.tvSend(c) && Prefs.tvType(c) == TvType.SAMSUNG) {
+            SamsungDevCheck.poke(c)
+            val me = NetInfo.homeAddress(c)
+            if (cz.recaption.core.SamsungHostIp.hint(TvChoice.advice(c, TvType.SAMSUNG), me, SamsungDevCheck.hostPcIp))
+                out.add(minOf(1, out.size), "info" to c.tx("tvs_sam_ip").replace("%s", me ?: ""))
         }
         // bez běžícího překladu jsou jazyk a hra jen informace (šedě), ne zelené „jede“
         val okOrInfo = if (running) "ok" else "info"

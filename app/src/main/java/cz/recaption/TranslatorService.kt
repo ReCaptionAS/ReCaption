@@ -268,7 +268,8 @@ class TranslatorService : Service() {
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private val cache = TranslationCache()
     // schovat až po třetím prázdném čtení: jeden nepovedený snímek videa nesmí překlad shodit
-    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true)
+    // věta z hotových překladů hry se ukáže po prvním čtení i zdánlivě zkomolená (od 1.4.x)
+    private val tracker = SubtitleTracker(hideAfterEmpty = 3, fastComplete = true).apply { known = { glossary?.ready?.knows(it) == true } }
     @Volatile private var layout = ScreenLayout()
     @Volatile private var lang = Lang.CS
     private var screenW = 0
@@ -1634,6 +1635,18 @@ class TranslatorService : Service() {
     private val phoneLoading = cz.recaption.core.PhoneLoading()
     /** Pevné překlady profilu hry (REMINDERS → Připomínky) pro kartu upozornění ([cz.recaption.core.PhoneCard]). */
     @Volatile private var phoneSpec: cz.recaption.core.CornerSpec? = null
+    /**
+     * Části telefonu z profilu hry (od 1.4.5, [cz.recaption.core.PhoneSections]): ve které aplikaci telefonu hráč je – vzhled
+     * překladu jako v originálu; null = jako dřív. [phoneNames] = jména z profilu (odesílatel ve skupině).
+     */
+    @Volatile private var phoneSections: cz.recaption.core.PhoneSectionSpec? = null
+    @Volatile private var phoneNames: List<String> = emptyList()
+    private val phoneSection = cz.recaption.core.PhoneSectionTracker()
+    /** Překreslení ukázaného překladu telefonu v jiné části (stejný obsah, sada vpravo dole dorazila později); null = nic. */
+    @Volatile private var phoneRedraw: ((cz.recaption.core.PhoneSection) -> Unit)? = null
+    /** Sada ovládání vpravo dole (texty tlačítek), podle které se pozná část telefonu; null = žádná. */
+    private fun phoneControlsNow(): List<String>? = cornerTracker.view?.items?.map { it.text }?.takeIf { it.isNotEmpty() }
+
     /** Kde telefon hledat (od 1.00-rc21): kolem posledního nalezeného, polohy z profilu hry, jinak široký pás. */
     @Volatile private var phoneZone = cz.recaption.core.PhoneZone(emptyList())
 
@@ -1669,6 +1682,9 @@ class TranslatorService : Service() {
         val profile = cz.recaption.core.GameProfiles.of(Prefs.gameId(this))
         objCast = profile.characters.flatMap { c -> c.allNames.map { it to (c.gender == cz.recaption.core.Gender.F) } }.toMap()
         phoneSpec = profile.cornerSpec
+        phoneSections = profile.phoneSections
+        phoneNames = profile.keepNames
+        phoneSection.reset(); phoneRedraw = null
         phoneOn = Prefs.phonePanel(this) && phoneSpec != null
         phoneOver = Prefs.phoneOver(this)
         phoneFree = !phoneOver && Prefs.phoneFree(this)
@@ -1789,12 +1805,22 @@ class TranslatorService : Service() {
             (read0?.let { r -> "|" + when {
                 r.card -> "karta"; r.feed -> "prispevek"
                 r.names.count { it != null } >= cz.recaption.core.PhoneScreen.LIST_MIN -> "seznam"
-                r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "")
+                r.sides.any { it == 'p' } -> "konverzace"; else -> "text" } } ?: "") +
+            // část telefonu podle sady vpravo dole a obsahu (od 1.4.5; „sekce=“ chybí = neznámá, vzhled jako dřív)
+            (read0?.let { r -> cz.recaption.core.PhoneSections.decide(phoneControlsNow(), r, phoneSections).code.takeIf { it.isNotEmpty() }?.let { "|sekce=$it" } } ?: "")
         if (diag != phoneDiag) { phoneDiag = diag; tp(diag) }
         if (phoneLoading.read(changed, tracker.waiting, SystemClock.uptimeMillis())) { ov.phoneLoading(phoneLoading.on); tp("PHONEP|nacita|${phoneLoading.on}") }
         // stejný obsah, telefon se jen pohnul: překlad se posune (bez nového překladu) a profil pro sledování se obnoví
         if (!changed) {
             val base = phoneBase
+            // stejný obsah, ale sada vpravo dole už ukazuje jinou část (při přechodu se čte o 1–2 s později): překreslit bez
+            // nového čtení a překladu, až po dvou shodných určeních
+            val redraw = phoneRedraw
+            if (read0 != null && base != null && phoneShown && redraw != null) {
+                val was = phoneSection.shown
+                val now2 = phoneSection.update(cz.recaption.core.PhoneSections.decide(phoneControlsNow(), base, phoneSections))
+                if (now2 != was) { tp("PHONEP|sekce|${now2.code.ifEmpty { "neznama" }}"); redraw(now2) }
+            }
             // panel na volné straně: telefonu se nesleduje, jen když přejde na druhou stranu (nebo výrazně výš / níž),
             // panel tam plynule dojede ([PhoneFreeSide] drží místo při malém pohybu)
             val fb = phoneFreeBase
@@ -1820,6 +1846,7 @@ class TranslatorService : Service() {
         phoneBlankImages = emptyList()
         val read = read0?.let { r -> if (r.card || r.feed) r else withPhoneColors(r) }
         if (paras.isEmpty() || read == null) {
+            phoneRedraw = null; phoneSection.reset()
             phoneLoading.hidden()
             if (phoneShown) { phoneShown = false; ov.hidePhone(); tp("PHONEP|off") }
             resetPhoneFollow()
@@ -1827,9 +1854,13 @@ class TranslatorService : Service() {
         }
         // odstavce se překládají souběžně (od 1.00-rc21 – dřív jeden po druhém, konverzace SMS v autě se ukázala až ~2 s po
         // přečtení); co už bylo přeložené, vrátí paměť [menuWords] hned
+        // část telefonu (od 1.4.5): nový obsah = určení hned (obsah ho potvrdil); vzhled a odesílatelé ve skupině podle ní
+        val controls = phoneControlsNow()
+        val section = phoneSection.fresh(cz.recaption.core.PhoneSections.decide(controls, read, phoneSections))
+        val look0 = cz.recaption.core.PhoneSections.look(section, read, controls, phoneSections, phoneNames)
         val texts = if (read.card) paras.map { cardTranslate(it) }
             // (odstavce z [read] – barvy mohly přidat bubliny jen s emoji)
-            else kotlinx.coroutines.coroutineScope { read.paragraphs.mapIndexed { i, p -> async { phoneParagraph(read, i, p) } }.map { it.await() } }
+            else kotlinx.coroutines.coroutineScope { read.paragraphs.indices.map { i -> async { phoneParagraph(read, i, look0.bodies[i], look0) } }.map { it.await() } }
         // u karty upozornění se překládá i nadpis (Reminders → Připomínky), jinak jméno kontaktu zůstává
         val title = if (read.card) read.title?.let { cardTranslate(it) } else read.title
         if (paused || gen != phoneGen) return
@@ -1862,39 +1893,62 @@ class TranslatorService : Service() {
         if (read.card || isList || phoneOver) phoneLoading.hidden()
         else if (phoneLoading.shown(read.title, paras.sumOf { it.length }, SystemClock.uptimeMillis())) tp("PHONEP|nacita|${phoneLoading.on}")
         ov.phoneLoadingQuiet(phoneLoading.on)
-        if (display != null) {
-            // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
+        // panel (vedle telefonu / jako ve hře / na volné straně) podle části telefonu; při pozdější změně části se překreslí
+        fun draw(look: cz.recaption.core.PhoneLook) {
+            // bublina jen s emoji (od 1.00-rc21): bez textu, s obrázkem vyříznutým ze hry
             val pics = phoneBlankImages
-            val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
+            // jméno odesílatele ve skupině a počet členů se neukazují jako zprávy (od 1.4.5)
+            val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && !look.hidden(i) && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
             // položka připomínek „Mia · Hovor“ → jméno tučně a podrobnost pod ním menším (od 1.4.4, přání majitele – dřív stejné
             // písmo a nebylo poznat, co k čemu patří); text „Mia: Hovor“, ať ho starší TV ukáže celý
             val cardItems = keep.map { i -> if (read.card) cardItem(texts[i]) else null }
-            // seznam konverzací a připomínky (od 1.4.4): každá položka jako karta jako v telefonu ve hře
-            val msgs = keep.mapIndexed { k, i -> (cardItems[k]?.second ?: texts[i]) to (if (isList || read.card) 'k' else read.sides.getOrElse(i) { 's' }) }
-            val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
+            // seznam konverzací a připomínky (od 1.4.4): každá položka jako karta jako v telefonu ve hře (jen v panelu jako ve hře)
+            val asCard = display != null && isList
+            var msgs = keep.mapIndexed { k, i ->
+                val sender = look.senders.getOrNull(i)?.takeIf { texts[i].isNotBlank() }
+                (cardItems[k]?.second ?: (if (sender != null) "$sender: ${texts[i]}" else texts[i])) to
+                    (if (look.kinds.getOrNull(i) != null) look.side(i, read.sides.getOrElse(i) { 's' })
+                     else if (asCard || read.card) 'k' else read.sides.getOrElse(i) { 's' })
+            }
             // seznam konverzací: jméno kontaktu zvlášť (tučně nad náhledem, od 1.4-rc17)
-            val names = keep.mapIndexed { k, i -> if (isList) read.names.getOrNull(i) else cardItems[k]?.first }
-            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys, names = names)
+            var names = keep.mapIndexed { k, i -> if (asCard) read.names.getOrNull(i) else cardItems[k]?.first }
+            var head = if (read.card) title else look.title
+            // domovská obrazovka (od 1.4.5): jedna tmavá karta „Připomínky · 5 oznámení“ jako ve hře, ne nadpis a odstavec
+            if (look.section == cz.recaption.core.PhoneSection.DOMOV && head != null && msgs.size == 1 && cardItems[0] == null) {
+                msgs = listOf("$head: ${msgs[0].first}" to 'k'); names = listOf(head); head = null
+            }
+            val sub = look.subtitle?.let { phoneSections?.fixed(it, lang) ?: it }
+            val code = look.section.code
+            val kinds = keep.map { look.kinds.getOrNull(it) }
+            val senders = keep.map { look.senders.getOrNull(it) }
+            val icons = keep.map { look.icons.getOrNull(it) }
+            if (display != null) {
+                // vždy stejný panel jako u SMS (seznam, karta upozornění i konverzace), mění se jen obsah
+                val ys = keep.map { i -> S.shapeY(read.boxes.getOrNull(i), display) }
+                ov.showPhone(head, msgs, side, keep.map { pics.getOrNull(it) }, fixed = true, ys = ys, names = names,
+                    section = code, kinds = kinds, senders = senders, icons = icons, subtitle = sub)
+            } else {
+                // panel vedle telefonu: jméno nahoře se nepřekládá (kontakt), zprávy po odstavcích se svou stranou (bublina vlevo / vpravo);
+                // bez obrázků a čar místo nich (od 0.97.110, přání majitele – panel je přehlednější)
+                ov.showPhone(head, msgs, side, keep.map { pics.getOrNull(it) }, free = freeBox != null, names = names,
+                    section = code, kinds = kinds, senders = senders, icons = icons, subtitle = sub)
+            }
+        }
+        phoneRedraw = null
+        if (display != null || !(phoneOver && !read.card) && !isList) {
+            draw(look0)
+            phoneRedraw = { sec -> draw(cz.recaption.core.PhoneSections.look(sec, read, phoneControlsNow(), phoneSections, phoneNames)) }
         } else if (phoneOver && !read.card) {
             // přímo přes původní text v telefonu (od 0.97.110): každý odstavec na svém místě
             val items = texts.indices.mapNotNull { i -> read.boxes.getOrNull(i)?.takeIf { texts[i].isNotBlank() }?.let { texts[i] to it } }
             ov.showPhoneOver(items, read.lineH, side)
-        } else if (isList) {
+        } else {
             // seznam konverzací (od 1.00-rc21, majitel: „náhledy sms by to chtělo lépe pozičně, teď je to moc u sebe“): každý
             // přeložený náhled vedle telefonu ve výšce svého řádku, ne natěsno pod sebou v panelu
             val items = texts.indices.mapNotNull { i ->
                 read.boxes.getOrNull(i)?.takeIf { texts[i].isNotBlank() }?.let { b -> texts[i] to floatArrayOf(side[0], b[1], side[2], b[3]) }
             }
             ov.showPhoneOver(items, read.lineH, side, beside = true)
-        } else {
-            // panel vedle telefonu: jméno nahoře se nepřekládá (kontakt), zprávy po odstavcích se svou stranou (bublina vlevo / vpravo);
-            // bez obrázků a čar místo nich (od 0.97.110, přání majitele – panel je přehlednější)
-            // bublina jen s emoji (od 1.00-rc21): bez textu, s obrázkem vyříznutým ze hry
-            val pics = phoneBlankImages
-            val keep = texts.indices.filter { i -> read.sides.getOrElse(i) { 's' } != 'c' && (texts[i].isNotBlank() || pics.getOrNull(i) != null) }
-            val cardItems = keep.map { i -> if (read.card) cardItem(texts[i]) else null }
-            val msgs = keep.mapIndexed { k, i -> (cardItems[k]?.second ?: texts[i]) to (if (read.card) 'k' else read.sides.getOrElse(i) { 's' }) }
-            ov.showPhone(title, msgs, side, keep.map { pics.getOrNull(it) }, free = freeBox != null, names = cardItems.map { it?.first })
         }
         startPhoneFollow(ov)
         tp("PHONEP|show|odstavcu=${paras.size}|znaku=${paras.sumOf { it.length }}|ocr=${ocrMs}ms|celkem=${SystemClock.uptimeMillis() - t0}ms")
@@ -1905,11 +1959,17 @@ class TranslatorService : Service() {
     }
 
     /** Překlad jednoho odstavce telefonu podle jeho druhu (zpráva, náhled v seznamu, příloha, příspěvek). */
-    private suspend fun phoneParagraph(read: cz.recaption.core.PhoneRead, i: Int, p: String): String {
+    private suspend fun phoneParagraph(read: cz.recaption.core.PhoneRead, i: Int, p: String,
+                                       look: cz.recaption.core.PhoneLook = cz.recaption.core.PhoneLook.plain(read)): String {
+        // jméno odesílatele ve skupině / počet členů se samostatně neukazují (od 1.4.5)
+        if (look.hidden(i)) return p
         val name = read.names.getOrNull(i)
         // seznam konverzací: jméno kontaktu zůstává, překládá se jen náhled zprávy (náhled jen z emoji = samotné jméno)
         if (name != null) return if (p.isBlank()) name else name + ": " + menuTranslate(p, kind = cz.recaption.core.ReadyKind.PHONE)
         if (p.isBlank()) return p   // prázdný = čára místo obrázku nebo bublina jen s emoji
+        // pevné texty telefonu z profilu hry (od 1.4.5): „Messages encrypted“, „Map Pin Expired“, „Suggested“…
+        // (vzory s „*“ jen u poznaného druhu – štítek, podpis článku)
+        phoneSections?.fixed(p, lang, wild = look.kinds.getOrNull(i) != null)?.let { return (if (read.attach.getOrNull(i) == true && !phoneOver) "› " else "") + it }
         // zpráva jen z otazníků / vykřičníků („??“) zůstává, jak je
         if (cz.recaption.core.PhoneScreen.marks(p)) return p.trim()
         // příloha pod zprávou (místo na mapě, odkaz na článek): bez rodu mluvčího, v panelu se značkou
@@ -1919,7 +1979,8 @@ class TranslatorService : Service() {
             listOf(if (body.count { it.isLetter() } >= 3) menuTranslate(body, kind = cz.recaption.core.ReadyKind.PHONE) else body, tags).filter { it.isNotBlank() }.joinToString(" ") }
         // příchozí zprávy (bublina vlevo) píše kontakt z nadpisu → rod v 1. osobě podle něj („Nora: …neviděla“);
         // vlastní zprávy píše postava hráče – rod neznáme, zůstanou jak je překladač napsal
-        return menuTranslate(p, speaker = read.title?.takeIf { read.sides.getOrNull(i) == 'l' }, kind = cz.recaption.core.ReadyKind.PHONE)
+        // ve skupině (od 1.4.5) rod podle odesílatele zprávy, ne podle nadpisu skupiny („Moses Watkins, Jason, Lucia“)
+        return menuTranslate(p, speaker = look.speaker(i, read), kind = cz.recaption.core.ReadyKind.PHONE)
     }
 
     /**
@@ -2042,13 +2103,15 @@ class TranslatorService : Service() {
 
     private suspend fun cardTranslate(text: String): String =
         text.split(cz.recaption.core.PhoneCard.SEP).map { part ->
-            cz.recaption.core.PhoneCard.fixed(part, lang, phoneSpec) ?: menuTranslate(part, kind = cz.recaption.core.ReadyKind.PHONE)
+            cz.recaption.core.PhoneCard.fixed(part, lang, phoneSpec) ?: phoneSections?.fixed(part, lang, wild = false)
+                ?: menuTranslate(part, kind = cz.recaption.core.ReadyKind.PHONE)
         }.joinToString(cz.recaption.core.PhoneCard.SEP)
 
     /** Telefon pryč (pauza, menu hry, nová volba): schovat a začít znovu. */
     private fun dropPhone() {
         phoneGen++
         phoneTracker = cz.recaption.core.PhoneTracker()
+        phoneRedraw = null; phoneSection.reset()
         if (phoneShown) { phoneShown = false; overlay?.hidePhone() }
         resetPhoneFollow()
     }
@@ -2687,6 +2750,7 @@ class TranslatorService : Service() {
     // ---------------- úkol pod titulky od 0.97.43) ----------------
 
     private val objectiveTracker = cz.recaption.core.ObjectiveTracker()
+        .apply { known = { glossary?.ready?.knows(it, cz.recaption.core.ReadyKind.OBJECTIVE) == true } }
     /** Překlady úkolů z DeepL – soubor [OBJ_MEMORY_FILE], ukládá se s pamětí překladů. */
     private val objMemory = cz.recaption.core.ObjectiveMemory()
     /** Pořadí zobrazení úkolu – pozdě dokončený překlad staršího úkolu se už neukáže. */
@@ -2712,7 +2776,7 @@ class TranslatorService : Service() {
                 collectTexts(cz.recaption.core.LineBank.UKOL, listOf(ch.text))
                 // pokus: barvy slov úkolu z obrazu (jen u nového úkolu, čtou se u nejbližšího snímku)
                 val words = l.words.take(OBJ_WORDS)
-                // sběr (Adam 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
+                // sběr (rozhodnutí 30. 11. 2026): barvy úkolu se čtou u každého nového úkolu i bez barevných slov, když se sbírá;
                 // ukazují se dál jen s barevnými slovy. Do sběru úkol se značkami („Go to «Dunk's trailer».“).
                 val cg = collectGame?.takeIf { !demo }
                 val askJob = if (objectiveColors || cg != null) askObjectiveColors(words, x0, y0) else null
@@ -2730,7 +2794,7 @@ class TranslatorService : Service() {
                     // DeepL z něj dělá podstatné jméno („Cesta autem k jachtě“, záznam testera 21. 11. 2026), offline
                     // překlad jako rozkaz („Jeď k jachtě“) je to, co hráč čeká.
                     // od 1.4-rc13 (hlášení FMXD-2D97, majitel): pokyn jde do DeepL jako „Please …“ a „Prosím,“ se uřízne – rozkaz
-                    // i s DeepL („Vrať se za Adamem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
+                    // i s DeepL („Vrať se za Tomem s prášky“); bez „Prosím“ v odpovědi zůstane offline překlad (rozkaz)
                     val command = cz.recaption.core.ObjectiveImperative.applies(ch.text, lang, source.english)
                     val ask = if (command) cz.recaption.core.ObjectiveImperative.prepare(src) else src
                     // paměť úkolů z DeepL (od 1.4-rc20): stejný úkol po návratu ani po novém spuštění znovu neplatí znaky
