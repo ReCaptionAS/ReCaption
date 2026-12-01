@@ -86,6 +86,8 @@ kotlin {
                 "XboxPrepisTest.kt",
                 "LgWireTest.kt",
                 "SamsungWgtPrepisTest.kt",
+                // java.io.File (čte widget TV Samsung ze složky tizen/) – jen z JVM (ReCaption-data, 1. 12. 2026)
+                "SamsungSetupTest.kt",
                 "TextBandPrepisTest.kt",
                 "DeeplTest.kt",
                 "GameListJsonTest.kt",

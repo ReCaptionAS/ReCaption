@@ -107,7 +107,10 @@ class TelefonHry(val hraId: String) {
     }
 
     /** Široký pás pro tvar displeje (zlomky) a mřížka: [vlevo, nahoře, vpravo, dole, sloupců, řádků]. */
-    fun branaDisplej(): List<Float> = (zona?.wide?.toList() ?: return emptyList()) + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+    fun branaDisplej(): List<Float> {
+        val w = zona?.wide ?: return emptyList()
+        return w.toList() + PhoneGate.COLS.toFloat() + PhoneGate.ROWS.toFloat()
+    }
 
     /** Je vpravo dole ikona tlačítka v kroužku (ovládání telefonu)? [mrizka] = jas n×n z [branaIkona] (PhoneGate.sample). */
     fun ikona(mrizka: IntArray, n: Int): Boolean = PhoneGate.icon(mrizka, n)

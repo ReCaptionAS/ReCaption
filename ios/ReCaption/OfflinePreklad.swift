@@ -52,10 +52,68 @@ actor OfflinePreklad {
     /// Požadavky, než se relace rozběhne (nejvýš pár – starší dostanou hned prázdný výsledek).
     private var cekajici: [OfflinePozadavek] = []
 
+    /// Paměť překladů (jako `cache` v TranslatorService na Androidu, PametPrekladu v Jadru): stejný text se podruhé
+    /// nepřekládá – je hned a vždy stejně a nečeká ve frontě (dřív ho pojistka 3 s při plné frontě pustila anglicky).
+    /// Jedna paměť na dvojici jazyků, uložená v Documents `preklady_<zdroj>-<cíl>.tsv`.
+    private var pamet: PametPrekladu?
+    private var pametPar = ""
+
+    /// Dvojice jazyků, do které relace teď překládá (stejně jako OfflinePrekladUkol).
+    private static func parTed() -> String {
+        let d = UserDefaults.standard
+        let j = d.string(forKey: "jazyk_prekladu") ?? ""
+        let cil = j.isEmpty ? Texty.vychoziPreklad : j
+        let z = ReCaptionJadro.shared.zdrojEfektivni(zdrojKod: d.string(forKey: "jazyk_zdroje") ?? "en", cilKod: cil)
+        return z + "-" + ReCaptionJadro.shared.offlineJazyk(langCode: cil)
+    }
+
+    private static func soubor(_ par: String) -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("preklady_\(par).tsv")
+    }
+
+    private func pametPro(_ par: String) -> PametPrekladu {
+        if let p = pamet, pametPar == par { return p }
+        if let p = pamet, p.zmen() > 0 { ulozit(p, pametPar) }
+        let p = PametPrekladu()
+        if let text = try? String(contentsOf: Self.soubor(par), encoding: .utf8) { p.nacti(data: text) }
+        pamet = p
+        pametPar = par
+        Zaznam.pis("PREKLAD|paměť \(par) \(p.pocet())")
+        return p
+    }
+
+    /// Uloží novou část paměti hned (odchod aplikace na pozadí).
+    func ulozitPamet() {
+        if let p = pamet, p.zmen() > 0 { ulozit(p, pametPar) }
+    }
+
+    private func ulozit(_ p: PametPrekladu, _ par: String) {
+        try? p.vypis().write(to: Self.soubor(par), atomically: true, encoding: .utf8)
+    }
+
     /// Přeloží [texty] (angličtina → jazyk relace = jazyk překladu z Titulků); nepřeložený text = "".
+    /// Napřed paměť překladů, překladač Applu jen pro texty, které v ní nejsou.
     func preloz(_ texty: [String]) async -> [String] {
-        let prazdne = Array(repeating: "", count: texty.count)
         guard !texty.isEmpty else { return [] }
+        let par = Self.parTed()
+        let p = pametPro(par)
+        var out = texty.map { p.najdi(text: $0) ?? "" }
+        let chybi = texty.indices.filter { out[$0].isEmpty && !texty[$0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !chybi.isEmpty else { return out }
+        let nove = await prelozPrekladacem(chybi.map { texty[$0] })
+        // jazyk se mezitím změnil → do paměti nového jazyka nepatří překlad do starého (jako Android)
+        let platne = Self.parTed() == par
+        for (j, i) in chybi.enumerated() where j < nove.count {
+            out[i] = nove[j]
+            if platne, !nove[j].isEmpty { p.uloz(text: texty[i], preklad: nove[j]) }
+        }
+        if p.zmen() >= 10, pametPar == par { ulozit(p, par) }
+        return out
+    }
+
+    /// Jen překladač Applu (bez paměti); po pojistce 3 s prázdné.
+    private func prelozPrekladacem(_ texty: [String]) async -> [String] {
+        let prazdne = Array(repeating: "", count: texty.count)
         let p = OfflinePozadavek(texty: texty)
         zaradit(p)
         DispatchQueue.global().asyncAfter(deadline: .now() + Self.pojistka) { p.vyridit(prazdne) }
