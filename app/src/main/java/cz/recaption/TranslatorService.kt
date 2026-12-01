@@ -1125,7 +1125,7 @@ class TranslatorService : Service() {
     private var menuDescList = ""
     /** Tlačítka v patičce Nastavení, která jsou teď přeložená („RESTORE ALL|BACK“; prázdné = nic). */
     private var menuFooterKey = ""
-    /** Jas pásů seznamu voleb Nastavení ([cz.recaption.core.GameMenu.WATCH]) – změna = číst hned. */
+    /** Jas pásů seznamu voleb Nastavení ([cz.recaption.core.GameMenu.watch]) – změna = číst hned. */
     private var menuWatch: IntArray? = null
     private var menuReadNow = false
     /** Zvýší se při každém [dropMenu] (i z hlavního vlákna při pauze) – čtení menu, které mezitím doběhlo, se zahodí. */
@@ -1201,16 +1201,17 @@ class TranslatorService : Service() {
         val t0 = SystemClock.uptimeMillis()
         val result = try { NativeStopa.task(NativeTrace.Part.SIDE, "menu") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await() } catch (_: Exception) { return menuShown }
         menuReadTime(crop, SystemClock.uptimeMillis() - t0)
+        val shape = areas.menu?.shape ?: return menuShown
         val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
             val bb = l.boundingBox ?: return@mapNotNull null
             // slova s vlastním rámečkem a jasem: záložky Nastavení čtečka spojí do jednoho řádku (od 0.97.58)
             // jas slova = pás těsně pod písmeny (vybraná záložka = bílý rámeček s tmavým písmem, od 0.97.102 – na písmenech
             // vycházela nejsvětlejší krátká hustá slova, v překladu pak pořád „Zvuk“)
             val words = l.elements.mapNotNull { e -> e.boundingBox?.let { b ->
-                val u = cz.recaption.core.GameMenu.under(b.top, b.bottom)
+                val u = cz.recaption.core.GameMenu.under(b.top, b.bottom, shape)
                 cz.recaption.core.MenuWord(e.text, b.left, b.top, b.right, b.bottom, meanGray(crop, android.graphics.Rect(b.left, u[0], b.right, u[1])),
-                    // nejsvětlejší body písmen – vybraná záložka mapy / Briefu je růžové písmo (od 0.97.144); jen v horních 12 %
-                    if (b.top < crop.fullH * 0.12f) peakGray(crop, b) else -1) } }
+                    // nejsvětlejší body písmen – vybraná záložka mapy / Briefu je růžové písmo (od 0.97.144); jen v řádku lišty nahoře
+                    if (b.top < crop.fullH * shape.tabsTop) peakGray(crop, b) else -1) } }
             cz.recaption.core.MenuLine(l.text, bb.left, bb.top, bb.right, bb.bottom, meanGray(crop, bb), words)
         }
         // pauza nebo zavření menu během čtení → výsledek zahodit (jinak by menu zůstalo v pruhu celou pauzu)
@@ -1300,10 +1301,11 @@ class TranslatorService : Service() {
     private val GATES: List<FloatArray> get() = areas.menu?.let { cz.recaption.core.GameMenu.pauseCells(it) + cz.recaption.core.GameMenu.missionCells(it) } ?: emptyList()
 
     private fun gate(g: IntArray): Boolean {
-        val n = areas.menu?.let { cz.recaption.core.GameMenu.pauseCells(it).size } ?: return false
+        val ma = areas.menu ?: return false
+        val n = cz.recaption.core.GameMenu.pauseCells(ma).size
         if (g.size < n) return false
         val left = g.copyOfRange(0, n)
-        return cz.recaption.core.GameMenu.pauseGate(left) || cz.recaption.core.GameMenu.missionGate(g.copyOfRange(n, g.size), left)
+        return cz.recaption.core.GameMenu.pauseGate(left, ma.shape) || cz.recaption.core.GameMenu.missionGate(g.copyOfRange(n, g.size), left, ma.shape)
     }
 
     private suspend fun menuFast(now: Long, ov: SubtitleOverlay, spec: cz.recaption.core.MenuSpec, tracker: cz.recaption.core.MenuTracker) {
@@ -1312,16 +1314,17 @@ class TranslatorService : Service() {
         val rects = tracker.sampleRects()
         val settings = tracker.view?.kind == "settings"
         // panel mise vpravo: výběr podle jasu vlevo od textu položek (od 0.97.140)
-        val sideAll = tracker.view?.takeIf { it.kind == "pause" }?.side?.let { cz.recaption.core.GameMenu.sideRects(it) } ?: emptyList()
+        val shape = areas.menu?.shape ?: return
+        val sideAll = tracker.view?.takeIf { it.kind == "pause" }?.side?.let { cz.recaption.core.GameMenu.sideRects(it, shape) } ?: emptyList()
         val sideIdx = sideAll.indices.filter { sideAll[it].size >= 4 }
         val sideR = if (sideIdx.size >= 2) sideIdx.map { sideAll[it] } else emptyList()
         if (rects.isEmpty() && !settings && sideR.isEmpty()) { if (tracker.vanishing(now)) menuReadNow = true; return }
-        val watch = if (settings) cz.recaption.core.GameMenu.WATCH else emptyList()
+        val watch = if (settings) shape.watch else emptyList()
         val g = reader?.sampleGray(rects + watch + sideR) ?: return
         var sideChanged: cz.recaption.core.MenuView? = null
         if (sideR.isNotEmpty()) {
             val sb = g.copyOfRange(g.size - sideR.size, g.size).toList()
-            val sel = cz.recaption.core.GameMenu.selected(sb).let { if (it >= 0) sideIdx[it] else -1 }
+            val sel = cz.recaption.core.GameMenu.selected(sb, shape).let { if (it >= 0) sideIdx[it] else -1 }
             val r = tracker.side(sel, now)
             if (r.changed) sideChanged = r.view
         }
@@ -1329,7 +1332,7 @@ class TranslatorService : Service() {
         if (settings) {
             val w = g.copyOfRange(rects.size, g.size)
             val prev = menuWatch
-            if (prev == null || cz.recaption.core.GameMenu.watchChanged(prev, w)) { if (prev != null) menuReadNow = true; menuWatch = w }
+            if (prev == null || cz.recaption.core.GameMenu.watchChanged(prev, w, shape.watchChange)) { if (prev != null) menuReadNow = true; menuWatch = w }
         }
         if (rects.isEmpty()) { sideChanged?.let { showMenuList(it, spec, ov, menuGen) }; return }
         val (view0, changed0) = tracker.fast(g.copyOfRange(0, rects.size), now)
@@ -1477,7 +1480,7 @@ class TranslatorService : Service() {
         cornerPrint = all
         cornerSame = if (cz.recaption.core.PhoneScreen.changed(prevPrint, all, 8)) 0 else cornerSame + 1
         if (shown && cornerSame >= 2 && now - cornerReadAt < 3000) return
-        if (!shown && prev != null && !cz.recaption.core.GameMenu.watchChanged(prev, gate, 20) && now - cornerReadAt < 3000) return
+        if (!shown && prev != null && !cz.recaption.core.GameMenu.watchChanged(prev, gate, ca.shape.gateChange) && now - cornerReadAt < 3000) return
         cornerReadAt = now
         cornerJob = sideLaunch(cz.recaption.core.SideReads.CORNER, now) { checkCorner(ov) }
     }
@@ -1488,15 +1491,16 @@ class TranslatorService : Service() {
      */
     private suspend fun withCornerMarks(v: cz.recaption.core.CornerView): cz.recaption.core.CornerView {
         val r = reader ?: return v
+        val ca = areas.corner ?: return v
         val got = v.items.map { item ->
-            val w = cz.recaption.core.CornerPrompts.markWindow(item)
+            val w = cz.recaption.core.CornerPrompts.markWindow(item, ca)
             val d = kotlinx.coroutines.CompletableDeferred<Int?>()
             r.requestColor(StreamReader.ColorRequest("roh", w[0].coerceIn(0f, 1f), w[1].coerceIn(0f, 1f), w[2].coerceIn(0f, 1f), w[3].coerceIn(0f, 1f)) { rgb, _ -> d.complete(rgb) })
             d
         }
         val colors = withTimeoutOrNull(400) { got.map { it.await() } } ?: return v
-        if (colors.none { cz.recaption.core.CornerPrompts.isMark(it) }) return v
-        return v.copy(items = v.items.mapIndexed { i, it -> it.copy(mark = cz.recaption.core.CornerPrompts.isMark(colors[i])) })
+        if (colors.none { cz.recaption.core.CornerPrompts.isMark(it, ca) }) return v
+        return v.copy(items = v.items.mapIndexed { i, it -> it.copy(mark = cz.recaption.core.CornerPrompts.isMark(colors[i], ca)) })
     }
 
     private var cornerPrint: IntArray? = null

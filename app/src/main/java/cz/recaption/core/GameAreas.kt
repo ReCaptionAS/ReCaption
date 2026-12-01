@@ -23,30 +23,17 @@ data class GameAreas(
         /** Hra bez oblastí v profilu: jen titulky (výchozí). */
         val DEFAULT = GameAreas()
 
-        /** První seznam her, který místa textů nese v poli `oblasti` (do 34 byla čísla GTA VI napevno v kódu aplikace). */
+        /**
+         * První seznam her, který místa textů nese v poli `oblasti` (do 34 byla čísla GTA VI napevno v kódu aplikace); od téhož
+         * seznamu i tvar menu a ovládání vpravo dole ([MenuShape], [CornerShape]).
+         */
         const val FIRST_LIST = 35
 
         /**
-         * Pojistka pro starší seznam her (verze pod [FIRST_LIST], uložený v mezipaměti nebo zatím jediný na serveru): hra
-         * z něj bez pole `oblasti` dostane místa, která do té doby platila v kódu – jinak by GTA VI po aktualizaci aplikace
-         * přišlo o úkol, tipy, ovládání vpravo dole, menu, peníze a telefon, dokud se nestáhne seznam 35. Stejná čísla
-         * jako `GTA6_AREAS` v datech her (hlídá test tam). Novější seznam se řídí jen sám sebou.
+         * Místa hry [id] ze seznamu verze [listVersion], který je v profilu nemá: pojistka [GameAreasLegacy.LEGACY] jen pro
+         * seznamy pod [FIRST_LIST].
          */
-        val LEGACY: Map<String, GameAreas> = mapOf("gta6" to GameAreas(
-            objectiveTop = 0.915f,
-            tip = TipArea(AreaBox(0f, 0.03f, 0.34f, 0.55f), maxLeft = 0.10f, maxRight = 0.36f, belowLimit = 0.74f),
-            corner = CornerArea(left = 0.60f, top = 0.60f, reservedLeft = 0.78f, leftLimit = 0.55f, bottomFrom = 0.94f, bottomTo = 0.975f,
-                iconLeft = 0.962f, iconRight = 0.984f, iconBottom = 0.960f, iconStep = 0.048f),
-            menu = MenuArea(bodyBottom = 0.85f, descBottom = 0.88f, pauseBarRight = 0.262f, footerLeft = 0.025f, topBar = 0.06f,
-                pauseGate = AreaBox(0.17f, 0.18f, 0.25f, 0.652f), missionGate = AreaBox(0.775f, 0.20f, 0.835f, 0.462f)),
-            money = MoneyArea(left = 0.75f, bottom = 0.14f),
-            phone = PhoneArea(band = AreaBox(0.28f, 0.10f, 0.985f, 0.99f), notice = AreaBox(0.74f, 0.78f, 0.995f, 0.995f),
-                smsLeft = 0.74f, smsTop = 0.70f, displayMinH = 0.38f, displayMinW = 0.12f, displayMaxW = 0.27f,
-                tallTop = 0.21f, tallBottom = 0.84f, panelSide = 0.63f, panelBottom = 0.88f),
-        ))
-
-        /** Místa hry [id] ze seznamu verze [listVersion], který je v profilu nemá: pojistka [LEGACY] jen pro seznamy pod [FIRST_LIST]. */
-        fun legacy(id: String, listVersion: Int): GameAreas? = if (listVersion < FIRST_LIST) LEGACY[id] else null
+        fun legacy(id: String, listVersion: Int): GameAreas? = if (listVersion < FIRST_LIST) GameAreasLegacy.LEGACY[id] else null
     }
 }
 
@@ -77,22 +64,25 @@ data class TipArea(val box: AreaBox, val maxLeft: Float, val maxRight: Float, va
  * Ovládání vpravo dole ([CornerPrompts]): výřez od [left] / [top], roh vyhrazený ovládání od [reservedLeft] (a od [top]),
  * překlad doleva nejdál k [leftLimit], spodní položka se středem v [bottomFrom]–[bottomTo]. Sloupec ikon tlačítek
  * [iconLeft]–[iconRight], ikona spodní položky ve výšce [iconBottom] a další po [iconStep] výš – podle jasu v nich se pozná
- * změna seznamu bez čtení ([CornerPrompts.gate]).
+ * změna seznamu bez čtení ([CornerPrompts.gate]). [shape] = tvar seznamu (rozestupy, jas, verzálky…) – bez něj se roh nečte.
  */
 data class CornerArea(
     val left: Float, val top: Float, val reservedLeft: Float, val leftLimit: Float, val bottomFrom: Float, val bottomTo: Float,
     val iconLeft: Float, val iconRight: Float, val iconBottom: Float, val iconStep: Float,
+    val shape: CornerShape,
 )
 
 /**
  * Menu hry ([GameMenu]): popis volby se čte do [bodyBottom], překlad popisu nejníž do [descBottom], pravý okraj pruhu
  * vybrané položky menu zleva [pauseBarRight], levý okraj překladu patičky v Nastavení [footerLeft], lišta záložek
  * nahoře uprostřed nad [topBar]. Sloupce políček jasu, podle kterých se pozná otevřené menu zleva ([pauseGate]) a výběr
- * v panelu mise ([missionGate]) – políčka po 0,03 výšky ([GameMenu.pauseCells]).
+ * v panelu mise ([missionGate]) – políčka podle tvaru ([MenuShape.cellStep], [GameMenu.pauseCells]). [shape] = tvar menu
+ * (sloupce, rozestupy, jas…) – bez něj se menu nečte.
  */
 data class MenuArea(
     val bodyBottom: Float, val descBottom: Float, val pauseBarRight: Float, val footerLeft: Float, val topBar: Float,
     val pauseGate: AreaBox, val missionGate: AreaBox,
+    val shape: MenuShape,
 )
 
 /** Peníze ([MoneyHud]): řádek začínající vpravo od [left] a nad [bottom] se nečte. */

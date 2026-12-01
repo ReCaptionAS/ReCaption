@@ -25,8 +25,10 @@ package cz.recaption.core
  *                     //   "preklady":{"cs":{…}}}   // od 1.4.5, nepovinné (části telefonu, [PhoneSections])
  *          "oblasti":{"titulky":{"hledatOd":…,"stredOd":…,"pasNejnizOd":…},"ukolOd":…,   // místa textů hry ([GameAreas]), nepovinné,
  *                     "tip":{"pole":[l,t,r,b],"textVlevoDo","prekladVpravoDo","podDo"},             // starší aplikace ho přeskočí;
- *                     "roh":{"vlevoOd","nahoreOd","vyhrazenoOd","prekladOd","dolniRadek":[od,do],"ikony":[l,r],"ikonaDole","ikonyPo"},
- *                     "menu":{"popisDo","prekladPopisuDo","pruhVpravo","patickaVlevo","listaNahoreDo","znakMenu":[…],"znakMise":[…]},
+ *                     "roh":{"vlevoOd","nahoreOd","vyhrazenoOd","prekladOd","dolniRadek":[od,do],"ikony":[l,r],"ikonaDole","ikonyPo",
+ *                            "tvar":{…čísla [CornerShape.KEYS]…,"obecne":["BACK",…]}},
+ *                     "menu":{"popisDo","prekladPopisuDo","pruhVpravo","patickaVlevo","listaNahoreDo","znakMenu":[…],"znakMise":[…],
+ *                             "tvar":{…čísla [MenuShape.KEYS]…,"paticka":{"BACK":"o",…}}},   // roh / menu bez úplného tvaru se nečte
  *                     "penize":{"vlevoOd","doleDo"},
  *                     "telefon":{"pas":[…],"upozorneni":[…],"smsOd":[x,y],"displej":{"vyskaOd","sirka":[od,do],"naVysku":[od,do]},
  *                                "panel":{"vpravoKdyzStredDo","doleDo"}}},   // část bez oblasti (nebo neplatná) se nečte; titulky výchozí
@@ -142,9 +144,11 @@ object GameListJson {
             "prekladVpravoDo" to num(tip.maxRight), "podDo" to num(tip.belowLimit)) }
         a.corner?.let { c -> f += "roh" to obj("vlevoOd" to num(c.left), "nahoreOd" to num(c.top), "vyhrazenoOd" to num(c.reservedLeft),
             "prekladOd" to num(c.leftLimit), "dolniRadek" to list(c.bottomFrom, c.bottomTo), "ikony" to list(c.iconLeft, c.iconRight),
-            "ikonaDole" to num(c.iconBottom), "ikonyPo" to num(c.iconStep)) }
+            "ikonaDole" to num(c.iconBottom), "ikonyPo" to num(c.iconStep),
+            "tvar" to shape(c.shape, CornerShape.KEYS, "obecne" to arr(c.shape.generic))) }
         a.menu?.let { m -> f += "menu" to obj("popisDo" to num(m.bodyBottom), "prekladPopisuDo" to num(m.descBottom), "pruhVpravo" to num(m.pauseBarRight),
-            "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar), "znakMenu" to box(m.pauseGate), "znakMise" to box(m.missionGate)) }
+            "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar), "znakMenu" to box(m.pauseGate), "znakMise" to box(m.missionGate),
+            "tvar" to shape(m.shape, MenuShape.KEYS, "paticka" to m.shape.footer.entries.joinToString(",", "{", "}") { (k, v) -> str(k) + ":" + str(v) })) }
         a.money?.let { m -> f += "penize" to obj("vlevoOd" to num(m.left), "doleDo" to num(m.bottom)) }
         a.phone?.let { p -> f += "telefon" to obj("pas" to box(p.band), "upozorneni" to box(p.notice), "smsOd" to list(p.smsLeft, p.smsTop),
             "displej" to obj("vyskaOd" to num(p.displayMinH), "sirka" to list(p.displayMinW, p.displayMaxW), "naVysku" to list(p.tallTop, p.tallBottom)),
@@ -152,9 +156,34 @@ object GameListJson {
         return obj(*f.toTypedArray())
     }
 
+    /** Tvar menu / rohu ([ShapeNumbers]): pojmenovaná čísla v pořadí [keys] (celá bez desetin) a slova [words]. */
+    private fun shape(sh: ShapeNumbers, keys: List<String>, words: Pair<String, String>): String =
+        (keys.map { k -> "\"" + k + "\":" + shapeNum(sh.values.getValue(k)) } + ("\"" + words.first + "\":" + words.second)).joinToString(",", "{", "}")
+
+    private fun shapeNum(v: Float): String = if (v == Math.round(v).toFloat() && kotlin.math.abs(v) < 1e6f) Math.round(v).toString()
+        else String.format(java.util.Locale.ROOT, "%.4f", v).trimEnd('0').trimEnd('.')
+
+    /** Čísla tvaru z [m]: všechna z [keys] vyplněná (konečná, 0–10 000), jinak null (ta část hry se pak nečte). */
+    private fun shapeValues(m: Map<*, *>?, keys: List<String>): Map<String, Float>? {
+        if (m == null) return null
+        val out = LinkedHashMap<String, Float>()
+        for (k in keys) out[k] = (m[k] as? Number)?.toFloat()?.takeIf { it.isFinite() && it >= 0f && it <= 10_000f } ?: return null
+        return out
+    }
+
+    /** Tlačítka patičky menu z tvaru („NÁZEV“ → ikona, prázdná = bez ikony); neplatná položka se vynechá. */
+    private fun footerWords(v: Any?): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        (v as? Map<*, *>)?.entries?.take(100)?.forEach { (k, i) ->
+            val name = text(k, MAX_WORD) ?: return@forEach
+            out[name] = (i as? String)?.takeIf { it.length <= 4 && it.none { c -> c < ' ' } } ?: return@forEach
+        }
+        return out
+    }
+
     /**
      * Místa textů hry z pole `oblasti`; chybějící pole = null. Titulky: chybějící / neplatná hodnota = výchozí. Ostatní části
-     * (úkol, tip, roh, menu, peníze, telefon) jen celé a platné – jinak se část nečte (null).
+     * (úkol, tip, roh, menu, peníze, telefon) jen celé a platné – jinak se část nečte (null); roh a menu i s tvarem (`tvar`).
      */
     private fun areas(v: Any?): GameAreas? {
         val o = v as? Map<*, *> ?: return null
@@ -177,14 +206,18 @@ object GameListJson {
         val corner = sub(o, "roh")?.let { m ->
             val bottom = pair(m, "dolniRadek") ?: return@let null
             val icons = pair(m, "ikony") ?: return@let null
+            val t = sub(m, "tvar")
+            val shape = CornerShape(shapeValues(t, CornerShape.KEYS) ?: return@let null, texts(t?.get("obecne")).take(40).toSet())
             CornerArea(f(m, "vlevoOd") ?: return@let null, f(m, "nahoreOd") ?: return@let null, f(m, "vyhrazenoOd") ?: return@let null,
                 f(m, "prekladOd") ?: return@let null, bottom.first, bottom.second, icons.first, icons.second,
-                f(m, "ikonaDole") ?: return@let null, f(m, "ikonyPo")?.takeIf { it > 0f } ?: return@let null)
+                f(m, "ikonaDole") ?: return@let null, f(m, "ikonyPo")?.takeIf { it > 0f } ?: return@let null, shape)
         }
         val menu = sub(o, "menu")?.let { m ->
+            val t = sub(m, "tvar")
+            val shape = MenuShape(shapeValues(t, MenuShape.KEYS)?.takeIf { it.getValue("znakKrok") > 0f } ?: return@let null, footerWords(t?.get("paticka")))
             MenuArea(f(m, "popisDo") ?: return@let null, f(m, "prekladPopisuDo") ?: return@let null, f(m, "pruhVpravo") ?: return@let null,
                 f(m, "patickaVlevo") ?: return@let null, f(m, "listaNahoreDo") ?: return@let null,
-                box(m, "znakMenu") ?: return@let null, box(m, "znakMise") ?: return@let null)
+                box(m, "znakMenu") ?: return@let null, box(m, "znakMise") ?: return@let null, shape)
         }
         val money = sub(o, "penize")?.let { m -> MoneyArea(f(m, "vlevoOd") ?: return@let null, f(m, "doleDo") ?: return@let null) }
         val phone = sub(o, "telefon")?.let { m ->

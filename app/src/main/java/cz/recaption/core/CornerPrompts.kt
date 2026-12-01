@@ -5,12 +5,13 @@ package cz.recaption.core
  * u postav „TALK / TAUNT / HOLD HANDS / MAREK“, fotoaparát v telefonu „TAKE PHOTO … ZOOM (X1.0) … EXIT“ – až 8 položek):
  *  - svislý seznam vpravo dole, VERZÁLKY bílým úzkým písmem, zarovnané doprava, vpravo ikona tlačítka,
  *  - spodní řádek ve výšce [CornerArea.bottomFrom]–[CornerArea.bottomTo], stálý rozestup řádků ([CornerLayout]),
- *  - neaktivní položka je šedá (jas písma ~115 proti ~250),
+ *  - neaktivní položka je šedá (jas písma pod [CornerShape.dim]),
  *  - ve stejném rohu bývá v menu vodorovná lišta (PHOTO STUDIO · SELECT · BACK) – ta se nepřekládá (null).
  * Nic se v něm nevybírá – jen se překládá, kdykoli je vidět, i souběžně s titulky a úkolem.
  * Ikona tlačítka u položky ([CornerItem.icon]): L1/R1/L2/R2 z textu, kotouč × ○ □ △ z jasu výřezu ([ButtonIcons]);
  * ukáže se za překladem jen „nad položkami“ ([icons]).
- * Místo na obrazovce je jen v profilu hry ([GameAreas.corner], [CornerArea]); hra bez něj ovládání v rohu nemá.
+ * Místo na obrazovce i tvar seznamu (výška řádku, rozestupy, jas, verzálky – [CornerShape]) jsou jen v profilu hry
+ * ([GameAreas.corner], [CornerArea]); hra bez nich ovládání v rohu nemá.
  * Volba Titulky → Hra → „Menu vpravo dole“ (výchozí vypnuto). Bez Androidu – testy `CornerPromptsTest`.
  */
 class CornerSpec(
@@ -87,6 +88,12 @@ data class CornerView(val items: List<CornerItem>, val step: Float, val top: Flo
 
 object CornerPrompts {
     /**
+     * Nejvíc řádků překladu ovládání, které umí pruh ukázat (obecná mez kreslení; kolik položek seznam hry má, říká tvar
+     * rohu [CornerShape.maxItems] – nesmí být víc).
+     */
+    const val MAX_ITEMS = 8
+
+    /**
      * Ikona položky, kterou čtečka ani jas nepoznají (od 1.00-rc21, majitel: „ikona pro tlačítko R nebo L se šipkami“):
      * SCROLL v telefonu = pravá páčka (R v kolečku se šipkami).
      */
@@ -105,17 +112,12 @@ object CornerPrompts {
      */
     fun looksLikePrompt(l: MenuLine, w: Int, h: Int, area: CornerArea): Boolean {
         if (w <= 0 || h <= 0 || !reserved(l.left.toFloat() / w, l.top.toFloat() / h, area)) return false
+        val sh = area.shape
         val ls = l.text.filter { it.isLetter() }
-        if (ls.length < 3 || l.text.trim().split(Regex("\\s+")).size > 5) return false
-        return ls.count { it.isUpperCase() } >= ls.length * 0.8f && l.right >= w * (area.iconLeft - 0.062f)
+        if (ls.length < sh.promptLetters || l.text.trim().split(Regex("\\s+")).size > sh.promptWords) return false
+        return ls.count { it.isUpperCase() } >= ls.length * sh.upper && l.right >= w * (area.iconLeft - sh.promptRight)
     }
 
-    /** Jas písma (90. percentil v rámečku) pod touhle hranicí = šedá neaktivní položka. */
-    const val DIM = 190
-    /** Nejvíc položek (fotoaparát v telefonu jich má 8). */
-    const val MAX_ITEMS = 8
-    /** Rozestup, když je vidět jen jedna položka. */
-    const val DEFAULT_STEP = 0.048f
     /** Rychlá kontrola rozestupu z profilu ([CornerLayout]): změřený dál než o tolik (podíl) = hra se nejspíš změnila. */
     const val LAYOUT_TOLERANCE = 0.25f
     /** Nejmenší šířka podkladu překladu vlevo vedle položky (zlomek šířky, [boxes] režim 1). */
@@ -147,21 +149,20 @@ object CornerPrompts {
      */
     const val MARK_LEFT = 0.019f
 
-    /** Kde hledat kolečko ([CornerItem.mark]): úsek vlevo od textu položky ve výšce jejího středu (zlomky obrazu). */
-    fun markWindow(it: CornerItem): FloatArray =
-        floatArrayOf(it.left - 0.022f, it.center - 0.005f, it.left - 0.004f, it.center + 0.005f)
+    /** Kde hledat kolečko ([CornerItem.mark]): úsek vlevo od textu položky ve výšce jejího středu (zlomky obrazu, [CornerShape.markFrom]…). */
+    fun markWindow(it: CornerItem, area: CornerArea): FloatArray = area.shape.let { s ->
+        floatArrayOf(it.left - s.markFrom, it.center - s.markHalf, it.left - s.markTo, it.center + s.markHalf) }
 
     /**
-     * Je barva z úseku [markWindow] (barva písma / značky – [NameColor.fromSamples]) růžové kolečko? Sytě růžová (na snímcích
-     * 4SPA-GUME R 230–255, G 100–120, B 170–205); tráva, beton ani bílé písmo takové nejsou. null = bez barvy.
+     * Je barva z úseku [markWindow] (barva písma / značky – [NameColor.fromSamples]) značka mise? Barva z tvaru rohu
+     * ([CornerShape.markR]…; u GTA VI sytě růžová – tráva, beton ani bílé písmo takové nejsou). null = bez barvy.
      */
-    fun isMark(rgb: Int?): Boolean {
+    fun isMark(rgb: Int?, area: CornerArea): Boolean {
         if (rgb == null) return false
+        val s = area.shape
         val r = (rgb shr 16) and 0xFF; val g = (rgb shr 8) and 0xFF; val b = rgb and 0xFF
-        return r >= 190 && b >= 130 && r - g >= 80 && b - g >= 35
+        return r >= s.markR && b >= s.markB && r - g >= s.markRG && b - g >= s.markBG
     }
-    /** Obecné položky (telefon ve hře, menu): samy o sobě (jediná) seznam netvoří – je jich potřeba aspoň dvě známé. */
-    val GENERIC = setOf("BACK", "SELECT", "EXIT")
 
     /** Držený čitelný předmět (plakát, leták – ne telefon: v seznamu je „PUT DOWN“ místo „BACK“/„EXIT“
      *  (dávky 5DY4-ZRGC, MT9Z-KGY9 – appka ho četla jako otevřený telefon, poloha i tvar jsou stejné jako u telefonu). */
@@ -180,18 +181,19 @@ object CornerPrompts {
     fun holdingItem(view: CornerView?): Boolean = view?.items?.any { it.text.equals("PUT DOWN", ignoreCase = true) } == true
 
     /**
-     * Levná brána před čtením: pásy ve sloupci ikon ([CornerArea.iconLeft]–[CornerArea.iconRight]) kolem až [MAX_ITEMS]
-     * řádků seznamu. Když se jejich jas od minula nezměnil a seznam není vidět, čtení se přeskočí (nejdéle 3 s).
+     * Levná brána před čtením: pásy ve sloupci ikon ([CornerArea.iconLeft]–[CornerArea.iconRight]) kolem až
+     * [CornerShape.maxItems] řádků seznamu. Když se jejich jas od minula nezměnil a seznam není vidět, čtení se přeskočí (nejdéle 3 s).
      */
-    fun gate(area: CornerArea): List<FloatArray> = (0 until MAX_ITEMS).map { i ->
+    fun gate(area: CornerArea): List<FloatArray> = (0 until minOf(area.shape.maxItems, MAX_ITEMS)).map { i ->
         val c = area.iconBottom - i * area.iconStep
-        floatArrayOf(area.iconLeft, c - 0.012f, area.iconRight, c + 0.012f)
+        floatArrayOf(area.iconLeft, c - area.shape.gateHalf, area.iconRight, c + area.shape.gateHalf)
     }
 
     /** Otisk výřezu: políčka ikon ([gate]) a dvě políčka textu vlevo od každého – změna = jiný seznam. */
     fun print(area: CornerArea): List<FloatArray> = gate(area).let { g ->
-        g + g.flatMap { listOf(floatArrayOf(area.iconLeft - 0.162f, it[1], area.iconLeft - 0.082f, it[3]),
-            floatArrayOf(area.iconLeft - 0.082f, it[1], area.iconLeft - 0.002f, it[3])) }
+        val s = area.shape
+        g + g.flatMap { listOf(floatArrayOf(area.iconLeft - s.printFrom, it[1], area.iconLeft - s.printMid, it[3]),
+            floatArrayOf(area.iconLeft - s.printMid, it[1], area.iconLeft - s.printTo, it[3])) }
     }
 
     /** Řádek, který vypadá jako vodorovná lišta v menu (položky vedle sebe) – pak se nepřekládá nic. */
@@ -233,17 +235,18 @@ object CornerPrompts {
     fun loneGeneric(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea): Boolean {
         val (_, stack) = stack(lines, w, h, spec, area) ?: return false
         val it = stack.singleOrNull()?.first ?: return false
-        return it.known && it.text in GENERIC
+        return it.known && it.text in area.shape.generic
     }
 
     /** Položky pod sebou od spodní (na místě z profilu) nahoru a řádky výřezu, ze kterých se četlo; null = nic. */
     private fun stack(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea):
             Pair<List<MenuLine>, List<Pair<CornerItem, MenuLine>>>? {
         if (w <= 0 || h <= 0) return null
-        val zone = lines.filter { it.top >= h * area.top && it.right > w * 0.5f }
+        val s = area.shape
+        val zone = lines.filter { it.top >= h * area.top && it.right > w * s.zoneRight }
         val cands = ArrayList<Pair<CornerItem, MenuLine>>()
         for (l in zone) {
-            val c = item(l, w, h, spec) ?: continue
+            val c = item(l, w, h, spec, s) ?: continue
             if (c === BAR) return null
             cands += c to l
         }
@@ -253,19 +256,21 @@ object CornerPrompts {
         val stack = arrayListOf(bottom)
         var prev = bottom.first
         for (c in sorted) {
-            if (stack.size >= MAX_ITEMS) break
+            if (stack.size >= minOf(s.maxItems, MAX_ITEMS)) break
             val it = c.first
-            if (c === bottom || it.center >= prev.center - 0.02f) continue
-            if (kotlin.math.abs(it.right - bottom.first.right) > 0.03f) continue
+            if (c === bottom || it.center >= prev.center - s.above) continue
+            if (kotlin.math.abs(it.right - bottom.first.right) > s.align) continue
             val gap = prev.center - it.center
             // rozestup položek, nebo jedna položka vynechaná čtením
-            if (gap in 0.040f..0.070f || gap in 0.085f..0.135f) { stack += c; prev = it }
-            else if (gap > 0.135f) break
+            if (gap in s.stepFrom..s.stepTo || gap in s.skipFrom..s.skipTo) { stack += c; prev = it }
+            else if (gap > s.skipTo) break
         }
         return zone to stack
     }
 
     private fun fromStack(zone: List<MenuLine>, stack: List<Pair<CornerItem, MenuLine>>, w: Int, h: Int, area: CornerArea): CornerView? {
+        val s = area.shape
+        val generic = s.generic
         // od 1.4.2 i bez položky ze slovníku hry (hlášení GPCS-W64C: u zvířat „PRAISE / SCOLD / STUDY / CAT“, v rozhovoru
         // „QUESTION / THREATEN / ZACH“, sám „DROP“ – nic z toho profil neznal a ovládání se vůbec neukázalo): seznam aspoň
         // dvou položek pod sebou (verzálky, společný pravý okraj, rozestup ovládání) stačí tvarem; jediná položka jen
@@ -273,25 +278,25 @@ object CornerPrompts {
         if (stack.size == 1) {
             val (it, line) = stack[0]
             val iconSeen = it.icon != null || compact(line.text).length > compact(it.text + it.suffix).length ||
-                zone.any { o -> o !== line && o.left >= it.right * w - w * 0.01f && o.left <= it.right * w + w * 0.05f &&
+                zone.any { o -> o !== line && o.left >= it.right * w - w * s.iconBefore && o.left <= it.right * w + w * s.iconAfter &&
                     kotlin.math.abs((o.top + o.bottom) / 2f - it.center * h) < (it.bottom - it.top) * h / 2f }
-            val ok = if (it.known) it.text !in GENERIC else iconSeen
+            val ok = if (it.known) it.text !in generic else iconSeen
             if (!ok) return null
         } else {
             // „ZIPLINE / BACK“ (nápis nad obecnou položkou) ne: buď konkrétní známá položka, dvě obecné, nebo dvě neznámé
-            val generic = stack.count { it.first.known && it.first.text in GENERIC }
-            if (stack.none { it.first.known && it.first.text !in GENERIC } && generic < 2 && stack.size - generic < 2) return null
+            val gen = stack.count { it.first.known && it.first.text in generic }
+            if (stack.none { it.first.known && it.first.text !in generic } && gen < 2 && stack.size - gen < 2) return null
         }
         // vodorovná lišta: vedle položky (vlevo od ní, v pravé části obrazu) jiný text na stejném řádku
         for ((it, line) in stack) {
             val lh = (it.bottom - it.top) * h
-            if (zone.any { o -> o !== line && letters(o.text) >= 3 && o.left > w * 0.55f && o.right < it.left * w &&
+            if (zone.any { o -> o !== line && letters(o.text) >= 3 && o.left > w * s.barLeft && o.right < it.left * w &&
                     kotlin.math.abs((o.top + o.bottom) / 2f - it.center * h) < lh / 2f }) return null
         }
         val used = stack.map { it.second }
-        val items = gluedDisc(stack.map { (c, _) -> withShoulderLine(c, zone.filter { o -> used.none { u -> u === o } }, w, h) }).sortedBy { it.top }
-        val gaps = items.zipWithNext { a, b -> b.center - a.center }.filter { it in 0.040f..0.070f }
-        val step = gaps.minOrNull() ?: DEFAULT_STEP
+        val items = gluedDisc(stack.map { (c, _) -> withShoulderLine(c, zone.filter { o -> used.none { u -> u === o } }, w, h, s) }, s).sortedBy { it.top }
+        val gaps = items.zipWithNext { a, b -> b.center - a.center }.filter { it in s.stepFrom..s.stepTo }
+        val step = gaps.minOrNull() ?: s.step
         val right = items.map { it.right }.sorted()[items.size / 2]
         return CornerView(items, step, items.first().top, right, area.leftLimit)
     }
@@ -304,25 +309,22 @@ object CornerPrompts {
      * (text položek je zarovnaný doprava, kotouče stojí za ním) – písmeno se odebere a pravý okraj vrátí, ikonu pak najde
      * obraz ([CornerView.withIcons]). Jen neznámé položky bez ikony a jen když jsou vidět aspoň dvě položky.
      */
-    internal fun gluedDisc(items: List<CornerItem>): List<CornerItem> {
+    internal fun gluedDisc(items: List<CornerItem>, s: CornerShape): List<CornerItem> {
         if (items.size < 2) return items
         return items.mapIndexed { i, it ->
             val t = it.text
             if (it.known || it.icon != null || it.suffix.isNotEmpty() || t.length < 4 || t.last() !in "O0QDX" || !t[t.length - 2].isLetter()) return@mapIndexed it
             val others = items.filterIndexed { j, _ -> j != i }.map { o -> o.right }.sorted()
             val ref = others[others.size / 2]
-            if (it.right - ref < GLUED_DISC_MIN) return@mapIndexed it
-            it.copy(text = t.dropLast(1).trimEnd(), right = it.right - GLUED_DISC_W)
+            // přesah za pravý okraj ostatních položek (nejméně) a šířka kotouče i s mezerou z tvaru rohu
+            if (it.right - ref < s.discMin) return@mapIndexed it
+            it.copy(text = t.dropLast(1).trimEnd(), right = it.right - s.discW)
         }
     }
 
-    /** Přesah slova s přilepeným kotoučem za pravý okraj ostatních položek (nejméně) a šířka kotouče i s mezerou (zlomky šířky). */
-    const val GLUED_DISC_MIN = 0.010f
-    const val GLUED_DISC_W = 0.020f
-
     /** „SPEED 1/2/3 [L2] [R2]“: ikonu, kterou čtečka přečetla jako samostatný řádek vpravo od položky, přidá k ní. */
-    private fun withShoulderLine(item: CornerItem, others: List<MenuLine>, w: Int, h: Int): CornerItem {
-        val extra = others.filter { o -> o.left >= item.right * w - w * 0.01f && o.left <= item.right * w + w * 0.05f &&
+    private fun withShoulderLine(item: CornerItem, others: List<MenuLine>, w: Int, h: Int, s: CornerShape): CornerItem {
+        val extra = others.filter { o -> o.left >= item.right * w - w * s.iconBefore && o.left <= item.right * w + w * s.iconAfter &&
                 kotlin.math.abs((o.top + o.bottom) / 2f - item.center * h) < (item.bottom - item.top) * h / 2f }
             .sortedBy { o -> o.left }
             .flatMap { o ->
@@ -353,17 +355,17 @@ object CornerPrompts {
     }
 
     /** Jeden řádek → položka, [BAR] (vodorovná lišta), nebo null (není to položka). */
-    private fun item(l: MenuLine, w: Int, h: Int, spec: CornerSpec): CornerItem? {
+    private fun item(l: MenuLine, w: Int, h: Int, spec: CornerSpec, s: CornerShape): CornerItem? {
         val hFrac = (l.bottom - l.top).toFloat() / h
-        // výška rámečku řádku (písmena 1,5–1,9 % + okraj čtečky)
-        if (hFrac < 0.011f || hFrac > 0.040f) return null
+        // výška rámečku řádku (písmena + okraj čtečky)
+        if (hFrac < s.lineMin || hFrac > s.lineMax) return null
         // slova s písmeny (bez zbytků ikon) – podle nich pravý okraj, jas a mezery
         val words = l.words.filter { letters(it.text) >= 2 && !JUNK.matches(it.text.trim()) }
         val lineH = maxOf(1, l.bottom - l.top)
         if (words.size >= 2) {
             val ws = words.sortedBy { it.left }
-            // mezera mezi slovy přes 1,5 výšky řádku = položky vedle sebe (lišta v menu)
-            if (ws.zipWithNext().any { (a, b) -> b.left - a.right > lineH * 1.5f }) return BAR
+            // mezera mezi slovy přes [CornerShape.barGap] výšky řádku = položky vedle sebe (lišta v menu)
+            if (ws.zipWithNext().any { (a, b) -> b.left - a.right > lineH * s.barGap }) return BAR
         }
         // okraj kolečka ikony přečtený jako závorky („EAT (R1)“, „( R1 )“, „[L2]“) – ikona, ne text (od 1.4.2)
         // (všechna tlačítka z [ButtonIcons.BUTTONS] – ikona se nekreslí, ale do textu položky a překladu nepatří)
@@ -408,15 +410,15 @@ object CornerPrompts {
             icons.add(0, m.groupValues[2]); tokens[tokens.size - 1] = m.groupValues[1] } }
         base = tokens.joinToString(" ")
         val ls = base.filter { it.isLetter() }
-        if (ls.length < 2 || tokens.size > 4 || base.length > 30) return null
-        if (ls.count { it.isUpperCase() } < ls.length * 0.8f) return null
+        if (ls.length < 2 || tokens.size > s.maxWords || base.length > 30) return null
+        if (ls.count { it.isUpperCase() } < ls.length * s.upper) return null
         // otazník / tři tečky na konci smí (volby v rozhovoru „SERIOUSLY?“, „OKAY...“ – hlášení GPCS-W64C), uvnitř ne
         if (base.trimEnd('?', '!', '.', '…', ' ').any { it in ":.?!" }) return null
         // pravý okraj i s hodnotou v závorce („GALLERY (3/32)“ – závorka je vpravo), bez zbytků ikon
         val rightWords = if (suffix.startsWith("(")) l.words.filter { wd -> !JUNK.matches(wd.text.trim()) &&
             (letters(wd.text) >= 2 || wd.text.any { it.isDigit() }) } else words
         val right = (rightWords.maxOfOrNull { it.right } ?: l.right).toFloat() / w
-        if (right < 0.92f || right > 0.99f) return null
+        if (right < s.rightFrom || right > s.rightTo) return null
         val left = (words.minOfOrNull { it.left } ?: l.left).toFloat() / w
         val known = match(base, spec)
         // ikona přilepená k poslednímu slovu („MARKERSR1“)
@@ -425,7 +427,7 @@ object CornerPrompts {
             if (k.length > kk.length && k.startsWith(kk)) ButtonIcons.shoulder(k.substring(kk.length))?.let { icons.add(0, it) }
         }
         val bright = if (words.isNotEmpty()) words.maxOf { it.bright } else l.bright
-        return CornerItem(known ?: base, suffix, bright in 0 until DIM, known != null,
+        return CornerItem(known ?: base, suffix, bright in 0 until s.dim, known != null,
             left, l.top.toFloat() / h, right, l.bottom.toFloat() / h,
             icons.distinct().take(2).joinToString(" ").ifEmpty { null })
     }
@@ -474,7 +476,7 @@ object CornerPrompts {
      *  - [mode] 2 „přes položky“: každý řádek přes svůj anglický řádek (střed ± 0,45 rozestupu), o kousek přes okraje.
      */
     fun boxes(v: CornerView, mode: Int, spec: CornerSpec? = null): List<FloatArray> {
-        val step = if (v.step > 0f) v.step else DEFAULT_STEP
+        val step = stepOf(v)
         val limit = v.leftLimit
         val n = v.items.size
         return if (mode == 1) {
@@ -508,7 +510,14 @@ object CornerPrompts {
     /** Výška písma překladu (zlomek výšky obrazu): ~62 % řádku. */
     // písmo ~53 % řádku (od 0.97.124 menší – majitel: „trochu menším písmem“; dřív 62 %)
     // od 1.4-rc16 47 % (majitel po rc15: „písmo trochu zmenšit“)
-    fun textHeight(v: CornerView): Float = (if (v.step > 0f) v.step else DEFAULT_STEP) * TEXT_FRAC
+    fun textHeight(v: CornerView): Float = stepOf(v) * TEXT_FRAC
+
+    /**
+     * Rozestup řádků seznamu: z čtení ([read] ho vždy vyplní, i z tvaru rohu u jediné položky); bez něj dvojnásobek
+     * výšky řádku položky (rozestup ovládání bývá kolem dvou výšek rámečku).
+     */
+    private fun stepOf(v: CornerView): Float = if (v.step > 0f) v.step else
+        v.items.map { it.bottom - it.top }.sorted().let { it.getOrNull(it.size / 2) ?: 0f } * 2f
 
     /** Text řádku: překlad a beze změny přípona „1/2/3“ / „(X1.0)“. */
     fun line(translation: String, item: CornerItem): String = if (item.suffix.isEmpty()) translation else "$translation ${item.suffix}"
