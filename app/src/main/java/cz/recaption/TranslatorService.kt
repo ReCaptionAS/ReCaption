@@ -667,6 +667,9 @@ class TranslatorService : Service() {
         layout = Prefs.layout(this)
         debug = Prefs.debug(this)
         onlySubtitles = Prefs.onlySubtitles(this)
+        // místa textů hry na obrazovce z profilu hry (titulky, úkol, tip, roh, menu, peníze), jinak výchozí
+        areas = cz.recaption.core.GameProfiles.of(Prefs.gameId(this)).places
+        autoZone.area = areas.subtitles
         val wasAuto = autoFind
         autoFind = Prefs.autoZone(this)
         if (autoFind != wasAuto) autoZone.reset()
@@ -1218,7 +1221,7 @@ class TranslatorService : Service() {
             val a = y0.coerceIn(0, crop.h - 1); val b = y1.coerceIn(a + 1, crop.h)
             IntArray(crop.w) { x -> var sum = 0; for (y in a until b) sum += crop.gray[y * crop.w + x] and 0xFF; sum / (b - a) }
         }
-        val read = cz.recaption.core.GameMenu.read(lines, crop.fullW, crop.fullH, spec, inSettings, bar)
+        val read = cz.recaption.core.GameMenu.read(lines, crop.fullW, crop.fullH, spec, inSettings, bar, areas.menu)
         val (view, changed) = tracker.update(read, now, now)
         if (gateHit && view == null) menuGateMissAt = now
         if (view == null) {
@@ -1279,7 +1282,7 @@ class TranslatorService : Service() {
                 }
                 if (paused || gen != menuGen) return false
                 // od 0.97.115: v menu zleva nad tlačítky, v Nastavení vlevo od nich (přes původní se kryly)
-                if (menuLabelsOk()) ov.showMenuLabels(1, cz.recaption.core.GameMenu.footerLabels(view.footer, items.map { it.first }, view.kind == "settings", spec.layout.footerRight))
+                if (menuLabelsOk()) ov.showMenuLabels(1, cz.recaption.core.GameMenu.footerLabels(view.footer, items.map { it.first }, view.kind == "settings", spec.layout.footerRight, view.area))
                 else ov.showMenuFooter(items)
                 collectTexts(cz.recaption.core.LineBank.MENU, view.footer.map { it.first }, "menu-paticka")
             }
@@ -1396,7 +1399,7 @@ class TranslatorService : Service() {
                 if (labels) {
                     // od 0.97.115: bez bílého rámečku, bílé písmo na pozadí 70 % (majitel nechtěl bílé a pod tím černé)
                     ov.hide()
-                    val all0 = listOfNotNull(cz.recaption.core.GameMenu.tabLabel(rect, word)) +
+                    val all0 = listOfNotNull(cz.recaption.core.GameMenu.tabLabel(rect, word, view.area)) +
                         cz.recaption.core.GameMenu.controlLabels(view.controls, controls, spec.layout.controlLine) +
                         cz.recaption.core.GameMenu.optionLabels(view.options, options, spec.layout.optionLine)
                     ov.showMenuLabels(0, all0)
@@ -1505,7 +1508,7 @@ class TranslatorService : Service() {
 
     private suspend fun checkCorner(ov: SubtitleOverlay) {
         val spec = cornerSpec ?: return
-        val crop = reader?.grabCorner(cz.recaption.core.CornerPrompts.ZONE_LEFT, cz.recaption.core.CornerPrompts.ZONE_TOP) ?: return
+        val crop = reader?.grabCorner(areas.corner.left, areas.corner.top) ?: return
         val gen = cornerGen
         val tracker = cornerTracker
         val result = NativeStopa.task(NativeTrace.Part.SIDE, "roh") { recognizer.process(InputImage.fromBitmap(crop.bmp, 0)) }.await()
@@ -1518,7 +1521,7 @@ class TranslatorService : Service() {
         }
         // od 1.0.05 bez hledání ikon tlačítek v obraze: překlad je vlevo vedle originálu a ikona hry je vidět (přání majitele –
         // rychlost a ikony nebyly vždy přesné); ikony z textu (L1, R2) a výchozí ikony položek zůstávají v datech
-        val read = cz.recaption.core.CornerPrompts.read(lines, crop.fullW, crop.fullH, spec)?.let { withCornerMarks(it) }
+        val read = cz.recaption.core.CornerPrompts.read(lines, crop.fullW, crop.fullH, spec, areas.corner)?.let { withCornerMarks(it) }
         if (paused || gen != cornerGen) return
         val (view, changed) = tracker.update(read, spec.layout)
         if (!changed) return
@@ -2168,7 +2171,7 @@ class TranslatorService : Service() {
         if (now - tipCheckAt < 1000) return
         if (!sideMay(cz.recaption.core.SideReads.TIP, now)) return
         tipCheckAt = now
-        val grid = reader?.grayNow(cz.recaption.core.HelpTip.GRID) ?: return
+        val grid = reader?.grayNow(cz.recaption.core.HelpTip.grid(areas.tip)) ?: return
         val prev = tipGrid
         tipGrid = grid
         if (!cz.recaption.core.PhoneScreen.changed(prev, grid) && now - tipReadAt < 3000) return
@@ -2178,7 +2181,8 @@ class TranslatorService : Service() {
 
     private suspend fun checkTip(ov: SubtitleOverlay) {
         val H = cz.recaption.core.HelpTip
-        val crop = reader?.grabArea("tip", H.ZONE_L, H.ZONE_T, H.ZONE_R, H.ZONE_B, 1000) ?: return
+        val ta = areas.tip
+        val crop = reader?.grabArea("tip", ta.left, ta.top, ta.right, ta.bottom, 1000) ?: return
         val gen = tipGen
         val tracker = tipTracker
         val t0 = SystemClock.uptimeMillis()
@@ -2189,7 +2193,7 @@ class TranslatorService : Service() {
             cz.recaption.core.MenuLine(l.text, bb.left + crop.x0, bb.top + crop.y0, bb.right + crop.x0, bb.bottom + crop.y0, brightP90(crop, bb))
         }
         // bílé písmo tipu (90. percentil jasu v rámečku), ne tmavý nápis ve scéně
-        val (tip, changed) = tracker.update(H.read(lines, crop.fullW, crop.fullH) { it.bright >= 170 })
+        val (tip, changed) = tracker.update(H.read(lines, crop.fullW, crop.fullH, ta) { it.bright >= 170 })
         if (!changed) return
         if (tip == null) {
             if (tipShown) { tipShown = false; ov.hideMenuDesc(); tp("TIP|off") }
@@ -2232,7 +2236,7 @@ class TranslatorService : Service() {
         if ((rects.isEmpty() && !reserve) || capW <= 0 || capH <= 0) return blocks
         fun inCorner(l: OcrLine): Boolean {
             val lf = (x0 + l.left).toFloat() / capW; val tf = (y0 + l.top).toFloat() / capH
-            if (reserve && (cz.recaption.core.CornerPrompts.reserved(lf, tf) || cz.recaption.core.MoneyHud.reserved(lf, tf))) return true
+            if (reserve && (cz.recaption.core.CornerPrompts.reserved(lf, tf, areas.corner) || cz.recaption.core.MoneyHud.reserved(lf, tf, areas.money))) return true
             val cx = (x0 + (l.left + l.right) / 2f) / capW; val cy = (y0 + (l.top + l.bottom) / 2f) / capH
             return rects.any { r -> cx >= r[0] - 0.01f && cx <= r[2] + 0.02f && cy >= r[1] - 0.01f && cy <= r[3] + 0.01f }
         }
@@ -2241,6 +2245,9 @@ class TranslatorService : Service() {
 
     /** Hra s bílými titulky (zatím – profil s menu vpravo dole): tmavý text na světlém = telefon ve hře, ne titulek. */
     @Volatile private var whiteSubtitles = false
+
+    /** Místa textů hry na obrazovce podle profilu hry ([cz.recaption.core.GameAreas]). */
+    @Volatile private var areas = cz.recaption.core.GameAreas.DEFAULT
 
     /**
      * Řádky s tmavým písmem na světlém pozadí pryč (text z telefonu ve hře, [cz.recaption.core.TextPolarity], od 0.97.94).
@@ -2468,7 +2475,7 @@ class TranslatorService : Service() {
             objectives = prompts,
             objectiveTop = if (prompts && objectiveTracker.top >= 0f) (objectiveTracker.top * capH).toInt() - y0 else -1,
             // úkol jen ve spodních 14 % obrazu (v je vždy úplně dole, pod titulky)
-            objectiveMinTop = if (prompts) (capH * OBJECTIVE_ZONE_TOP).toInt() - y0 else -1,
+            objectiveMinTop = if (prompts) (capH * areas.objectiveTop).toInt() - y0 else -1,
         )
         if (prompts) handleObjective(picked.objective, x0, y0)
         if (picked.text.isNotEmpty()) lastOcrText = picked.text

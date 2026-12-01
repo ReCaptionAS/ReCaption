@@ -2,15 +2,15 @@ package cz.recaption.core
 
 /**
  * Menu vpravo dole (nápovědy tlačítek při hraní, zatím – „DISABLE AUTO DRIVE“, „SPEED 1/2/3“, „CAMERA 1/2/3“,
- * u postav „TALK / TAUNT / HOLD HANDS / MAREK“, fotoaparát v telefonu „TAKE PHOTO … ZOOM (X1.0) … EXIT“ – 8 položek,
- * horní na ~62,5 % výšky). Podle snímků testerů (dávky v `zaznamy/hlaseni-…`, obraz 16 : 9):
+ * u postav „TALK / TAUNT / HOLD HANDS / MAREK“, fotoaparát v telefonu „TAKE PHOTO … ZOOM (X1.0) … EXIT“ – až 8 položek):
  *  - svislý seznam vpravo dole, VERZÁLKY bílým úzkým písmem, zarovnané doprava, vpravo ikona tlačítka,
- *  - pravý okraj textu ~95,8 % šířky, spodní řádek střed ~96 % výšky, rozestup ~4,8 % (u postav nad čarou ~6,4 %),
+ *  - spodní řádek ve výšce [CornerArea.bottomFrom]–[CornerArea.bottomTo], stálý rozestup řádků ([CornerLayout]),
  *  - neaktivní položka je šedá (jas písma ~115 proti ~250),
  *  - ve stejném rohu bývá v menu vodorovná lišta (PHOTO STUDIO · SELECT · BACK) – ta se nepřekládá (null).
  * Nic se v něm nevybírá – jen se překládá, kdykoli je vidět, i souběžně s titulky a úkolem.
  * Ikona tlačítka u položky ([CornerItem.icon]): L1/R1/L2/R2 z textu, kotouč × ○ □ △ z jasu výřezu ([ButtonIcons]);
  * ukáže se za překladem jen „nad položkami“ ([icons]).
+ * Místo na obrazovce má každá hra v profilu ([GameAreas.corner], [CornerArea]); konstanty tady jsou výchozí.
  * Volba Titulky → Hra → „Menu vpravo dole“ (výchozí vypnuto). Bez Androidu – testy `CornerPromptsTest`.
  */
 class CornerSpec(
@@ -71,9 +71,10 @@ data class CornerLayout(val step: Float = 0f)
 
 /**
  * Seznam vpravo dole v pořadí shora dolů. [step] = rozestup řádků (zlomek výšky), [top] = horní okraj první položky,
- * [right] = pravý okraj textu (zlomky obrazu).
+ * [right] = pravý okraj textu (zlomky obrazu), [leftLimit] = nejdál doleva, kam smí překlad růst (z profilu hry).
  */
-data class CornerView(val items: List<CornerItem>, val step: Float, val top: Float, val right: Float) {
+data class CornerView(val items: List<CornerItem>, val step: Float, val top: Float, val right: Float,
+                      val leftLimit: Float = CornerPrompts.LEFT_LIMIT) {
     /** Jen na porovnání, jestli se seznam změnil. */
     val key: String get() = items.joinToString("|") { it.text + (if (it.suffix.isEmpty()) "" else " " + it.suffix) + (if (it.dim) "~" else "") }
 
@@ -92,17 +93,19 @@ object CornerPrompts {
      */
     val DEFAULT_ICONS = mapOf("SCROLL" to ButtonIcons.RIGHT_STICK)
 
-    /** Výřez pro čtení (zlomky obrazu): vpravo dole. Shora 0,60 – fotoaparát má 8 položek, horní na ~0,625. */
+    /** Výřez pro čtení (zlomky obrazu, výchozí): vpravo dole, i s nejvyšší položkou nejdelšího seznamu. */
     const val ZONE_LEFT = 0.60f
     const val ZONE_TOP = 0.60f
+    /** Spodní položka seznamu má střed v téhle výšce (výchozí). */
+    const val BOTTOM_FROM = 0.94f
+    const val BOTTOM_TO = 0.975f
     /**
-     * Roh vyhrazený ovládání (od 1.0.04, dávka 38K7-5K4G – rybaření: „HOOK FISH / LURE FISH / RESET CAST / GRIP“ se bralo
-     * jako upozornění telefonu a kusy řádků jako titulek): řádek, který **začíná** vpravo od 0,78 šířky a pod 0,60 výšky,
-     * patří ovládání (nebo upozornění telefonu, to má vlastní čtení) – titulek ani úkol tam nezačínají (jsou na středu).
+     * Roh vyhrazený ovládání: řádek, který **začíná** vpravo od [CornerArea.reservedLeft] šířky a pod [CornerArea.top]
+     * výšky, patří ovládání (nebo upozornění telefonu, to má vlastní čtení) – titulek ani úkol tam nezačínají (jsou na středu).
      * [left], [top] = levý horní roh řádku ve zlomcích obrazu.
      */
     const val RESERVED_LEFT = 0.78f
-    fun reserved(left: Float, top: Float): Boolean = left >= RESERVED_LEFT && top >= ZONE_TOP
+    fun reserved(left: Float, top: Float, area: CornerArea = CornerArea()): Boolean = left >= area.reservedLeft && top >= area.top
 
     /**
      * Řádek ovládání vpravo dole podle tvaru (bez slovníku): verzálky, nejvýš 4 slova, konec u sloupce ikon. Upozornění
@@ -214,10 +217,10 @@ object CornerPrompts {
     /** Zjednodušený tvar bez mezer („DISABLEAUTO DRIVE“ = „DISABLE AUTO DRIVE“). */
     fun compact(s: String): String = TextLogic.simplify(s).replace(" ", "")
 
-    /** Rozpozná seznam z řádků výřezu (souřadnice v celém obrazu [w] × [h]). null = žádný seznam. */
-    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec): CornerView? {
+    /** Rozpozná seznam z řádků výřezu (souřadnice v celém obrazu [w] × [h]); [area] = místo podle profilu hry. null = žádný seznam. */
+    fun read(lines: List<MenuLine>, w: Int, h: Int, spec: CornerSpec, area: CornerArea = CornerArea()): CornerView? {
         if (w <= 0 || h <= 0) return null
-        val zone = lines.filter { it.top >= h * ZONE_TOP && it.right > w * 0.5f }
+        val zone = lines.filter { it.top >= h * area.top && it.right > w * 0.5f }
         val cands = ArrayList<Pair<CornerItem, MenuLine>>()
         for (l in zone) {
             val c = item(l, w, h, spec) ?: continue
@@ -226,7 +229,7 @@ object CornerPrompts {
         }
         if (cands.isEmpty()) return null
         val sorted = cands.sortedByDescending { it.first.bottom }
-        val bottom = sorted.firstOrNull { it.first.center in 0.94f..0.975f } ?: return null
+        val bottom = sorted.firstOrNull { it.first.center in area.bottomFrom..area.bottomTo } ?: return null
         val stack = arrayListOf(bottom)
         var prev = bottom.first
         for (c in sorted) {
@@ -266,7 +269,7 @@ object CornerPrompts {
         val gaps = items.zipWithNext { a, b -> b.center - a.center }.filter { it in 0.040f..0.070f }
         val step = gaps.minOrNull() ?: DEFAULT_STEP
         val right = items.map { it.right }.sorted()[items.size / 2]
-        return CornerView(items, step, items.first().top, right)
+        return CornerView(items, step, items.first().top, right, area.leftLimit)
     }
 
     private fun letters(s: String) = s.count { it.isLetter() }
@@ -437,13 +440,13 @@ object CornerPrompts {
 
     // ---------- kam položit překlad ----------
 
-    /** Nejdál doleva, kam smí překlad růst (zlomek šířky). */
+    /** Nejdál doleva, kam smí překlad růst (zlomek šířky, výchozí; z profilu hry [CornerView.leftLimit]). */
     const val LEFT_LIMIT = 0.55f
 
     /**
      * Obdélník pro překlad každé položky (vlevo, nahoře, vpravo, dole ve zlomcích obrazu), v pořadí položek.
      * Text se zarovná doprava k pravému okraji; levý okraj = nejmenší šířka (u „přes položky“ zakryje anglický text),
-     * doleva smí růst nejvýš k [LEFT_LIMIT].
+     * doleva smí růst nejvýš k [CornerView.leftLimit].
      *  - [mode] 1 „nad položkami“: řádky nad horní položkou (dolní okraj o 0,8 % výš), pravý okraj jako text ve hře
      *    (ikony zůstanou vidět), výška řádku = rozestup ve hře, pořadí jako ve hře; s ikonou tlačítka ([icons]) pravý
      *    okraj až za ikonou ve sloupci ikon hry,
@@ -451,23 +454,24 @@ object CornerPrompts {
      */
     fun boxes(v: CornerView, mode: Int, spec: CornerSpec? = null): List<FloatArray> {
         val step = if (v.step > 0f) v.step else DEFAULT_STEP
+        val limit = v.leftLimit
         val n = v.items.size
         return if (mode == 1) {
             // od 1.0.01 (přání majitele): každý překlad vlevo vedle své položky ve stejné výšce, zarovnaný doprava k jejímu
             // začátku – originál i s ikonou zůstane vidět, překlad žlutě. Dřív řádky nad seznamem (překrývaly se s ním).
             v.items.map { it ->
                 val icon = spec != null && compact(it.text) in spec.iconLeftKeys
-                val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f) - (if (it.mark) MARK_LEFT else 0f)).coerceAtLeast(LEFT_LIMIT + 0.05f)
+                val r = (it.left - BESIDE_GAP - (if (icon) ICON_LEFT else 0f) - (if (it.mark) MARK_LEFT else 0f)).coerceAtLeast(limit + 0.05f)
                 // levý okraj = jen nejmenší šířka podkladu (TV i Android ho berou jako min. šířku, delší text roste doleva);
                 // dřív r − 0,4 a podklad byl doleva zbytečně dlouhý (hlášení W8C273UV)
                 // ve výšce středu originálu ([BESIDE_DOWN] od 1.4.4 nula – posun dolů byl na TV vidět jako „trochu nízko“)
                 val cy = it.center + BESIDE_DOWN * step
-                floatArrayOf(maxOf(LEFT_LIMIT, r - MIN_W), cy - BOX_HALF * step, r, cy + BOX_HALF * step)
+                floatArrayOf(maxOf(limit, r - MIN_W), cy - BOX_HALF * step, r, cy + BOX_HALF * step)
             }
         } else {
             val r = minOf(1f, v.right + 0.003f)
             v.items.map { it ->
-                floatArrayOf((it.left - 0.006f).coerceIn(LEFT_LIMIT, r), it.center - 0.45f * step, r, it.center + 0.45f * step)
+                floatArrayOf((it.left - 0.006f).coerceIn(limit, r), it.center - 0.45f * step, r, it.center + 0.45f * step)
             }
         }
     }

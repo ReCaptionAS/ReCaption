@@ -5,6 +5,7 @@ package cz.recaption.ios
 
 import cz.recaption.core.GameMenu
 import cz.recaption.core.GameOptions
+import cz.recaption.core.GameProfiles
 import cz.recaption.core.HelpTip
 import cz.recaption.core.MenuLine
 import cz.recaption.core.Tip
@@ -16,11 +17,14 @@ class TipyHry(val hraId: String) {
     private val tracker = TipTracker()
     private var tip: Tip? = null
 
+    /** Místo tipu podle profilu hry (jinak výchozí). */
+    private val oblast = GameProfiles.of(hraId.ifEmpty { null }).places.tip
+
     /** Pole čtení tipu (zlomky obrazu, počátek vlevo nahoře) pro regionOfInterest ve Swiftu. */
-    val vlevo: Float get() = HelpTip.ZONE_L
-    val nahore: Float get() = HelpTip.ZONE_T
-    val vpravo: Float get() = HelpTip.ZONE_R
-    val dole: Float get() = HelpTip.ZONE_B
+    val vlevo: Float get() = oblast.left
+    val nahore: Float get() = oblast.top
+    val vpravo: Float get() = oblast.right
+    val dole: Float get() = oblast.bottom
 
     /**
      * Řádky přečtené v poli tipu ([radky] v pixelech celého snímku [sirka] × [vyska]) → null = beze změny,
@@ -28,7 +32,7 @@ class TipyHry(val hraId: String) {
      */
     fun precti(radky: List<RadekObrazu>, sirka: Int, vyska: Int): String? {
         val lines = radky.map { MenuLine(it.text, it.left, it.top, it.right, it.bottom, 255) }
-        val (t, zmena) = tracker.update(HelpTip.read(lines, sirka, vyska, null))
+        val (t, zmena) = tracker.update(HelpTip.read(lines, sirka, vyska, oblast))
         if (!zmena) return null
         tip = t
         return t?.text ?: ""

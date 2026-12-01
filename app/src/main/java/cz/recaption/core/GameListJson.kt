@@ -20,6 +20,11 @@ package cz.recaption.core
  *                   "rozlozeni":{"radek":0.0222,"radekPodmenu":0.0296,"radekFoto":…,"patickaVpravo":0.983,"sloupec":0.157}},   // od 1.00-rc21, nepovinné (sloupec od 1.4-rc13)
  *          "roh":{"polozky":[…],"jmena":[…],"preklady":{"cs":{…}},"rozlozeni":{"radek":0.049}},   // menu vpravo dole (nepovinné, starší aplikace ho přeskočí)
  *          "telefon":{"polohy":[{"nazev":"auto","misto":[0.6,0.2,0.8,0.9],"sklon":0.0}]},   // od 1.00-rc21, nepovinné
+ *          "oblasti":{"titulky":{"hledatOd":0.66,"stredOd":0.68,"pasNejnizOd":0.72},"ukolOd":0.915,   // místa textů hry ([GameAreas]),
+ *                     "tip":{"pole":[0,0.03,0.34,0.55],"textVlevoDo":0.1,"prekladVpravoDo":0.36,"podDo":0.74},   // nepovinné,
+ *                     "roh":{"vlevoOd":0.6,"nahoreOd":0.6,"vyhrazenoOd":0.78,"prekladOd":0.55,"dolniRadek":[0.94,0.975]},   // starší
+ *                     "menu":{"popisDo":0.85,"prekladPopisuDo":0.88,"pruhVpravo":0.262,"patickaVlevo":0.025,"listaNahoreDo":0.06},   // aplikace
+ *                     "penize":{"vlevoOd":0.75,"doleDo":0.14}},   // ho přeskočí; chybějící / neplatná hodnota = výchozí
  *          "rada":"gp_bg_gta6"}],              // klíč textu rady v aplikaci (jen existující texty)
  *  "slovniky":{"obraty":[{"vzor","nahrada","velikost"}],"hlasky":{"cs":{…}},"kratka":{…},"zvuky":{…},   // od 0.97.149
  *              "menuSlova":{"cs":[["fotoaparát","kamera"],…]},"paticka":{…},"jmena":[…]},
@@ -111,8 +116,55 @@ object GameListJson {
             "\"" + k + "\":\"#" + String.format(java.util.Locale.ROOT, "%06X", c and 0xFFFFFF) + "\"" }) +
             // značky aplikací v telefonu (od 1.4); starší aplikace pole přeskočí (mají je v kódu)
             (if (g.phoneApps.isEmpty()) "" else ",\"aplikace\":" + arr(g.phoneApps)) + "}"
+        // místa textů hry na obrazovce; starší aplikace pole přeskočí
+        g.areas?.let { f += "\"oblasti\":" + areas(it) }
         g.hint?.let { f += "\"rada\":" + str(it) }
         return "{" + f.joinToString(",\n ") + "}"
+    }
+
+    /** Místa textů hry ([GameAreas]): vždy všechny hodnoty, zlomky obrazu na 4 místa. */
+    private fun areas(a: GameAreas): String {
+        fun obj(vararg kv: Pair<String, String>) = kv.joinToString(",", "{", "}") { (k, v) -> "\"" + k + "\":" + v }
+        fun list(vararg v: Float) = v.joinToString(",", "[", "]") { num(it) }
+        val t = a.subtitles; val tip = a.tip; val c = a.corner; val m = a.menu
+        return obj(
+            "titulky" to obj("hledatOd" to num(t.scanTop), "stredOd" to num(t.learnFrom), "pasNejnizOd" to num(t.bandTop)),
+            "ukolOd" to num(a.objectiveTop),
+            "tip" to obj("pole" to list(tip.left, tip.top, tip.right, tip.bottom), "textVlevoDo" to num(tip.maxLeft),
+                "prekladVpravoDo" to num(tip.maxRight), "podDo" to num(tip.belowLimit)),
+            "roh" to obj("vlevoOd" to num(c.left), "nahoreOd" to num(c.top), "vyhrazenoOd" to num(c.reservedLeft),
+                "prekladOd" to num(c.leftLimit), "dolniRadek" to list(c.bottomFrom, c.bottomTo)),
+            "menu" to obj("popisDo" to num(m.bodyBottom), "prekladPopisuDo" to num(m.descBottom), "pruhVpravo" to num(m.pauseBarRight),
+                "patickaVlevo" to num(m.footerLeft), "listaNahoreDo" to num(m.topBar)),
+            "penize" to obj("vlevoOd" to num(a.money.left), "doleDo" to num(a.money.bottom)))
+    }
+
+    /** Místa textů hry z pole `oblasti`; chybějící nebo neplatná hodnota = výchozí, chybějící pole = null. */
+    private fun areas(v: Any?): GameAreas? {
+        val o = v as? Map<*, *> ?: return null
+        fun sub(k: String) = o[k] as? Map<*, *> ?: emptyMap<Any?, Any?>()
+        /** Zlomek 0–1, jinak [def]. */
+        fun f(m: Map<*, *>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat()?.takeIf { it in 0f..1f } ?: def
+        /** Rostoucí dvojice / čtveřice zlomků (od < do), jinak null. */
+        fun range(x: Any?, n: Int): List<Float>? = (x as? List<*>)?.takeIf { it.size == n }
+            ?.map { (it as? Number)?.toFloat()?.takeIf { q -> q in 0f..1f } ?: return null }
+        val d = GameAreas.DEFAULT
+        val t = sub("titulky")
+        val subtitles = SubtitleArea(f(t, "hledatOd", d.subtitles.scanTop), f(t, "stredOd", d.subtitles.learnFrom), f(t, "pasNejnizOd", d.subtitles.bandTop))
+        val tp = sub("tip")
+        val box = range(tp["pole"], 4)?.takeIf { it[0] < it[2] && it[1] < it[3] }
+        val tip = TipArea(box?.get(0) ?: d.tip.left, box?.get(1) ?: d.tip.top, box?.get(2) ?: d.tip.right, box?.get(3) ?: d.tip.bottom,
+            f(tp, "textVlevoDo", d.tip.maxLeft), f(tp, "prekladVpravoDo", d.tip.maxRight), f(tp, "podDo", d.tip.belowLimit))
+        val r = sub("roh")
+        val bottom = range(r["dolniRadek"], 2)?.takeIf { it[0] < it[1] }
+        val corner = CornerArea(f(r, "vlevoOd", d.corner.left), f(r, "nahoreOd", d.corner.top), f(r, "vyhrazenoOd", d.corner.reservedLeft),
+            f(r, "prekladOd", d.corner.leftLimit), bottom?.get(0) ?: d.corner.bottomFrom, bottom?.get(1) ?: d.corner.bottomTo)
+        val m = sub("menu")
+        val menu = MenuArea(f(m, "popisDo", d.menu.bodyBottom), f(m, "prekladPopisuDo", d.menu.descBottom), f(m, "pruhVpravo", d.menu.pauseBarRight),
+            f(m, "patickaVlevo", d.menu.footerLeft), f(m, "listaNahoreDo", d.menu.topBar))
+        val p = sub("penize")
+        val money = MoneyArea(f(p, "vlevoOd", d.money.left), f(p, "doleDo", d.money.bottom))
+        return GameAreas(subtitles, f(o, "ukolOd", d.objectiveTop), tip, corner, menu, money)
     }
 
     /** Rozložení menu hry (od 1.00-rc21): jen známé hodnoty, zlomky obrazu na 4 místa. */
@@ -258,7 +310,8 @@ object GameListJson {
             prompts = o["pokyny"] == true, colors = colors, menuSpec = menuSpec, cornerSpec = cornerSpec, hint = hint,
             common = texts(o["bezne"]).filter { it in names }, phoneSpots = spots(o["telefon"]),
             phoneOwn = phoneColor(o["telefon"], "vlastni"), phoneIn = phoneColor(o["telefon"], "prichozi"),
-            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60))
+            phoneApps = texts((o["telefon"] as? Map<*, *>)?.get("aplikace")).take(60),
+            areas = try { areas(o["oblasti"]) } catch (_: Throwable) { null })
     }
 
     /** Ohlášené soubory hotových překladů (od 1.4.x); neplatná položka se vynechá, dvojice nejvýš jednou. */

@@ -260,7 +260,7 @@ object Skladani {
         val vyhrazeno = profil.cornerSpec != null
         val lines = radky.filterNot { r ->
             vyhrazeno && (r.left.toFloat() / sirka).let { lf -> ((oblastY + r.top).toFloat() / vyska).let { tf ->
-                CornerPrompts.reserved(lf, tf) || MoneyHud.reserved(lf, tf) } }
+                CornerPrompts.reserved(lf, tf, profil.places.corner) || MoneyHud.reserved(lf, tf, profil.places.money) } }
         }.map { OcrLine(it.text, it.left, it.top, it.right, it.bottom) }
         if (lines.isEmpty()) return SlozenyTitulek("", -1f, -1f, -1f, -1f)
         val ukoly = profil.prompts
@@ -274,7 +274,7 @@ object Skladani {
             screen = profil.screen,
             objectives = ukoly,
             objectiveTop = if (ukoly && ukolNahore >= 0f) (ukolNahore * vyska).toInt() - oblastY else -1,
-            objectiveMinTop = if (ukoly) (vyska * TextLogic.OBJECTIVE_ZONE_TOP).toInt() - oblastY else -1,
+            objectiveMinTop = if (ukoly) (vyska * profil.places.objectiveTop).toInt() - oblastY else -1,
         )
         val h = vyska.toFloat(); val w = sirka.toFloat()
         val u = p.objective

@@ -1,9 +1,10 @@
 package cz.recaption.core
 
 /**
- * Tip hry vlevo nahoře dávka GVFDXYV8 #101, 1280×720): tmavý poloprůhledný obdélník asi x 0,017–0,24 × y 0,27–0,40,
- * bílé písmo ~2,2 % výšky (rámeček řádku čtečky ~2,5 %), řádky zarovnané vlevo (x ~0,026) s rozestupem ~2,9 %, jedno slovo
- * tučně a ikonka uprostřed řádku („Tip: …“ přes 4 řádky). Jiné nápovědy hry bývají na stejném místě i bez „Tip:“ („Press … to …“), box má 1–6 řádků.
+ * Tip / nápověda hry vlevo nahoře: tmavý poloprůhledný obdélník u levého okraje obrazu, bílé písmo, řádky zarovnané vlevo,
+ * občas ikonka uprostřed řádku („Tip: …“ přes víc řádků). Jiné nápovědy hry bývají na stejném místě i bez „Tip:“
+ * („Press … to …“), box má 1–6 řádků. Pole čtení a místo překladu má každá hra v profilu ([GameAreas.tip], [TipArea]);
+ * konstanty tady jsou výchozí.
  *
  * Překládá se s volbou Titulky → Hra „Tipy hry“ (výchozí vypnuto, jen do okna popisu menu hned pod anglickým
  * boxem, případně vpravo vedle něj ([place]). Bez Androidu, testy `HelpTipTest` (soukromé repo).
@@ -14,16 +15,18 @@ data class Tip(
     /** Výška řádku (zlomek výšky obrazu, medián rámečků řádků). */
     val lineH: Float,
     val lines: Int,
+    /** Místo tipu podle profilu hry (z [HelpTip.read]) – podle něj [HelpTip.place]. */
+    val area: TipArea = TipArea(),
 )
 
 object HelpTip {
-    /** Pole čtení (zlomky obrazu). Box tipu začíná u levého okraje, takže stačí levá třetina. */
+    /** Pole čtení (zlomky obrazu, výchozí). Box tipu začíná u levého okraje, takže stačí levá třetina. */
     const val ZONE_L = 0f
     const val ZONE_T = 0.03f
     const val ZONE_R = 0.34f
     const val ZONE_B = 0.55f
 
-    /** Levý okraj textu tipu nejvýš tady (box je u levého okraje obrazu; menu hry zleva má text kolem 0,17). */
+    /** Levý okraj textu tipu nejvýš tady (box je u levého okraje obrazu; menu hry zleva má text dál vpravo). */
     const val MAX_LEFT = 0.10f
     /** Výška řádku (rámeček čtečky) ve zlomku výšky obrazu. */
     const val MIN_LINE = 0.016f
@@ -39,11 +42,21 @@ object HelpTip {
     /** Překlad tipu začíná tolik řádků pod spodním okrajem anglického textu (pod jeho tmavým pozadím zůstane malá mezera). */
     const val GAP_BELOW = 1.6f
 
-    /** Mřížka jasu pro poznání změny (3 × 4 políčka přes pole) – beze změny se znovu nečte. */
+    /** Mřížka jasu pro poznání změny (3 × 4 políčka přes výchozí pole) – beze změny se znovu nečte. */
     val GRID: List<FloatArray> = (0 until 4).flatMap { r -> (0 until 3).map { c ->
         val x = 0.01f + c * 0.10f; val y = 0.06f + r * 0.12f
         floatArrayOf(x, y, x + 0.07f, y + 0.06f)
     } }
+
+    /** Mřížka jasu pro pole tipu [area]: u výchozího [GRID], jinak 3 × 4 políčka rozložená stejně přes pole hry. */
+    fun grid(area: TipArea): List<FloatArray> {
+        if (area.left == ZONE_L && area.top == ZONE_T && area.right == ZONE_R && area.bottom == ZONE_B) return GRID
+        val w = area.right - area.left; val h = area.bottom - area.top
+        return (0 until 4).flatMap { r -> (0 until 3).map { c ->
+            val x = area.left + w * (0.03f + c * 0.29f); val y = area.top + h * (0.06f + r * 0.23f)
+            floatArrayOf(x, y, x + w * 0.21f, y + h * 0.115f)
+        } }
+    }
 
     private val WS = Regex("\\s+")
     /** Zbytek ikonky uprostřed řádku („😈“ čtené jako „©“, „@“, „®“) – slovo bez písmen a číslic. */
@@ -95,13 +108,14 @@ object HelpTip {
      * Tip z řádků OCR (pixely celého obrazu [fullW] × [fullH]): sloupec řádků zarovnaných vlevo u levého okraje
      * (±[LEFT_TOL]), mezery do [MAX_GAP] řádku, výška řádku [MIN_LINE]–[MAX_LINE], dohromady věta ([sentence]).
      * [light] = je písmo řádku světlé (bílé písmo tipu; null = nezkoumat). Víc kandidátů = ten s nejvíc slovy.
+     * [area] = pole tipu podle profilu hry.
      */
-    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, light: ((MenuLine) -> Boolean)? = null): Tip? {
+    fun read(lines: List<MenuLine>, fullW: Int, fullH: Int, area: TipArea = TipArea(), light: ((MenuLine) -> Boolean)? = null): Tip? {
         if (fullW <= 0 || fullH <= 0) return null
         val cand = lines.filter { l ->
             val h = (l.bottom - l.top).toFloat() / fullH
             val cx = (l.left + l.right) / 2f / fullW; val cy = (l.top + l.bottom) / 2f / fullH
-            l.text.isNotBlank() && h in MIN_LINE..MAX_LINE && cx in ZONE_L..ZONE_R && cy in ZONE_T..ZONE_B
+            l.text.isNotBlank() && h in MIN_LINE..MAX_LINE && cx in area.left..area.right && cy in area.top..area.bottom
         }.sortedBy { it.left }
         // řádky obrazu: části se svisle překrývají aspoň z poloviny menší výšky
         val rows = ArrayList<Row>()
@@ -130,7 +144,7 @@ object HelpTip {
         var best: Tip? = null
         var bestWords = 0
         for (g in groups) {
-            if (g.first().left > MAX_LEFT * fullW || g.size > 8) continue
+            if (g.first().left > area.maxLeft * fullW || g.size > 8) continue
             val text = clean(g.map { it.text })
             if (!sentence(text)) continue
             if (light != null && g.count { r -> r.parts.any(light) } * 2 < g.size) continue
@@ -139,14 +153,14 @@ object HelpTip {
             val lh = g.map { it.h }.sorted()[g.size / 2].toFloat() / fullH
             bestWords = words
             best = Tip(text, g.minOf { it.left }.toFloat() / fullW, g.first().top.toFloat() / fullH,
-                g.maxOf { it.right }.toFloat() / fullW, g.last().bottom.toFloat() / fullH, lh, g.size)
+                g.maxOf { it.right }.toFloat() / fullW, g.last().bottom.toFloat() / fullH, lh, g.size, area)
         }
         return best
     }
 
     /**
      * Kam překlad ([left, top, right, bottom], zlomky obrazu): hned pod anglický box (pod jeho tmavé pozadí), stejně vlevo,
-     * o čtvrtinu širší (nejvýš [MAX_RIGHT]); když se pod něj nevejde (nad [BELOW_LIMIT]), vpravo vedle něj.
+     * o čtvrtinu širší (nejvýš [TipArea.maxRight]); když se pod něj nevejde (nad [TipArea.belowLimit]), vpravo vedle něj.
      * Výška = odhad (čeština je asi o třetinu delší), okno se stejně řídí textem.
      */
     fun place(t: Tip): FloatArray {
@@ -156,9 +170,9 @@ object HelpTip {
         val need = t.lines * pitch * 1.35f + t.lineH * 0.8f
         // s mezerou pod tmavým pozadím anglického tipu (od 1.4.2, přání majitele: „cpe se hned pod originál“; dřív 0,9 řádku)
         val below = t.bottom + t.lineH * GAP_BELOW
-        if (below + need <= BELOW_LIMIT) {
+        if (below + need <= t.area.belowLimit) {
             val l = (t.left - padX).coerceAtLeast(0.003f)
-            val r = maxOf(t.right + padX, minOf(MAX_RIGHT, t.left + width * 1.25f + padX))
+            val r = maxOf(t.right + padX, minOf(t.area.maxRight, t.left + width * 1.25f + padX))
             return floatArrayOf(l, below, r, (below + need).coerceAtMost(1f))
         }
         val l = (t.right + 0.02f).coerceAtMost(0.6f)

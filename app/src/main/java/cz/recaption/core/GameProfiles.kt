@@ -49,7 +49,15 @@ data class GameProfile(
      * [PhoneCard]); do 1.4-rc26 byly v kódu. Pole `telefon.aplikace`.
      */
     val phoneApps: List<String> = emptyList(),
+    /**
+     * Místa textů hry na obrazovce (titulky, úkol, tip, ovládání vpravo dole, menu, peníze – [GameAreas]); null = hra je
+     * nemá v profilu a platí výchozí. Pole `oblasti`.
+     */
+    val areas: GameAreas? = null,
 ) {
+    /** Místa textů hry: z profilu, jinak výchozí ([GameAreas.DEFAULT]). */
+    val places: GameAreas get() = areas ?: GameAreas.DEFAULT
+
     /** Barvy pro [SpeakerColors]: zjednodušené jméno i všechny přezdívky postavy → barva. */
     val colorsByKey: Map<String, Int> by lazy {
         val out = HashMap<String, Int>()
