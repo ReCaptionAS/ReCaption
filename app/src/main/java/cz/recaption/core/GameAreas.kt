@@ -22,6 +22,31 @@ data class GameAreas(
     companion object {
         /** Hra bez oblastí v profilu: jen titulky (výchozí). */
         val DEFAULT = GameAreas()
+
+        /** První seznam her, který místa textů nese v poli `oblasti` (do 34 byla čísla GTA VI napevno v kódu aplikace). */
+        const val FIRST_LIST = 35
+
+        /**
+         * Pojistka pro starší seznam her (verze pod [FIRST_LIST], uložený v mezipaměti nebo zatím jediný na serveru): hra
+         * z něj bez pole `oblasti` dostane místa, která do té doby platila v kódu – jinak by GTA VI po aktualizaci aplikace
+         * přišlo o úkol, tipy, ovládání vpravo dole, menu, peníze a telefon, dokud se nestáhne seznam 35. Stejná čísla
+         * jako `GTA6_AREAS` v datech her (hlídá test tam). Novější seznam se řídí jen sám sebou.
+         */
+        val LEGACY: Map<String, GameAreas> = mapOf("gta6" to GameAreas(
+            objectiveTop = 0.915f,
+            tip = TipArea(AreaBox(0f, 0.03f, 0.34f, 0.55f), maxLeft = 0.10f, maxRight = 0.36f, belowLimit = 0.74f),
+            corner = CornerArea(left = 0.60f, top = 0.60f, reservedLeft = 0.78f, leftLimit = 0.55f, bottomFrom = 0.94f, bottomTo = 0.975f,
+                iconLeft = 0.962f, iconRight = 0.984f, iconBottom = 0.960f, iconStep = 0.048f),
+            menu = MenuArea(bodyBottom = 0.85f, descBottom = 0.88f, pauseBarRight = 0.262f, footerLeft = 0.025f, topBar = 0.06f,
+                pauseGate = AreaBox(0.17f, 0.18f, 0.25f, 0.652f), missionGate = AreaBox(0.775f, 0.20f, 0.835f, 0.462f)),
+            money = MoneyArea(left = 0.75f, bottom = 0.14f),
+            phone = PhoneArea(band = AreaBox(0.28f, 0.10f, 0.985f, 0.99f), notice = AreaBox(0.74f, 0.78f, 0.995f, 0.995f),
+                smsLeft = 0.74f, smsTop = 0.70f, displayMinH = 0.38f, displayMinW = 0.12f, displayMaxW = 0.27f,
+                tallTop = 0.21f, tallBottom = 0.84f, panelSide = 0.63f, panelBottom = 0.88f),
+        ))
+
+        /** Místa hry [id] ze seznamu verze [listVersion], který je v profilu nemá: pojistka [LEGACY] jen pro seznamy pod [FIRST_LIST]. */
+        fun legacy(id: String, listVersion: Int): GameAreas? = if (listVersion < FIRST_LIST) LEGACY[id] else null
     }
 }
 

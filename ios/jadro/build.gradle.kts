@@ -125,6 +125,8 @@ kotlin {
                 "NativeTraceTest.kt",    // NativeTrace.kt je pro iPhone vyřazený (stopa pádu chiaki-ng, jen Android)
                 // TvHint.kt (UDP ohlášení do TV LG, java.net) je pro iPhone vyřazený – i jeho test
                 "TvHintTest.kt",
+                // TvSchop.kt (zkouška schopností TV, java.io.File) je pro iPhone vyřazený – i jeho test
+                "TvSchopTest.kt",
                 // TvUpdate.kt (balíčky pro TV ke stažení) je pro iPhone vyřazený – test kanálů ho volá
                 "UpdateChannelsTest.kt",
             )

@@ -324,7 +324,9 @@ object GameListJson {
         val games = ArrayList<GameProfile>()
         val ids = HashSet<String>()
         for (item in list.take(MAX_GAMES)) {
-            val g = try { game(item as? Map<*, *> ?: continue, hasText) } catch (_: Throwable) { null } ?: continue
+            var g = try { game(item as? Map<*, *> ?: continue, hasText) } catch (_: Throwable) { null } ?: continue
+            // starší seznam (pod 35) místa textů nenese – hra dostane ta, která do té doby platila v kódu ([GameAreas.LEGACY])
+            if (g.areas == null) GameAreas.legacy(g.id, version)?.let { g = g.copy(areas = it) }
             if (ids.add(g.id)) games += g
         }
         if (games.isEmpty()) return Result(null, "prazdny", version)
