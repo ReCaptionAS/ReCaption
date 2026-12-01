@@ -60,7 +60,7 @@ kotlin {
                 "LgWire.kt",
                 "SealedData.kt",
                 // doslovné řádky zdroje původního spojení (záplata pro Android) – iPhone ho nemá (29. 11. 2026)
-                "ChiakiPatch.kt",
+                "PuvodniSpojeniZaplata.kt",
                 // stopa pádu v nativní knihovně původního spojení (ByteBuffer s absolutními pozicemi) – jen Android
                 "NativeTrace.kt",
             )
@@ -116,7 +116,7 @@ kotlin {
                 "DisplayClientTest.kt",
                 "DisplayFinderTest.kt",
                 "PhoneGateTest.kt",
-                "ChiakiPatchTest.kt",
+                "PuvodniSpojeniZaplataTest.kt",
                 "XboxTest.kt",   // java.nio v testu (iPhone Xbox nepoužívá)
                 // java.io.File / System.getenv (čte soubory webu) a java.lang výjimky – jen JVM (1.4-rc24)
                 "PruvodceSouladTest.kt",

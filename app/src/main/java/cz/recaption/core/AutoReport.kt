@@ -21,7 +21,7 @@ object AutoReport {
     const val REASON_OCRHANG = "ocrhang"
     /** Appka od posledního spuštění spadla (`CrashLog`, na iPhonu hlášení systému o pádu). */
     const val REASON_CRASH = "pad"
-    /** Pád v nativní části (spojení s konzolí, chiaki-ng) – Java ho nezachytí, zjistí se po dalším spuštění od systému. */
+    /** Pád v nativní části (původní spojení s konzolí) – Java ho nezachytí, zjistí se po dalším spuštění od systému. */
     const val REASON_NATIVE = "pad-spojeni"
     /** Aplikace zamrzla („Aplikace neodpovídá“ / na iPhonu dlouhé zamrznutí), zjistí se po dalším spuštění. */
     const val REASON_ANR = "zamrznuti"

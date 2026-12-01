@@ -5,7 +5,7 @@
      nástroj Samsung u uživatele – viz tizen/CTI-ME.md.
      id widgetu (adresa) je od 1.6.19 https://recaption.pages.dev/tizen (dřív adresa starého repozitáře);
      balíček a id aplikace se nemění – podle nich TV i Apps2Samsung poznají nainstalovaný ReCaption (SamsungWgt.WIDGET_ID). -->
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://recaption.pages.dev/tizen" version="1.6.19" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://recaption.pages.dev/tizen" version="1.6.20" viewmodes="maximized">
     <tizen:application id="ReCaption1.ReCaption" package="ReCaption1" required_version="2.3"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.all"/>

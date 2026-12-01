@@ -6,5 +6,5 @@ plugins { `embedded-kotlin` }
 repositories { mavenCentral() }
 sourceSets["main"].kotlin {
     srcDir("../app/src/main/java")
-    include("cz/recaption/core/LgIpk.kt", "cz/recaption/core/SamsungWgt.kt", "cz/recaption/core/ChiakiPatch.kt")
+    include("cz/recaption/core/LgIpk.kt", "cz/recaption/core/SamsungWgt.kt", "cz/recaption/core/PuvodniSpojeniZaplata.kt")
 }

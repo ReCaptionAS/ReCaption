@@ -63,7 +63,7 @@ jobs:
         id: nat
         run: |
           VOLBY=$(sed -n '/externalNativeBuild {/,/^    }/p' app/build.gradle.kts | sha1sum | cut -c1-12)
-          echo "klic=nativni-v2-$(git rev-parse HEAD:third_party/chiaki-ng)-${{ hashFiles('app/src/main/cpp/**') }}-${{ hashFiles('app/src/main/java/cz/recaption/core/ChiakiPatch.kt') }}-$VOLBY" >> "$GITHUB_OUTPUT"
+          echo "klic=nativni-v2-$(git rev-parse HEAD:third_party/chiaki-ng)-${{ hashFiles('app/src/main/cpp/**') }}-${{ hashFiles('app/src/main/java/cz/recaption/core/PuvodniSpojeniZaplata.kt') }}-$VOLBY" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: nativni

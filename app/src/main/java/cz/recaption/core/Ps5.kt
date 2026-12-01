@@ -189,7 +189,7 @@ object Ps5 {
     /** Po spojení, které se rozpadlo, se s dalším pokusem čeká aspoň takhle dlouho. */
     const val AFTER_DROP_MS = 15_000L
 
-    /** Kód důvodu ukončení z chiaki-ng (pořadí ChiakiQuitReason): Remote Play na konzoli už někdo používá. */
+    /** Kód důvodu ukončení z původního spojení (ve stejném pořadí): Remote Play na konzoli už někdo používá. */
     const val QUIT_RP_IN_USE = 4
     /** Konzole spojení ukončila (odpojila nás) – mimo jiné, když se stejným účtem připojí jiné zařízení. */
     const val QUIT_REMOTE_DISCONNECTED = 11
@@ -258,7 +258,7 @@ object Ps5 {
     /**
      * Opakované krátké výpadky (`PS5|stall`), každý sám pod [NETWORK_STALL_MS], ale v řadě – spojení se
      * nikdy pořádně nezhroutí (watchdog ho tak nepozná), jen pořád „škytá“. Bývá to uvízlá relace v knihovně
-     * (chiaki-ng, log „Takion failed to send raw: Bad file descriptor“, tester XB44-3PKC 25. 11. 2026 – hodinu
+     * (původní spojení, log „Takion failed to send raw: Bad file descriptor“, tester XB44-3PKC 25. 11. 2026 – hodinu
      * hraní v pořádku, pak tohle až do zaseknutí). [FLAP_COUNT] výpadků během [FLAP_WINDOW_MS] = spojení
      * raději obnovit samo, než čekat na plný pád.
      */

@@ -40,7 +40,7 @@ object HelpLinks {
      * na stránku s příspěvkem (QR platba převodem) – cíl se mění jen v `pomoc/kafe.html`, bez nového APK.
      */
     val SUPPORT = BASE + "kafe.html"
-    /** Licence a poděkování (pomoc/licence.md): AGPL-3.0, zdrojový kód, chiaki-ng a další. */
+    /** Licence a poděkování (pomoc/licence.md): AGPL-3.0, zdrojový kód, původní spojení a další. */
     val LICENCE get() = page("licence")
     /** Stránka ReCaptionu na Facebooku (od 1.0.7, přání majitele) – Domů a stránka nastavení z TV. */
     const val FACEBOOK = "https://www.facebook.com/ReCaptionTV"
