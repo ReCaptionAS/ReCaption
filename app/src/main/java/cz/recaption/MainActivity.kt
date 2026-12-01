@@ -4518,6 +4518,6 @@ class MainActivity : Activity() {
 }
 
 object BuildInfo {
-    const val VERSION = "verze 1.4.3.8"
-    const val VERSION_CODE = 394
+    const val VERSION = "verze 1.4.3.9"
+    const val VERSION_CODE = 395
 }
