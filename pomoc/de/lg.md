@@ -56,6 +56,10 @@ wird auf dem TV installiert und gestartet. Beim nächsten Mal ist die Passphrase
 <a id="pocitac"></a>
 ## Ohne Android-Handy: Computer (experimentell)
 
+**Am einfachsten (ab Version 0.8):** ReCaption für [Windows](pc.md) und [Mac](mac.md) installiert die App selbst auf dem TV –
+⚙ → LG-TV → **ReCaption auf LG-TV installieren** (nur die Passphrase aus der App Developer Mode nötig), und mit der Option
+**Entwicklermodus verlängern** verlängert es ihn auch. Der folgende Weg mit webOS Dev Manager ist ein Ersatzweg.
+
 Wenn ReCaption auf dem Computer ([Windows](pc.md) / [Mac](mac.md)) das Lesegerät ist und kein Android-Handy vorhanden ist (etwa nur ein iPhone), wird die App
 vom Computer aus mit dem kostenlosen Community-Programm **webOS Dev Manager** (Windows / macOS / Linux) auf den TV geladen:
 

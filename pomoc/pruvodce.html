@@ -258,9 +258,9 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   // ---- stav: volby z kroku 0, hlavní krok k a podkrok p (v adrese #tv=atv&in=downloader&na=jine&k=3&p=1) ----
   // tv = jaká TV, na = čím se Android TV nastavuje (telefon = pomocník v telefonu / ovladac / jine = web v prohlížeči;
   // u LG a Samsungu telefon, nebo zkušebně iphone = čte iPhone), ko = konzole, dl = DeepL, in = jak se ReCaption dostane do Android TV,
-  // ip = jak se ReCaption dostane do iPhonu (sideloadly / xcode / sidestore).
+  // ip = jak se ReCaption dostane do iPhonu (sideloadly / xcode / sidestore), os = jaký počítač u PC (win / mac).
   // k = -1: přehled „Co je potřeba“ před krokem 0 (stránka bez kroku v adrese začíná jím)
-  var st = { tv: 'atv', na: 'telefon', ko: 'ps5', dl: 'ne', in: 'telefon', ip: 'sideloadly', k: -1, p: 0 };
+  var st = { tv: 'atv', na: 'telefon', ko: 'ps5', dl: 'ne', in: 'telefon', ip: 'sideloadly', os: 'win', k: -1, p: 0 };
   var DELKY = {}, JENCS = [];   // JENCS: klipy zatím jen česky (kroky.json „jen_cs“) – česky pro všechny jazyky
   function tvJmeno() { return U('tv_' + st.tv); }
   function znacka() { return st.tv === 'lg' ? 'LG' : 'Samsung'; }
@@ -268,15 +268,19 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
   function vychoziIn() { return st.na === 'telefon' ? 'telefon' : 'downloader'; }
   // stejně jako Pruvodce.Stav.normal: iPhone u LG / Samsungu a u Android TV jako displeje (PS5 i Xbox; ReCaption TV
   // do TV z iPhonu, Downloaderem nebo flash diskem); u Android TV s celou appkou = web v prohlížeči
-  function normal() {
+  // PC (zkušební): hraní na PC (tv = pc) i čtečka pro LG / Samsung (na = pc) – jen PS5
+  function normal() { normalVolby(); if (st.na !== 'pc') st.os = 'win'; }
+  function normalVolby() {
+    if (st.tv === 'pc') { st.na = 'pc'; st.ko = 'ps5'; st.in = 'telefon'; return; }
+    if (st.na === 'pc' && (st.tv === 'lg' || st.tv === 'samsung')) { st.ko = 'ps5'; return; }
     if (st.na === 'iphone' && (st.tv === 'lg' || st.tv === 'samsung' || st.tv === 'atv_display')) return;
     else if (st.tv === 'atv_display') { st.na = 'telefon'; st.in = 'telefon'; }
     else if (st.tv !== 'atv') st.na = 'telefon';
-    else if (st.na === 'iphone') st.na = 'jine';
+    else if (st.na === 'iphone' || st.na === 'pc') st.na = 'jine';
   }
 
   // podmínka ze šablony (Pruvodce.Kdy): každé pole musí sedět; klip = jen když podkrok má klip
-  var POLE = ['tv', 'na', 'ko', 'dl', 'in', 'ip'];
+  var POLE = ['tv', 'na', 'ko', 'dl', 'in', 'ip', 'os'];
   function plati(c, maKlip) {
     if (!c) return true;
     for (var i = 0; i < POLE.length; i++) if (c[POLE[i]] && c[POLE[i]].indexOf(st[POLE[i]]) < 0) return false;
@@ -535,7 +539,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.015em;marg
     }
   }
   function nahoru() { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }
-  function uloz() { try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lang=[a-z]{2}(?=&|$)/, '').replace(/^&/, '?') + '#tv=' + st.tv + '&na=' + st.na + '&ko=' + st.ko + '&dl=' + st.dl + '&in=' + st.in + (st.na === 'iphone' ? '&ip=' + st.ip : '') + '&k=' + st.k + '&p=' + st.p); } catch (e) {} }
+  function uloz() { try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]lang=[a-z]{2}(?=&|$)/, '').replace(/^&/, '?') + '#tv=' + st.tv + '&na=' + st.na + '&ko=' + st.ko + '&dl=' + st.dl + '&in=' + st.in + (st.na === 'iphone' ? '&ip=' + st.ip : '') + (st.na === 'pc' ? '&os=' + st.os : '') + '&k=' + st.k + '&p=' + st.p); } catch (e) {} }
   function nacti() {
     var h = (location.hash || '').slice(1).split('&'), maIn = false, maNa = false;
     for (var i = 0; i < h.length; i++) {

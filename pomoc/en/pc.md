@@ -8,7 +8,7 @@ if you have an iPhone. The game goes from the PS5 to the TV by cable and you pla
 via Remote Play with the 🔵 account for ReCaption, reads the picture, translates and sends the finished lines to ReCaption on the TV.
 
 You need: **Windows 10 or 11 (64-bit)** on the same home network as the PS5 and the TV, about 1.5 GB of space.
-Mac: the Mac version is in preparation and can't be downloaded yet ([what it will need](mac.md)).
+Mac (Apple Silicon): **[ReCaption for Mac](mac.md)** – the same app, its own steps for downloading and permissions.
 
 <a id="stazeni"></a>
 ## 1. Download and run
@@ -70,10 +70,10 @@ Each usage has its own pairing and its own account – switching in ⚙ → Usag
 | ⚙ → Usage | Where you play | Account when pairing | On the PS5 when pairing |
 |---|---|---|---|
 | **TV reader** | on the PS5, picture by cable to the TV | 🔵 **account for ReCaption** (second user on the PS5, [guide](ps5.md#ucet)) | switch to 🔵, Remote Play → Pair Device; then back to 🟢 |
-| **Play on PC / on Mac** | in the chiaki-ng window on the computer | 🟢 **gaming account** – no second account needed here | under the 🟢 gaming user: Enable Remote Play and Pair Device |
+| **Play on PC / on Mac** | in the ReCaption window on the computer | 🟢 **gaming account** – no second account needed here | under the 🟢 gaming user: Enable Remote Play and Pair Device |
 
 - E-mail and password are typed only on Sony's page – on a phone via the square from the ReCaption window, or with the
-  **Sign in in browser** button on this computer. The password is never typed into ReCaption or chiaki-ng.
+  **Sign in in browser** button on this computer. The password is never typed into ReCaption.
 - **Watch out with TV reader:** the computer's browser is often signed in with the 🟢 gaming account (from playing or from PlayStation Store)
   and Sony then doesn't ask for a password and takes that one. So sign in in a private/incognito window or with a phone. (A gaming account that
   has already been paired for Play on PC / on Mac is recognised by ReCaption itself: "Account · gaming account".)
@@ -97,8 +97,8 @@ Only what the system allows differs:
 | Computer | Windows 10 / 11, 64-bit | Apple Silicon (M1 and newer), macOS 12+ |
 | Package | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → Applications folder |
 | Default usage | Play on PC | TV reader |
-| Permissions | firewall | Screen Recording, Local Network |
-| Minimised chiaki-ng window | ReCaption detects it, Restore window button | not detected – keep the window open |
+| Permissions | firewall | Local Network (Screen Recording only with ⚙ → Game runs in · Other program; Bluetooth for the controller) |
+| Full screen while playing | F11 or double-click | ⌃⌘F or double-click |
 | DeepL key | encrypted by Windows | Keychain |
 | Stay awake while translating | ⚙ → Keep PC awake (PC won't sleep, display won't turn off) | ⚙ → Keep Mac awake (also keep the lid open) |
 | Game recording to a folder | `zaznamy` next to the ReCaption folder | `~/Library/Application Support/ReCaptionTools/zaznamy` |

@@ -56,6 +56,10 @@ zostanie zainstalowany na TV i uruchomiony. Następnym razem Passphrase nie jest
 <a id="pocitac"></a>
 ## Bez telefonu z Androidem: komputer (testowo)
 
+**Najprościej (od wersji 0.8):** ReCaption na [Windows](pc.md) i [Maca](mac.md) sam wgra aplikację do TV –
+⚙ → Telewizor LG → **Wgraj ReCaption do TV LG** (wystarczy Passphrase z aplikacji Developer Mode), a opcją
+**Przedłużaj tryb dewelopera** także go przedłuża. Poniższy sposób z webOS Dev Managerem to droga zapasowa.
+
 Gdy czytnikiem jest ReCaption na komputerze ([Windows](pc.md) / [Mac](mac.md)), a telefonu z Androidem nie ma (np. jest tylko iPhone), aplikację
 wgrywa się na TV z komputera darmowym programem społeczności **webOS Dev Manager** (Windows / macOS / Linux):
 

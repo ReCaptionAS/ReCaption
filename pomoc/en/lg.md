@@ -56,6 +56,10 @@ is installed on the TV and started. Next time the Passphrase isn't needed.
 <a id="pocitac"></a>
 ## Without an Android phone: computer (experimental)
 
+**Easiest (from version 0.8):** ReCaption for [Windows](pc.md) and [Mac](mac.md) installs the app on the TV by itself –
+⚙ → LG TV → **Install ReCaption on LG TV** (only the Passphrase from the Developer Mode app is needed), and with the option
+**Extend Developer Mode** it also keeps it extended. The webOS Dev Manager way below is a fallback.
+
 When the reader is ReCaption on a computer ([Windows](pc.md) / [Mac](mac.md)) and there's no Android phone (for example only an iPhone), the app is put
 onto the TV from the computer with the free community program **webOS Dev Manager** (Windows / macOS / Linux):
 
