@@ -1135,9 +1135,26 @@
     }
   }
 
+  // Části telefonu (ReCaption 1.4.5, TV 1.6.17): "sekce" (konverzace, pripominky, domov, seznam, sit, profil, clanek, kontakty,
+  // nastaveni) – vzhled jako v originálu (třída sek-…); u zprávy "druh" (stitek, priloha, odpoved, mezititulek, nadpis, podpis,
+  // pocty, polozka – třída tel-d-…), "odesilatel" (jméno ve skupině, text "Jméno: zpráva") a "ikona" druhu připomínky
+  // (hovor, zpravy, sit, clanek); "podnadpis" pod nadpisem. Neznámé hodnoty se přeskočí – kreslí se podle "strana".
+  var TEL_SEKCE = /^(domov|pripominky|seznam|konverzace|sit|profil|clanek|kontakty|nastaveni)$/;
+  var TEL_DRUH = /^(stitek|priloha|odpoved|mezititulek|nadpis|podpis|pocty|polozka)$/;
+  var TEL_IKONA = /^(hovor|zpravy|sit|clanek)$/;
+
+  function telIkona(d, c) {
+    var i;
+    if (typeof c.ikona !== 'string' || !TEL_IKONA.test(c.ikona)) { return false; }
+    i = document.createElement('i');
+    i.className = 'tel-ikona tel-i-' + c.ikona;
+    d.appendChild(i);
+    return true;
+  }
+
   function telefonUkaz(z) {
     var u = el('telefon'), W = 1920, H = 1080, p = z.zpravy, m, i, c, d, s, nadpis, strana, text, bubliny = [], seznam,
-      pismo, krok, vyska, h, skryto;
+      pismo, krok, vyska, h, skryto, sekce, druh, kdo, ikona;
     if (!u) { return; }
     if (z.rezim === 'pres' && p && Object.prototype.toString.call(p) === '[object Array]' && p.length) { telefonPres(z); return; }
     if (el('telefonpres')) { el('telefonpres').style.display = 'none'; el('telefonpres').textContent = ''; }
@@ -1153,7 +1170,16 @@
       d.className = 'tel-nadpis';
       d.textContent = nadpis;
       u.appendChild(d);
+      // počet členů skupiny pod jménem konverzace (TV 1.6.17)
+      if (typeof z.podnadpis === 'string' && /\S/.test(z.podnadpis)) {
+        d.className = 'tel-nadpis tel-s-podnadpisem';
+        d = document.createElement('div');
+        d.className = 'tel-podnadpis';
+        d.textContent = z.podnadpis.substring(0, 40);
+        u.appendChild(d);
+      }
     }
+    sekce = typeof z.sekce === 'string' && TEL_SEKCE.test(z.sekce) ? z.sekce : '';
     seznam = document.createElement('div');
     seznam.className = 'tel-zpravy';
     // nejvýš 12 posledních zpráv (nejnovější je dole)
@@ -1193,9 +1219,25 @@
       }
       if (!/\S/.test(text)) { continue; }
       d = document.createElement('div');
-      d.className = 'tel-zprava tel-' + strana;
+      druh = typeof c.druh === 'string' && TEL_DRUH.test(c.druh) ? c.druh : '';
+      d.className = 'tel-zprava tel-' + strana + (druh ? ' tel-d-' + druh : '');
       d.telY = cislo(c.y, 0, 1, -1);
-      telBarva(d, z.barvy, strana);
+      if (druh !== 'odpoved' && druh !== 'priloha') { telBarva(d, z.barvy, strana); }
+      ikona = telIkona(d, c);
+      // odesílatel ve skupině (TV 1.6.17): jméno malým modrofialovým písmem nad textem bubliny
+      kdo = typeof c.odesilatel === 'string' && /\S/.test(c.odesilatel) && text.indexOf(c.odesilatel + ': ') === 0 ? c.odesilatel : '';
+      if (kdo && !(typeof c.jmeno === 'string' && /\S/.test(c.jmeno))) {
+        s = document.createElement('b');
+        s.className = 'tel-odesilatel';
+        s.textContent = kdo.substring(0, 60);
+        d.appendChild(s);
+        s = document.createElement('span');
+        s.textContent = text.substring(kdo.length + 2, 400);
+        d.appendChild(s);
+        smer(d, text);
+        bubliny.push(d);
+        continue;
+      }
       // seznam SMS (od 1.6.8): "jmeno" – jméno tučně na vlastním řádku, náhled pod ním menším písmem
       if (typeof c.jmeno === 'string' && /\S/.test(c.jmeno) && text.indexOf(c.jmeno + ': ') === 0) {
         s = document.createElement('b');
@@ -1210,7 +1252,7 @@
         bubliny.push(d);
         continue;
       }
-      d.textContent = text.substring(0, 400);
+      if (ikona) { d.appendChild(document.createTextNode(text.substring(0, 400))); } else { d.textContent = text.substring(0, 400); }
       smer(d, text);
       bubliny.push(d);
     }
@@ -1225,7 +1267,7 @@
       seznam.appendChild(d);
     }
     u.appendChild(seznam);
-    u.className = z.volna === true ? 'tel-volna' : '';
+    u.className = (z.volna === true ? 'tel-volna' : '') + (sekce ? (z.volna === true ? ' ' : '') + 'sek-' + sekce : '');
     s = u.style;
     pismo = cislo(z.pismo, 12, 60, 28);
     vyska = Math.max(1, Math.round((m[3] - m[1]) * H));
