@@ -8,7 +8,7 @@ s iPhonom. Hra ide z PS5 káblom do TV a hrá sa 🟢 herným účtom ako vždy.
 cez Remote Play 🔵 účtom pre ReCaption, číta obraz, prekladá a hotové vety posiela do ReCaptionu v TV.
 
 Potrebné: **Windows 10 alebo 11 (64 bit)** v rovnakej domácej sieti ako PS5 a TV, asi 1,5 GB miesta.
-Mac: verzia pre Mac sa pripravuje, zatiaľ na stiahnutie nie je ([čo bude potrebné](mac.md)).
+Mac (Apple Silicon): **[ReCaption pre Mac](mac.md)** – rovnaká aplikácia, vlastné kroky na stiahnutie a povolenia.
 
 <a id="stazeni"></a>
 ## 1. Stiahnuť a spustiť
@@ -70,10 +70,10 @@ Obe použitia majú vlastné spárovanie a vlastný účet – prepnutie v ⚙ �
 | ⚙ → Použitie | Kde sa hrá | Účet pri spárovaní | Na PS5 pri spárovaní |
 |---|---|---|---|
 | **Čítačka pre TV** | na PS5, obraz káblom do TV | 🔵 **účet pre ReCaption** (druhý používateľ na PS5, [návod](ps5.md#ucet)) | prepnúť na 🔵, Remote Play → Pair Device; potom späť na 🟢 |
-| **Hrám na PC / na Macu** | v okne chiaki-ng na počítači | 🟢 **herný účet** – druhý účet tu nie je potrebný | pod 🟢 herným používateľom povoliť Remote Play (Enable Remote Play) a Pair Device |
+| **Hrám na PC / na Macu** | v okne ReCaptionu na počítači | 🟢 **herný účet** – druhý účet tu nie je potrebný | pod 🟢 herným používateľom povoliť Remote Play (Enable Remote Play) a Pair Device |
 
 - E-mail a heslo sa píšu len na stránke Sony – v telefóne cez štvorček z okna ReCaptionu, alebo tlačidlom
-  **Prihlásiť v prehliadači** na tomto počítači. Do ReCaptionu ani do chiaki-ng sa heslo nepíše.
+  **Prihlásiť v prehliadači** na tomto počítači. Do ReCaptionu sa heslo nepíše.
 - **Pozor pri Čítačke pre TV:** prehliadač v počítači býva prihlásený 🟢 herným účtom (z hrania alebo z PlayStation Store)
   a Sony sa potom na heslo neopýta a vezme ten. Preto sa prihlásiť v anonymnom okne alebo telefónom. (Herný účet, ktorým
   už bolo spárované Hrám na PC / na Macu, ReCaption spozná sám: „Účet · herný účet“.)
@@ -97,8 +97,8 @@ Líši sa len to, čo dovolí systém:
 | Počítač | Windows 10 / 11, 64 bit | Apple Silicon (M1 a novší), macOS 12+ |
 | Balík | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → priečinok Aplikácie |
 | Predvolené použitie | Hrám na PC | Čítačka pre TV |
-| Povolenia | brána firewall | Nahrávanie obrazovky, Lokálna sieť |
-| Minimalizované okno chiaki-ng | ReCaption spozná, tlačidlo Obnoviť okno | nespozná – okno nechať otvorené |
+| Povolenia | brána firewall | Lokálna sieť (Nahrávanie obrazovky len s ⚙ → Hra beží v · Iný program; Bluetooth pre ovládač) |
+| Celá obrazovka pri hraní | F11 alebo dvojklik | ⌃⌘F alebo dvojklik |
 | Kľúč DeepL | zašifrovaný cez Windows | Kľúčenka |
 | Nezhasínať pri preklade | ⚙ → Nezhasínať PC (PC nezaspí, displej nezhasne) | ⚙ → Nezhasínať Mac (navyše veko nechať otvorené) |
 | Záznam hry do priečinka | `zaznamy` vedľa priečinka ReCaption | `~/Library/Application Support/ReCaptionTools/zaznamy` |

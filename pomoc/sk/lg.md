@@ -56,6 +56,10 @@ sa v TV nainštaluje a spustí. Nabudúce už Passphrase potrebná nie je.
 <a id="pocitac"></a>
 ## Bez telefónu s Androidom: počítač (skúšobne)
 
+**Najjednoduchšie (od verzie 0.8):** ReCaption pre [Windows](pc.md) aj [Mac](mac.md) nahrá aplikáciu do TV sám –
+⚙ → Televízor LG → **Nahrať ReCaption do TV LG** (stačí Passphrase z aplikácie Developer Mode) a voľbou
+**Predlžovať vývojársky režim** ho aj predlžuje. Nasledujúci postup s webOS Dev Managerom je náhradná cesta.
+
 Keď je čítačkou ReCaption v počítači ([Windows](pc.md) / [Mac](mac.md)) a telefón s Androidom nie je (napríklad len iPhone), nahrá sa aplikácia
 do TV z počítača komunitným programom **webOS Dev Manager** (zadarmo, Windows / macOS / Linux):
 

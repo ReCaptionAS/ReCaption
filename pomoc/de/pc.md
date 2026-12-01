@@ -8,7 +8,7 @@ mit einem iPhone. Das Spiel geht von der PS5 per Kabel zum TV und gespielt wird 
 über Remote Play mit dem 🔵 Konto für ReCaption mit der PS5, liest das Bild, übersetzt und schickt fertige Sätze an ReCaption auf dem TV.
 
 Benötigt: **Windows 10 oder 11 (64 Bit)** im selben Heimnetz wie PS5 und TV, etwa 1,5 GB Speicherplatz.
-Mac: Die Version für Mac ist in Vorbereitung und noch nicht zum Herunterladen verfügbar ([was nötig sein wird](mac.md)).
+Mac (Apple Silicon): **[ReCaption für Mac](mac.md)** – dieselbe App, eigene Schritte für Download und Berechtigungen.
 
 <a id="stazeni"></a>
 ## 1. Herunterladen und starten
@@ -70,10 +70,10 @@ Beide Verwendungen haben eine eigene Kopplung und ein eigenes Konto – ein Wech
 | ⚙ → Verwendung | Wo gespielt wird | Konto beim Koppeln | Auf der PS5 beim Koppeln |
 |---|---|---|---|
 | **Lesegerät für den TV** | auf der PS5, Bild per Kabel zum TV | 🔵 **Konto für ReCaption** (zweiter Benutzer auf der PS5, [Anleitung](ps5.md#ucet)) | zu 🔵 wechseln, Remote Play → Pair Device; dann zurück zu 🟢 |
-| **Spielen am PC / am Mac** | im Fenster von chiaki-ng auf dem Computer | 🟢 **Spielkonto** – ein zweites Konto ist hier nicht nötig | unter dem 🟢 Spielbenutzer Enable Remote Play und Pair Device |
+| **Spielen am PC / am Mac** | im ReCaption-Fenster auf dem Computer | 🟢 **Spielkonto** – ein zweites Konto ist hier nicht nötig | unter dem 🟢 Spielbenutzer Enable Remote Play und Pair Device |
 
 - E-Mail und Passwort werden nur auf der Seite von Sony eingegeben – auf dem Handy über den QR-Code aus dem Fenster von ReCaption oder mit der Schaltfläche
-  **Im Browser anmelden** auf diesem Computer. In ReCaption oder chiaki-ng wird kein Passwort eingegeben.
+  **Im Browser anmelden** auf diesem Computer. In ReCaption wird kein Passwort eingegeben.
 - **Achtung beim Lesegerät für den TV:** Der Browser am Computer ist oft mit dem 🟢 Spielkonto angemeldet (vom Spielen oder vom PlayStation Store)
   und Sony fragt dann nicht nach dem Passwort und nimmt dieses Konto. Daher in einem privaten Fenster oder mit dem Handy anmelden. (Ein Spielkonto, mit dem
   bereits Spielen am PC / am Mac gekoppelt wurde, erkennt ReCaption selbst: „Konto · Spielkonto“.)
@@ -97,8 +97,8 @@ Unterschiedlich ist nur, was das System erlaubt:
 | Computer | Windows 10 / 11, 64 Bit | Apple Silicon (M1 und neuer), macOS 12+ |
 | Paket | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → Ordner Programme |
 | Voreingestellte Verwendung | Spielen am PC | Lesegerät für den TV |
-| Berechtigungen | Firewall | Bildschirmaufnahme, Lokales Netzwerk |
-| Minimiertes Fenster von chiaki-ng | ReCaption erkennt es, Schaltfläche Fenster wiederherstellen | wird nicht erkannt – Fenster offen lassen |
+| Berechtigungen | Firewall | Lokales Netzwerk (Bildschirmaufnahme nur mit ⚙ → Spiel läuft in · Anderes Programm; Bluetooth für den Controller) |
+| Vollbild beim Spielen | F11 oder Doppelklick | ⌃⌘F oder Doppelklick |
 | DeepL-Schlüssel | von Windows verschlüsselt | Schlüsselbund |
 | Beim Übersetzen wach halten | ⚙ → PC wach halten (PC schläft nicht, Bildschirm bleibt an) | ⚙ → Mac wach halten (zusätzlich Deckel offen lassen) |
 | Spielaufzeichnung in einen Ordner | `zaznamy` neben dem Ordner ReCaption | `~/Library/Application Support/ReCaptionTools/zaznamy` |

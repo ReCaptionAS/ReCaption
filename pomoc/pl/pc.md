@@ -8,7 +8,7 @@ przy iPhonie. Gra idzie z PS5 kablem do TV i gra się 🟢 kontem do gry jak zaw
 przez Remote Play 🔵 kontem dla ReCaption, czyta obraz, tłumaczy i gotowe zdania wysyła do ReCaption na TV.
 
 Potrzebne: **Windows 10 lub 11 (64-bit)** w tej samej sieci domowej co PS5 i TV, ok. 1,5 GB miejsca.
-Mac: wersja na Maca jest w przygotowaniu, na razie nie można jej pobrać ([co będzie potrzebne](mac.md)).
+Mac (Apple Silicon): **[ReCaption na Maca](mac.md)** – ta sama aplikacja, własne kroki pobierania i uprawnień.
 
 <a id="stazeni"></a>
 ## 1. Pobrać i uruchomić
@@ -70,10 +70,10 @@ Oba użycia mają własne sparowanie i własne konto – przełączenie w ⚙ �
 | ⚙ → Użycie | Gdzie się gra | Konto przy parowaniu | Na PS5 przy parowaniu |
 |---|---|---|---|
 | **Czytnik dla TV** | na PS5, obraz kablem do TV | 🔵 **konto dla ReCaption** (drugi użytkownik na PS5, [poradnik](ps5.md#ucet)) | przełączyć na 🔵, Remote Play → Pair Device; potem z powrotem na 🟢 |
-| **Gram na PC / na Macu** | w oknie chiaki-ng na komputerze | 🟢 **konto do gry** – drugie konto nie jest tu potrzebne | pod 🟢 użytkownikiem do gry Enable Remote Play i Pair Device |
+| **Gram na PC / na Macu** | w oknie ReCaption na komputerze | 🟢 **konto do gry** – drugie konto nie jest tu potrzebne | pod 🟢 użytkownikiem do gry Enable Remote Play i Pair Device |
 
 - E-mail i hasło wpisuje się tylko na stronie Sony – w telefonie przez kod QR z okna ReCaption albo przyciskiem
-  **Zaloguj w przeglądarce** na tym komputerze. Hasła nie wpisuje się ani do ReCaption, ani do chiaki-ng.
+  **Zaloguj w przeglądarce** na tym komputerze. Hasła nie wpisuje się do ReCaption.
 - **Uwaga przy Czytniku dla TV:** przeglądarka w komputerze bywa zalogowana 🟢 kontem do gry (z grania albo z PlayStation Store)
   i Sony wtedy nie zapyta o hasło, tylko weźmie to konto. Dlatego logować się w oknie incognito albo telefonem. (Konto do gry, którym
   już sparowano Gram na PC / na Macu, ReCaption rozpozna sam: „Konto · konto do gry”.)
@@ -97,8 +97,8 @@ Różni się tylko to, na co pozwala system:
 | Komputer | Windows 10 / 11, 64-bit | Apple Silicon (M1 i nowsze), macOS 12+ |
 | Pakiet | `ReCaption-PC.zip` → ReCaption.exe | `ReCaption-Mac.dmg` → folder Aplikacje |
 | Domyślne użycie | Gram na PC | Czytnik dla TV |
-| Uprawnienia | zapora | Nagrywanie ekranu, Sieć lokalna |
-| Zminimalizowane okno chiaki-ng | ReCaption rozpozna, przycisk Przywróć okno | nie rozpozna – okno zostawić otwarte |
+| Uprawnienia | zapora | Sieć lokalna (Nagrywanie ekranu tylko z ⚙ → Gra działa w · Inny program; Bluetooth dla kontrolera) |
+| Pełny ekran podczas gry | F11 lub dwuklik | ⌃⌘F lub dwuklik |
 | Klucz DeepL | szyfrowany przez Windows | Pęk kluczy |
 | Nie usypiać podczas tłumaczenia | ⚙ → Nie usypiać PC (PC nie zaśnie, ekran nie zgaśnie) | ⚙ → Nie usypiać Maca (dodatkowo zostawić otwartą pokrywę) |
 | Zapis gry do folderu | `zaznamy` obok folderu ReCaption | `~/Library/Application Support/ReCaptionTools/zaznamy` |
