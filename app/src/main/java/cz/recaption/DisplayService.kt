@@ -50,6 +50,10 @@ class DisplayService : Service() {
 
     private var client: DisplayClient? = null
     private var overlay: DisplayOverlay? = null
+    /** Úkol, menu, telefon a další texty hry mimo pruh ([DisplayLayers]). */
+    private var layers: DisplayLayers? = null
+    /** Poslední zpráva každé vrstvy – po přestavění oken ([a11yTick]) se hned ukáže znovu (telefon ji pošle až při změně). */
+    private val lastLayers = java.util.concurrent.ConcurrentHashMap<Class<*>, DisplayEvent>()
     /** Běželo Usnadnění, když se [overlay] vytvořil – viz [a11yHandler] a stejná poznámka u `TranslatorService.overlayA11y`. */
     private var overlayA11y = false
     private val a11yHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -62,6 +66,8 @@ class DisplayService : Service() {
                 val dm = resources.displayMetrics
                 overlay?.destroy()
                 overlay = DisplayOverlay(this@DisplayService, dm.widthPixels, dm.heightPixels)
+                layers?.destroy()
+                layers = DisplayLayers(this@DisplayService, dm.widthPixels, dm.heightPixels).also { l -> lastLayers.values.forEach { l.handle(it) } }
                 overlayA11y = now
             }
             a11yHandler.postDelayed(this, 2000)
@@ -78,6 +84,7 @@ class DisplayService : Service() {
         startForegroundCompat(buildNotification())
         val dm = resources.displayMetrics
         overlay = DisplayOverlay(this, dm.widthPixels, dm.heightPixels)
+        layers = DisplayLayers(this, dm.widthPixels, dm.heightPixels)
         overlayA11y = TitulkyAccessibility.instance != null
         a11yHandler.postDelayed(a11yTick, 2000)
         val app = applicationContext
@@ -104,8 +111,10 @@ class DisplayService : Service() {
             // vždy aktuální overlay – [a11yTick] ho za běhu může přestavět ([overlayA11y])
             onEvent = { e ->
                 when (e) {
-                    is DisplayEvent.Shown -> overlay?.show(e.text, e.look)
+                    is DisplayEvent.Shown -> overlay?.show(e)
                     is DisplayEvent.Hidden -> overlay?.hide()
+                    is DisplayEvent.Disconnected -> { lastLayers.clear(); layers?.clear() }
+                    else -> { lastLayers[e.javaClass] = e; layers?.handle(e) }
                 }
             },
             onStatus = { s ->
@@ -123,6 +132,8 @@ class DisplayService : Service() {
         a11yHandler.removeCallbacks(a11yTick)
         client?.stop(); client = null
         overlay?.destroy(); overlay = null
+        layers?.destroy(); layers = null
+        lastLayers.clear()
         super.onDestroy()
     }
 
