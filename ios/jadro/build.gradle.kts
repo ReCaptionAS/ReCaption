@@ -102,6 +102,9 @@ kotlin {
                 // java.io.File / System.getenv (čte soubory webu) a java.lang výjimky – jen JVM (1.4-rc24)
                 "PruvodceSouladTest.kt",
                 "AutoReportMinimalTest.kt",
+                // Zkouška zařízení čte vzorek videa ze souboru (java.io.File); seznamy telefonu ve hře volají TvSender (1.4.4)
+                "DeviceCheckTest.kt",
+                "PhoneSeznamyTest.kt",
             )
             dependencies { implementation(kotlin("test")) }
         }
