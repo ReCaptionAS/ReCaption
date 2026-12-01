@@ -134,6 +134,17 @@ enum class TvAppAdvice {
     }
 }
 
+/**
+ * TV Samsung (od 1.4.5, Adam 1. 12. 2026): aktualizace aplikace v TV z Apps2Samsungu projde jen z adresy zapsané v TV jako
+ * Host PC IP (režim vývojáře). Když telefon dostal od routeru jinou adresu, řádek ve stavu TV řekne, jakou adresu zadat –
+ * jen při nabídce nové verze ([TvAppAdvice.OFFER]; nic se nevynucuje, „Později“ platí dál). [hostPcIp] = Host PC IP
+ * z REST API televize (`:8001/api/v2/`), null = nejde zjistit → řádek se při nabídce ukáže vždy; stejná adresa = nic.
+ */
+object SamsungHostIp {
+    fun hint(advice: TvAppAdvice, phoneIp: String?, hostPcIp: String?): Boolean =
+        advice == TvAppAdvice.OFFER && !phoneIp.isNullOrBlank() && hostPcIp != phoneIp
+}
+
 /** Ověřený balíček pro Samsung z APK (assets/samsung). */
 class SamsungBundle(val id: String, val version: String, val fileName: String, val sha256: String, val data: ByteArray)
 

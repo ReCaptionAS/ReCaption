@@ -200,6 +200,8 @@ class TvSender(private val log: (String) -> Unit = {}) {
 
         /** Aplikace v TV, která umí panel telefonu s bublinami (`#telefon`). */
         const val PHONE_TV = "1.5.22"
+        /** Aplikace v TV, která kreslí části telefonu jako v originálu (`sekce`, `druh`, `odesilatel`, `ikona`, `podnadpis`). */
+        const val PHONE_SECTION_TV = "1.6.17"
         /** Aplikace v TV, která v panelu telefonu ukáže obrázek ze hry (`obrazek` u čáry „c“). */
         const val PHONE_IMAGE_TV = "1.5.24"
 
@@ -210,7 +212,8 @@ class TvSender(private val log: (String) -> Unit = {}) {
         fun phoneMessage(title: String?, msgs: List<Pair<String, Char>>, misto: FloatArray, pismo: Int, pozadi: Int,
                          images: List<String?> = emptyList(), volna: Boolean = false, barvy: IntArray? = null,
                          pevny: Boolean = false, ys: List<Float?> = emptyList(), jmena: List<String?> = emptyList(),
-                         nacita: Boolean = false): String {
+                         nacita: Boolean = false, sekce: String = "", druhy: List<String?> = emptyList(),
+                         odesilatele: List<String?> = emptyList(), ikony: List<String?> = emptyList(), podnadpis: String? = null): String {
             if (msgs.isEmpty() || misto.size < 4) return PHONE_HIDE
             val m = misto.take(4).joinToString(",") { String.format(java.util.Locale.ROOT, "%.4f", it.coerceIn(0f, 1f)) }
             val z = msgs.indices.joinToString(",") { i ->
@@ -225,7 +228,13 @@ class TvSender(private val log: (String) -> Unit = {}) {
                     (if (y != null) ",\"y\":" + String.format(java.util.Locale.ROOT, "%.3f", y.coerceIn(0f, 1f)) else "") +
                     // „jmeno“ (aplikace v TV 1.6.8, seznam SMS): jméno kontaktu tučně na vlastním řádku a náhled pod ním;
                     // text dál „Jméno: náhled“, ať ho starší TV ukáže celý
-                    (jmena.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }?.let { ",\"jmeno\":${json(it)}" } ?: "") + "}"
+                    (jmena.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }?.let { ",\"jmeno\":${json(it)}" } ?: "") +
+                    // části telefonu (ReCaption 1.4.5, aplikace v TV 1.6.17): „druh“ odstavce (štítek, příloha, nabízená odpověď,
+                    // mezititulek, nadpis / podpis článku, počty, položka), „odesilatel“ ve skupině (text dál „Jméno: zpráva“, ať ho
+                    // starší TV ukáže celý) a „ikona“ druhu připomínky; starší TV pole přeskočí a kreslí podle „strana“
+                    (druhy.getOrNull(i)?.takeIf { it in PhoneSections.KINDS }?.let { ",\"druh\":\"$it\"" } ?: "") +
+                    (odesilatele.getOrNull(i)?.takeIf { it.isNotBlank() && t.startsWith("$it: ") }?.let { ",\"odesilatel\":${json(it)}" } ?: "") +
+                    (ikony.getOrNull(i)?.takeIf { it in PhoneSections.ICONS }?.let { ",\"ikona\":\"$it\"" } ?: "") + "}"
             }
             // „volna“ (ReCaption 1.0.5, aplikace v TV 1.5.46): panel na volné straně obrazu – TV přesun na druhou stranu
             // plynule dojede; starší TV pole přeskočí a panel jen přeskočí
@@ -240,6 +249,10 @@ class TvSender(private val log: (String) -> Unit = {}) {
                 // barvy bublin z profilu hry (vlastní, příchozí – „#RRGGBB“); TV bez podpory pole přeskočí a kreslí své výchozí
                 (if (barvy != null && barvy.size >= 2) "\"barvy\":{\"p\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[0] and 0xFFFFFF)}\"," +
                     "\"l\":\"#${String.format(java.util.Locale.ROOT, "%06X", barvy[1] and 0xFFFFFF)}\"}," else "") +
+                // „sekce“ (ReCaption 1.4.5, aplikace v TV 1.6.17): část telefonu ve hře – vzhled jako v originálu; „podnadpis“ pod nadpisem
+                // (počet členů skupiny); starší TV obojí přeskočí
+                (PhoneSection.of(sekce)?.let { "\"sekce\":\"${it.code}\"," } ?: "") +
+                (if (podnadpis.isNullOrBlank()) "" else "\"podnadpis\":${json(podnadpis)},") +
                 (if (title.isNullOrBlank()) "" else "\"nadpis\":${json(title)},") + "\"zpravy\":[$z]}"
         }
 

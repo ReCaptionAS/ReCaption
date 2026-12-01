@@ -826,6 +826,8 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "tvs_dev_phone" to "फ़ोन",
     "tvs_off" to "अनुवाद नहीं चल रहा",
     "tvs_run" to "अनुवाद चल रहा है",
+    "tvs_sam_ip" to "TV ऐप अपडेट करने के लिए डेवलपर मोड में नया पता लिखें: %s",
+    "sa_ip_fixed" to "फ़ोन का पता बदलता रहता है? सबसे पक्का है उसे राउटर में आरक्षित करना (या फ़ोन के Wi‑Fi में स्थिर सेट करना) – गाइड",
     "tvs_slow" to "पढ़ना धीमा हुआ",
     "exit_app" to "ऐप बंद करें",
     "tvs_slow_bg" to "पढ़ना धीमा हुआ – ReCaption खोलें",

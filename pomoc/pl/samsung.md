@@ -58,6 +58,22 @@ Potem na telewizorze uruchomić ReCaption; kreator w ReCaption pokaże „gotowe
 
 Gdy coś nie działa, Apps2Samsung sam napisze, czego w telewizorze brakuje (tryb deweloperski, Host PC IP…).
 
+<a id="pevna-adresa"></a>
+## Stały adres telefonu
+
+Telewizor przyjmie aktualizację aplikacji tylko z adresu zapisanego w nim jako **Host PC IP**. Router czasem nadaje
+telefonowi inny adres (po restarcie routera, po dłuższym czasie poza domem) – wtedy **Update** w Apps2Samsung się nie
+uda, a TV zgłasza inny Host PC IP. Starsza aplikacja w TV dalej normalnie działa, tylko nie da się jej zaktualizować.
+
+Najpewniej **zarezerwować** adres telefonu w routerze: w panelu routera (zwykle `192.168.1.1` lub `192.168.0.1`, dane
+logowania na naklejce) znaleźć **DHCP** → **Rezerwacja adresów** / **Statyczny DHCP** / **Address Reservation**, wybrać
+telefon i zapisać. Telefon dostaje wtedy zawsze ten sam adres. Bez dostępu do routera ustawić adres na stałe w telefonie:
+Ustawienia → Wi‑Fi → połączona sieć → **Ustawienia IP: Statyczne** (adres spoza zakresu, który rozdaje router, resztę
+przepisać ze szczegółów sieci).
+
+Gdy adres już się zmienił: w TV znów otworzyć okno Developer mode (Aplikacje → **1 2 3 4 5**), w **Host PC IP** wpisać
+nowy adres telefonu (pokaże go ReCaption w TV i strona w telefonie) i uruchomić TV ponownie.
+
 <a id="dal"></a>
 ## 5. Co dalej
 

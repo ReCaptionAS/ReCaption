@@ -49,6 +49,11 @@ data class GameProfile(
      * [PhoneCard]); do 1.4-rc26 byly v kódu. Pole `telefon.aplikace`.
      */
     val phoneApps: List<String> = emptyList(),
+    /**
+     * Části telefonu ve hře (od 1.4.5): sady ovládání vpravo dole, značky obsahu a pevné překlady textů telefonu
+     * ([PhoneSections]); null = část se nepoznává a telefon vypadá jako dřív. Pole `telefon.sekce`.
+     */
+    val phoneSections: PhoneSectionSpec? = null,
 ) {
     /** Barvy pro [SpeakerColors]: zjednodušené jméno i všechny přezdívky postavy → barva. */
     val colorsByKey: Map<String, Int> by lazy {

@@ -58,6 +58,23 @@ Dann am Fernseher ReCaption starten; der Assistent in ReCaption zeigt „fertig�
 
 Wenn etwas nicht geht, schreibt Apps2Samsung selbst, was am Fernseher fehlt (Entwicklermodus, Host PC IP…).
 
+<a id="pevna-adresa"></a>
+## Feste Adresse des Handys
+
+Der TV nimmt ein App-Update nur von der Adresse an, die in ihm als **Host PC IP** gespeichert ist. Der Router gibt dem
+Handy aber manchmal eine andere Adresse (nach einem Router-Neustart, nach längerer Zeit außer Haus) – dann schlägt
+**Update** in Apps2Samsung fehl und der TV meldet eine andere Host PC IP. Die ältere App im TV funktioniert normal weiter,
+sie lässt sich nur nicht aktualisieren.
+
+Am sichersten die Adresse des Handys im Router **reservieren**: in der Router-Verwaltung (meist `192.168.1.1` oder
+`192.168.0.1`, Zugangsdaten auf dem Aufkleber) **DHCP** → **Adressreservierung** / **Statisches DHCP** / **Address
+Reservation** öffnen, das Handy wählen und speichern. Das Handy bekommt dann immer dieselbe Adresse. Ohne Zugang zum
+Router die Adresse im Handy fest einstellen: Einstellungen → WLAN → verbundenes Netz → **IP-Einstellungen: Statisch**
+(eine Adresse außerhalb des Bereichs, den der Router vergibt, die übrigen Werte aus den Netzdetails übernehmen).
+
+Wenn sich die Adresse schon geändert hat: am TV das Fenster Developer mode erneut öffnen (Apps → **1 2 3 4 5**), als
+**Host PC IP** die neue Adresse des Handys eintragen (zeigt ReCaption im TV und die Seite im Handy) und den TV neu starten.
+
 <a id="dal"></a>
 ## 5. Wie es weitergeht
 
