@@ -15,7 +15,7 @@ import cz.recaption.core.Ps5Host
  * Jednorázové spárování s PlayStationem: najít konzoli v domácí síti a zaregistrovat televizi u konzole číslem, které konzole ukáže.
  */
 object Ps5Pairing {
-    private const val TAG = "TestPreklad"
+    private const val TAG = "ReCaption"
 
     /** Nalezená konzole v síti. */
     data class Found(val ip: String, val name: String, val ps5: Boolean, val standby: Boolean, val id: String = "")
@@ -24,7 +24,7 @@ object Ps5Pairing {
     @Volatile var lastError: String? = null
         private set
 
-    private fun log(msg: String) { Log.i("TP_TEST", "PAIR|$msg"); DiagLog.add("PAIR|$msg") }
+    private fun log(msg: String) { Log.i("RC_LOG", "PAIR|$msg"); DiagLog.add("PAIR|$msg") }
 
     /**
      * Hledá PlayStation v domácí síti. Volat mimo hlavní vlákno. Vrací nalezené konzole, PS5 první.

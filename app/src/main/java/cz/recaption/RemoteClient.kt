@@ -61,7 +61,7 @@ object RemoteClient {
     @Volatile private var pendingKey: String? = null
     @Volatile private var pendingOn: Boolean? = null
 
-    private fun log(m: String) { Log.i("TP_TEST", "REMOTE|$m"); DiagLog.add("REMOTE|$m") }
+    private fun log(m: String) { Log.i("RC_LOG", "REMOTE|$m"); DiagLog.add("REMOTE|$m") }
 
     // ---- krok průvodce v telefonu i v TV (přání majitele 24. 11. 2026: kroky se posouvají na obou zařízeních) ----
 

@@ -59,7 +59,7 @@ class PhoneHelperActivity : Activity() {
     private var self = false
 
     private fun t(key: String) = tx(key)
-    private fun log(m: String) { Log.i("TP_TEST", "HELPER|$m"); DiagLog.add("HELPER|$m") }
+    private fun log(m: String) { Log.i("RC_LOG", "HELPER|$m"); DiagLog.add("HELPER|$m") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

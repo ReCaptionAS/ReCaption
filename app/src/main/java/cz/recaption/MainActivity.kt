@@ -419,7 +419,7 @@ class MainActivity : Activity() {
                     cz.recaption.core.Glossary(game.keepNames, terms, sentences, game.cast, user.keys.filterNot { cz.recaption.core.Glossary.isSentence(it) })
                 }
                 scope.launch(Dispatchers.Default) {
-                    fun log(m: String) { android.util.Log.i("TP_TEST", "TRL|$m") }
+                    fun log(m: String) { android.util.Log.i("RC_LOG", "TRL|$m") }
                     log("start ${langs.joinToString(",") { it.code }} source=${OfflineTranslator.source.code}")
                     for (l in langs) {
                         // balíček stejnou cestou jako služba (ensureModel), nejvýš 120 s na jazyk
@@ -443,7 +443,7 @@ class MainActivity : Activity() {
             val lang = Prefs.lang(this)
             val glossary = Prefs.glossary(this)
             scope.launch(Dispatchers.Default) {
-                fun log(m: String) { android.util.Log.i("TP_TEST", "TR|$m") }
+                fun log(m: String) { android.util.Log.i("RC_LOG", "TR|$m") }
                 var ready = OfflineTranslator.isReady(lang)
                 for (n in 0 until 90) { if (ready) break; kotlinx.coroutines.delay(1000); ready = OfflineTranslator.isReady(lang) }
                 log("start ${lang.code} model=$ready")
@@ -463,7 +463,7 @@ class MainActivity : Activity() {
             section = Section.PS5; pairStep = 1; render()
             val s = loginServer
             Thread({
-                fun log(m: String) { android.util.Log.i("TP_TEST", "LOGIN|$m") }
+                fun log(m: String) { android.util.Log.i("RC_LOG", "LOGIN|$m") }
                 if (s == null || !s.running) { log("test no page"); return@Thread }
                 try {
                     val page = LoginClient.request("127.0.0.1", s.port, "GET", PhoneLogin.path(s.key))
@@ -2540,7 +2540,7 @@ class MainActivity : Activity() {
                 apkUrl = { UpdateCheck.url(Tester.channel(this), "ReCaption-telefon.apk") },
                 resolveCode = { PsnAuth.accountForCode(it) },
                 onAccount = { accountFromPhone(it) },
-                log = { android.util.Log.i("TP_TEST", "LOGIN|$it"); DiagLog.add("LOGIN|$it") },
+                log = { android.util.Log.i("RC_LOG", "LOGIN|$it"); DiagLog.add("LOGIN|$it") },
             ).also { it.start() }
         } else if (!want && loginServer != null) {
             loginServer?.stop(); loginServer = null

@@ -314,7 +314,7 @@ class DeeplSection(
                 }
                 return DeeplPage.page(lang, DeeplPage.State.DONE, path, text)
             }
-        }, log = { android.util.Log.i("TP_TEST", "DEEPL|page " + it) })
+        }, log = { android.util.Log.i("RC_LOG", "DEEPL|page " + it) })
         if (!server.start() || NetInfo.homeAddress(a) == null) {
             server.stop()
             manual = true   // bez domácí sítě to dokola nezkoušet; tlačítko „Z telefonu“ to zkusí znovu

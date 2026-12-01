@@ -12,7 +12,7 @@ adb() { timeout 180 "$ADB_BIN" "$@"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { adb shell input keyevent "$1"; sleep 1; }
 
-adb install -r TestPreklad-emulator.apk || { echo "INSTALL FAILED" > $OUT/result.txt; exit 1; }
+adb install -r ReCaption-emulator.apk || { echo "INSTALL FAILED" > $OUT/result.txt; exit 1; }
 adb shell getprop ro.build.version.release > $OUT/device.txt
 adb shell getprop ro.product.model >> $OUT/device.txt
 adb shell wm size >> $OUT/device.txt
@@ -57,8 +57,8 @@ adb shell am start -n $PKG/.MainActivity --ez autostart true
 sleep 12; shot 08_po_spusteni
 # jazykový balíček pro překlad se stahuje od Googlu – počkat, až je (nejvýš 3 minuty; aplikace po
 # neúspěchu zkouší stáhnout znovu sama). Bez něj by se ukázková hra jen četla a nepřekládala.
-for i in $(seq 1 60); do adb logcat -d | grep -q "TP_TEST.*MODEL|[a-z]*|ok" && break; sleep 3; done
-adb logcat -d | grep "TP_TEST.*MODEL|" | tail -3 > $OUT/model.txt
+for i in $(seq 1 60); do adb logcat -d | grep -q "RC_LOG.*MODEL|[a-z]*|ok" && break; sleep 3; done
+adb logcat -d | grep "RC_LOG.*MODEL|" | tail -3 > $OUT/model.txt
 
 # 4) ukázková hra s titulky – jde do aplikace jako video (stejná cesta jako z PlayStationu);
 #    aplikace ji má dekódovat, přečíst, přeložit a zakrýt pruhem
@@ -113,7 +113,7 @@ fi
 # 6c) zkouška překladu: typické herní repliky projdou překladem stejně jako titulky ze hry.
 #     Do výsledku se nepočítá; věty a jejich překlad jsou v preklad.txt (podle nich se ladí přirozenost).
 adb shell am start -n $PKG/.MainActivity --ez trtest true
-for i in $(seq 1 60); do sleep 3; adb logcat -d | grep -q "TP_TEST.*TR|done" && break; done
+for i in $(seq 1 60); do sleep 3; adb logcat -d | grep -q "RC_LOG.*TR|done" && break; done
 
 # 6d) tytéž repliky do všech jazyků překladu (offline, ML Kit) – jen na Androidu 13, ať se zkouška
 #     neprodlouží všude. Do výsledku se nepočítá; výstup preklad-<kód>.txt (anglicky|překlad).
@@ -129,7 +129,7 @@ trl_batch() {   # $1 = kódy jazyků oddělené čárkou, $2 = nejvýš počet �
   for i in $(seq 1 $2); do
     sleep 6
     # jen řádky od začátku této dávky (záznam se nemaže – zkouška z něj dál počítá výsledek)
-    adb logcat -d -v time 2>/dev/null | sed -n "/TRL|start $1 /,\$p" | grep "TP_TEST.*TRL|" >> $OUT/trl_raw.txt
+    adb logcat -d -v time 2>/dev/null | sed -n "/TRL|start $1 /,\$p" | grep "RC_LOG.*TRL|" >> $OUT/trl_raw.txt
     grep -q "TRL|alldone" $OUT/trl_raw.txt && break
   done
   awk '!seen[$0]++' $OUT/trl_raw.txt | sed 's/.*TRL|//' > $OUT/trl.txt || true
@@ -230,26 +230,26 @@ key 4; sleep 2
 adb shell am force-stop $PKG
 
 adb logcat -d -v time > $OUT/logcat_full.txt
-grep -E "TP_TEST|TestPreklad|AndroidRuntime|FATAL|libchiaki|DEBUG   :" $OUT/logcat_full.txt > $OUT/log.txt
+grep -E "RC_LOG|ReCaption|AndroidRuntime|FATAL|libchiaki|DEBUG   :" $OUT/logcat_full.txt > $OUT/log.txt
 # pád aplikace i s okolím (příčina bývá na řádcích hned pod "Fatal signal")
 grep -n -B8 -A70 -E "Fatal signal|Process: cz.recaption" $OUT/logcat_full.txt | head -400 > $OUT/crash.txt || true
-SHOWS=$(grep -c "TP_TEST.*SHOW|" $OUT/log.txt)
+SHOWS=$(grep -c "RC_LOG.*SHOW|" $OUT/log.txt)
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL|Native Heap|Dalvik Heap" | head -4 > $OUT/memory.txt
 # počítají se jen pády naší aplikace (na Androidu 9 padá vestavěná aplikace emulátoru, to není naše chyba)
 CRASH=$(grep -cE "Process: cz.recaption|Fatal signal.*cz.recaption" $OUT/logcat_full.txt)
-LIB=$(grep -c "TP_TEST.*START|.*lib=ok" $OUT/log.txt)
-DECODED=$(grep "TP_TEST.*VIDEO|" $OUT/log.txt | grep -oE "decoded=[0-9]+" | cut -d= -f2 | sort -n | tail -1)
-LINK=$(grep -c "TP_TEST.*LINK|\(WAITING\|FAILED\)" $OUT/log.txt)
-PAIR=$(grep -c "TP_TEST.*PAIR|\(failed\|timeout\|error\)" $OUT/log.txt)
-UPD_DL=$(grep -c "TP_TEST.*UPD|downloaded" $OUT/log.txt)
-UPD_ASK=$(grep -c "TP_TEST.*UPD|confirm shown" $OUT/log.txt)
-UPD_DONE=$(grep -c "TP_TEST.*UPD|replaced" $OUT/log.txt)
-LOGIN_PAGE=$(grep -c "TP_TEST.*LOGIN|test app OK" $OUT/log.txt)
-HELPER=$(grep -c "TP_TEST.*HELPER|link ok" $OUT/log.txt)
+LIB=$(grep -c "RC_LOG.*START|.*lib=ok" $OUT/log.txt)
+DECODED=$(grep "RC_LOG.*VIDEO|" $OUT/log.txt | grep -oE "decoded=[0-9]+" | cut -d= -f2 | sort -n | tail -1)
+LINK=$(grep -c "RC_LOG.*LINK|\(WAITING\|FAILED\)" $OUT/log.txt)
+PAIR=$(grep -c "RC_LOG.*PAIR|\(failed\|timeout\|error\)" $OUT/log.txt)
+UPD_DL=$(grep -c "RC_LOG.*UPD|downloaded" $OUT/log.txt)
+UPD_ASK=$(grep -c "RC_LOG.*UPD|confirm shown" $OUT/log.txt)
+UPD_DONE=$(grep -c "RC_LOG.*UPD|replaced" $OUT/log.txt)
+LOGIN_PAGE=$(grep -c "RC_LOG.*LOGIN|test app OK" $OUT/log.txt)
+HELPER=$(grep -c "RC_LOG.*HELPER|link ok" $OUT/log.txt)
 # kolik z deseti různých ukázkových titulků (velká písmena, jména, krátká slova…) se přeložilo
 KINDS=0
 for k in "We need money" "reckon" "ride at dawn" "keep going like this" "right way" "no idea" "GET OUT OF HERE" "|Wait|" "never supposed to meet" "left door" "voice down" "been here for years" "lantern" "bridge is out" "Run for the gate"; do
-  grep -qF -- "$k" <(grep "TP_TEST.*SHOW|" $OUT/log.txt) && KINDS=$((KINDS+1)) || echo "NEPRELOZENO: $k" >> $OUT/missing.txt
+  grep -qF -- "$k" <(grep "RC_LOG.*SHOW|" $OUT/log.txt) && KINDS=$((KINDS+1)) || echo "NEPRELOZENO: $k" >> $OUT/missing.txt
 done
 echo "ruznych_titulku=$KINDS/15" > $OUT/kinds.txt
 echo "prelozenych_titulku=$SHOWS pady=$CRASH knihovna_ps5=$LIB dekodovano_snimku=${DECODED:-0} pokusy_o_spojeni=$LINK parovani_bez_konzole=$PAIR aktualizace_stazeno=$UPD_DL aktualizace_dotaz=$UPD_ASK aktualizace_nahrazeno=$UPD_DONE ucet_z_telefonu=$LOGIN_PAGE pomocnik=$HELPER" > $OUT/result.txt
@@ -259,10 +259,10 @@ else
   echo "VYSLEDEK=CHYBA" >> $OUT/result.txt
 fi
 cat $OUT/kinds.txt $OUT/missing.txt >> $OUT/result.txt 2>/dev/null
-grep "TP_TEST" $OUT/log.txt | grep -v "READ|\|TR|\|TRL|" >> $OUT/result.txt
-grep "TP_TEST.*TR|" $OUT/log.txt | sed 's/.*TR|//' > $OUT/preklad.txt
+grep "RC_LOG" $OUT/log.txt | grep -v "READ|\|TR|\|TRL|" >> $OUT/result.txt
+grep "RC_LOG.*TR|" $OUT/log.txt | sed 's/.*TR|//' > $OUT/preklad.txt
 adb shell dumpsys package com.google.android.webview 2>/dev/null | grep -m1 versionName >> $OUT/device.txt || true
-grep "TP_TEST" $OUT/log.txt > $OUT/reads.txt
+grep "RC_LOG" $OUT/log.txt > $OUT/reads.txt
 tail -c 400000 $OUT/logcat_full.txt > $OUT/logcat_tail.txt; rm $OUT/logcat_full.txt
 cat $OUT/result.txt
 exit 0

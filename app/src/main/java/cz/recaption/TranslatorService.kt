@@ -203,7 +203,7 @@ class TranslatorService : Service() {
         /** Smazání paměti překladů z obrazovky aplikace (provede se v běžící službě). */
         fun requestCacheClear() { clearCacheRequested = true }
 
-        private const val TAG = "TestPreklad"
+        private const val TAG = "ReCaption"
         private const val CHANNEL = "test_preklad"
         private const val NOTIF_ID = 1
 
@@ -392,7 +392,7 @@ class TranslatorService : Service() {
 
     /** Záznam pro automatickou zkoušku i pro hlášení chyby. */
     private fun tp(msg: String, file: Boolean = true) {
-        Log.i("TP_TEST", msg); DiagLog.add(msg)
+        Log.i("RC_LOG", msg); DiagLog.add(msg)
         // DeepL do souboru jen chyby a nestihnuté odpovědi (běžné řádky DEEPL| jsou u každého titulku)
         if (file && (KEEP.any { msg.startsWith(it) } || (msg.startsWith("DEEPL|") && ("error" in msg || "timeout" in msg)))) EventFile.add(msg)
     }
@@ -479,10 +479,10 @@ class TranslatorService : Service() {
         try {
             @Suppress("DEPRECATION")
             wifiLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager)
-                .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "TestPreklad").also { it.acquire() }
+                .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ReCaption").also { it.acquire() }
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 lowLatencyLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager)
-                    .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "TestPreklad:odezva").also { it.acquire() }
+                    .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "ReCaption:odezva").also { it.acquire() }
             }
         } catch (e: Throwable) { Log.w(TAG, "wifi lock", e) }
         try {

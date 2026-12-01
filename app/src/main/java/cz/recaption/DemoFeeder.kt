@@ -26,7 +26,7 @@ class DemoFeeder(
 ) {
 
     companion object {
-        private const val TAG = "TestPreklad"
+        private const val TAG = "ReCaption"
         private const val MIME = "video/avc"
         private const val FPS = 10
 

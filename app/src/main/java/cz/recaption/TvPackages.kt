@@ -32,7 +32,7 @@ object TvPackages {
     private fun dataName(type: TvType): String = if (type == TvType.LG) "receiver.ipk" else "receiver.wgt"
     private fun dir(c: Context, type: TvType): File? = assetDir(type)?.let { File(File(c.filesDir, "tv"), it) }
 
-    private fun log(msg: String) { Log.i("TP_TEST", "TVB|$msg"); DiagLog.add("TVB|$msg") }
+    private fun log(msg: String) { Log.i("RC_LOG", "TVB|$msg"); DiagLog.add("TVB|$msg") }
 
     /** Verze balíčku přibaleného v APK (assets/<lg|samsung>/receiver-manifest.json). */
     private fun assetVersion(c: Context, type: TvType): String? {

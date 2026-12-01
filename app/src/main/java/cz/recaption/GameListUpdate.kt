@@ -33,7 +33,7 @@ object GameListUpdate {
     @Volatile var state = State.IDLE
         private set
 
-    private fun log(msg: String) { Log.i("TP_TEST", "GAMES|$msg"); DiagLog.add("GAMES|$msg"); EventFile.add("GAMES|$msg") }
+    private fun log(msg: String) { Log.i("RC_LOG", "GAMES|$msg"); DiagLog.add("GAMES|$msg"); EventFile.add("GAMES|$msg") }
 
     private fun file(c: Context) = File(c.filesDir, FILE)
 

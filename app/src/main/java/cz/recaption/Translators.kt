@@ -57,9 +57,9 @@ object OfflineTranslator {
             downloading.add(key)
             client(lang).downloadModelIfNeeded(DownloadConditions.Builder().build())
                 .addOnSuccessListener { downloading.remove(key); ready[key] = true; callback(true) }
-                .addOnFailureListener { e -> downloading.remove(key); Log.w("TestPreklad", "model", e); callback(false) }
+                .addOnFailureListener { e -> downloading.remove(key); Log.w("ReCaption", "model", e); callback(false) }
         } catch (e: Exception) {
-            downloading.remove(key); Log.w("TestPreklad", "model", e); callback(false)
+            downloading.remove(key); Log.w("ReCaption", "model", e); callback(false)
         }
     }
 
@@ -78,7 +78,7 @@ object OfflineTranslator {
         val t1 = android.os.SystemClock.uptimeMillis()
         translateRaw(lang, "Wait here.")
         (t1 - t0) to (android.os.SystemClock.uptimeMillis() - t1)
-    } catch (e: Exception) { Log.w("TestPreklad", "warm-up", e); null }
+    } catch (e: Exception) { Log.w("ReCaption", "warm-up", e); null }
 
     /**
      * Překlad s úpravami pro hry: slang → spisovná angličtina, jména postav a míst se nepřekládají.

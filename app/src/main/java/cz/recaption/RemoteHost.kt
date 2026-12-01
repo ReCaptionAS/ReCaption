@@ -49,7 +49,7 @@ object RemoteHost {
             override fun get(path: String) = page(app)
             override fun gone() = RemoteSetup.page(Prefs.uiLang(app), "")
             override fun post(path: String, form: Map<String, String>): String = handle(app, form)
-        }, log = { Log.i("TP_TEST", "REMOTE|$it") }, fixedKey = Prefs.remoteKey(app))
+        }, log = { Log.i("RC_LOG", "REMOTE|$it") }, fixedKey = Prefs.remoteKey(app))
         if (!s.start(PORT)) return false
         server = s
         return true
@@ -122,7 +122,7 @@ object RemoteHost {
             is WebSettings.Change.Menu -> Prefs.setGameMenu(c, ch.on)
             is WebSettings.Change.Deepl -> if (DeeplKey.has(c)) DeeplKey.setEnabled(c, ch.on) else return RemoteSetup.ERR_BAD
         }
-        Log.i("TP_TEST", "REMOTE|web ${ch.javaClass.simpleName}")
+        Log.i("RC_LOG", "REMOTE|web ${ch.javaClass.simpleName}")
         changed(c)
         return "OK"
     }
@@ -211,7 +211,7 @@ object RemoteHost {
                 // krok z telefonu platí hned (další dotaz telefonu ho už vrátí), obrazovka TV se překreslí na hlavním vlákně
                 form["krok"]?.toIntOrNull()?.takeIf { it >= 0 && tvStep >= 0 && it != tvStep }?.let { n ->
                     tvStep = n
-                    Log.i("TP_TEST", "REMOTE|krok z telefonu $n")
+                    Log.i("RC_LOG", "REMOTE|krok z telefonu $n")
                     Handler(Looper.getMainLooper()).post { onStep?.invoke(n) }
                 }
                 tvStep.toString()
@@ -232,7 +232,7 @@ object RemoteHost {
             RemoteSetup.OP_SET -> {
                 val values = RemoteSetup.decode(form["data"] ?: "") ?: return RemoteSetup.ERR_BAD
                 Prefs.applyRemote(c, values)
-                Log.i("TP_TEST", "REMOTE|set " + values.keys.joinToString(","))
+                Log.i("RC_LOG", "REMOTE|set " + values.keys.joinToString(","))
                 changed(c)
                 "OK"
             }
@@ -253,7 +253,7 @@ object RemoteHost {
                     if (first) DeeplKey.setEnabled(c, true)
                 }
                 DeeplKey.saveCheck(c, r)
-                Log.i("TP_TEST", "REMOTE|deepl")
+                Log.i("RC_LOG", "REMOTE|deepl")
                 changed(c)
                 "OK"
             }
@@ -265,7 +265,7 @@ object RemoteHost {
     private fun useAccount(c: Context, a: PhoneLogin.Account) {
         Prefs.setPsnAccount(c, a.id, PhoneLogin.cleanName(a.name))
         if (pair == SetupPage.Pair.FAIL) pair = SetupPage.Pair.IDLE
-        Log.i("TP_TEST", "REMOTE|account")
+        Log.i("RC_LOG", "REMOTE|account")
         EventFile.add("LOGIN|účet z telefonu (nastavení TV)")
         changed(c)
     }

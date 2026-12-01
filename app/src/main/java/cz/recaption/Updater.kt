@@ -38,7 +38,7 @@ object Updater {
     fun text(c: Context, key: String): String =
         c.tx(if (key in DEVICE_KEYS && !NetInfo.isTvDevice(c)) key + "_ph" else key)
 
-    private const val TAG = "TestPreklad"
+    private const val TAG = "ReCaption"
     const val ACTION_STATUS = "cz.recaption.UPDATE_STATUS"
     private const val FILE = "ReCaption-update.apk"
 
@@ -129,7 +129,7 @@ object Updater {
     val busy: Boolean get() = state == State.DOWNLOADING ||
         (state == State.INSTALLING && android.os.SystemClock.uptimeMillis() - since < 60_000)
 
-    private fun log(msg: String) { Log.i("TP_TEST", "UPD|$msg"); DiagLog.add("UPD|$msg"); EventFile.add("UPD|$msg") }
+    private fun log(msg: String) { Log.i("RC_LOG", "UPD|$msg"); DiagLog.add("UPD|$msg"); EventFile.add("UPD|$msg") }
 
     private fun fail(key: String, detail: String?) {
         state = State.FAILED; problem = key
@@ -348,7 +348,7 @@ object Updater {
 class UpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        Log.i("TP_TEST", "UPD|replaced")
+        Log.i("RC_LOG", "UPD|replaced")
         val app = c.applicationContext
         val open = { try { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
         open()

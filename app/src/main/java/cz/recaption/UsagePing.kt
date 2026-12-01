@@ -67,7 +67,7 @@ object UsagePing {
         UsageCount.settingKeys(c.getSharedPreferences("test_preklad", Context.MODE_PRIVATE).all.keys)
     } catch (_: Throwable) { emptyList() }
 
-    private fun log(msg: String) { Log.i("TP_TEST", msg); DiagLog.add(msg) }
+    private fun log(msg: String) { Log.i("RC_LOG", msg); DiagLog.add(msg) }
 
     /** Náhodné číslo tohoto zařízení – vznikne jednou a uloží se zvlášť (ne mezi nastavením vzhledu). */
     private fun deviceId(c: Context): String {

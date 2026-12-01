@@ -315,26 +315,26 @@ jobs:
       - name: Sestavení zkušební verze pro emulátor (x86)
         run: |
           bash ci/opakuj-sit.sh ./gradlew assembleBoxDebug --no-daemon -Pabis=x86
-          cp app/build/outputs/apk/box/debug/app-box-debug.apk TestPreklad-emulator.apk
-          unzip -l TestPreklad-emulator.apk | grep "\.so$"
+          cp app/build/outputs/apk/box/debug/app-box-debug.apk ReCaption-emulator.apk
+          unzip -l ReCaption-emulator.apk | grep "\.so$"
 
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-apk
-          path: TestPreklad-emulator.apk
+          path: ReCaption-emulator.apk
 
       # emulátor telefonu s Androidem 14 je 64bitový – vlastní APK; když se nepovede, spadne jen tahle jedna zkouška
       - name: Sestavení zkušební verze pro emulátor telefonu (x86_64)
         continue-on-error: true
         run: |
           bash ci/opakuj-sit.sh ./gradlew assembleBoxDebug --no-daemon -Pabis=x86_64
-          cp app/build/outputs/apk/box/debug/app-box-debug.apk TestPreklad-emulator64.apk
+          cp app/build/outputs/apk/box/debug/app-box-debug.apk ReCaption-emulator64.apk
 
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
           name: emulator-apk64
-          path: TestPreklad-emulator64.apk
+          path: ReCaption-emulator64.apk
 
   # Zkoušky v emulátorech jen pro informaci (vydání na ně nečeká): výsledky a snímky ve větvích test-results-api<N>
   # a test-results-phone<N>. Neúspěšná zkouška se jednou zopakuje (ci/zkouska-opakovat.sh).
@@ -399,10 +399,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, arch: x86, artifact: emulator-apk, apk: TestPreklad-emulator.apk }         # Android 11
-          - { api: 34, arch: x86_64, artifact: emulator-apk64, apk: TestPreklad-emulator64.apk }   # Android 14
+          - { api: 30, arch: x86, artifact: emulator-apk, apk: ReCaption-emulator.apk }         # Android 11
+          - { api: 34, arch: x86_64, artifact: emulator-apk64, apk: ReCaption-emulator64.apk }   # Android 14
           # Android 15: appka cílí na Android 16 (targetSdk 36) → kreslí i pod lištami; snímky ukážou, jestli nic nezajíždí pod ně
-          - { api: 35, arch: x86_64, artifact: emulator-apk64, apk: TestPreklad-emulator64.apk }   # Android 15
+          - { api: 35, arch: x86_64, artifact: emulator-apk64, apk: ReCaption-emulator64.apk }   # Android 15
     steps:
       - uses: actions/checkout@v5
 

@@ -39,7 +39,7 @@ class Ps5Link(
     private val onVideo: (ByteArray) -> Boolean,
 ) : ConsoleLink {
     companion object {
-        private const val TAG = "TestPreklad"
+        private const val TAG = "ReCaption"
 
         /** Stav spojení pro obrazovku aplikace. */
         @Volatile var state: Ps5.Link = Ps5.Link.OFF
@@ -132,7 +132,7 @@ class Ps5Link(
         if (idrCount++ % 10 == 0) log("klíčový snímek vyžádán (${idrCount}×, výsledek $r)")
     }
 
-    private fun log(msg: String) { Log.i("TP_TEST", "PS5|$msg"); DiagLog.add("PS5|$msg"); EventFile.add("PS5|$msg") }
+    private fun log(msg: String) { Log.i("RC_LOG", "PS5|$msg"); DiagLog.add("PS5|$msg"); EventFile.add("PS5|$msg") }
 
     override fun start() {
         stopped = false

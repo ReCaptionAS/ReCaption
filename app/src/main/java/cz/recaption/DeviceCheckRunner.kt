@@ -114,7 +114,7 @@ class DeviceCheckRunner(
     /** Výsledek do záznamu (`ZKOUSKA|…` v událostech i v hlášení) – deník zapisuje obrazovka. */
     fun log(r: Result) {
         val l = DeviceCheck.line(r)
-        try { Log.i("TP_TEST", l) } catch (_: Throwable) {}
+        try { Log.i("RC_LOG", l) } catch (_: Throwable) {}
         DiagLog.add(l); EventFile.add(l)
     }
 

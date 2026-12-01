@@ -86,7 +86,7 @@ class SubtitleOverlay(
     private val onMenuLabels: ((String) -> Unit)? = null,
 ) {
     companion object {
-        private const val TAG = "TestPreklad"
+        private const val TAG = "ReCaption"
         /** Posun telefonu, od kterého se překlad telefonu pošle do TV znovu (zlomky obrazu, ~5 bodů na 1280). */
         private const val TV_MOVE = 0.004f
         private val MENU_BG_BESIDE = Color.argb(255 * cz.recaption.core.GameMenu.SETTINGS_BG / 100, 0, 0, 0)

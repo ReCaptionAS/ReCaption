@@ -16,7 +16,7 @@ import java.net.URLEncoder
  * při párování. Heslo aplikace neukládá. Stejný postup používá otevřený klient chiaki-ng.
  */
 object PsnAuth {
-    private const val TAG = "TestPreklad"
+    private const val TAG = "ReCaption"
     private const val CLIENT_ID = "ba495a24-818c-472b-b12d-ff231c1b5745"
     private const val CLIENT_SECRET = "mvaiZkRsAsI1IBkY"
     /** Sem Sony po přihlášení přesměruje; v adresě je jednorázový kód. */

@@ -53,7 +53,7 @@ object XboxAccount {
 
     fun log(msg: String) {
         val line = "XBOX|" + Redact.clean(msg, memorySecrets())
-        Log.i("TP_TEST", line)
+        Log.i("RC_LOG", line)
         DiagLog.add(line)
         EventFile.add(line)
     }

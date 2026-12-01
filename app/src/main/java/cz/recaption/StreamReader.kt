@@ -31,7 +31,7 @@ class StreamReader(private val width: Int, private val height: Int, private val 
                    private val gentle: Boolean = false) {
 
     companion object {
-        private const val TAG = "TestPreklad"
+        private const val TAG = "ReCaption"
         private const val MIME = "video/avc"
         /** Nejmenší šířka výřezu menu z obrazu menšího než 1080p (viz [grabMenu]). */
         private const val MENU_MIN_W = 1280
@@ -429,7 +429,7 @@ class StreamReader(private val width: Int, private val height: Int, private val 
         tp("DEC|nový dekodér ($why) · čekám na klíčový snímek")
     }
 
-    private fun tp(msg: String) { Log.i("TP_TEST", msg); cz.recaption.core.DiagLog.add(msg); EventFile.add(msg) }
+    private fun tp(msg: String) { Log.i("RC_LOG", msg); cz.recaption.core.DiagLog.add(msg); EventFile.add(msg) }
 
     private fun push(c: MediaCodec, buf: ByteArray): Boolean {
         var off = 0

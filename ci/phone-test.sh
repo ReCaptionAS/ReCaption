@@ -6,7 +6,7 @@ set -x
 OUT=test-results
 mkdir -p $OUT
 PKG=cz.recaption
-APK=${APK:-TestPreklad-emulator.apk}
+APK=${APK:-ReCaption-emulator.apk}
 LINK="recaption://login?h=10.0.2.15&p=8765&k=abcd2345&l=cs"
 # Žádný příkaz pro emulátor nesmí zkoušku zablokovat: emulátor Androidu 14 občas přestane
 # odpovídat (výpis záznamu po aktualizaci, stisk klávesy) a celá zkouška pak visela až do limitu.
@@ -105,8 +105,8 @@ adb shell am start -n $PKG/.MainActivity --ez autostart true
 sleep 15; shot p30_preklad_spusten
 # jazykový balíček pro překlad se stahuje od Googlu – počkat, až je (nejvýš 3 minuty; aplikace po
 # neúspěchu zkouší stáhnout znovu sama). Bez něj by se ukázková hra jen četla a nepřekládala.
-for i in $(seq 1 60); do adb logcat -d | grep -q "TP_TEST.*MODEL|[a-z]*|ok" && break; sleep 3; done
-adb logcat -d | grep "TP_TEST.*MODEL|" | tail -3 > $OUT/model.txt
+for i in $(seq 1 60); do adb logcat -d | grep -q "RC_LOG.*MODEL|[a-z]*|ok" && break; sleep 3; done
+adb logcat -d | grep "RC_LOG.*MODEL|" | tail -3 > $OUT/model.txt
 adb shell am start -n $PKG/.TestCardActivity
 for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
   sleep 3; case $i in 05|15|25|35) shot "p31_hra_$i";; esac
@@ -116,17 +116,17 @@ adb shell am force-stop $PKG
 
 zije "vyhodnocení"
 adb logcat -d -v time > $OUT/logcat_full.txt
-grep -E "TP_TEST|TestPreklad|AndroidRuntime|FATAL|libchiaki|DEBUG   :" $OUT/logcat_full.txt > $OUT/log.txt
+grep -E "RC_LOG|ReCaption|AndroidRuntime|FATAL|libchiaki|DEBUG   :" $OUT/logcat_full.txt > $OUT/log.txt
 grep -n -B8 -A70 -E "Fatal signal|Process: cz.recaption" $OUT/logcat_full.txt | head -400 > $OUT/crash.txt || true
-SHOWS=$(grep -c "TP_TEST.*SHOW|" $OUT/log.txt)
+SHOWS=$(grep -c "RC_LOG.*SHOW|" $OUT/log.txt)
 CRASH=$(grep -cE "Process: cz.recaption|Fatal signal.*cz.recaption" $OUT/logcat_full.txt)
-DECODED=$(grep "TP_TEST.*VIDEO|" $OUT/log.txt | grep -oE "decoded=[0-9]+" | cut -d= -f2 | sort -n | tail -1)
-HELPER=$(grep -c "TP_TEST.*HELPER|start" $OUT/log.txt)
-LINKS=$(grep -c "TP_TEST.*HELPER|link ok" $OUT/log.txt)
-LG=$(grep -c "TP_TEST.*HELPER|lg mode" $OUT/log.txt)
+DECODED=$(grep "RC_LOG.*VIDEO|" $OUT/log.txt | grep -oE "decoded=[0-9]+" | cut -d= -f2 | sort -n | tail -1)
+HELPER=$(grep -c "RC_LOG.*HELPER|start" $OUT/log.txt)
+LINKS=$(grep -c "RC_LOG.*HELPER|link ok" $OUT/log.txt)
+LG=$(grep -c "RC_LOG.*HELPER|lg mode" $OUT/log.txt)
 KINDS=0
 for k in "We need money" "reckon" "ride at dawn" "keep going like this" "right way" "no idea" "GET OUT OF HERE" "|Wait|" "never supposed to meet" "left door" "voice down" "been here for years" "lantern" "bridge is out" "Run for the gate"; do
-  grep -qF -- "$k" <(grep "TP_TEST.*SHOW|" $OUT/log.txt) && KINDS=$((KINDS+1)) || echo "NEPRELOZENO: $k" >> $OUT/missing.txt
+  grep -qF -- "$k" <(grep "RC_LOG.*SHOW|" $OUT/log.txt) && KINDS=$((KINDS+1)) || echo "NEPRELOZENO: $k" >> $OUT/missing.txt
 done
 echo "prelozenych_titulku=$SHOWS ruznych_titulku=$KINDS/15 pady=$CRASH dekodovano_snimku=${DECODED:-0} pomocnik=$HELPER odkaz_z_televize=$LINKS cela_aplikace=$LG" > $OUT/result.txt
 if [ "$SHOWS" -ge 3 ] && [ "$KINDS" -ge 7 ] && [ "$CRASH" -eq 0 ] && [ "${DECODED:-0}" -ge 20 ] && [ "$HELPER" -ge 1 ] && [ "$LINKS" -ge 1 ] && [ "$LG" -ge 1 ]; then
@@ -135,7 +135,7 @@ else
   echo "VYSLEDEK=CHYBA" >> $OUT/result.txt
 fi
 cat $OUT/missing.txt >> $OUT/result.txt 2>/dev/null
-grep "TP_TEST" $OUT/log.txt | grep -v "READ|" >> $OUT/result.txt
+grep "RC_LOG" $OUT/log.txt | grep -v "READ|" >> $OUT/result.txt
 tail -c 300000 $OUT/logcat_full.txt > $OUT/logcat_tail.txt; rm $OUT/logcat_full.txt
 cat $OUT/result.txt | head -40
 exit 0

@@ -268,7 +268,7 @@ object TvIdle {
         stopTimer.removeCallbacks(stopTask)
         if (TranslatorService.running || !Prefs.tvSend(c)) { stop(); return }
         if (sender?.running != true) {
-            val s = TvSender { android.util.Log.i("TP_TEST", "TV|$it"); cz.recaption.core.DiagLog.add("TV|$it") }
+            val s = TvSender { android.util.Log.i("RC_LOG", "TV|$it"); cz.recaption.core.DiagLog.add("TV|$it") }
             // „Vzhled titulků“ z televize i bez spuštěného překladu: uložit jako z telefonu a poslat zpět
             val app = c.applicationContext
             s.onChange = { ch -> android.os.Handler(android.os.Looper.getMainLooper()).post { TvLookPrefs.apply(app, ch); ensure(app) } }
