@@ -8,8 +8,8 @@ package cz.recaption.core
  *  - kde se co dělá ([Podkrok.kde]: 📱 telefon / 📺 TV / 🎮 konzole / 🌐 web),
  *  - klipy ([Klip] → id `krok-<krok>[-<podkrok>][-<tv>][-<konzole>]`, výběr jako [VideoSteps]),
  *  - podmínky ([Kdy]): pro jakou TV (atv / lg / samsung), konzoli (ps5 / xbox), čím se nastavuje (na: telefon / ovladac / jine / iphone),
- *    jak se ReCaption dostane do Android TV (cesta: telefon / downloader / usb), DeepL (dl: ano / ne) a na čem průvodce běží
- *    (beh: web / tv / telefon). Co platí jen někde, má [Kdy] výslovně; bez [Kdy] = všude.
+ *    jak se ReCaption dostane do Android TV (cesta: telefon / downloader / usb), DeepL (dl: ano / ne), na čem průvodce běží
+ *    (beh: web / tv / telefon) a jak se ReCaption dostane do iPhonu (ip: sideloadly / xcode / sidestore, jen web). Co platí jen někde, má [Kdy] výslovně; bez [Kdy] = všude.
  *
  * Web: [webJs] vyrobí `pomoc/pruvodce-data.js` (commitnutý); `pruvodce.html` jen vykreslí, co dostane. Test `PruvodceTest`
  * hlídá, že soubor odpovídá šabloně a že každý klip z `pomoc/videa/kroky.json` patří k podkroku šablony.
@@ -39,10 +39,11 @@ object Pruvodce {
     data class Kdy(
         val tv: Set<String>? = null, val na: Set<String>? = null, val ko: Set<String>? = null,
         val dl: Set<String>? = null, val cesta: Set<String>? = null, val beh: Set<String>? = null, val sKlipem: Boolean = false,
+        val ip: Set<String>? = null,
     ) {
         fun plati(s: Stav, maKlip: Boolean = false): Boolean =
             (tv == null || s.tv in tv) && (na == null || s.na in na) && (ko == null || s.ko in ko) && (dl == null || s.dl in dl) &&
-                (cesta == null || s.cesta in cesta) && (beh == null || s.beh in beh) && (!sKlipem || maKlip)
+                (cesta == null || s.cesta in cesta) && (beh == null || s.beh in beh) && (!sKlipem || maKlip) && (ip == null || s.ip in ip)
     }
 
     /**
@@ -51,15 +52,16 @@ object Pruvodce {
      * stane web v prohlížeči (čte TV sama). Android TV jako displej s iPhonem (zkušební, 26. 11. 2026 – majitel:
      * průvodce iPhone jako čtečku pro zobrazovač nenabízel): ReCaption TV do TV jen Downloaderem nebo flash diskem
      * (od 27. 11. 2026 i z iPhonu po síti – AtvNahrani.swift); u telefonu s Androidem cesta vždy z telefonu.
+     * [ip] = čím se ReCaption nahraje do iPhonu (od 1. 12. 2026, jen web: Sideloadly, Xcode na Macu, SideStore); bez iPhonu vždy výchozí.
      */
-    data class Stav(val tv: String, val na: String, val ko: String, val dl: String, val cesta: String, val beh: String = "web") {
+    data class Stav(val tv: String, val na: String, val ko: String, val dl: String, val cesta: String, val beh: String = "web", val ip: String = "sideloadly") {
         fun normal(): Stav = when {
             (tv == "lg" || tv == "samsung" || tv == "atv_display") && na == "iphone" -> this
             tv == "atv_display" -> copy(na = "telefon", cesta = "telefon")
             tv != "atv" -> copy(na = "telefon")
             na == "iphone" -> copy(na = "jine")
             else -> this
-        }
+        }.let { if (it.na != "iphone" && it.ip != "sideloadly") it.copy(ip = "sideloadly") else it }
     }
 
     /** Varianta textu: první, jejíž [kdy] platí. */
@@ -93,8 +95,8 @@ object Pruvodce {
 
     // ---------------- pomocníci zápisu ----------------
     private fun set(s: String?) = s?.split(",")?.toSet()
-    private fun k(tv: String? = null, na: String? = null, ko: String? = null, dl: String? = null, cesta: String? = null, klip: Boolean = false, beh: String? = null) =
-        Kdy(set(tv), set(na), set(ko), set(dl), set(cesta), set(beh), klip)
+    private fun k(tv: String? = null, na: String? = null, ko: String? = null, dl: String? = null, cesta: String? = null, klip: Boolean = false, beh: String? = null, ip: String? = null) =
+        Kdy(set(tv), set(na), set(ko), set(dl), set(cesta), set(beh), klip, set(ip))
     /** Jen na webu (aplikace to má jako vlastní ovládací prvek, nebo to v ní nedává smysl). */
     private val JEN_WEB = k(beh = "web")
     private fun tx(cs: String, en: String) = Text(listOf(V(null, T(cs, en))))
@@ -199,28 +201,50 @@ object Pruvodce {
 
     // ---------------- iPhone (zkušební – 26. 11. 2026, přání majitele) ----------------
     // ReCaption pro iPhone (ios/) = čtečka pro TV LG / Samsung místo telefonu s Androidem (na = iphone). Do iPhonu se nahrává
-    // z počítače programem Sideloadly s Apple ID zdarma (platí 7 dní); Xcode jen jako záloha pro Mac. Zjištění k Sideloadly
-    // (zdroje, limity, chyby) jsou v ios/CTI-ME.md#zdarma. Do TV LG nahraje ReCaption iPhone sám (zkušební); do TV Samsung
-    // ne – tam jednou telefon s Androidem (Apps2Samsung) nebo počítač (Tizen Studio).
+    // s Apple ID zdarma (platí 7 dní) jednou ze tří cest (volba ip, od 1. 12. 2026 – Adam): Sideloadly z počítače, Xcode na Macu
+    // (sestavení z kódu) nebo SideStore (počítač jen jednou, podpis se obnovuje v iPhonu; ReCaption-data navrhy/iphone-sidestore.md).
+    // Zjištění k Sideloadly (zdroje, limity, chyby) jsou v ReCaption-data dokumenty/ios/CTI-ME.md#zdarma. Do TV LG nahraje ReCaption
+    // iPhone sám (zkušební); do TV Samsung ne – tam jednou telefon s Androidem (Apps2Samsung) nebo počítač (Tizen Studio).
     private val PC_IPHONE = T("💻 počítač + 📱 iPhone", "💻 computer + 📱 iPhone")
+    private val MAC_IPHONE = T("💻 Mac + 📱 iPhone", "💻 Mac + 📱 iPhone")
     private const val IPA = "<a class=\"stahnout\" href=\"https://recaption.pages.dev/d/ios-zkusebni/ReCaption-iPhone.ipa\">⬇ ReCaption-iPhone.ipa</a>"
     private const val SIDELOADLY = "<a href=\"https://sideloadly.io\" target=\"_blank\" rel=\"noopener\">Sideloadly</a>"
     private const val ITUNES = "<a href=\"https://www.apple.com/itunes/download/win64\" target=\"_blank\" rel=\"noopener\">iTunes ze stránek Apple</a>"
     private const val ITUNES_EN = "<a href=\"https://www.apple.com/itunes/download/win64\" target=\"_blank\" rel=\"noopener\">iTunes from Apple's website</a>"
+    private const val ILOADER = "<a href=\"https://github.com/nab138/iloader/releases\" target=\"_blank\" rel=\"noopener\">iloader</a>"
+    private const val BREW = "<a href=\"https://brew.sh\" target=\"_blank\" rel=\"noopener\">brew.sh</a>"
+    /** Zdroj aplikací ReCaption pro SideStore (R2 ios/sidestore.json, obnovuje ReCaption-data ci/sidestore/zdroj.py při vydání iPhonu). */
+    private const val ZDROJ = "https://recaption.pages.dev/d/ios/sidestore.json"
+    private const val ZDROJ_TL = "<a class=\"stahnout\" href=\"sidestore://source?url=$ZDROJ\">➕ Přidat do SideStore</a>"
+    private const val ZDROJ_TL_EN = "<a class=\"stahnout\" href=\"sidestore://source?url=$ZDROJ\">➕ Add to SideStore</a>"
     private val DAL_IPHONE = dal("Dál podle průvodce v iPhonu.", "From here, follow the guide on the iPhone.")
+    private val SL = k(na = "iphone", ip = "sideloadly")
+    private val XC = k(na = "iphone", ip = "xcode")
+    private val SS = k(na = "iphone", ip = "sidestore")
+    private val MISTNI_SIT = pozn("PS5 nebo TV se nenajde? Nastavení iPhonu → ReCaption → zapnout <b>Místní síť</b>. Když tam přepínač není, ReCaption smazat a nahrát znovu – dotaz se ukáže při prvním otevření. iPhone a PS5 musí být na stejné Wi‑Fi (ne síť pro hosty), bez VPN a bez <b>Soukromého přenosu iCloud</b>. PS5 jde zadat i ručně: na PS5 Nastavení → Síť → Stav připojení → <b>Adresa IPv4</b>.", "PS5 or TV not found? iPhone Settings → ReCaption → turn on <b>Local Network</b>. If the switch isn't there, delete ReCaption and install it again – the question appears when it's first opened. The iPhone and the PS5 must be on the same Wi‑Fi (not a guest network), without a VPN and without <b>iCloud Private Relay</b>. The PS5 can also be entered by hand: on the PS5 Settings → Network → Connection Status → <b>IPv4 Address</b>.")
     private val IPHONE_KROKY = listOf(
-        Podkrok("iphone", tx("ReCaption do iPhonu (zkušební)", "ReCaption on the iPhone (experimental)"), kde(PC_IPHONE), listOf(
+        Podkrok("iphone", tx("ReCaption do iPhonu (zkušební)", "ReCaption on the iPhone (experimental)"), vs(v(XC, "💻 Mac + 📱 iPhone", "💻 Mac + 📱 iPhone"), v(null, "💻 počítač + 📱 iPhone", "💻 computer + 📱 iPhone")), listOf(
             p(vs(v(ATV_DISPLAY, "Zkušební verze. iPhone čte a překládá titulky, ReCaption TV v TV je jen ukazuje.", "Experimental version. The iPhone reads and translates the subtitles, ReCaption TV on the TV only shows them."),
                 v(null, "Zkušební verze. iPhone čte titulky pro TV LG / Samsung místo telefonu s Androidem.", "Experimental version. The iPhone reads the subtitles for an LG / Samsung TV instead of an Android phone."))),
-            p("Do iPhonu se nahraje z počítače programem $SIDELOADLY (zdarma). Napoprvé asi 15 minut.", "It's installed on the iPhone from a computer with the $SIDELOADLY program (free). About 15 minutes the first time."),
-            ul(i("Počítač s Windows 10 / 11 nebo Mac.", "A computer with Windows 10 / 11 or a Mac."),
+            p("Jak nahrát ReCaption do iPhonu? Všechny cesty jsou zdarma, s běžným Apple ID.", "How to install ReCaption on the iPhone? All ways are free, with a normal Apple ID."),
+            volby("v-ip", "ip",
+                m("sideloadly", tx("💻 Sideloadly (Windows / Mac)", "💻 Sideloadly (Windows / Mac)"), tx("nejjednodušší – napoprvé asi 15 minut, každých 7 dní znovu z počítače", "the simplest – about 15 minutes the first time, again from the computer every 7 days")),
+                m("xcode", tx("🍎 Xcode (jen Mac)", "🍎 Xcode (Mac only)"), tx("nástroj Applu – aplikace se sestaví z kódu, napoprvé asi hodina, každých 7 dní znovu z Macu", "Apple's tool – the app is built from the code, about an hour the first time, again from the Mac every 7 days")),
+                m("sidestore", tx("📲 SideStore (novější)", "📲 SideStore (newer)"), tx("bez nahrávání každých 7 dní – obnovuje se v iPhonu, počítač jen jednou", "no reinstalling every 7 days – it renews on the iPhone, the computer only once"))),
+            ul(i("Počítač s Windows 10 / 11 nebo Mac.", "A computer with Windows 10 / 11 or a Mac.", k(na = "iphone", ip = "sideloadly,sidestore")),
+                i("Mac s aktuálním macOS a asi 20 GB volného místa (Xcode a sestavení).", "A Mac with an up-to-date macOS and about 20 GB of free space (Xcode and the build).", XC),
                 i("Kabel, kterým se iPhone nabíjí, zapojený do počítače.", "The cable the iPhone charges with, plugged into the computer."),
                 i("Apple ID (e-mail a heslo jako v App Storu) – zdarma, žádný placený účet.", "An Apple ID (e-mail and password as in the App Store) – free, no paid account."),
                 i("iPhone po ruce – při přihlášení na něj přijde kód.", "The iPhone at hand – a code arrives on it when signing in.")),
-            pozn("Aplikace platí 7 dní, pak se nahraje znovu stejně (jde i samo přes Wi‑Fi).", "The app is valid for 7 days, then it's installed again the same way (it can also happen by itself over Wi‑Fi)."),
-            pozn("Apple ID a heslo posílá Sideloadly jen Applu. Kdo nechce použít svoje hlavní Apple ID, založí si zdarma druhé (appleid.apple.com) jen pro tohle.", "Sideloadly sends the Apple ID and password only to Apple. Anyone who doesn't want to use their main Apple ID can create a second one for free (appleid.apple.com) just for this."),
-            pozn("Záloha jen pro Mac: <b>Xcode</b> z App Storu (zdarma, kolem 10 GB) – aplikace se sestaví z kódu, potřebuje i Terminál a další vývojářské nástroje. Pro hráče se nehodí, postup pošle vývojář.", "Fallback for Mac only: <b>Xcode</b> from the App Store (free, about 10 GB) – the app is built from the code and also needs Terminal and other developer tools. Not suited to players, the developer sends the steps."),
+            pozn(vs(v(SL, "Aplikace platí 7 dní, pak se nahraje znovu stejně (jde i samo přes Wi‑Fi).", "The app is valid for 7 days, then it's installed again the same way (it can also happen by itself over Wi‑Fi)."),
+                v(XC, "Aplikace platí 7 dní, pak se v Xcode znovu zmáčkne ▶.", "The app is valid for 7 days, then press ▶ in Xcode again."),
+                v(null, "Novější cesta – s ReCaptionem zatím málo vyzkoušená. Aplikace platí 7 dní a SideStore ji v iPhonu prodlužuje sám (s aplikací LocalDevVPN). Když nejde, zbývá Sideloadly.", "A newer way – not yet tried much with ReCaption. The app is valid for 7 days and SideStore renews it on the iPhone by itself (with the LocalDevVPN app). If it doesn't work, Sideloadly remains."))),
+            pozn(vs(v(XC, "Apple ID se zadává jen do Xcode – posílá ho jen Applu.", "The Apple ID is entered only into Xcode – it sends it only to Apple."),
+                v(null, "Apple ID a heslo posílá Sideloadly jen Applu. Kdo nechce použít svoje hlavní Apple ID, založí si zdarma druhé (appleid.apple.com) jen pro tohle.", "Sideloadly sends the Apple ID and password only to Apple. Anyone who doesn't want to use their main Apple ID can create a second one for free (appleid.apple.com) just for this.")), kdy = k(na = "iphone", ip = "sideloadly,xcode")),
+            pozn("iloader a SideStore posílají Apple ID a heslo jen Applu. Kdo nechce použít svoje hlavní Apple ID, založí si zdarma druhé (appleid.apple.com) jen pro tohle.", "iloader and SideStore send the Apple ID and password only to Apple. Anyone who doesn't want to use their main Apple ID can create a second one for free (appleid.apple.com) just for this.", SS),
         ), kdy = IPH),
+
+        // ---- Sideloadly ----
         Podkrok("iphone-programy", tx("Programy v počítači", "Programs on the computer"), kde(T("💻 počítač", "💻 computer")), listOf(
             p("<b>Windows</b>", "<b>Windows</b>"),
             ol(i("Jsou v počítači iTunes nebo iCloud z Microsoft Storu? Odinstalovat (Nastavení → Aplikace).", "Are iTunes or iCloud from the Microsoft Store on the computer? Uninstall them (Settings → Apps)."),
@@ -235,7 +259,8 @@ object Pruvodce {
                 i("Finder → <b>Aplikace</b> → Sideloadly dvakrát kliknout.", "Finder → <b>Applications</b> → double-click Sideloadly."),
                 i("Hlásí, že vývojáře nejde ověřit? <b>OK</b> → Nastavení systému → Soukromí a zabezpečení → dole <b>Přesto otevřít</b> → heslo Macu.", "Says the developer can't be verified? <b>OK</b> → System Settings → Privacy &amp; Security → at the bottom <b>Open Anyway</b> → the Mac password."),
                 i("Ptá se Mac, jestli Sideloadly něco povolit? <b>Povolit</b>.", "The Mac asks whether to allow something for Sideloadly? <b>Allow</b>.")),
-        ), kdy = IPH),
+            pozn("Vždy nejnovější Sideloadly – starší verze se často nepřihlásí.", "Always the latest Sideloadly – older versions often fail to sign in."),
+        ), kdy = SL),
         Podkrok("iphone-nahrat", tx("Nahrát do iPhonu", "Install on the iPhone"), kde(PC_IPHONE), listOf(
             ol(i("$IPA – stáhnout do počítače.", "$IPA – download it to the computer."),
                 i("iPhone připojit kabelem k počítači a odemknout.", "Connect the iPhone to the computer with the cable and unlock it."),
@@ -247,27 +272,91 @@ object Pruvodce {
                 i("Napsat heslo Apple ID (běžné heslo).", "Type the Apple ID password (the normal password)."),
                 i("V iPhonu <b>Povolit</b> → šestimístný kód opsat do Sideloadly.", "On the iPhone <b>Allow</b> → copy the six-digit code into Sideloadly."),
                 i("Počkat na <b>Done</b> – kabel do té doby neodpojovat.", "Wait for <b>Done</b> – don't unplug the cable until then.")),
-            p("Když Sideloadly něco hlásí:", "If Sideloadly shows a message:"),
-            ul(i("Jméno iPhonu se neukáže (<b>no devices detected</b>): jiný kabel nebo zásuvka USB; iPhone jednou otevřít v iTunes (Windows) nebo ve Finderu v bočním panelu (Mac) a <b>Důvěřovat</b>.", "The iPhone's name doesn't appear (<b>no devices detected</b>): another cable or USB port; open the iPhone once in iTunes (Windows) or in the Finder sidebar (Mac) and <b>Trust</b>."),
+            p("<b>Když Sideloadly nejde:</b>", "<b>If Sideloadly doesn't work:</b>"),
+            ul(i("<b>Přihlášení Apple ID selhává</b> (<b>-80045</b>, <b>anisette</b>, <b>Guru Meditation</b>): nejnovější Sideloadly; v <b>Advanced options</b> přepnout Anisette na <b>Local</b> nebo <b>Fake Anisette</b>; jiné Apple ID.", "<b>Apple ID sign-in fails</b> (<b>-80045</b>, <b>anisette</b>, <b>Guru Meditation</b>): the latest Sideloadly; in <b>Advanced options</b> switch Anisette to <b>Local</b> or <b>Fake Anisette</b>; another Apple ID."),
+                i("Heslo: běžné heslo Apple ID a pak kód z iPhonu (dvoufázové ověření). Heslo pro aplikace (app-specific) s Apple ID zdarma nefunguje.", "Password: the normal Apple ID password and then the code from the iPhone (two-factor authentication). An app-specific password doesn't work with a free Apple ID."),
+                i("Jméno iPhonu se neukáže (<b>no devices detected</b>): v iPhonu znovu <b>Důvěřovat</b>, restartovat počítač, jiný kabel nebo zásuvka USB. Windows: iTunes a iCloud ze stránek Applu, ne z Microsoft Storu; iPhone jednou otevřít v iTunes. Mac: iPhone jednou otevřít ve Finderu v bočním panelu.", "The iPhone's name doesn't appear (<b>no devices detected</b>): <b>Trust</b> again on the iPhone, restart the computer, another cable or USB port. Windows: iTunes and iCloud from Apple's website, not from the Microsoft Store; open the iPhone once in iTunes. Mac: open the iPhone once in the Finder sidebar."),
                 i("Mac: když Sideloadly iPhone nevidí ani po odemčení a <b>Důvěřovat</b> ve Finderu, nainstalovat z App Storu <b>Xcode</b>, jednou ho otevřít a nechat doinstalovat dodatečné součásti. Pak už Sideloadly iPhone uvidí i bez spuštěného Xcode.", "Mac: if Sideloadly still doesn't see the iPhone after unlocking and <b>Trust</b> in Finder, install <b>Xcode</b> from the App Store, open it once and let it install the additional components. After that Sideloadly sees the iPhone even without Xcode running."),
                 i("<b>LOCKDOWN_E_INVALID_HOST_ID</b>: v iPhonu znovu <b>Důvěřovat</b>, restartovat počítač s připojeným iPhonem.", "<b>LOCKDOWN_E_INVALID_HOST_ID</b>: <b>Trust</b> again on the iPhone, restart the computer with the iPhone connected."),
                 i("<b>Bundle ID</b> obsazené? <b>Advanced options</b> → změnit Bundle ID → znovu <b>Start</b>.", "<b>Bundle ID</b> taken? <b>Advanced options</b> → change the Bundle ID → <b>Start</b> again."),
-                i("<b>10 App IDs every 7 days</b>: limit Applu – počkat pár dní, nebo jiné Apple ID.", "<b>10 App IDs every 7 days</b>: Apple's limit – wait a few days, or use another Apple ID."),
-                i("<b>maximum number of installed apps</b>: s Apple ID zdarma jdou mít jen 3 takové aplikace – jednu smazat.", "<b>maximum number of installed apps</b>: a free Apple ID allows only 3 such apps – delete one."),
-                i("<b>anisette</b> nebo <b>Guru Meditation</b>: zkusit znovu; pak v Advanced options přepnout Anisette (Local / Remote).", "<b>anisette</b> or <b>Guru Meditation</b>: try again; then switch Anisette in Advanced options (Local / Remote)."),
+                i("Limity Apple ID zdarma: nejvýš <b>3 takové aplikace</b> v iPhonu (<b>maximum number of installed apps</b> – jednu smazat) a <b>10 nových za 7 dní</b> (<b>10 App IDs</b> – počkat pár dní, nebo jiné Apple ID).", "Free Apple ID limits: at most <b>3 such apps</b> on the iPhone (<b>maximum number of installed apps</b> – delete one) and <b>10 new ones per 7 days</b> (<b>10 App IDs</b> – wait a few days, or use another Apple ID)."),
                 i("<b>no longer valid</b>: zkontrolovat datum a čas v počítači i v iPhonu.", "<b>no longer valid</b>: check the date and time on the computer and the iPhone.")),
-            pozn("Heslo pro aplikace (app-specific) s Apple ID zdarma nefunguje – zadává se běžné heslo.", "An app-specific password doesn't work with a free Apple ID – enter the normal password."),
-        ), kdy = IPH, klip = Klip("sideloadly")),
+            pozn("Nic z toho nepomohlo? Na Macu jde cesta <b>Xcode</b>, jinak <b>SideStore</b> – volba v 0.1.", "None of this helped? On a Mac there's the <b>Xcode</b> way, otherwise <b>SideStore</b> – the choice in 0.1."),
+        ), kdy = SL, klip = Klip("sideloadly")),
+
+        // ---- Xcode (Mac) – zkráceně podle skryté stránky iphone-test (ReCaption-data cloudflare/stranky) ----
+        Podkrok("iphone-xcode", tx("Xcode v Macu", "Xcode on the Mac"), kde(T("💻 Mac", "💻 Mac")), listOf(
+            ol(i("Z App Storu nainstalovat <b>Xcode</b> (zdarma, kolem 10 GB).", "Install <b>Xcode</b> from the App Store (free, about 10 GB)."),
+                i("Xcode jednou otevřít a nechat doinstalovat součásti a <b>iOS</b> (jinak Xcode → Settings → <b>Components</b>).", "Open Xcode once and let it install the components and <b>iOS</b> (otherwise Xcode → Settings → <b>Components</b>)."),
+                i("Otevřít <b>Terminál</b> a nainstalovat Homebrew – příkaz je na $BREW (vložit do Terminálu, heslo Macu).", "Open <b>Terminal</b> and install Homebrew – the command is on $BREW (paste it into Terminal, the Mac password)."),
+                i("V Terminálu nainstalovat Javu 17: <code>brew install --cask temurin@17</code>", "In Terminal install Java 17: <code>brew install --cask temurin@17</code>"),
+                i("Xcode → Settings → <b>Accounts</b> → <b>+</b> → Apple Account → přihlásit Apple ID. Vznikne „Personal Team“ zdarma.", "Xcode → Settings → <b>Accounts</b> → <b>+</b> → Apple Account → sign in with the Apple ID. A free “Personal Team” is created.")),
+        ), kdy = XC),
+        Podkrok("iphone-xcode-pripojit", tx("iPhone a Xcode", "The iPhone and Xcode"), kde(MAC_IPHONE), listOf(
+            ol(i("iPhone připojit kabelem k Macu a odemknout. Mac se ptá na připojení příslušenství → <b>Povolit</b>.", "Connect the iPhone to the Mac with the cable and unlock it. The Mac asks about connecting an accessory → <b>Allow</b>."),
+                i("V iPhonu <b>Důvěřovat tomuto počítači?</b> → <b>Důvěřovat</b> → zadat kód iPhonu.", "On the iPhone <b>Trust This Computer?</b> → <b>Trust</b> → enter the iPhone passcode."),
+                i("V Xcode: <b>Window</b> → <b>Devices and Simulators</b> – vlevo se ukáže iPhone. Počkat, až Xcode iPhone připraví.", "In Xcode: <b>Window</b> → <b>Devices and Simulators</b> – the iPhone appears on the left. Wait until Xcode has prepared the iPhone."),
+                i("Teď se v iPhonu ukáže <b>Režim pro vývojáře</b> – zapnout ho podle dalšího podkroku hned, než se v Xcode zmáčkne ▶.", "Now <b>Developer Mode</b> appears on the iPhone – turn it on as in the next sub-step right away, before pressing ▶ in Xcode.")),
+        ), kdy = XC),
+
+        // ---- SideStore – podle ReCaption-data navrhy/iphone-sidestore.md ----
+        Podkrok("iphone-sidestore", tx("Připravit SideStore", "Prepare SideStore"), kde(PC_IPHONE), listOf(
+            p("<b>Počítač</b> (jen jednou)", "<b>Computer</b> (only once)"),
+            ol(i("Windows: nainstalovat $ITUNES (ne z Microsoft Storu). Mac nic navíc nepotřebuje.", "Windows: install $ITUNES_EN (not from the Microsoft Store). A Mac needs nothing extra."),
+                i("Stáhnout a nainstalovat $ILOADER (Windows <code>.msi</code>, Mac <code>.dmg</code>; na Macu při prvním otevření Nastavení systému → Soukromí a zabezpečení → <b>Přesto otevřít</b>).", "Download and install $ILOADER (Windows <code>.msi</code>, Mac <code>.dmg</code>; on a Mac on first opening System Settings → Privacy &amp; Security → <b>Open Anyway</b>).")),
+            p("<b>iPhone</b>", "<b>iPhone</b>"),
+            ol(i("Z App Storu nainstalovat <b>LocalDevVPN</b>, otevřít → <b>Connect</b> → povolit přidání VPN. VPN vede jen do iPhonu samotného.", "Install <b>LocalDevVPN</b> from the App Store, open it → <b>Connect</b> → allow adding the VPN. The VPN only leads to the iPhone itself.")),
+            p("<b>Nahrát SideStore</b>", "<b>Install SideStore</b>"),
+            ol(i("iPhone připojit kabelem, odemknout, v iPhonu <b>Důvěřovat</b> → zadat kód iPhonu.", "Connect the iPhone with the cable, unlock it, on the iPhone <b>Trust</b> → enter the iPhone passcode."),
+                i("V iloaderu se přihlásit Apple ID (e-mail přesně, i s velkými písmeny), heslem a kódem, který přijde do iPhonu.", "In iloader sign in with the Apple ID (the e-mail exactly, including capital letters), the password and the code that arrives on the iPhone."),
+                i("Vybrat iPhone → <b>Install SideStore (Stable)</b>. Počkat na hotovo – iloader dá do iPhonu i párovací soubor.", "Choose the iPhone → <b>Install SideStore (Stable)</b>. Wait until it's done – iloader also puts the pairing file on the iPhone.")),
+            pozn("Přihlášení v iloaderu hlásí <b>-80045</b>? Počkat pár minut a zkusit znovu, nebo jiné Apple ID. Časté pokusy Apple na chvíli blokuje.", "Sign-in in iloader says <b>-80045</b>? Wait a few minutes and try again, or use another Apple ID. Apple briefly blocks frequent attempts."),
+        ), kdy = SS),
+
+        // ---- společné: Režim pro vývojáře a důvěra (všechny tři cesty) ----
         Podkrok("iphone-povolit", tx("Povolit v iPhonu", "Allow on the iPhone"), kde(IPHONE), listOf(
             ol(i("Nastavení → Soukromí a zabezpečení → úplně dole <b>Režim pro vývojáře</b> → zapnout.", "Settings → Privacy &amp; Security → at the very bottom <b>Developer Mode</b> → turn on."),
                 i("<b>Restartovat</b> – iPhone se vypne a zapne.", "<b>Restart</b> – the iPhone turns off and on."),
-                i("Po restartu odemknout → <b>Zapnout</b> → zadat kód iPhonu.", "After the restart unlock it → <b>Turn On</b> → enter the iPhone passcode."),
-                i("Nastavení → Obecné → <b>Správa VPN a zařízení</b>.", "Settings → General → <b>VPN &amp; Device Management</b>."),
+                i("Po restartu odemknout → <b>Zapnout</b> → zadat kód iPhonu.", "After the restart unlock it → <b>Turn On</b> → enter the iPhone passcode.")),
+            pozn(vs(v(XC, "<b>Režim pro vývojáře v seznamu chybí?</b> Ukáže se až po připojení k Xcode: iPhone kabelem → Xcode → <b>Window → Devices and Simulators</b> → v iPhonu <b>Důvěřovat</b>. Pak Nastavení zavřít a otevřít znovu. Nezaměnit s <b>Režimem blokování</b> – ten se nezapíná.", "<b>Developer Mode missing from the list?</b> It appears only after connecting to Xcode: the iPhone by cable → Xcode → <b>Window → Devices and Simulators</b> → <b>Trust</b> on the iPhone. Then close Settings and open them again. Don't confuse it with <b>Lockdown Mode</b> – that one stays off."),
+                v(SS, "<b>Režim pro vývojáře v seznamu chybí?</b> Ukáže se až po nahrání SideStore iloaderem (předchozí podkrok), nebo po jednom připojení k Macu s Xcode: Xcode → <b>Window → Devices and Simulators</b> → v iPhonu <b>Důvěřovat</b>. Pak Nastavení zavřít a otevřít znovu. Nezaměnit s <b>Režimem blokování</b> – ten se nezapíná.", "<b>Developer Mode missing from the list?</b> It appears only after SideStore is installed with iloader (previous sub-step), or after connecting once to a Mac with Xcode: Xcode → <b>Window → Devices and Simulators</b> → <b>Trust</b> on the iPhone. Then close Settings and open them again. Don't confuse it with <b>Lockdown Mode</b> – that one stays off."),
+                v(null, "<b>Režim pro vývojáře v seznamu chybí?</b> Ukáže se až po prvním pokusu o nahrání v Sideloadly (i nepovedeném), nebo po jednom připojení k Macu s Xcode: iPhone kabelem → Xcode → <b>Window → Devices and Simulators</b> → v iPhonu <b>Důvěřovat</b>. Pak Nastavení zavřít a otevřít znovu. Nezaměnit s <b>Režimem blokování</b> – ten se nezapíná.", "<b>Developer Mode missing from the list?</b> It appears only after the first attempt to install with Sideloadly (even a failed one), or after connecting once to a Mac with Xcode: the iPhone by cable → Xcode → <b>Window → Devices and Simulators</b> → <b>Trust</b> on the iPhone. Then close Settings and open them again. Don't confuse it with <b>Lockdown Mode</b> – that one stays off."))),
+            p("<b>Důvěřovat vývojáři</b>", "<b>Trust the developer</b>", kdy = k(na = "iphone", ip = "sideloadly,sidestore")),
+            ol(i("Nastavení → Obecné → <b>Správa VPN a zařízení</b>.", "Settings → General → <b>VPN &amp; Device Management</b>."),
                 i("Klepnout na e-mail Apple ID → <b>Důvěřovat</b> → znovu <b>Důvěřovat</b>.", "Tap the Apple ID e-mail → <b>Trust</b> → <b>Trust</b> again."),
-                i("Na ploše otevřít ReCaption → přístup k <b>místní síti</b> povolit.", "Open ReCaption on the Home Screen → allow access to the <b>local network</b>.")),
-            pozn("Režim pro vývojáře chybí? Ukáže se až po prvním nahrání. Nezaměnit s <b>Režimem blokování</b> – ten se nezapíná.", "Developer Mode missing? It appears only after the first install. Don't confuse it with <b>Lockdown Mode</b> – that one stays off."),
-            pozn("PS5 nebo TV se nenajde? Nastavení iPhonu → ReCaption → zapnout <b>Místní síť</b>. Když tam přepínač není, ReCaption smazat a nahrát znovu – dotaz se ukáže při prvním otevření. iPhone a PS5 musí být na stejné Wi‑Fi (ne síť pro hosty), bez VPN a bez <b>Soukromého přenosu iCloud</b>. PS5 jde zadat i ručně: na PS5 Nastavení → Síť → Stav připojení → <b>Adresa IPv4</b>.", "PS5 or TV not found? iPhone Settings → ReCaption → turn on <b>Local Network</b>. If the switch isn't there, delete ReCaption and install it again – the question appears when it's first opened. The iPhone and the PS5 must be on the same Wi‑Fi (not a guest network), without a VPN and without <b>iCloud Private Relay</b>. The PS5 can also be entered by hand: on the PS5 Settings → Network → Connection Status → <b>IPv4 Address</b>."),
+                i("Na ploše otevřít ReCaption → přístup k <b>místní síti</b> povolit.", "Open ReCaption on the Home Screen → allow access to the <b>local network</b>.", SL),
+                kdy = k(na = "iphone", ip = "sideloadly,sidestore")),
+            MISTNI_SIT.let { Blok(it.typ, it.text, kdy = SL) },
         ), kdy = IPH),
+
+        // ---- Xcode: sestavení (po Režimu pro vývojáře) ----
+        Podkrok("iphone-xcode-sestavit", tx("Sestavit a nahrát", "Build and install"), kde(MAC_IPHONE), listOf(
+            p("<b>1. Kód (Terminál)</b>", "<b>1. The code (Terminal)</b>"),
+            ol(i("<code>git clone https://github.com/ReCaptionAS/ReCaption.git</code>", "<code>git clone https://github.com/ReCaptionAS/ReCaption.git</code>"),
+                i("<code>cd ReCaption &amp;&amp; bash ios/priprav.sh</code> – napoprvé 10–20 minut. Ptá se na vývojářské nástroje? Potvrdit.", "<code>cd ReCaption &amp;&amp; bash ios/priprav.sh</code> – 10–20 minutes the first time. Asks about developer tools? Confirm."),
+                i("<code>open ios/ReCaption.xcodeproj</code> – otevře se Xcode.", "<code>open ios/ReCaption.xcodeproj</code> – Xcode opens.")),
+            p("<b>2. Podpis a nahrání (Xcode)</b>", "<b>2. Signing and installing (Xcode)</b>"),
+            ol(i("Vlevo projekt <b>ReCaption</b> → target <b>ReCaption</b> → <b>Signing &amp; Capabilities</b> → <b>Team</b>: své jméno (Personal Team).", "On the left the <b>ReCaption</b> project → <b>ReCaption</b> target → <b>Signing &amp; Capabilities</b> → <b>Team</b>: your name (Personal Team)."),
+                i("Hlásí obsazený <b>Bundle Identifier</b>? Změnit na jedinečný, např. <code>cz.recaption.prijmeni</code>.", "Says the <b>Bundle Identifier</b> is taken? Change it to a unique one, e.g. <code>cz.recaption.surname</code>."),
+                i("Nahoře vybrat jako cíl svůj iPhone (ne simulátor) → <b>▶</b> (Run).", "At the top choose your iPhone as the target (not a simulator) → <b>▶</b> (Run)."),
+                i("V iPhonu Nastavení → Obecné → <b>Správa VPN a zařízení</b> → e-mail Apple ID → <b>Důvěřovat</b>. V Xcode znovu ▶.", "On the iPhone Settings → General → <b>VPN &amp; Device Management</b> → the Apple ID e-mail → <b>Trust</b>. Press ▶ in Xcode again."),
+                i("ReCaption se v iPhonu otevře → přístup k <b>místní síti</b> povolit.", "ReCaption opens on the iPhone → allow access to the <b>local network</b>.")),
+            MISTNI_SIT,
+        ), kdy = XC),
+
+        // ---- SideStore: ReCaption ze zdroje ----
+        Podkrok("iphone-sidestore-zdroj", tx("ReCaption ze SideStore", "ReCaption from SideStore"), kde(IPHONE), listOf(
+            ol(i("V <b>LocalDevVPN</b> zmáčknout <b>Connect</b> a otevřít <b>SideStore</b>. Ptá se na párovací soubor? <b>Na mém iPhonu</b> → SideStore → <code>ALTPairingFile.mobiledevicepairing</code>.", "In <b>LocalDevVPN</b> press <b>Connect</b> and open <b>SideStore</b>. Asks for the pairing file? <b>On My iPhone</b> → SideStore → <code>ALTPairingFile.mobiledevicepairing</code>."),
+                i("SideStore → <b>Settings</b> → přihlásit stejným Apple ID.", "SideStore → <b>Settings</b> → sign in with the same Apple ID."),
+                i("$ZDROJ_TL – nebo záložka <b>Sources</b> → <b>+</b> → napsat <code>$ZDROJ</code>.", "$ZDROJ_TL_EN – or the <b>Sources</b> tab → <b>+</b> → type <code>$ZDROJ</code>."),
+                i("Ve zdroji ReCaption → <b>Free</b> (Získat) – ReCaption se nainstaluje.", "In the ReCaption source → <b>Free</b> (Get) – ReCaption installs."),
+                i("Na ploše otevřít ReCaption → přístup k <b>místní síti</b> povolit.", "Open ReCaption on the Home Screen → allow access to the <b>local network</b>.")),
+            pozn("Přihlášení v SideStore hlásí <b>-80045</b> nebo <b>-80046</b>? SideStore → Settings → <b>Anisette server</b> → „SideStore (New)“. Nepomůže-li: resetovat <b>adi.pb</b>, SideStore úplně zavřít a přihlásit znovu; mezi pokusy chvíli počkat.", "Sign-in in SideStore says <b>-80045</b> or <b>-80046</b>? SideStore → Settings → <b>Anisette server</b> → “SideStore (New)”. If that doesn't help: reset <b>adi.pb</b>, close SideStore completely and sign in again; wait a while between attempts."),
+            pozn("Nejste připojeni k Wi‑Fi / VPN? Zapnout Wi‑Fi, v LocalDevVPN odpojit a znovu <b>Connect</b>.", "Not connected to Wi‑Fi / VPN? Turn on Wi‑Fi, in LocalDevVPN disconnect and <b>Connect</b> again."),
+            MISTNI_SIT,
+        ), kdy = SS),
+
+        // ---- po 7 dnech ----
         Podkrok("iphone-7dni", tx("Po 7 dnech", "After 7 days"), kde(PC_IPHONE), listOf(
             p("Kolik dní zbývá, ukazuje Domů. Po 7 dnech ReCaption nejde otevřít – nahrát znovu:", "Home shows how many days are left. After 7 days ReCaption won't open – install it again:"),
             ol(i("Stáhnout nový $IPA.", "Download a new $IPA."),
@@ -278,7 +367,20 @@ object Pruvodce {
                 i("Jednou s kabelem zapnout Wi‑Fi – Windows: iTunes → iPhone → Souhrn → <b>Synchronizovat přes Wi‑Fi</b>; Mac: Finder → iPhone → <b>Zobrazovat iPhone na Wi‑Fi</b>.", "Once with the cable turn on Wi‑Fi – Windows: iTunes → iPhone → Summary → <b>Sync over Wi‑Fi</b>; Mac: Finder → iPhone → <b>Show this iPhone when on Wi‑Fi</b>."),
                 i("Obnovuje se, když běží počítač se Sideloadly a iPhone je ve stejné Wi‑Fi s rozsvíceným displejem.", "It refreshes when the computer with Sideloadly is on and the iPhone is on the same Wi‑Fi with the screen on.")),
             DAL_IPHONE,
-        ), kdy = IPH),
+        ), kdy = SL),
+        Podkrok("iphone-xcode-7dni", tx("Po 7 dnech", "After 7 days"), kde(MAC_IPHONE), listOf(
+            p("Kolik dní zbývá, ukazuje Domů. Po 7 dnech ReCaption nejde otevřít:", "Home shows how many days are left. After 7 days ReCaption won't open:"),
+            ol(i("iPhone připojit kabelem, v Xcode otevřít projekt a zmáčknout <b>▶</b>. Nastavení i spárování zůstanou.", "Connect the iPhone with the cable, open the project in Xcode and press <b>▶</b>. Settings and pairing stay."),
+                i("Novější verze: v Terminálu ve složce ReCaption <code>git pull</code> a <code>bash ios/priprav.sh</code>, pak v Xcode ▶.", "A newer version: in Terminal in the ReCaption folder <code>git pull</code> and <code>bash ios/priprav.sh</code>, then ▶ in Xcode.")),
+            DAL_IPHONE,
+        ), kdy = XC),
+        Podkrok("iphone-sidestore-7dni", tx("Obnova v iPhonu", "Renewal on the iPhone"), kde(IPHONE), listOf(
+            ul(i("SideStore prodlužuje sám, když je zapnutá <b>LocalDevVPN</b>. Ručně: SideStore → <b>My Apps</b> → klepnout na počet dní u ReCaptionu (nebo <b>Refresh All</b>).", "SideStore renews by itself while <b>LocalDevVPN</b> is on. By hand: SideStore → <b>My Apps</b> → tap the number of days next to ReCaption (or <b>Refresh All</b>)."),
+                i("Doporučeno jednou nastavit <b>Zkratky</b> → Automatizace → <b>+</b> → Denní čas (např. 3:00, spustit hned) → akce LocalDevVPN <b>Connect</b> → akce SideStore <b>Refresh All Apps</b>.", "Recommended once: <b>Shortcuts</b> → Automation → <b>+</b> → Time of Day (e.g. 3:00, run immediately) → the LocalDevVPN <b>Connect</b> action → the SideStore <b>Refresh All Apps</b> action."),
+                i("Nová verze ReCaptionu se ukáže v SideStore → <b>My Apps</b> → <b>Update</b>.", "A new ReCaption version shows in SideStore → <b>My Apps</b> → <b>Update</b>.")),
+            pozn("Chyba párovacího souboru (po aktualizaci iOS)? Na počítači iPhone kabelem → iloader → <b>Manage Pairing File</b> → <b>Place</b> u SideStore. Vypršel i SideStore? Znovu <b>Install SideStore</b> v iloaderu – data v ReCaptionu zůstanou.", "Pairing file error (after an iOS update)? On the computer, the iPhone by cable → iloader → <b>Manage Pairing File</b> → <b>Place</b> for SideStore. SideStore expired too? <b>Install SideStore</b> again in iloader – ReCaption's data stay."),
+            DAL_IPHONE,
+        ), kdy = SS),
     )
 
     private val ZACINAME = Krok("instalace", T("Začínáme", "Getting started"), listOf(
@@ -894,12 +996,12 @@ object Pruvodce {
     /** Možné hodnoty voleb (pořadí = výchozí první). */
     val VOLBY: Map<String, List<String>> = linkedMapOf(
         "tv" to listOf("atv", "lg", "samsung", "atv_display"), "na" to listOf("telefon", "ovladac", "jine", "iphone"), "ko" to listOf("ps5", "xbox"),
-        "dl" to listOf("ne", "ano"), "in" to listOf("telefon", "downloader", "usb"),
+        "dl" to listOf("ne", "ano"), "in" to listOf("telefon", "downloader", "usb"), "ip" to listOf("sideloadly", "xcode", "sidestore"),
     )
 
     /** Všechny kombinace voleb (po [Stav.normal], bez opakování) – pro testy. */
     fun stavy(beh: String = "web"): List<Stav> = VOLBY.getValue("tv").flatMap { tv -> VOLBY.getValue("na").flatMap { na -> VOLBY.getValue("ko").flatMap { ko ->
-        VOLBY.getValue("dl").flatMap { dl -> VOLBY.getValue("in").map { c -> Stav(tv, na, ko, dl, c, beh).normal() } } } } }.distinct()
+        VOLBY.getValue("dl").flatMap { dl -> VOLBY.getValue("in").flatMap { c -> VOLBY.getValue("ip").map { ip -> Stav(tv, na, ko, dl, c, beh, ip).normal() } } } } } }.distinct()
 
     /** Podkroky kroku [krok], které se pro volby [s] ukážou (v pořadí šablony). */
     fun podkroky(krok: Krok, s: Stav): List<Podkrok> = krok.podkroky.filter { it.kdy?.plati(s) ?: true }
@@ -1031,7 +1133,7 @@ object Pruvodce {
     private fun jk(k: Kdy): String {
         val p = mutableListOf<String>()
         fun f(n: String, s: Set<String>?) { if (s != null) p += "${q(n)}: [" + s.joinToString(", ") { q(it) } + "]" }
-        f("tv", k.tv); f("na", k.na); f("ko", k.ko); f("dl", k.dl); f("in", k.cesta); f("beh", k.beh)
+        f("tv", k.tv); f("na", k.na); f("ko", k.ko); f("dl", k.dl); f("in", k.cesta); f("beh", k.beh); f("ip", k.ip)
         if (k.sKlipem) p += "\"klip\": true"
         return "{" + p.joinToString(", ") + "}"
     }
