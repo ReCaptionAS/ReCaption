@@ -104,7 +104,19 @@ data class PhoneLook(
     companion object {
         /** Dnešní vzhled (část neznámá). */
         fun plain(read: PhoneRead): PhoneLook = PhoneLook(PhoneSection.NEZNAMA, read.title, null, read.paragraphs.map { null },
-            read.paragraphs.map { null }, read.paragraphs.map { null }, read.paragraphs, read.paragraphs.map { null }, false)
+            read.paragraphs.map { null }, read.paragraphs.map { null }, read.paragraphs, read.paragraphs.map { null }, false).withAuthor(read)
+    }
+
+    /**
+     * Příspěvek v sociální síti: @účet autora nad textem příspěvku jako ve hře, ne jako nadpis úplně nahoře panelu (Adam
+     * 1. 12. 2026: „jméno by to mohlo psát nad textem jako v originále“) – jde jako odesílatel prvního odstavce s textem
+     * (panel i aplikace v TV ho kreslí tučně nad textem; starší TV „@účet: text“).
+     */
+    fun withAuthor(read: PhoneRead): PhoneLook {
+        val name = read.title?.takeIf { read.feed && it.isNotBlank() } ?: return this
+        val i = read.paragraphs.indices.firstOrNull { read.sides.getOrNull(it) != 'c' && read.paragraphs[it].isNotBlank() && kinds.getOrNull(it) == null }
+            ?: return this
+        return copy(title = null, senders = senders.indices.map { if (it == i) name else senders[it] })
     }
 }
 
@@ -291,7 +303,7 @@ object PhoneSections {
             }
             PhoneSection.NEZNAMA -> {}
         }
-        return PhoneLook(section, title, subtitle, kinds, senders, speakers, bodies, icons, group)
+        return PhoneLook(section, title, subtitle, kinds, senders, speakers, bodies, icons, group).withAuthor(read)
     }
 }
 
