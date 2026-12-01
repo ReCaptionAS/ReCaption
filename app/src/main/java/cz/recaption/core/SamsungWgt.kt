@@ -22,8 +22,19 @@ object SamsungWgt {
     /** Balíček Tizenu – přesně 10 písmen/číslic. */
     const val PACKAGE = "ReCaption1"
 
-    /** Id aplikace = balíček + tečka + název. */
+    /** Id aplikace = balíček + tečka + název. Nemění se – podle něj TV i Apps2Samsung poznají nainstalovaný ReCaption. */
     const val APP_ID = "ReCaption1.ReCaption"
+
+    /**
+     * Id widgetu (atribut `id` u `<widget>` v `config.xml`) od aplikace v TV [WIDGET_ID_FROM] – adresa ReCaptionu
+     * (rozhodnutí majitele 1. 12. 2026). Do 1.6.18 tam byla adresa starého repozitáře na GitHubu.
+     * Balíček a [APP_ID] zůstávají, takže Apps2Samsung nabídne u ReCaptionu Update; když TV aplikaci s jiným id widgetu
+     * přes starou nepřijme, hráč starou odinstaluje ([SamsungSetup.reinstall]).
+     */
+    const val WIDGET_ID = "https://recaption.pages.dev/tizen"
+
+    /** První verze aplikace v TV s [WIDGET_ID]. */
+    const val WIDGET_ID_FROM = "1.6.19"
 
     /** Soubory, které musí být stejné v `webos/obchod/app` i `tizen/app` (konce řádků se nepočítají). */
     val SHARED: List<String> = listOf("app.js", "index.html", "style.css")
@@ -40,6 +51,7 @@ object SamsungWgt {
 
     // ---------------- config.xml a platforma.js ----------------
 
+    private val widgetIdAttr = Regex("<widget[^>]*?\\sid=\"([^\"]*)\"")
     private val widgetVersion = Regex("<widget[^>]*?\\sversion=\"([^\"]*)\"")
     private val appId = Regex("<tizen:application[^>]*?\\sid=\"([^\"]*)\"")
     private val appPackage = Regex("<tizen:application[^>]*?\\spackage=\"([^\"]*)\"")
@@ -60,6 +72,9 @@ object SamsungWgt {
         require(id.startsWith("$pkg.") && appNameShape.matches(id.substring(pkg.length + 1))) { "config.xml: id aplikace $id" }
         return id to version
     }
+
+    /** Id widgetu z `config.xml` (null = chybí). */
+    fun widgetId(xml: String): String? = widgetIdAttr.find(xml)?.groupValues?.get(1)
 
     private val jsVersion = Regex("(?:VERZE\\s*=|verze\\s*:)\\s*'([^']*)'")
 

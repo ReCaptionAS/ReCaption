@@ -48,6 +48,25 @@ object SamsungSetup {
      *  pozná ReCaption nainstalovaný v TV a nabídne Update. Odkaz install jde podle jména ([CATALOG_NAME]). */
     const val APP_ID = "ReCaption1.ReCaption"
 
+    /**
+     * Aplikace v TV od této verze má nové id widgetu (`SamsungWgt.WIDGET_ID`, adresa ReCaptionu místo starého repozitáře
+     * na GitHubu; rozhodnutí majitele 1. 12. 2026). Balíček i id aplikace zůstaly, takže Apps2Samsung nabídne Update;
+     * kdyby ho TV přes starou aplikaci nepřijala, hráč starou v TV odinstaluje a dá Install ([reinstall]).
+     */
+    const val NEW_ID_FROM = "1.6.19"
+
+    /**
+     * Má průvodce aktualizace říct, že nová aplikace v TV má nové označení a při chybě je potřeba starou odinstalovat?
+     * [tvVersion] = verze ohlášená z TV (null nebo nečitelná = velmi stará aplikace bez verze), [bundled] = verze k nahrání.
+     */
+    fun reinstall(tvVersion: String?, bundled: String?): Boolean {
+        val from = version(NEW_ID_FROM)!!
+        val b = bundled?.let { version(it) } ?: return false
+        if (compare(b, from) < 0) return false
+        val tv = tvVersion?.let { version(it) } ?: return true
+        return compare(tv, from) < 0
+    }
+
     /** Apps2Samsung, od kterého jde zdroj = feed .json (ručně ⋯ → Add a source), a od kterého zná odkazy apps2samsung://. */
     const val FEED_FROM = "3.2.0"
     const val LINKS_FROM = "3.3.1"

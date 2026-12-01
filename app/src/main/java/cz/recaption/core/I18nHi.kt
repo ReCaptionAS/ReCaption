@@ -654,6 +654,7 @@ internal val I18N_HI: Map<String, String> = mapOf(
     "sa_src_how" to "लिंक Apps2Samsung को ReCaption के पहले से भरे स्रोत के साथ खोलता है – बस जोड़ने की पुष्टि करें। हाथ से: Apps2Samsung में ⋯ → Add a source और पता पेस्ट करें:",
     "sa_update_how" to "Apps2Samsung में ReCaption के पास Update दबाएँ (पिछली बार वाला ही Samsung खाता)। फिर TV पर ReCaption शुरू करें।",
     "sa_upd_keep" to "TV पर पुराना संस्करण चलता रहता है · अपडेट ज़रूरी नहीं",
+    "sa_upd_new_id" to "TV का नया ऐप पुराने से अलग पहचान वाला है। अगर Apps2Samsung में Update गड़बड़ी के साथ रुक जाए: TV पर पुराना ReCaption हटाएँ (Apps → ReCaption → Delete) और Apps2Samsung में Install दबाएँ।",
     "sa_upd_ip" to "फ़ोन का पता बदल गया है। TV पर: Apps → 12345 → Host PC IP = %s → OK → TV रीस्टार्ट करें (पावर बटन दबाए रखें)।",
     "sa_upd_later" to "बाद में",
     "sa_upd_full" to "इंस्टॉल की पूरी गाइड",

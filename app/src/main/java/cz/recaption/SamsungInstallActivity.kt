@@ -316,6 +316,9 @@ class SamsungInstallActivity : Activity() {
                 addView(ui.text(t("tv_ver_old").replace("%1", seen ?: "").replace("%2", bundle?.version ?: "").replace("  ", " "), 17f, Theme.TEXT, bold = true).apply { tag = "sscheck" })
                 addView(ui.text(t("sa_upd_keep"), 15f, Theme.MUTED), ui.lp(top = 6))
                 addView(ui.text(t("sa_update_how"), 15f, Theme.TEXT), ui.lp(top = 12))
+                // aplikace v TV do 1.6.18 má staré id widgetu (1. 12. 2026) – kdyby Update skončil chybou, starou odstranit
+                if (SamsungSetup.reinstall(seen, bundle?.version))
+                    addView(ui.text(t("sa_upd_new_id"), 15f, Theme.WARN).apply { tag = "ssnewid" }, ui.lp(top = 10))
                 // telefon má jinou adresu, než je v TV jako Host PC IP: jedna věta, žádný průvodce
                 if (!Prefs.isTv(this@SamsungInstallActivity) && SamsungSetup.addressChanged(devState))
                     NetInfo.homeAddress(this@SamsungInstallActivity)?.let { me ->
@@ -457,6 +460,9 @@ class SamsungInstallActivity : Activity() {
                     }
                     SamsungSetup.Step.INSTALL -> {
                         addView(ui.text(t(if (update) "sa_update_how" else "sa_install_how"), 15f, Theme.TEXT), ui.lp(top = 4))
+                        if (update && SamsungSetup.reinstall(TvSender.lastSeen?.announce?.takeIf { it.platform == TvAnnounce.TIZEN }?.version
+                                ?: Prefs.tvSeen(this@SamsungInstallActivity, TvAnnounce.TIZEN)?.let { TvChoice.storedVersion(it) }, bundle?.version))
+                            addView(ui.text(t("sa_upd_new_id"), 15f, Theme.WARN).apply { tag = "ssnewid" }, ui.lp(top = 6))
                         if (!tv) {
                             val plan = sourcePlan()
                             // aktualizace starší aplikace v TV přeskočí krok zdroje – kdo měl zdroj z GitHubu, přidá nový tady
